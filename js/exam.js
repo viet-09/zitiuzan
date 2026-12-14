@@ -650,6 +650,10 @@ function renderTaking() {
  * (exam-review never calls Gemini). "Xem chi tiết" is the only thing that
  * triggers the AI explanation/weakness/retest generation; "Kết thúc" skips
  * it entirely and the attempt just sits in history as a bare score. */
+function scoreGuidance() {
+  return `<p class="readiness-evidence">Kết quả là tỷ lệ đúng trên các câu có đáp án chấm được. JLPT N2 chính thức dùng điểm chuẩn hóa (0–180), đạt tổng từ 90 và mỗi phần Kiến thức ngôn ngữ, Đọc, Nghe từ 19/60. Không thể quy đổi trực tiếp tỷ lệ này thành điểm JLPT hoặc kết luận đỗ/trượt. <a href="https://www.jlpt.jp/e/guideline/results.html" target="_blank" rel="noopener noreferrer">Quy tắc chính thức</a>.</p>`;
+}
+
 function renderScore() {
   const review = state.review;
   if (!review) return renderPicker();
@@ -667,6 +671,7 @@ function renderScore() {
         <h1 class="section-heading">Kết quả: ${esc(review.score?.total)}/${esc(review.score?.max)} (${esc(review.score?.percentage)})</h1>
       </header>
       <section class="stats-bar">${sectionRows}</section>
+      ${scoreGuidance()}
       ${state.explainError ? `<p class="dash-empty-state" role="alert">${esc(state.explainError)}</p>` : ''}
       <footer class="exam-submit-bar">
         <button type="button" class="complete-modal-btn" data-action="exam-view-detail" ${state.explainLoading ? 'disabled' : ''}>
@@ -714,6 +719,7 @@ function renderReview() {
         <h1 class="section-heading">Kết quả: ${esc(review.score?.total)}/${esc(review.score?.max)} (${esc(review.score?.percentage)})</h1>
       </header>
       <section class="stats-bar">${sectionRows}</section>
+      ${scoreGuidance()}
       ${tagsHtml}
       <h3 class="subheading">Xem lại câu sai</h3>
       <div class="exam-review-list">${reviewHtml}</div>

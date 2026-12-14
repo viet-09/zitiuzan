@@ -4,11 +4,12 @@
 
 import { getLessons, getProgressMap, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { buildMiniTest, buildWeaknessProfile, calculateReadiness, formatWeaknessContext } from './learning-engine.js';
+import { buildMiniTest, buildWeaknessProfile, calculateReadiness, formatWeaknessContext, getContextReviews, getLegacyReviews } from './learning-engine.js';
 import { examHistoryStore } from './exam-history.js';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
-import { recordPetMemory } from './pet.js?v=43';
+import { captureDashboardState } from './dashboard.js';
+import { recordPetMemory } from './pet.js?v=44';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -26,7 +27,16 @@ function readiness() {
 }
 
 export function renderReview(root) {
-  const questions = buildMiniTest(learningState.getReviews(), { limit: 5 });
+  const contextLessons = () => [...new Map(getContextReviews(learningState.getReviews()).map((review) => [review.lessonId, review])).values()];
+  const contextMarkup = () => {
+    const items = contextLessons();
+    const legacy = [...new Map(getLegacyReviews(learningState.getReviews()).map((review) => [review.lessonId, review])).values()];
+    const buttons = (rows) => rows.map((item) => `<button type="button" class="study-btn" data-review-lesson="${escapeHtml(item.lessonId)}">${renderFurigana(item.prompt || item.lessonId)}</button>`).join('');
+    const due = items.length ? `<section class="context-review-list"><h2 class="subheading">Ôn trong bài gốc</h2><p>Đọc, nghe và thẻ ghi nhớ cần nội dung đầy đủ của bài học.</p>${buttons(items)}</section>` : '';
+    const archive = legacy.length ? `<details class="context-review-list"><summary>Lịch sử ôn cũ (${legacy.length} bài)</summary><p>Đáp án cũ chưa rõ nguồn. Mở bài gốc để tạo kết quả mới có thể dùng cho lịch ôn.</p>${buttons(legacy)}</details>` : '';
+    return due + archive;
+  };
+  const questions = buildMiniTest(learningState.getReviews(), { limit: 5, includeRetention: true });
   const initialReadiness = readiness();
   let index = 0;
   let selectedIndex = -1;
@@ -38,8 +48,9 @@ export function renderReview(root) {
     root.innerHTML = `
       <section class="review-session review-session--empty">
         <p class="eyebrow">Mini-test thích ứng</p>
-        <h1 class="section-heading" data-route-heading>Chưa đủ dữ liệu lỗi</h1>
-        <p>Hãy làm phần luyện tập trong một bài học. Câu bạn nhầm sẽ tự động xuất hiện ở đây đúng lịch ôn.</p>
+        <h1 class="section-heading" data-route-heading>${contextLessons().length ? 'Có bài cần ôn lại' : 'Chưa có câu đến hạn ôn'}</h1>
+        <p>Hãy làm phần luyện tập trong một bài học. Các câu có đáp án trong dữ liệu bài học sẽ tự động xuất hiện ở đây đúng lịch ôn.</p>
+        ${contextMarkup()}
         <button type="button" class="complete-modal-btn" data-review-home>Về lộ trình hôm nay</button>
       </section>`;
   };
@@ -61,13 +72,15 @@ export function renderReview(root) {
         <p class="eyebrow">Vòng lặp đã cập nhật</p>
         <h1 class="section-heading" data-route-heading>${score}/${questions.length} câu đúng</h1>
         <div class="review-result__readiness" aria-label="Mức sẵn sàng hiện tại ${current.overall}%">
-          <span>Mức sẵn sàng hiện tại</span><strong>${current.overall}%</strong><small>${deltaLabel} điểm sau mini-test · độ tin cậy ${current.confidence === 'high' ? 'cao' : current.confidence === 'medium' ? 'vừa' : 'thấp'}</small>
+          <span>Mức sẵn sàng hiện tại</span><strong>${current.measuredCategories ? current.overall + '%' : '—'}</strong><small>${deltaLabel} điểm sau mini-test · độ tin cậy ${current.confidence === 'high' ? 'cao' : current.confidence === 'medium' ? 'vừa' : 'thấp'}</small>
         </div>
         <p>Kết quả vừa được ghi lại vào lịch ôn. Gia sư cũng đã nhận hồ sơ điểm yếu mới nhất.</p>
         <div class="review-result__actions">
+          <button type="button" class="study-btn" data-review-restart>Ôn tiếp</button>
           <button type="button" class="complete-modal-btn" data-review-tutor>Hỏi gia sư về điểm yếu</button>
           <button type="button" class="tts-btn back-btn" data-review-home>Về lộ trình</button>
         </div>
+        ${contextMarkup()}
       </section>`;
   };
 
@@ -88,7 +101,7 @@ export function renderReview(root) {
           <span>Câu ${index + 1}/${questions.length}</span>
         </header>
         <progress class="review-session__progress" max="${questions.length}" value="${index + (answered ? 1 : 0)}" aria-label="Tiến độ mini-test"></progress>
-        <p class="eyebrow">${escapeHtml(question.categoryId)} · lỗi đã ghi</p>
+        <p class="eyebrow">${escapeHtml(question.categoryId)} · ôn đến hạn</p>
         <h1 class="section-heading" data-route-heading>Mini-test điểm yếu</h1>
         <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
           <div class="quiz-q-text" lang="ja">${renderFurigana(question.prompt)}</div>
@@ -106,6 +119,16 @@ export function renderReview(root) {
   };
 
   const onClick = (event) => {
+    const lessonId = event.target.closest('[data-review-lesson]')?.dataset.reviewLesson;
+    if (lessonId) {
+      captureDashboardState();
+      navigate(`#/lesson/${encodeURIComponent(lessonId)}`);
+      return;
+    }
+    if (event.target.closest('[data-review-restart]')) {
+      navigate('#/review');
+      return;
+    }
     if (event.target.closest('[data-review-home]')) {
       navigate('#/');
       return;

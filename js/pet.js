@@ -3,7 +3,8 @@
 // settings object so changing the character never overwrites unrelated settings.
 
 import { getSettings, setSettings } from './store.js';
-import { renderPetArt } from './pet-art.js?v=43';
+import { buildNextBestAction, isRetentionEvidence } from './learning-engine.js?v=44';
+import { renderPetArt } from './pet-art.js?v=44';
 
 export const PET_UPDATED_EVENT = 'n2:pet-updated';
 export const PET_COMPLETION_EVENT = 'n2:lesson-complete';
@@ -81,7 +82,8 @@ export function setPetPreferences(patch) {
 
 export function getPetMastery(reviews = []) {
   const mastered = (Array.isArray(reviews) ? reviews : []).filter((review) => (
-    (Number(review?.lapses) || 0) > 0
+    ['lesson-book', 'flashcard'].includes(review?.source) && isRetentionEvidence(review)
+    && (Number(review?.lapses) || 0) > 0
     && review?.lastResult === 'correct'
     && (Number(review?.intervalDays) || 0) >= 7
   ));
@@ -111,18 +113,19 @@ const CATEGORY_LABELS = Object.freeze({
 export function buildPetCoachState({ dailyPlan = [], weaknessProfile = {}, miniTest = [], readiness = {}, reviews = [] } = {}) {
   const evolution = getPetEvolution(reviews);
   const due = Math.max(0, Number(weaknessProfile?.due) || 0);
-  const total = Math.max(0, Number(weaknessProfile?.total) || 0);
   const weakest = weaknessProfile?.top?.[0]?.categoryId || readiness?.weakestCategory || '';
   const skill = CATEGORY_LABELS[weakest] || 'N2';
-  if (miniTest.length && (due || total)) {
-    const count = due || total;
+  const action = buildNextBestAction({ plan: dailyPlan, weaknessProfile, miniTest });
+  if (action.label === 'Ôn trong bài gốc') return { mood: 'focused', moodLabel: 'Sẵn sàng ôn bài', evolution, quest: action };
+  if (action.type === 'review') {
+    const count = miniTest.length;
     return {
       mood: 'focused',
       moodLabel: 'Đang cầm thẻ lỗi',
       evolution,
       quest: {
         title: due ? 'Ưu tiên ôn đúng hạn' : 'Củng cố điểm yếu',
-        reason: `${count} lỗi ${skill} ${due ? 'đang đến hạn' : 'đã sẵn sàng luyện lại'}.`,
+        reason: `${count} mục ${skill} đang đến hạn.`,
         label: 'Ôn 3 phút',
         route: '#/review',
       },
@@ -335,7 +338,7 @@ export function mountPet(target, options = {}) {
       </div>`;
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
-    import('./pet-companion.js?v=43').then(({ mountPetCompanion }) => {
+    import('./pet-companion.js?v=44').then(({ mountPetCompanion }) => {
       if (destroyed || loadToken !== companionLoadToken || !companionHost?.isConnected) return;
       petCompanionController = mountPetCompanion(companionHost, {
         mount,

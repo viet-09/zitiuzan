@@ -74,13 +74,15 @@ export function searchCurriculum(index, query, limit = 30) {
 
 export function recordReviewResult(previous, input) {
   const now = input.now instanceof Date ? input.now : new Date(input.now || Date.now());
-  const prior = previous || {};
+  const prior = input.source === 'lesson-book' && previous?.source !== 'lesson-book' ? {} : previous || {};
   const attempts = Math.max(0, Number(prior.attempts) || 0) + 1;
   const correctAttempts = Math.max(0, Number(prior.correctAttempts) || 0) + (input.correct ? 1 : 0);
   const lapses = Math.max(0, Number(prior.lapses) || 0) + (input.correct ? 0 : 1);
   const priorInterval = Math.max(0, Number(prior.intervalDays) || 0);
-  const intervalDays = input.correct ? (priorInterval <= 0 ? 1 : Math.min(60, Math.ceil(priorInterval * 2.2))) : 0;
-  const dueAt = new Date(now.getTime() + intervalDays * 86_400_000);
+  const priorDue = Date.parse(prior.dueAt);
+  const isEarly = input.correct && prior.lastResult === 'correct' && priorInterval > 0 && priorDue > now.getTime();
+  const intervalDays = input.correct ? (isEarly ? priorInterval : priorInterval <= 0 ? 1 : Math.min(60, Math.ceil(priorInterval * 2.2))) : 0;
+  const dueAt = new Date(isEarly ? priorDue : now.getTime() + intervalDays * 86_400_000);
   const incomingOptions = Array.isArray(input.options)
     ? input.options.map((option) => String(option ?? '')).filter(Boolean).slice(0, 8)
     : null;
@@ -101,7 +103,7 @@ export function recordReviewResult(previous, input) {
     options,
     correctIndex,
     selectedAnswer: String(input.selectedAnswer ?? prior.selectedAnswer ?? ''),
-    source: String(input.source || prior.source || 'lesson'),
+    source: String(input.source === 'mini-test' && prior.source ? prior.source : input.source || prior.source || 'lesson'),
     attempts,
     correctAttempts,
     lapses,
@@ -117,6 +119,40 @@ export function getDueReviews(reviews, now = new Date()) {
   return (reviews || [])
     .filter((item) => Number.isFinite(Date.parse(item?.dueAt)) && Date.parse(item.dueAt) <= timestamp)
     .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
+}
+
+/** Retention evidence at the level of an individual verified practice item.
+ *  A repeated correct answer before its due date cannot advance the interval.
+ *  This is a conservative heuristic, not a calibrated proficiency estimate. */
+export function reviewMastery(review, now = new Date()) {
+  if (!['lesson-book', 'flashcard'].includes(review?.source) || !isRetentionEvidence(review)) return 'unassessed';
+  const attempts = Math.max(0, Number(review?.attempts) || 0);
+  const correct = Math.min(attempts, Math.max(0, Number(review?.correctAttempts) || 0));
+  const interval = Math.max(0, Number(review?.intervalDays) || 0);
+  if (!attempts) return 'unassessed';
+  if (review?.lastResult !== 'correct') return 'learning';
+  if (Date.parse(review.dueAt) <= Number(now)) return 'due';
+  if (correct >= 4 && interval >= 14) return 'retained';
+  if (correct >= 3 && interval >= 3) return 'consolidating';
+  return 'learning';
+}
+
+export function summarizeMastery(reviews, now = new Date()) {
+  const summary = { assessed: 0, learning: 0, due: 0, consolidating: 0, retained: 0, byCategory: {} };
+  const seen = new Set();
+  for (const review of Array.isArray(reviews) ? reviews : []) {
+    if (!review?.key || seen.has(review.key)) continue;
+    seen.add(review.key);
+    const state = reviewMastery(review, now);
+    if (state === 'unassessed') continue;
+    const category = review.categoryId || 'other';
+    const bucket = summary.byCategory[category] ||= { assessed: 0, learning: 0, due: 0, consolidating: 0, retained: 0 };
+    summary.assessed += 1;
+    bucket.assessed += 1;
+    summary[state] += 1;
+    bucket[state] += 1;
+  }
+  return summary;
 }
 
 function safeDate(value) {
@@ -135,10 +171,30 @@ function reviewPriority(review, nowTimestamp) {
     + errorRate * 20;
 }
 
+export function reviewRequiresLesson(review) {
+  return ['reading', 'listening'].includes(review?.categoryId) || review?.source !== 'lesson-book';
+}
+
+export function isRetentionEvidence(review) {
+  return ['lesson-book', 'flashcard'].includes(review?.source) && !/:r\d+$/.test(review.key || '');
+}
+
+export function isAssessmentEvidence(review) {
+  return isRetentionEvidence(review) && review.source === 'lesson-book';
+}
+
+export function getLegacyReviews(reviews) {
+  return (reviews || []).filter((review) => review?.lessonId && !isRetentionEvidence(review));
+}
+
+export function getContextReviews(reviews, now = new Date()) {
+  return getDueReviews((reviews || []).filter((review) => isRetentionEvidence(review) && reviewRequiresLesson(review)), now);
+}
+
 export function buildWeaknessProfile(reviews, { now = new Date(), limit = 5, lessonId = '' } = {}) {
   const nowTimestamp = now instanceof Date ? now.getTime() : new Date(now).getTime();
   const weaknesses = (Array.isArray(reviews) ? reviews : [])
-    .filter((review) => review && (!lessonId || review.lessonId === lessonId))
+    .filter((review) => isRetentionEvidence(review) && (!lessonId || review.lessonId === lessonId))
     .filter((review) => (Number(review.lapses) || 0) > 0 || review.lastResult === 'wrong')
     .map((review) => ({
       ...review,
@@ -183,9 +239,14 @@ export function formatWeaknessContext(profile) {
   }).join('\n');
 }
 
-export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId = '' } = {}) {
+export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId = '', includeRetention = false } = {}) {
   const profile = buildWeaknessProfile(reviews, { now, limit: Math.max(20, Number(limit) || 5), lessonId });
-  return profile.top
+  const candidates = includeRetention
+    ? [...getDueReviews((reviews || []).filter((review) => !lessonId || review.lessonId === lessonId), now)]
+      .sort((a, b) => reviewPriority(b, Number(now)) - reviewPriority(a, Number(now)))
+    : profile.top;
+  return candidates
+    .filter((review) => !reviewRequiresLesson(review) && isRetentionEvidence(review))
     .map((review) => {
       const options = Array.isArray(review.options)
         ? review.options.map((option) => String(option ?? '')).filter(Boolean)
@@ -209,16 +270,18 @@ export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId =
     .slice(0, Math.max(1, Number(limit) || 5));
 }
 
-export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new Date(), maxItems = 3 }) {
-  const mistakes = reviews.filter((review) => (
-    (Number(review?.lapses) || 0) > 0 || review?.lastResult === 'wrong'
-  ));
-  const plan = getDueReviews(mistakes, now).slice(0, maxItems).map((review) => ({
+export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new Date(), maxItems = 3, minutes = 30, focus = '' }) {
+  const budget = [15, 30, 60, 90].includes(Number(minutes)) ? Number(minutes) : 30;
+  const due = getDueReviews(reviews.filter(isRetentionEvidence), now).sort((a, b) => reviewPriority(b, Number(now)) - reviewPriority(a, Number(now)));
+  const plan = due.slice(0, 1).map((review) => ({
     type: 'review',
     lessonId: review.lessonId,
     categoryId: review.categoryId,
     title: review.prompt || 'Ôn lỗi sai',
     reviewKey: review.key,
+    minutes: Math.min(Math.ceil(budget * 0.4), Math.max(3, due.length * 2)),
+    count: due.length,
+    requiresLesson: reviewRequiresLesson(review),
   }));
   const usedLessons = new Set(plan.map((item) => item.lessonId));
   const nextByCategory = new Map();
@@ -226,7 +289,10 @@ export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new
     if (progress[row.lesson.id] || usedLessons.has(row.lesson.id) || nextByCategory.has(row.category.id)) continue;
     nextByCategory.set(row.category.id, row);
   }
-  for (const row of nextByCategory.values()) {
+  const ordered = [...nextByCategory.values()].sort((a, b) => Number(b.category.id === focus) - Number(a.category.id === focus));
+  const remaining = budget - (plan[0]?.minutes || 0);
+  const lessonCount = Math.min(ordered.length, Math.max(0, maxItems - plan.length), Math.max(1, Math.floor(remaining / 5)));
+  for (const row of ordered.slice(0, lessonCount)) {
     if (plan.length >= maxItems) break;
     plan.push({
       type: 'lesson',
@@ -236,20 +302,23 @@ export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new
       titleEn: row.lesson.titleEn || '',
       week: row.week.week,
       day: row.lesson.day,
+      minutes: Math.floor(remaining / lessonCount),
     });
   }
   return plan;
 }
 
 export function buildNextBestAction({ plan = [], weaknessProfile = {}, miniTest = [] } = {}) {
-  const due = Math.max(0, Number(weaknessProfile?.due) || 0);
-  const total = Math.max(0, Number(weaknessProfile?.total) || 0);
-  if (miniTest.length && (due || total)) {
-    const count = due || total;
+  const retention = plan.find((item) => item.type === 'review');
+  if (retention?.requiresLesson && retention.lessonId) return {
+    type: 'lesson', title: retention.title, reason: 'Mở lại bài gốc để ôn thẻ hoặc sử dụng đầy đủ ngữ cảnh.',
+    label: 'Ôn trong bài gốc', route: `#/lesson/${encodeURIComponent(retention.lessonId)}`, lessonId: retention.lessonId, categoryId: retention.categoryId,
+  };
+  if (miniTest.length) {
     return {
       type: 'review',
-      title: due ? `Ôn ${count} lỗi đang đến hạn` : `Củng cố ${count} lỗi đã ghi`,
-      reason: 'Mini-test dùng đúng các câu bạn từng nhầm.',
+      title: `Ôn ${miniTest.length} mục đang đến hạn`,
+      reason: 'Mini-test kiểm tra lại kiến thức theo lịch ôn.',
       label: 'Ôn 3 phút',
       route: '#/review',
     };
@@ -259,7 +328,7 @@ export function buildNextBestAction({ plan = [], weaknessProfile = {}, miniTest 
     return {
       type: 'lesson',
       title: next.title || 'Bài học tiếp theo',
-      reason: `Bước nhỏ tiếp theo cho ${next.categoryId || 'N2'}.`,
+      reason: 'Tiếp tục bài học chưa hoàn thành trong kế hoạch hôm nay.',
       label: 'Mở bài tiếp theo',
       route: `#/lesson/${encodeURIComponent(next.lessonId)}`,
       lessonId: next.lessonId,
@@ -325,7 +394,7 @@ function trendWindow(history, nowTimestamp, days) {
   const recentAverage = average(recent);
   const previousAverage = average(previous);
   return {
-    delta: recentAverage == null || previousAverage == null ? 0 : Math.round(recentAverage - previousAverage),
+    delta: recentAverage == null || previousAverage == null ? null : Math.round(recentAverage - previousAverage),
     samples: recent.length,
   };
 }
@@ -335,36 +404,39 @@ export function calculateReadiness({ lessons, progress = {}, reviews = [], examH
   const categories = [...new Set(rows.map((row) => row.category.id))];
   const history = Array.isArray(examHistory) ? examHistory : [];
   const examScores = history.map((entry) => percentage(entry?.score?.percentage)).filter((value) => value != null);
-  const examScore = examScores.length ? examScores.reduce((sum, value) => sum + value, 0) / examScores.length : 0;
   const byCategory = {};
   const evidenceByCategory = {};
   for (const categoryId of categories) {
     const categoryRows = rows.filter((row) => row.category.id === categoryId);
-    const completion = categoryRows.length
-      ? categoryRows.filter((row) => progress[row.lesson.id]).length / categoryRows.length
-      : 0;
-    const categoryReviews = reviews.filter((review) => review.categoryId === categoryId);
+    const categoryReviews = reviews.filter((review) => review.categoryId === categoryId && isAssessmentEvidence(review));
     const attempts = categoryReviews.reduce((sum, review) => sum + (Number(review.attempts) || 0), 0);
     const correct = categoryReviews.reduce((sum, review) => sum + (Number(review.correctAttempts) || 0), 0);
-    const reviewAccuracy = attempts ? correct / attempts : 0;
+    const unique = new Map(categoryReviews.filter((review) => review.key).map((review) => [review.key, review]));
+    const reviewAccuracy = unique.size
+      ? [...unique.values()].filter((review) => review.lastResult === 'correct').length / unique.size
+      : attempts ? correct / attempts : 0;
     const section = examSectionEvidence(history, categoryId);
-    const categoryExamScore = section.score == null ? examScore : section.score;
-    byCategory[categoryId] = Math.round(Math.min(100, completion * 45 + reviewAccuracy * 25 + categoryExamScore * 0.3));
+    const assessmentWeight = attempts ? 1 : 0;
+    const examWeight = section.score == null ? 0 : 1;
+    const measured = (reviewAccuracy * 100 * assessmentWeight + (section.score || 0) * examWeight) / (assessmentWeight + examWeight || 1);
+    byCategory[categoryId] = Math.round(measured);
     const categoryEvidence = {
       completedLessons: categoryRows.filter((row) => progress[row.lesson.id]).length,
       totalLessons: categoryRows.length,
       reviewAttempts: attempts,
       examQuestions: section.total,
+      combinedExam: section.total > 0 && EXAM_SECTION_BY_CATEGORY[categoryId] === 'vocab_grammar',
     };
     evidenceByCategory[categoryId] = {
       ...categoryEvidence,
-      confidence: evidenceConfidence(categoryEvidence),
+      confidence: categoryEvidence.combinedExam && !attempts ? 'low' : evidenceConfidence({ ...categoryEvidence, reviewAttempts: unique.size || attempts }),
     };
   }
-  const values = Object.values(byCategory);
+  const measuredCategories = Object.keys(byCategory).filter((id) => evidenceByCategory[id].reviewAttempts || evidenceByCategory[id].examQuestions);
+  const values = measuredCategories.map((id) => byCategory[id]);
   const completedLessons = rows.filter((row) => progress[row.lesson.id]).length;
-  const reviewAttempts = reviews.reduce((sum, review) => sum + (Number(review?.attempts) || 0), 0);
-  const weakestCategory = Object.entries(byCategory)
+  const reviewAttempts = reviews.filter(isAssessmentEvidence).reduce((sum, review) => sum + (Number(review?.attempts) || 0), 0);
+  const weakestCategory = Object.entries(byCategory).filter(([id]) => measuredCategories.includes(id))
     .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))[0]?.[0] || '';
   const confidenceValues = Object.values(evidenceByCategory).map((entry) => entry.confidence);
   const confidence = confidenceValues.length >= 4 && confidenceValues.filter((value) => value === 'high').length >= 4
@@ -374,6 +446,7 @@ export function calculateReadiness({ lessons, progress = {}, reviews = [], examH
   return {
     overall: values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : 0,
     byCategory,
+    measuredCategories: measuredCategories.length,
     weakestCategory,
     confidence,
     evidenceByCategory,

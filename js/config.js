@@ -22,6 +22,8 @@ export const DEFAULT_SETTINGS = {
   liveModel: 'gemini-3.1-flash-live-preview',
   furigana: true,
   examTargetDate: '',
+  studyMinutes: 30,
+  studyFocus: '',
 };
 
 // EXACT tutor system prompt — do not alter wording.

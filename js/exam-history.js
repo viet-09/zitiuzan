@@ -34,7 +34,7 @@ function isGradedAttempt(item) {
   if (pct != null) {
     // The server writes "<n>%". Anything else — a bare number, a forged
     // 250%, a word — is a tampered entry.
-    const match = /^(\d{1,3})%$/.exec(String(pct));
+    const match = /^(\d{1,3}(?:\.\d)?)%$/.exec(String(pct));
     if (!match) return false;
     const value = Number(match[1]);
     if (!Number.isFinite(value) || value > 100) return false;

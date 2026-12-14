@@ -5,8 +5,8 @@
 
 import { currentUser, signInWithGoogle, signOut, ready as supabaseReady } from './supabase.js';
 import { getProfile, renderAvatar, openProfileDialog, saveProfile } from './profile.js';
-import { PET_TYPES, getPetEvolution, getPetMemories, getPetPreferences, getPetSkins, setPetPreferences, renderPet } from './pet.js?v=43';
-import { mountPetMotion } from './pet-motion.js?v=43';
+import { PET_TYPES, getPetEvolution, getPetMemories, getPetPreferences, getPetSkins, setPetPreferences, renderPet } from './pet.js?v=44';
+import { mountPetMotion } from './pet-motion.js?v=44';
 import { clearUserScopedStorage } from './account-storage.js';
 import { learningState } from './learning-state.js';
 import { flushCompletionQueue, flushReviewQueue } from './sync.js';
@@ -70,6 +70,7 @@ async function paint(el) {
       ${user ? `<p class="profile-page__email">${escapeHtml(user.email || '')}</p>` : ''}
     </header>
     <div class="profile-page__actions">
+      <a class="tts-btn" href="#/leaderboard">Xếp hạng</a>
       <button type="button" class="tts-btn" data-action="edit-profile">Chỉnh tên / ảnh đại diện</button>
       <button type="button" class="tts-btn back-btn" data-action="${user ? 'sign-out' : 'sign-in'}">${user ? 'Đăng xuất' : 'Đăng nhập bằng Google để đồng bộ'}</button>
     </div>
@@ -128,15 +129,19 @@ async function paint(el) {
       // Push anything still waiting in the offline queues before the session
       // and its local copies disappear. Signing out used to clear these
       // outright, so a lesson completed on a flaky connection could be lost
-      // without a word. If a flush fails the queues survive in localStorage
-      // and are retried on the next sign-in, so the sign-out still proceeds.
+      // without a word. Preserve this account's local data if a flush fails.
       const user = await currentUser();
       if (user?.id) {
-        try {
-          await flushCompletionQueue(user.id);
-          await flushReviewQueue(user.id);
-        } catch (syncErr) {
-          console.warn('[profile] pending sync could not be flushed:', syncErr);
+        const pendingCompletion = await flushCompletionQueue(user.id);
+        const pendingReviews = await flushReviewQueue(user.id);
+        if (pendingCompletion || pendingReviews) {
+          btn.disabled = false;
+          const status = document.createElement('p');
+          status.setAttribute('role', 'alert');
+          status.textContent = 'Còn tiến độ chưa đồng bộ. Hãy kết nối mạng và thử đăng xuất lại.';
+          btn.parentElement.querySelector('[role="alert"]')?.remove();
+          btn.after(status);
+          return;
         }
       }
       await signOut();

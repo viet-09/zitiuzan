@@ -35,12 +35,13 @@ function parseHash(hash) {
   if (parts[0] === 'exam') return { name: 'exam', params: [] };
   if (parts[0] === 'profile') return { name: 'profile', params: [] };
   if (parts[0] === 'review') return { name: 'review', params: [] };
+  if (parts[0] === 'curriculum') return { name: 'curriculum', params: [parts[1] || ''] };
   return { name: 'dashboard', params: [] };
 }
 
 function updateActiveNav(routeName) {
   try {
-    const activeRoute = routeName === 'lesson' || routeName === 'review' ? 'dashboard' : routeName;
+    const activeRoute = routeName === 'lesson' ? 'curriculum' : routeName === 'voice' ? 'tutor' : routeName;
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       const route = btn.getAttribute('data-route');
       const active = route === activeRoute;
@@ -77,13 +78,14 @@ function updateRouteMetadata(routeName) {
 
   const labels = {
     dashboard: 'Tổng quan',
+    curriculum: 'Giáo trình',
     lesson: 'Bài học',
     tutor: 'Gia sư AI',
     voice: 'Luyện nói',
     leaderboard: 'Bảng xếp hạng',
     exam: 'Thi thử',
     profile: 'Hồ sơ cá nhân',
-    review: 'Mini-test điểm yếu',
+    review: 'Ôn tập',
   };
   const label = labels[routeName] || labels.dashboard;
   document.title = `${label} – 日本語総まとめ N2`;
@@ -122,6 +124,8 @@ function render() {
       result = _routes.profile(_rootEl);
     } else if (name === 'review' && typeof _routes.review === 'function') {
       result = _routes.review(_rootEl);
+    } else if (name === 'curriculum' && typeof _routes.curriculum === 'function') {
+      result = _routes.curriculum(_rootEl, params[0]);
     } else if (typeof _routes.dashboard === 'function') {
       result = _routes.dashboard(_rootEl);
     }

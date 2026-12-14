@@ -18,7 +18,7 @@ import {
 import { createFakeStorage } from './helpers/fake-storage.mjs';
 
 function mastered(categoryId, key) {
-  return { key, categoryId, lapses: 2, lastResult: 'correct', intervalDays: 7 };
+  return { key, categoryId, lapses: 2, source: 'lesson-book', lastResult: 'correct', intervalDays: 7 };
 }
 
 test('pet evolution follows mastered weaknesses and skill balance, not streak alone', () => {
@@ -42,7 +42,7 @@ test('pet coach chooses a due review quest before a new lesson', () => {
   });
   assert.equal(state.mood, 'focused');
   assert.equal(state.quest.route, '#/review');
-  assert.match(state.quest.reason, /2 lỗi ngữ pháp/);
+  assert.match(state.quest.reason, /1 mục ngữ pháp/);
   assert.equal(state.evolution.id, 'hatchling');
 });
 

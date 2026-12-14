@@ -1,3 +1,11 @@
+/* Recall cards and contextual review */
+.lesson-recall { margin: 1rem 0; padding: 1.1rem; border: 1px solid var(--border, #d5d6dc); border-radius: 14px; }
+.recall-prompt { font-size: clamp(1.5rem, 4vw, 2.25rem); font-weight: 700; overflow-wrap: anywhere; margin: 1rem 0; }
+.recall-answer { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem 0; }
+.recall-actions, .context-review-list { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.context-review-list { margin: 1rem 0; }
+.context-review-list > h2, .context-review-list > p { flex-basis: 100%; }
+.context-review-list button { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 /* ==========================================================================
    N2 Study Journal — styles.css
    TYPOGRAPHY FIRST design system: ink on warm paper, one vivid vermillion
@@ -3351,6 +3359,14 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 }
 
 .learning-hub-head h2 { font: 900 clamp(1.65rem, 4vw, 2.7rem)/1 var(--font-display); }
+.mastery-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; border-block: 1px solid var(--border-color); padding: 12px 0; }
+.mastery-strip > div { display: grid; gap: 5px; min-width: 0; }
+.mastery-strip strong { font: 800 clamp(1.3rem, 4vw, 2rem)/1 var(--font-display); }
+.mastery-strip span { color: var(--text-muted); font: 600 .75rem/1.35 var(--font-sans); }
+.study-preferences { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
+.study-preferences label { display: grid; gap: 4px; color: var(--text-muted); font: 600 .75rem/1.4 var(--font-sans); flex: 1 1 100px; }
+.study-preferences select { min-height: 44px; width: 100%; min-width: 0; font: inherit; color: var(--text-primary); background: var(--bg-card); border: 1px solid var(--border-dark); padding: 6px; }
+.curriculum-page-head { margin: 0 0 24px; }
 .eyebrow {
     margin-bottom: 6px;
     color: var(--accent-red);
@@ -4363,4 +4379,27 @@ body.modal-open { overflow: hidden; }
     .kanji-writing-card .modal-header { padding-block: 12px; }
     .kanji-writing-card .modal-body { padding: 12px; }
     .kanji-writing-actions { padding: 10px 12px; }
+}
+
+
+/* The workspace opens on its next useful learning action. */
+:root[data-route='dashboard'] .masthead { padding-top: 16px; padding-bottom: 16px; margin-bottom: 20px; }
+:root[data-route='dashboard'] .masthead-title { font-size: clamp(2rem, 6vw, 4rem); margin-bottom: 6px; }
+:root[data-route='dashboard'] .masthead-bar { padding-bottom: 8px; margin-bottom: 10px; padding-right: 44px; }
+:root[data-route='dashboard'] .masthead-tools { margin-top: 10px; }
+:root[data-route='dashboard'] .learning-hub { margin-bottom: 24px; }
+.lesson-recall { scroll-margin-top: 84px; }
+.lesson-recall .recall-actions { padding-bottom: 56px; }
+@media (max-width: 600px) {
+  :root[data-route='dashboard'] .masthead { padding: 12px 14px; margin-bottom: 12px; }
+  :root[data-route='dashboard'] .masthead-title { font-size: clamp(1.8rem, 7.5vw, 2.4rem); }
+  :root[data-route='dashboard'] .masthead-bar { font-size: 9px; gap: 5px; padding-right: 38px; margin-bottom: 8px; }
+  :root[data-route='dashboard'] .masthead-sub { font-size: .85rem; line-height: 1.35; }
+  :root[data-route='dashboard'] .masthead-tools { margin-top: 8px; }
+  :root[data-route='dashboard'] .stats-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :root[data-route='dashboard'] .stat-item { padding: 12px 8px; border-bottom: 0; }
+  :root[data-route='dashboard'] .stat-value { font-size: clamp(1rem, 5vw, 1.4rem); }
+  :root[data-route='dashboard'] .stat-label { font-size: .58rem; letter-spacing: .02em; }
+  .lesson-local-nav { overflow-x: auto; }
+  .lesson-local-nav > button { flex-shrink: 0; }
 }

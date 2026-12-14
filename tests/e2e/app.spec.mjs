@@ -32,9 +32,11 @@ test('adaptive dashboard search and lesson review work end to end', async ({ pag
   await expect(page.locator('.daily-plan .plan-item')).toHaveCount(3);
   await expect(page.locator('.curriculum-browser')).toBeHidden();
   await page.getByRole('button', { name: 'Xem toàn bộ giáo trình' }).click();
+  await expect(page).toHaveURL(/#\/curriculum$/);
   await expect(page.locator('.lessons-grid:visible')).toHaveCount(5);
   await expect(page.locator('.lesson-item')).toHaveCount(33);
 
+  await page.getByRole('button', { name: /Hôm nay/ }).click();
   const search = page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' });
   await search.fill('ngữ pháp');
   await expect(page.locator('.search-result-grid .plan-item').first()).toBeVisible();
@@ -194,7 +196,7 @@ test('book reader keeps every source image inside one continuous page strip', as
 test('a due weakness launches a mini-test and updates readiness evidence', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('n2_reviews_v1', JSON.stringify([{
-      key: 'g1d1:q0', lessonId: 'g1d1', categoryId: 'grammar',
+      key: 'g1d1:q0', source: 'lesson-book', lessonId: 'g1d1', categoryId: 'grammar',
       prompt: 'もう雨は降る（　）。',
       options: ['ために', 'に違いない'], correctIndex: 1, correctAnswer: 'に違いない',
       attempts: 2, correctAttempts: 0, lapses: 2, lastResult: 'wrong',
@@ -216,7 +218,7 @@ test('a due weakness launches a mini-test and updates readiness evidence', async
 test('pixel desktop companion roams, reacts, drags and keeps its learning quest', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('n2_reviews_v1', JSON.stringify([{
-      key: 'g1d1:q0', lessonId: 'g1d1', categoryId: 'grammar', prompt: '雨が降る（　）。',
+      key: 'g1d1:q0', source: 'lesson-book', lessonId: 'g1d1', categoryId: 'grammar', prompt: '雨が降る（　）。',
       options: ['ために', 'に違いない'], correctIndex: 1, correctAnswer: 'に違いない',
       attempts: 2, correctAttempts: 0, lapses: 2, lastResult: 'wrong',
       lastReviewedAt: '2026-08-17T00:00:00Z', dueAt: '2026-08-17T00:00:00Z',
@@ -318,7 +320,7 @@ test('pixel desktop companion roams, reacts, drags and keeps its learning quest'
   const panel = page.getByRole('region', { name: 'Nhiệm vụ của bạn đồng hành' });
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Ôn 3 phút' })).toBeVisible();
-  await expect(panel).toContainText('lỗi ngữ pháp');
+  await expect(panel).toContainText('mục ngữ pháp');
   await expect(petWidget).toHaveAttribute('data-reaction', '', { timeout: 3_000 });
   const sizeBeforeScroll = await petCompanion.boundingBox();
   await page.evaluate(() => window.scrollTo(0, 500));
@@ -518,4 +520,72 @@ test('mobile dashboard has no horizontal overflow and passes serious axe checks'
   expect(box?.y).toBe(0);
   expect(Math.round(box?.width || 0)).toBe(375);
   expect(Math.round(box?.height || 0)).toBe(812);
+});
+
+test('recall cards reveal an answer and schedule a successful recall', async ({ page }) => {
+  await page.goto('/#/lesson/g1d1');
+  await dismissAuthGateForComponentChecks(page);
+  const section = page.locator('[data-lesson-recall]');
+  await expect(section).toBeVisible();
+  await expect(section.locator('.recall-answer')).toHaveCount(0);
+  await section.getByRole('button', { name: 'Xem đáp án' }).click();
+  await expect(section.locator('.recall-answer')).toBeVisible();
+  await section.getByRole('button', { name: 'Đã nhớ' }).click();
+  const reviews = await page.evaluate(() => JSON.parse(localStorage.getItem('n2_reviews_v1') || '[]'));
+  expect(reviews.some((row) => row.source === 'flashcard' && row.lastResult === 'correct' && row.intervalDays === 1)).toBe(true);
+});
+
+test('VFinal responsive workspace journey and local performance sample', async ({ browser }, testInfo) => {
+  test.setTimeout(90_000);
+  const samples = [];
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+    const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const start = performance.now();
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Hôm nay học gì?', includeHidden: true }).waitFor({ state: 'visible' });
+    const firstHeadingMs = Math.round(performance.now() - start);
+    await dismissAuthGateForComponentChecks(page);
+    const metrics = await page.evaluate(() => ({
+      viewport: innerWidth,
+      document: document.documentElement.scrollWidth,
+      resources: performance.getEntriesByType('resource').length,
+      transferBytes: performance.getEntriesByType('resource').reduce((sum, entry) => sum + entry.transferSize, 0),
+    }));
+    expect(metrics.document).toBeLessThanOrEqual(metrics.viewport + 1);
+    await page.screenshot({ path: testInfo.outputPath('dashboard-' + viewport.width + '.png'), animations: 'disabled' });
+    await page.getByRole('button', { name: 'Xem toàn bộ giáo trình' }).click();
+    await expect(page.locator('.lessons-grid:visible')).toHaveCount(5);
+    if (viewport.width === 390) {
+      await page.goto('/#/lesson/g1d1');
+      await dismissAuthGateForComponentChecks(page);
+      const recall = page.locator('[data-lesson-recall]');
+      await recall.getByRole('button', { name: 'Xem đáp án' }).click();
+      await expect(recall.locator('.recall-answer')).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath('recall-390.png'), animations: 'disabled' });
+    }
+    expect(errors).toEqual([]);
+    samples.push({ ...viewport, firstHeadingMs, ...metrics });
+    await context.close();
+  }
+  console.log('VFINAL_LOCAL_METRICS', JSON.stringify(samples));
+});
+
+test('legacy review remains accessible without contaminating the daily schedule', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('n2_reviews_v1', JSON.stringify([{
+      key: 'g1d1:q0', source: 'lesson', lessonId: 'g1d1', categoryId: 'grammar',
+      prompt: '以前の練習', correctAnswer: '旧', attempts: 1, correctAttempts: 0, lapses: 1,
+      lastResult: 'wrong', dueAt: '2026-08-17T00:00:00Z', lastReviewedAt: '2026-08-17T00:00:00Z',
+    }]));
+  });
+  await page.goto('/#/review');
+  await dismissAuthGateForComponentChecks(page);
+  await expect(page.getByRole('heading', { name: 'Chưa có câu đến hạn ôn' })).toBeVisible();
+  await page.getByText('Lịch sử ôn cũ (1 bài)', { exact: true }).click();
+  await page.getByRole('button', { name: '以前の練習' }).click();
+  await expect(page).toHaveURL(/#\/lesson\/g1d1$/);
+  await expect(page.getByRole('button', { name: 'Thẻ nhớ', exact: true })).toBeVisible();
 });

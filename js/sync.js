@@ -16,7 +16,7 @@ import {
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl } from './profile-avatar.js';
 import { migrateLegacyStorage } from './account-storage.js';
-import { learningState } from './learning-state.js';
+import { learningState, REVIEW_CAPACITY } from './learning-state.js';
 import { mergeReviewCollections, reviewFromRow, reviewToRow } from './review-sync.js';
 
 const COMPLETION_QUEUE_KEY = 'n2_completion_queue_v1';
@@ -184,7 +184,7 @@ function readReviewQueue() {
 }
 
 function writeReviewQueue(queue) {
-  try { localStorage.setItem(REVIEW_QUEUE_KEY, JSON.stringify(queue.slice(-1000))); } catch { /* best effort */ }
+  try { localStorage.setItem(REVIEW_QUEUE_KEY, JSON.stringify(queue.slice(-REVIEW_CAPACITY))); } catch (error) { console.warn('[sync] cannot persist review queue:', error?.message || error); }
 }
 
 export function queueReviewMutation(review, userId) {
@@ -215,18 +215,17 @@ export async function syncReviewRemote(review, userId) {
 export async function flushReviewQueue(userId) {
   if (!userId) return;
   const queue = readReviewQueue();
-  const currentByKey = new Map(learningState.getReviews().map((review) => [review.key, review]));
-  const others = queue.filter((item) => item.userId !== userId);
-  const failed = [];
+  const succeeded = new Set();
   for (const item of queue.filter((entry) => entry.userId === userId)) {
-    const review = currentByKey.get(item.review?.key) || item.review;
+    const review = learningState.getReviews().find((row) => row.key === item.review?.key) || item.review;
     try {
       await pushReviewRemote(review, userId);
-    } catch {
-      failed.push({ ...item, review });
-    }
+      succeeded.add(JSON.stringify(item));
+    } catch (error) { console.warn('[sync] pending review:', error?.message || error); }
   }
-  writeReviewQueue([...others, ...failed]);
+  const pending = readReviewQueue().filter((item) => !succeeded.has(JSON.stringify(item)));
+  writeReviewQueue(pending);
+  return pending.filter((item) => item.userId === userId).length;
 }
 
 export function queueCompletionMutation(mutation, user) {
@@ -255,16 +254,16 @@ export async function flushCompletionQueue(userId) {
   if (!userId) return;
   const queue = readCompletionQueue();
   const mine = queue.filter((item) => item.userId === userId);
-  const others = queue.filter((item) => item.userId !== userId);
-  const failed = [];
+  const succeeded = new Set();
   for (const item of mine) {
     try {
       await setLessonCompletionRemote(item);
-    } catch {
-      failed.push(item);
-    }
+      succeeded.add(JSON.stringify(item));
+    } catch (error) { console.warn('[sync] pending completion:', error?.message || error); }
   }
-  writeCompletionQueue([...others, ...failed]);
+  const pending = readCompletionQueue().filter((item) => !succeeded.has(JSON.stringify(item)));
+  writeCompletionQueue(pending);
+  return pending.filter((item) => item.userId === userId).length;
 }
 
 /** Ceiling for a stored avatar, matched by a CHECK constraint on the row. */
@@ -294,6 +293,21 @@ export function mergeProfileFromCloud(row, local) {
   };
 }
 
+const REVIEW_COLUMNS = 'review_key,lesson_id,category_id,prompt,correct_answer,options,correct_index,selected_answer,source,attempts,correct_attempts,lapses,interval_days,last_result,last_reviewed_at,due_at';
+
+async function fetchAllReviews(sb, userId) {
+  const pageSize = 500;
+  const data = [];
+  for (let offset = 0; offset < REVIEW_CAPACITY; offset += pageSize) {
+    const result = await sb.from('learning_reviews').select(REVIEW_COLUMNS).eq('user_id', userId)
+      .order('last_reviewed_at', { ascending: false }).order('review_key').range(offset, offset + pageSize - 1);
+    if (result.error) return { data: null, error: result.error };
+    data.push(...(result.data || []));
+    if ((result.data || []).length < pageSize) break;
+  }
+  return { data, error: null };
+}
+
 /**
  * Pull the authed user's data from Supabase and seed the in-memory caches
  * so the rest of the app can keep reading from store.js as before.
@@ -305,7 +319,7 @@ export async function pullFromCloud(userId) {
   const [profileRes, progressRes, reviewsRes] = await Promise.all([
     sb.from('user_profiles').select('display_name,avatar_type,avatar_data,streak,last_study_date,furigana,exam_target_date').eq('user_id', userId).maybeSingle(),
     sb.from('learning_progress').select('lesson_id').eq('user_id', userId),
-    sb.from('learning_reviews').select('review_key,lesson_id,category_id,prompt,correct_answer,options,correct_index,selected_answer,source,attempts,correct_attempts,lapses,interval_days,last_result,last_reviewed_at,due_at').eq('user_id', userId),
+    fetchAllReviews(sb, userId),
   ]);
 
   if (profileRes.data) {

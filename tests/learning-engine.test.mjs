@@ -59,7 +59,7 @@ test('wrong answers become due reviews and successful reviews increase interval'
 
 test('daily plan prioritizes due reviews then the next unfinished lessons across skills', () => {
   const due = [{
-    key: 'k1d1:q0', lessonId: 'k1d1', categoryId: 'kanji', prompt: '禁止',
+    key: 'k1d1:q0', source: 'lesson-book', lessonId: 'k1d1', categoryId: 'kanji', prompt: '禁止',
     dueAt: '2026-08-17T00:00:00.000Z', intervalDays: 0, lapses: 1,
   }];
   const plan = buildDailyPlan({
@@ -79,8 +79,8 @@ test('readiness combines completion, review accuracy and mock-exam evidence', ()
     lessons,
     progress: { k1d1: true, k1d2: true },
     reviews: [
-      { categoryId: 'kanji', attempts: 4, correctAttempts: 3 },
-      { categoryId: 'grammar', attempts: 2, correctAttempts: 1 },
+      { source: 'lesson-book', categoryId: 'kanji', attempts: 4, correctAttempts: 3 },
+      { source: 'lesson-book', categoryId: 'grammar', attempts: 2, correctAttempts: 1 },
     ],
     examHistory: [{ score: { percentage: 80 } }],
   });
@@ -101,8 +101,8 @@ test('readiness uses section evidence, reports confidence and 7/30 day trends', 
     lessons,
     progress: { k1d1: true, k1d2: true, g1d1: true },
     reviews: [
-      { categoryId: 'kanji', attempts: 12, correctAttempts: 10 },
-      { categoryId: 'grammar', attempts: 12, correctAttempts: 9 },
+      { source: 'lesson-book', categoryId: 'kanji', attempts: 12, correctAttempts: 10 },
+      { source: 'lesson-book', categoryId: 'grammar', attempts: 12, correctAttempts: 9 },
     ],
     examHistory: [
       {
@@ -144,8 +144,8 @@ test('next best action exposes exactly one useful route without guilt copy', () 
   });
   assert.deepEqual(reviewAction, {
     type: 'review',
-    title: 'Ôn 2 lỗi đang đến hạn',
-    reason: 'Mini-test dùng đúng các câu bạn từng nhầm.',
+    title: 'Ôn 1 mục đang đến hạn',
+    reason: 'Mini-test kiểm tra lại kiến thức theo lịch ôn.',
     label: 'Ôn 3 phút',
     route: '#/review',
   });
@@ -167,7 +167,7 @@ test('weakness profile ranks due repeated mistakes above mastered items', () => 
   const now = new Date('2026-08-18T12:00:00Z');
   const profile = buildWeaknessProfile([
     {
-      key: 'g1d1:q0', lessonId: 'g1d1', categoryId: 'grammar', prompt: '電車が遅れた（　）。',
+      key: 'g1d1:q0', source: 'lesson-book', lessonId: 'g1d1', categoryId: 'grammar', prompt: '電車が遅れた（　）。',
       correctAnswer: 'ために', attempts: 4, correctAttempts: 1, lapses: 3,
       lastResult: 'wrong', dueAt: '2026-08-18T10:00:00Z',
     },
@@ -188,7 +188,7 @@ test('weakness profile ranks due repeated mistakes above mastered items', () => 
 test('mini-test uses answerable weaknesses and keeps the correct option index', () => {
   const questions = buildMiniTest([
     {
-      key: 'g1d1:q0', lessonId: 'g1d1', categoryId: 'grammar', prompt: 'もう雨は降る（　）。',
+      key: 'g1d1:q0', source: 'lesson-book', lessonId: 'g1d1', categoryId: 'grammar', prompt: 'もう雨は降る（　）。',
       options: ['ために', 'に違いない'], correctIndex: 1, correctAnswer: 'に違いない',
       attempts: 2, correctAttempts: 0, lapses: 2, lastResult: 'wrong', dueAt: '2026-08-18T00:00:00Z',
     },
@@ -212,7 +212,7 @@ test('mini-test uses answerable weaknesses and keeps the correct option index', 
 
 test('tutor weakness context names the exact prompt and correction without inventing content', () => {
   const profile = buildWeaknessProfile([{
-    key: 'g1d1:q0', lessonId: 'g1d1', categoryId: 'grammar',
+    key: 'g1d1:q0', source: 'lesson-book', lessonId: 'g1d1', categoryId: 'grammar',
     prompt: 'もう雨は降る（　）。', correctAnswer: 'に違いない',
     attempts: 3, correctAttempts: 1, lapses: 2, lastResult: 'wrong', dueAt: '2026-08-18T00:00:00Z',
   }], { now: new Date('2026-08-18T12:00:00Z') });

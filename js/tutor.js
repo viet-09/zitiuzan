@@ -46,6 +46,9 @@ function systemPrompt() {
     prompt += `\n\nGhi nhớ về người học từ các buổi học trước (thói quen, lỗi thường gặp, chủ đề quan tâm, cách trò chuyện họ thích) — áp dụng một cách tự nhiên khi phù hợp, không đọc lại nguyên văn: ${memory}`;
   }
 
+  if (lessonContext?.focusedQuestion) {
+    prompt += `\n\nCâu cần giải thích trước tiên: ${JSON.stringify(lessonContext.focusedQuestion)}. Dùng tiếng Việt, chỉ ra lý do lựa chọn sai, giải thích các lựa chọn, nếu nguồn là ai-reference thì ghi rõ đáp án chỉ là tham khảo, chưa đối chiếu sách.`;
+  }
   if (lessonContext) {
     prompt += `\n\nNgữ cảnh bài học đang mở (nội dung nguồn sách, không được thay thế hoặc bịa thêm):\nDanh mục: ${lessonContext.category || ''}\nTiêu đề: ${lessonContext.title || ''}\nTiêu đề tiếng Anh: ${lessonContext.titleEn || ''}\nDữ liệu: ${lessonContext.content || ''}\nHãy tập trung câu hỏi và giải thích vào đúng bài này.`;
   }
@@ -131,6 +134,7 @@ function shellTemplate() {
       ${lessonContext ? `<aside class="tutor-context-banner" aria-label="Ngữ cảnh bài học"><strong>Đang học:</strong> <span lang="ja">${renderFurigana(lessonContext.title || '')}</span><button type="button" id="tutor-context-clear" aria-label="Bỏ ngữ cảnh bài học">×</button></aside>` : ''}
       ${weaknessProfile?.total ? `<aside class="tutor-weakness-banner" aria-label="Điểm yếu đang ưu tiên"><strong>${weaknessProfile.due || weaknessProfile.total} điểm yếu ưu tiên</strong><span>Gia sư sẽ dùng đúng các lỗi đã ghi, không hỏi ngẫu nhiên.</span></aside>` : ''}
       <div class="chat-toolbar">
+        ${lessonContext ? '' : '<a href="#/voice" class="chat-settings-btn">Luyện nói</a>'}
         <button type="button" id="tutor-clear-btn" class="chat-clear-btn">
           🗑️ Xóa hội thoại
         </button>
@@ -246,7 +250,9 @@ async function fetchFirstChallenge(token = mountToken) {
   setFormDisabled(true);
 
   try {
-    const prompt = weaknessProfile?.total
+    const prompt = lessonContext?.focusedQuestion
+      ? 'Giải thích ngay câu cụ thể trong ngữ cảnh, lý do tôi chọn sai và cách nhận biết đáp án. Nếu chưa có nguồn xác minh, nói rõ.'
+      : weaknessProfile?.total
       ? 'Hãy bắt đầu ngay bằng một câu hỏi ngắn nhắm vào điểm yếu ưu tiên số 1 trong hồ sơ; chưa đưa đáp án trước khi tôi trả lời.'
       : lessonContext
         ? 'Hãy bắt đầu bằng một câu hỏi hoặc thử thách ngắn dựa đúng vào bài học trong ngữ cảnh.'

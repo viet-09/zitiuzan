@@ -3,6 +3,7 @@ import { getDueReviews, recordReviewResult } from './learning-engine.js';
 export const REVIEW_STORAGE_KEY = 'n2_reviews_v1';
 export const BOOKMARK_STORAGE_KEY = 'n2_bookmarks_v1';
 export const REVIEW_RECORDED_EVENT = 'n2:review-recorded';
+export const REVIEW_CAPACITY = 6000;
 
 function readJSON(storage, key, fallback) {
   try {
@@ -33,15 +34,14 @@ export function createLearningState(storage = globalThis.localStorage) {
     getReviews,
     replaceReviews(items) {
       const reviews = Array.isArray(items)
-        ? items.filter((item) => item && typeof item === 'object' && typeof item.key === 'string').slice(-1000)
+        ? items.filter((item) => item && typeof item === 'object' && typeof item.key === 'string')
+          .sort((a, b) => (Date.parse(b.lastReviewedAt) || 0) - (Date.parse(a.lastReviewedAt) || 0)).slice(0, REVIEW_CAPACITY)
         : [];
       writeJSON(storage, REVIEW_STORAGE_KEY, reviews);
       return reviews;
     },
     getDueReviews(now = new Date()) {
-      return getDueReviews(getReviews().filter((item) => (
-        (Number(item?.lapses) || 0) > 0 || item?.lastResult === 'wrong'
-      )), now);
+      return getDueReviews(getReviews(), now);
     },
     recordReview(input) {
       const reviews = getReviews();
@@ -49,7 +49,7 @@ export function createLearningState(storage = globalThis.localStorage) {
       const next = recordReviewResult(index >= 0 ? reviews[index] : null, input || {});
       if (index >= 0) reviews[index] = next;
       else reviews.push(next);
-      writeJSON(storage, REVIEW_STORAGE_KEY, reviews.slice(-1000));
+      writeJSON(storage, REVIEW_STORAGE_KEY, reviews.sort((a, b) => (Date.parse(b.lastReviewedAt) || 0) - (Date.parse(a.lastReviewedAt) || 0)).slice(0, REVIEW_CAPACITY));
       if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
         window.dispatchEvent(new CustomEvent(REVIEW_RECORDED_EVENT, { detail: { review: { ...next } } }));
       }

@@ -11,6 +11,7 @@ import {
   getStreak,
 } from './store.js';
 import { navigate, getCurrentRoute, isRouteActive } from './router.js';
+import { getLessonReturnRoute } from './dashboard.js';
 import { buildFuriganaMarkup, renderFurigana, setFurigana, getFurigana } from './furigana.js';
 import { askText } from './gemini.js';
 import { renderTutor } from './tutor.js';
@@ -20,14 +21,15 @@ import { hydrateLessonAudio } from './lesson-audio.js';
 import { startLessonTimer } from './study-time.js';
 import { completeLessonOnce, toggleLessonCompletion } from './completion.js';
 import { learningState } from './learning-state.js';
+import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=43';
-import { openKanjiSheet } from './kanji-sheet.js?v=43';
-import { announceLessonCompleted } from './pet.js?v=43';
-import { fetchLessonReview, MIN_REVIEW_QUESTIONS } from './lesson-review.js';
+import { openKanjiWritingPad } from './kanji-writing.js?v=44';
+import { openKanjiSheet } from './kanji-sheet.js?v=44';
+import { announceLessonCompleted } from './pet.js?v=44';
+import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent } from './book-content.js?v=43';
+import { ensureLessonContent } from './book-content.js?v=44';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -152,7 +154,9 @@ function renderQuestionItem(question, lessonId, questionIndex) {
   const options = Array.isArray(question?.options) ? question.options : [];
   const headerIndex = question?._originalIndex ?? questionIndex;
   const header = renderQuestionHeader(lessonId, headerIndex);
-  const correct = answerIndex(question);
+  const suspectNumericChoices = findLesson(lessonId)?.category?.id === 'reading' && options.length > 2 && options.every((value, i) => String(value).trim() === String(i + 1));
+  const candidate = answerIndex(question);
+  const correct = suspectNumericChoices || options.length < 2 || candidate < 0 || candidate >= options.length ? -1 : candidate;
   // Book-style "price tag" for reading questions whose options are amounts
   // of money (e.g. "7,000円" / "8,000円"). Rendered as a row of circular
   // price pills alongside the prompt.
@@ -162,8 +166,9 @@ function renderQuestionItem(question, lessonId, questionIndex) {
     ? `<div class="price-tag-row" aria-label="選択肢（金額）">${options.map((o, i) => `<button type="button" class="price-tag" data-action="quiz-option" data-idx="${i}" lang="ja">${renderFurigana(o)}</button>`).join('')}</div>`
     : '';
   return `
-    <div class="quiz-question${isPriceQuestion ? ' quiz-question-price' : ''}" data-correct-idx="${correct}" data-review-key="${escapeHtml(`${lessonId}:q${headerIndex}`)}">
+    <div class="quiz-question${isPriceQuestion ? ' quiz-question-price' : ''}" data-correct-idx="${correct}" data-review-key="${escapeHtml(`${lessonId}:q${headerIndex}`)}" data-answer-source="${correct < 0 ? 'unverified' : question?.answerSource === 'ai-solved' ? 'ai-solved' : 'book'}" data-review-prompt="${escapeHtml(question?.prompt || question?.q || '')}" data-review-options="${escapeHtml(JSON.stringify(options))}">
       ${header}
+      ${correct < 0 ? '<p class="readiness-evidence">Chưa có đáp án dạng chọn một đáng tin cậy. Hãy đối chiếu trang sách.</p>' : question?.answerSource === 'ai-solved' ? '<p class="readiness-evidence">Đáp án tham khảo do AI suy luận, chưa xác minh.</p>' : ''}
       <div class="quiz-q-text" lang="ja">${renderFurigana(question?.prompt || question?.q || '')}</div>
       ${priceTags}
       <div class="quiz-options"${isPriceQuestion ? ' hidden' : ''}>
@@ -367,8 +372,8 @@ function renderListening(lessonId, content) {
       <h2 class="section-heading">Nghe hiểu</h2>
       ${coverageMarkup}${trackMarkup}${introMarkup}
       ${renderImagesSection(lessonId)}
-      ${script ? `<div class="transcript-block">${script}</div>` : ''}
       ${renderQuestions(content.questions, lessonId, 'Câu hỏi nghe hiểu')}
+      ${script ? `<details class="transcript-block"><summary>Xem lời thoại sau khi nghe</summary>${script}</details>` : ''}
     </section>`;
 }
 
@@ -417,17 +422,19 @@ function pageHtml(found, lessonId, content) {
       <nav class="lesson-local-nav" aria-label="Mục lục bài học">
         <button type="button" data-action="jump-to" data-target="lesson-content">Nội dung</button>
         <button type="button" data-action="jump-to" data-target="lesson-practice" data-lesson-practice-link>Luyện tập</button>
-        <button type="button" data-action="jump-to" data-target="lesson-revision" data-lesson-revision-link hidden>Ôn lại</button>
+        <button type="button" data-action="jump-to" data-target="lesson-recall" data-lesson-recall-link hidden>Thẻ nhớ</button>
+        <button type="button" data-action="jump-to" data-target="lesson-revision" data-lesson-revision-link>Ôn AI</button>
         <button type="button" data-action="ask-tutor">Gia sư</button>
         <span class="lesson-local-progress"><strong data-lesson-progress-text>0/0 câu</strong><progress max="1" value="0" data-lesson-progress aria-label="Tiến độ câu luyện tập"></progress></span>
       </nav>
       <div class="lesson-body" id="lesson-content">${renderBookContent(category?.id, content, lessonId)}</div>
+      <section class="lesson-recall" data-lesson-recall id="lesson-recall" hidden></section>
       <section class="quiz-block lesson-revision" id="lesson-revision" data-lesson-revision aria-labelledby="lesson-revision-heading">
         <header class="lesson-revision-head">
           <h3 class="subheading" id="lesson-revision-heading">Ôn lại</h3>
-          <button type="button" class="profile-skip-btn" data-action="refresh-revision" hidden>↻ Làm mới</button>
+          <button type="button" class="profile-skip-btn" data-action="refresh-revision">Tạo câu ôn AI</button>
         </header>
-        <p class="lesson-revision-status" data-revision-status role="status" aria-live="polite">Đang soạn câu ôn thêm cho bài này…</p>
+        <p class="lesson-revision-status" data-revision-status role="status" aria-live="polite">Luyện thêm với câu hỏi AI theo yêu cầu. Đáp án AI chỉ dùng tham khảo.</p>
       </section>
       <div class="lesson-footer-actions">
         <button type="button" class="tutor-lesson-btn" data-action="ask-tutor">🎓 Hỏi gia sư AI</button>
@@ -446,7 +453,7 @@ function renderRevisionItem(question, lessonId, index) {
   const correct = Number.isInteger(question?.answerIndex) ? question.answerIndex : -1;
   const note = String(question?.note || '').trim();
   return `
-    <div class="quiz-question" data-revision data-correct-idx="${correct}" data-review-key="${escapeHtml(`${lessonId}:r${index}`)}"${note ? ` data-revision-note="${escapeHtml(note)}"` : ''}>
+    <div class="quiz-question" data-revision data-review-prompt="${escapeHtml(question?.prompt || '')}" data-review-options="${escapeHtml(JSON.stringify(options))}" data-correct-idx="${correct}" data-review-key="${escapeHtml(`${lessonId}:r${index}`)}"${note ? ` data-revision-note="${escapeHtml(note)}"` : ''}>
       <div class="quiz-q-text" lang="ja">${renderFurigana(question?.prompt || '')}</div>
       <div class="quiz-options">
         ${options.map((option, optionIndex) => `<button type="button" class="quiz-option" data-action="quiz-option" data-idx="${optionIndex}" lang="ja">${renderFurigana(option)}</button>`).join('')}
@@ -477,7 +484,7 @@ function handleQuiz(button, lessonId, categoryId) {
     status.hidden = false;
     const correctTarget = targets[correct];
     const answerLine = correct >= 0 && correctTarget
-      ? `Đáp án: ${correctTarget.textContent.trim()}`
+      ? `${container.dataset.answerSource === 'ai-solved' ? 'Đáp án tham khảo (AI suy luận, chưa đối chiếu sách)' : 'Đáp án trong dữ liệu sách'}: ${correctTarget.textContent.trim()}`
       : 'Đáp án của câu này chưa được xác minh.';
     // Revision questions carry the reason the answer is right; the book's own
     // questions have no such note and just show the answer.
@@ -486,18 +493,19 @@ function handleQuiz(button, lessonId, categoryId) {
   }
   const reviewKey = container.dataset.reviewKey || `${lessonId}:quiz`;
   const wasCorrect = selected === correct;
-  const alreadyTracked = learningState.getReviews().some((review) => review.key === reviewKey);
-  if (correct >= 0 && (!wasCorrect || alreadyTracked)) {
+  container.dataset.selectedIdx = String(selected);
+  if (correct >= 0 && correct < targets.length && container.dataset.answerSource !== 'ai-solved' && container.dataset.revision === undefined) {
+    const originalOptions = JSON.parse(container.dataset.reviewOptions || '[]');
     learningState.recordReview({
       key: reviewKey,
       lessonId,
       categoryId,
-      prompt: container.querySelector('.quiz-q-text')?.textContent?.trim() || 'Câu hỏi ôn tập',
-      correctAnswer: targets[correct]?.textContent?.trim() || '',
-      options: targets.map((target) => target.textContent?.trim() || ''),
+      prompt: container.dataset.reviewPrompt || 'Câu hỏi ôn tập',
+      correctAnswer: originalOptions[correct] || '',
+      options: originalOptions,
       correctIndex: correct,
-      selectedAnswer: targets[selected]?.textContent?.trim() || '',
-      source: container.dataset.revision !== undefined ? 'lesson-revision' : 'lesson',
+      selectedAnswer: originalOptions[selected] || '',
+      source: 'lesson-book',
       correct: wasCorrect,
       now: new Date(),
     });
@@ -505,7 +513,7 @@ function handleQuiz(button, lessonId, categoryId) {
   if (correct >= 0 && !wasCorrect && !container.querySelector('.quiz-inline-coach')) {
     container.insertAdjacentHTML('beforeend', `
       <div class="quiz-inline-coach">
-        <span>Đã ghi vào sổ lỗi và lên lịch ôn.</span>
+        <span>${container.dataset.answerSource === 'ai-solved' || container.dataset.revision !== undefined ? 'Đáp án tham khảo — hãy kiểm tra cùng gia sư.' : 'Đã ghi vào sổ lỗi và lên lịch ôn.'}</span>
         <button type="button" class="study-btn" data-action="ask-tutor">Hỏi gia sư về lỗi này</button>
       </div>`);
   }
@@ -618,6 +626,9 @@ export function renderLesson(root, id) {
   let bookViewerTrigger = null;
   let bookViewerDialog = null;
   let writingPad = null;
+  let recallQueue = [];
+  let recallIndex = 0;
+  let recallRevealed = false;
   const studyTimer = startLessonTimer(id);
 
   const closePopup = () => {
@@ -653,10 +664,31 @@ export function renderLesson(root, id) {
     updateLessonProgress(root.querySelector('.lesson-page'));
     hydrateLessonAudio(root);
     void hydrateHanViet(root);
-    // The revision questions are generated from the lesson body, so there is
-    // nothing to send until the category has landed.
-    if (bookContent) void hydrateRevision(root, found, id, bookContent);
+    if (bookContent) {
+      const items = buildKnowledgeItems(id, found.category.id, bookContent, (index) => getVietnameseExplanation(id, index));
+      recallQueue = selectKnowledgeQueue(items, learningState.getReviews());
+      recallIndex = 0;
+      recallRevealed = false;
+      const recallLink = root.querySelector("[data-lesson-recall-link]");
+      if (recallLink) recallLink.hidden = !items.length;
+      paintRecall(items.length);
+    }
   };
+
+  function paintRecall(total = recallQueue.length) {
+    const section = root.querySelector('[data-lesson-recall]');
+    if (!section || !total) return;
+    section.hidden = false;
+    const item = recallQueue[recallIndex];
+    section.innerHTML = `<h2 class="subheading">Thẻ ghi nhớ</h2>
+      <p class="readiness-evidence">Nhớ lại kiến thức rồi tự đánh giá. Kết quả lên lịch ôn, không tính vào mức sẵn sàng thi.</p>
+      ${item ? `<p class="eyebrow">${recallIndex + 1}/${recallQueue.length} thẻ mới hoặc đến hạn</p>
+        <p class="recall-prompt" lang="ja">${escapeHtml(item.prompt)}</p>
+        ${recallRevealed ? `<div class="recall-answer">${item.kind === 'grammar' ? renderGrammarNotation(item.correctAnswer) : renderFurigana(item.correctAnswer)}</div>
+          <div class="recall-actions"><button type="button" class="study-btn" data-action="recall-wrong">Chưa nhớ</button><button type="button" class="complete-modal-btn" data-action="recall-correct">Đã nhớ</button></div>`
+          : '<button type="button" class="complete-modal-btn" data-action="recall-reveal">Xem đáp án</button>'}`
+        : '<p role="status">Đã hoàn thành các thẻ đến hạn trong bài.</p>'}`;
+  }
 
   /**
    * Fill in the âm Hán Việt under each kanji. Lazy, and silent for characters
@@ -721,7 +753,7 @@ export function renderLesson(root, id) {
       <p class="lesson-revision-lead">${questions.length} câu luyện thêm, soạn riêng từ nội dung bài này — không trùng với phần 練習 ở trên.</p>
       <div class="quiz-section">${questions.map((question, index) => renderRevisionItem(question, id, index)).join('')}</div>`);
 
-    if (refreshBtn) refreshBtn.hidden = false;
+    if (refreshBtn) { refreshBtn.dataset.generated = 'true'; refreshBtn.textContent = '↻ Làm mới'; }
     const link = root.querySelector('[data-lesson-revision-link]');
     if (link) link.hidden = false;
   };
@@ -809,25 +841,49 @@ export function renderLesson(root, id) {
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const action = button.dataset.action;
-    if (action === 'back') navigate('#/');
+    if (action === 'back') navigate(getLessonReturnRoute());
     else if (action === 'jump-to') jumpToSection(button.closest('.lesson-page'), button.dataset.target);
     else if (action === 'practice-sheet') {
       const chars = (getBookContent(id)?.kanji || []).map((item) => item?.char || '');
       openKanjiSheet({ characters: chars, title: findLesson(id)?.lesson?.title || '', lessonId: id, trigger: button });
     }
     else if (action === 'refresh-revision') {
-      void hydrateRevision(root, findLesson(id), id, getBookContent(id), { refresh: true });
+      const content = getBookContent(id);
+      if (content) void hydrateRevision(root, findLesson(id), id, content, { refresh: button.dataset.generated === 'true' });
     }
-    else if (action === 'toggle-furigana') { setFurigana(!getFurigana()); paint(); }
+    else if (action === 'recall-reveal') {
+      recallRevealed = true;
+      paintRecall();
+      root.querySelector('[data-action="recall-wrong"]')?.focus();
+    }
+    else if ((action === 'recall-correct' || action === 'recall-wrong') && recallRevealed && recallQueue[recallIndex]) {
+      const item = recallQueue[recallIndex++];
+      const correct = action === 'recall-correct';
+      learningState.recordReview({ ...item, correct, source: 'flashcard', selectedAnswer: correct ? 'Đã nhớ' : 'Chưa nhớ' });
+      recallRevealed = false;
+      paintRecall();
+      root.querySelector('[data-action="recall-reveal"]')?.focus();
+    }
+    else if (action === 'toggle-furigana') {
+      setFurigana(!getFurigana());
+      button.setAttribute('aria-pressed', String(getFurigana()));
+      button.innerHTML = `${getFurigana() ? 'あ' : 'ア'}<span class="sr-only">Furigana</span>`;
+    }
     else if (action === 'toggle-complete') {
       const found = findLesson(id);
       const result = await toggleLessonCompletion({ lessonId: id, categoryId: found?.category?.id || '' });
       if (result.requiresAuth) return;
-      paint();
+      const done = isDone(id);
+      button.classList.toggle('is-done', done);
+      button.setAttribute('aria-pressed', String(done));
+      button.textContent = done ? 'Bỏ đánh dấu' : 'Đánh dấu đã học';
     }
     else if (action === 'bookmark') {
-      learningState.toggleBookmark(id);
-      paint();
+      const saved = learningState.toggleBookmark(id);
+      button.classList.toggle('is-saved', saved);
+      button.setAttribute('aria-pressed', String(saved));
+      button.setAttribute('aria-label', saved ? 'Bỏ lưu bài học' : 'Lưu bài học');
+      button.textContent = saved ? '★' : '☆';
     }
     else if (action === 'view-book') openBookViewer(button);
     else if (action === 'speak') speak(button.dataset.jp || '');
@@ -846,7 +902,21 @@ export function renderLesson(root, id) {
     if (!found) return;
     closeTutorModal();
     clearTutorHistory();
-    setTutorContext(lessonContext(found, getBookContent(id)));
+    const context = lessonContext(found, getBookContent(id));
+    const question = trigger.closest('.quiz-question');
+    const review = question && learningState.getReviews().find((entry) => entry.key === question.dataset.reviewKey);
+    if (question) {
+      const options = JSON.parse(question.dataset.reviewOptions || '[]');
+      const selected = Number(question.dataset.selectedIdx);
+      const correct = Number(question.dataset.correctIdx);
+      context.focusedQuestion = {
+        prompt: question.dataset.reviewPrompt || review?.prompt || '',
+        selectedAnswer: options[selected] || review?.selectedAnswer || '',
+        correctAnswer: options[correct] || review?.correctAnswer || '',
+        source: question.dataset.answerSource === 'book' ? 'book-key' : 'ai-reference',
+      };
+    }
+    setTutorContext(context);
     tutorTrigger = trigger;
     const dialog = document.createElement('div');
     dialog.className = 'modal-overlay active tutor-modal-overlay';
@@ -935,7 +1005,7 @@ export function renderLesson(root, id) {
   void ensureLessonContent(id).then((status) => {
     if (!isRouteActive('lesson', id, epoch)) return;
     if (getBookContent(id)) {
-      paint();
+      if (!root.querySelector('#lesson-content .content-section')) paint();
       return;
     }
     if (status === 'failed') {
