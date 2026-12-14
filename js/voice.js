@@ -11,7 +11,7 @@ import {
   clearVoiceTranscript,
 } from './store.js';
 import { createLiveSession, getLiveSupport } from './live.js';
-import { getClient } from './supabase.js';
+import { getClient, SESSION_EXPIRED_MESSAGE } from './supabase.js';
 
 /** Mint a short-lived Gemini Live access token via the mint-live-token Edge
  *  Function — the real GEMINI_API_KEY never reaches this file. Throws if
@@ -21,6 +21,7 @@ async function mintLiveAccessToken(model) {
   const sb = await getClient();
   if (!sb) throw new Error('Chưa đăng nhập — vui lòng đăng nhập để dùng luyện nói trực tiếp.');
   const { data, error } = await sb.functions.invoke('mint-live-token', { body: { model } });
+  if (error?.context?.status === 401) throw new Error(SESSION_EXPIRED_MESSAGE);
   if (error) throw new Error(error.message || 'Không thể tạo access token cho Gemini Live.');
   if (!data || typeof data.accessToken !== 'string' || !data.accessToken) {
     throw new Error((data && data.error) || 'Gemini trả về token rỗng.');

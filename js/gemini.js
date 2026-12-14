@@ -7,7 +7,7 @@
 // require the user to be signed in — there is no anonymous/free-for-all key.
 
 import { getSettings, setSettings } from './store.js';
-import { getClient } from './supabase.js';
+import { getClient, SESSION_EXPIRED_MESSAGE } from './supabase.js';
 import { activateModalDialog } from './modal-dialog.js';
 
 // ---------------------------------------------------------------------------
@@ -19,6 +19,7 @@ import { activateModalDialog } from './modal-dialog.js';
  *  generic supabase-js message across client versions that shape this
  *  differently. */
 async function extractFunctionError(error) {
+  if (error?.context?.status === 401) return SESSION_EXPIRED_MESSAGE;
   try {
     const ctx = error && error.context;
     if (ctx && typeof ctx.clone === 'function' && typeof ctx.json === 'function') {

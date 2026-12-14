@@ -128,10 +128,15 @@ test('a session that ends without a sign-out clears the previous account data', 
   );
   assert.match(
     authBlock,
-    /if \(syncedUserId && syncedUserId !== authedUser\.id\) \{\s*clearUserScopedStorage\(\);/,
+    /claimUserScopedStorage\(authedUser\.id\);\s*syncedUserId = authedUser\.id;/,
     'switching to a different account must wipe the previous account data'
   );
-  assert.match(appSource, /import \{ clearUserScopedStorage \} from '\.\/account-storage\.js';/);
+  // After the sign-in redirect the tab starts with syncedUserId = null, so the
+  // boot path must check the stored owner before anything syncs.
+  const bootBlock = appSource.slice(appSource.indexOf('if (user) {'), appSource.indexOf('onAuthChange(async (authedUser)'));
+  assert.match(bootBlock, /claimUserScopedStorage\(user\.id\)/,
+    'a session that expired while the app was closed must not hand its data to the next account');
+  assert.match(appSource, /import \{ claimUserScopedStorage, clearUserScopedStorage \} from '\.\/account-storage\.js';/);
 });
 
 test('the account wipe covers every user-scoped storage key', () => {

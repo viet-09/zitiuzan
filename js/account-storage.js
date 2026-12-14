@@ -40,6 +40,24 @@ export function clearUserScopedStorage(storage = globalThis.localStorage) {
   }
 }
 
+/** Records which account the user-scoped keys belong to. Not itself cleared on sign-out. */
+export const STORAGE_OWNER_KEY = 'n2_storage_owner_v1';
+
+/**
+ * Make the local user-scoped data belong to `userId`. Data recorded for another
+ * account is wiped first; unowned data (from before the owner was recorded) is
+ * kept for the account signing in. Returns true when something was wiped.
+ */
+export function claimUserScopedStorage(userId, storage = globalThis.localStorage) {
+  if (!storage || !userId) return false;
+  let owner = null;
+  try { owner = storage.getItem(STORAGE_OWNER_KEY); } catch { /* storage may be blocked */ }
+  const isForeign = Boolean(owner) && owner !== userId;
+  if (isForeign) clearUserScopedStorage(storage);
+  try { storage.setItem(STORAGE_OWNER_KEY, userId); } catch { /* storage may be blocked */ }
+  return isForeign;
+}
+
 function readJSON(storage, key) {
   try {
     const raw = storage.getItem(key);

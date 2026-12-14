@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 
 import {
   LEGACY_MIGRATION_MARKER,
+  STORAGE_OWNER_KEY,
+  claimUserScopedStorage,
   USER_SCOPED_STORAGE_KEYS,
   clearUserScopedStorage,
   migrateLegacyStorage,
@@ -79,4 +81,31 @@ test('successful migration marks once and removes migrated user keys', async () 
   assert.equal(result.migrated, true);
   assert.equal(storage.getItem('n2_progress_v2'), null);
   assert.equal(storage.getItem(LEGACY_MIGRATION_MARKER), '1');
+});
+
+test('a different account signing in on this device starts without the previous learner data', () => {
+  const storage = createFakeStorage({
+    [STORAGE_OWNER_KEY]: 'user-a',
+    n2_reviews_v1: '[{"key":"g1d1:q0"}]',
+    n2_tutor_v2: '[{"role":"user","text":"private"}]',
+    n2_pet_v2: '{"petType":"cat"}',
+  });
+
+  assert.equal(claimUserScopedStorage('user-b', storage), true);
+  const snapshot = storage.snapshot();
+  assert.equal(snapshot.n2_reviews_v1, undefined);
+  assert.equal(snapshot.n2_tutor_v2, undefined);
+  assert.equal(snapshot.n2_pet_v2, '{"petType":"cat"}', 'device preferences stay');
+  assert.equal(snapshot[STORAGE_OWNER_KEY], 'user-b');
+});
+
+test('the same account, or data saved before owners were recorded, keeps its local data', () => {
+  const same = createFakeStorage({ [STORAGE_OWNER_KEY]: 'user-a', n2_reviews_v1: '[1]' });
+  assert.equal(claimUserScopedStorage('user-a', same), false);
+  assert.equal(same.snapshot().n2_reviews_v1, '[1]');
+
+  const unowned = createFakeStorage({ n2_reviews_v1: '[1]' });
+  assert.equal(claimUserScopedStorage('user-a', unowned), false);
+  assert.equal(unowned.snapshot().n2_reviews_v1, '[1]');
+  assert.equal(unowned.snapshot()[STORAGE_OWNER_KEY], 'user-a');
 });

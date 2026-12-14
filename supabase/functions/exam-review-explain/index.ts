@@ -21,6 +21,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-pool.ts';
 import { textFromResponse } from '../_shared/gemini-models.js';
+import { AI_BUDGET_MESSAGE, spendAiCall } from '../_shared/ai-budget.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -230,6 +231,7 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Cooldown active, please wait a moment' }, 429);
   }
   lastCallByUser.set(user.id, Date.now());
+  if (!(await spendAiCall(authedClient))) return jsonResponse({ error: AI_BUDGET_MESSAGE }, 429);
 
   const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },

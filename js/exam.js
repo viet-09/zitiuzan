@@ -5,7 +5,7 @@
 // the retest, like lesson practice quizzes).
 
 import { renderFurigana } from './furigana.js';
-import { getClient, currentUser } from './supabase.js';
+import { getClient, currentUser, SESSION_EXPIRED_MESSAGE } from './supabase.js';
 import { examHistoryStore } from './exam-history.js';
 import { examAudioUrls } from './audio-source.js';
 import {
@@ -81,6 +81,7 @@ async function invokeExamFn(name, body) {
   if (!sb) throw new Error('Chưa đăng nhập — vui lòng đăng nhập để làm bài thi thử.');
   const { data, error } = await sb.functions.invoke(name, { body });
   if (error) {
+    if (error.context?.status === 401) throw new Error(SESSION_EXPIRED_MESSAGE);
     let message = error.message || 'Yêu cầu thất bại';
     try {
       const body2 = await error.context?.clone()?.json();

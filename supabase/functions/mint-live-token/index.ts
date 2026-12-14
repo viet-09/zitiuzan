@@ -33,6 +33,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiKeyFailover } from '../_shared/gemini-key-pool.ts';
+import { AI_BUDGET_MESSAGE, spendAiCall } from '../_shared/ai-budget.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -103,6 +104,7 @@ Deno.serve(async (req) => {
   if (isRateLimited(user.id)) {
     return jsonResponse({ error: 'Rate limit exceeded, please slow down' }, 429);
   }
+  if (!(await spendAiCall(sb))) return jsonResponse({ error: AI_BUDGET_MESSAGE }, 429);
 
   let raw: { model?: unknown } = {};
   try {

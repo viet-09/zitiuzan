@@ -22,6 +22,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-pool.ts';
 import { MIN_QUESTIONS, sanitiseQuestions, targetQuestionCount } from '../_shared/lesson-review-rules.js';
 import { textFromResponse } from '../_shared/gemini-models.js';
+import { AI_BUDGET_MESSAGE, spendAiCall } from '../_shared/ai-budget.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -189,6 +190,8 @@ Deno.serve(async (req) => {
   const content = serverCorpus
     ?? (typeof raw.content === 'string' ? raw.content : JSON.stringify(raw.content ?? ''));
   if (content.trim().length < 40) return jsonResponse({ error: 'Lesson content is empty' }, 400);
+  // Charged only once the request is known to reach Gemini.
+  if (!(await spendAiCall(scoped))) return jsonResponse({ error: AI_BUDGET_MESSAGE }, 429);
   const fromBook = Array.isArray(raw.existing_prompts)
     ? raw.existing_prompts.filter((p): p is string => typeof p === 'string').map((p) => p.slice(0, 400))
     : [];

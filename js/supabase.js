@@ -46,6 +46,9 @@ async function init() {
   return _readyPromise;
 }
 
+/** Shown when an Edge Function answers 401: the sign-in expired or never reached the server. */
+export const SESSION_EXPIRED_MESSAGE = 'Phiên đăng nhập đã hết hạn. Hãy tải lại trang và đăng nhập lại.';
+
 /** Resolve the Supabase client once credentials are available. */
 export async function getClient() {
   if (_client) return _client;

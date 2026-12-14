@@ -24,7 +24,7 @@ import {
     PROFILE_UPDATED_EVENT,
 } from './profile.js';
 import { openSignInGate } from './auth.js';
-import { clearUserScopedStorage } from './account-storage.js';
+import { claimUserScopedStorage, clearUserScopedStorage } from './account-storage.js';
 import { onAuthChange, ready as supabaseReady, currentUser } from './supabase.js';
 import { flushCompletionQueue, flushReviewQueue, maybeMigrateLocalData, maybeSeedProfileFromGoogle, pullFromCloud, pushProfile, syncReviewRemote } from './sync.js';
 import { REVIEW_RECORDED_EVENT, learningState } from './learning-state.js';
@@ -155,6 +155,11 @@ async function bootstrap() {
         const user = sb ? await currentUser() : null;
 
         if (user) {
+            // The in-tab account check below starts empty after the sign-in
+            // redirect, so a session that expired while the app was closed
+            // would hand the previous learner's local data (and its sync) to
+            // whoever signs in next. The stored owner catches that case.
+            if (claimUserScopedStorage(user.id)) navigate(location.hash || '#/');
             setExamSessionOwner(user.id);
             markProfilePromptSeen();
         } else {
@@ -191,9 +196,7 @@ async function bootstrap() {
             if (syncedUserId === authedUser.id) return;
             // A different account than the one this tab was showing. The
             // previous account's local data must not follow them over.
-            if (syncedUserId && syncedUserId !== authedUser.id) {
-                clearUserScopedStorage();
-            }
+            claimUserScopedStorage(authedUser.id);
             syncedUserId = authedUser.id;
             setExamSessionOwner(authedUser.id);
             markProfilePromptSeen();
