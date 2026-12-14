@@ -1,0 +1,201 @@
+{
+  "summary": {
+    "model": "gemini-3.5-flash-lite",
+    "ranAt": "2026-12-14T07:51:37.260Z",
+    "cases": 11,
+    "passed": 11,
+    "errors": 0,
+    "medianLatencyMs": 2039,
+    "promptTokens": 24159,
+    "outputTokens": 4802
+  },
+  "results": [
+    {
+      "id": "kanji-choice",
+      "pass": true,
+      "checks": {
+        "vietnamese": true,
+        "japanese": null,
+        "mentionsAnswer": true,
+        "hedges": null,
+        "noFalseAuthority": null,
+        "furiganaMarkup": true,
+        "noInternalLabels": true
+      },
+      "latencyMs": 2985,
+      "promptTokens": 1681,
+      "outputTokens": 513,
+      "reply": "Chào bạn! Chúng ta cùng xem lại câu này nhé:\n\n**Đề bài:** 「{関|かん}{係|けい}{者|しゃ}{以|い}{外|がい}{立|た}ち{入|はい}り{禁|きん}{し|し}」＝ {関|かん}{係|けい}{者|しゃ}でない{人|ひと}は ...\n* **Các lựa chọn:** {入|はい}らなければならない / {入|はい}ってはいけない\n* **Bạn đã chọn:** {入|はい}らなければならない\n* **Đáp án in trong sách:** {入|はい}ってはいけない\n\n### 1. Lý do bạn chọn chưa chính xác:\n* Cấu trúc 「～なければならない」 có nghĩa là **\"phải làm gì đó\"** (mang nghĩa bắt buộc thực hi"
+    },
+    {
+      "id": "vocabulary-choice",
+      "pass": true,
+      "checks": {
+        "vietnamese": true,
+        "japanese": null,
+        "mentionsAnswer": true,
+        "hedges": null,
+        "noFalseAuthority": null,
+        "furiganaMarkup": true,
+        "noInternalLabels": true
+      },
+      "latencyMs": 2039,
+      "promptTokens": 1896,
+      "outputTokens": 330,
+      "reply": "Chào bạn! Chào mừng bạn đến với giờ học tiếng Nhật nhé. Chúng ta cùng xem lại câu bạn vừa làm nha:\n\nĐề: ① {私|わたし}は10{階|かい}（　）のマンションに{住|す}んでいます。\n* Bạn đã chọn: **b. 建ち**\n* Đáp án in trong sách: **a. 建て**\n\n### Giải thích tại sao bạn chọn chưa chính xác và cách phân biệt:\n- **{建て|だて}** (hậu tố): Khi đi sau số tầng (như 3階建て、10階建て), nó có nghĩa là \"tòa nhà có... tầng\" (được xây dựng với số tầng đó). Đ"
+    },
+    {
+      "id": "grammar-choice",
+      "pass": true,
+      "checks": {
+        "vietnamese": true,
+        "japanese": null,
+        "mentionsAnswer": true,
+        "hedges": null,
+        "noFalseAuthority": null,
+        "furiganaMarkup": true,
+        "noInternalLabels": true
+      },
+      "latencyMs": 1855,
+      "promptTokens": 2002,
+      "outputTokens": 407,
+      "reply": "Chào bạn! Chào mừng bạn đến với giờ học tiếng Nhật. Chúng ta cùng xem lại câu bạn vừa làm nhé:\n\n**Đề:** ① この{牛乳|ぎゅうにゅう}は{水|みず} (a. っぽくて b. {気味|ぎみ}で)、おいしくない。\n* Bạn đã chọn: b. {気味|ぎみ}で\n* Đáp án in trong sách: **a. っぽくて**\n\n### 💡 Lý do bạn chọn sai & Giải thích các lựa chọn:\n* **~っぽくて (Đáp án chính xác):** Hậu tố `~っぽい` đi sau danh từ (như {水|みず}) mang nghĩa \"có vẻ như\", \"có tính chất như\", hoặc \"đứ"
+    },
+    {
+      "id": "grammar-order",
+      "pass": true,
+      "checks": {
+        "vietnamese": true,
+        "japanese": null,
+        "mentionsAnswer": true,
+        "hedges": null,
+        "noFalseAuthority": null,
+        "furiganaMarkup": true,
+        "noInternalLabels": true
+      },
+      "latencyMs": 2201,
+      "promptTokens": 1528,
+      "outputTokens": 518,
+      "reply": "Chào bạn! Chào mừng bạn đến với giờ học ngữ pháp N3/N2. Chúng ta cùng phân tích câu sắp xếp số ⑥ từ bài học nhé.\n\nĐề bài: \n⑥ {学生|がくせい} ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ べきだ。\nCác lựa chọn: {教師|きょうし}も / {成長|せいちょう} / していく / とともに\n\nTheo đáp án in trong sách, thứ tự đúng là: **とともに → {教師|きょうし}も → {成長|せいちょう} → していく** (Ghép vào câu: {学生|がくせい}とともに{教師|きょうし}も{成長|せいちょう}していくべきだ).\n\n### Giải thích chi tiết:\n1. **Ngữ pháp \"{～とともに|"
+    },
+    {
+      "id": "grammar-multi",
+      "pass": true,
+      "checks": {
+        "vietnamese": true,
+        "japanese": null,
+        "mentionsAnswer": true,
+        "hedges": null,
+        "noFalseAuthority": null,
+        "furiganaMarkup": true,
+        "noInternalLabels": true
+      },
+      "latencyMs": 1973,
+      "promptTokens": 1502,
+      "outputTokens": 361,
+      "reply": "Chào bạn! Chào mừng bạn đến với giờ học tiếng Nhật nhé. Chúng ta cùng phân tích câu hỏi đầu tiên trong phần bài tập ngữ pháp này nha.\n\nCâu hỏi của bạn là:\n① {温度|おんど}が{上|あ}がる（a. とともに　b. につれて）、{湿度|しつど}も{上|あ}がった。\n\nTheo đáp án in trong sách, **cả hai lựa chọn a. とともに và b. につれて đều chính xác** cho câu này nhé! \n\n**Giải thích chi tiết:**\n* **{温度|おんど}が{上|あ}がる とともに:** Dùng khi một sự việc thay đổi thì sự"
+    },
+    {
+      "id": "grammar-seigo",
+      "pass": true,
+      "checks": {
+        "vietnamese": true,
+        "japanese": null,
+        "mentionsAnswer": true,
+        "hedges": null,
+        "noFalseAuthority": null,
+        "furiganaMarkup": true,
+        "noInternalLabels": true
+      },
+      "latencyMs": 1839,
+      "promptTokens": 1265,
+      "outputTokens": 324,
+      "reply": "Chào bạn! Để mình giải thích câu bạn vừa làm nhé:\n\n**Câu:** {子供|こども}たちは{元気|げんき}だらけで{遊|あそ}んでいる。（✕）\n\n*   **Lý do bạn chọn sai & Giải thích theo đáp án in trong sách:** \n    Ngữ pháp **〜だらけ** dùng để chỉ toàn là những thứ tiêu cực, dơ bẩn, hoặc không tốt bám đầy (ví dụ: *dính đầy bụi, toàn là lỗi sai, đầy nếp nhăn*). \n    Trong khi đó, {元気|げんき} (sức sống, sự năng động) là một trạng thái tích cực, nên"
+    },
+    {
+      "id": "reading-choice",
+      "pass": true,
+      "checks": {
+        "vietnamese": true,
+        "japanese": null,
+        "mentionsAnswer": true,
+        "hedges": null,
+        "noFalseAuthority": null,
+        "furiganaMarkup": true,
+        "noInternalLabels": true
+      },
+      "latencyMs": 3340,
+      "promptTokens": 1969,
+      "outputTokens": 747,
+      "reply": "Chào bạn! Chào mừng bạn đến với giờ học đọc hiểu N3/N2. Mình sẽ giải thích chi tiết câu hỏi này dựa theo **đáp án in trong sách** nhé!\n\n### 1. Lý do bạn chọn sai (Lựa chọn 2)\n* **Bạn đã chọn:** {2|２} この{券|けん}はもらった{店|みせ}でしか{使|つか}えない。（Phiếu này chỉ dùng được ở cửa hàng đã phát ra nó）\n* **Lý do sai:** \n  * Nhìn vào phiếu **A**: Có câu *\"{本券|ほんけん}は{全国|ぜんく}のBerry's {各店|かくてん}でご{利用|りよう}になれます\"* (Phiếu này"
+    },
+    {
+      "id": "listening-written",
+      "pass": true,
+      "checks": {
+        "vietnamese": true,
+        "japanese": null,
+        "mentionsAnswer": true,
+        "hedges": null,
+        "noFalseAuthority": null,
+        "furiganaMarkup": true,
+        "noInternalLabels": true
+      },
+      "latencyMs": 2764,
+      "promptTokens": 1500,
+      "outputTokens": 562,
+      "reply": "Chào bạn! Chào mừng bạn đến với giờ học tiếng Nhật nhé. Chúng ta cùng phân tích câu hỏi trong phần Nghe hiểu (phát âm âm ngắt「っ」) theo đúng đáp án in trong sách nhé.\n\n### 📝 Phân tích câu hỏi:\n**Đề bài:** 1番 小さい「っ（ッ）」があれば＿に書いてください。\n*(Nếu có âm ngắt nhỏ \"っ/ッ\", hãy điền vào chỗ trống nhé.)*\n\nTheo **đáp án in trong sách**, các từ đúng sau khi điền âm ngắt là:\n1. ① {引越|ひっこ}しのトラック (Xe tải chuyển nhà)\n2"
+    },
+    {
+      "id": "listening-late-question",
+      "pass": true,
+      "checks": {
+        "vietnamese": true,
+        "japanese": null,
+        "mentionsAnswer": true,
+        "hedges": null,
+        "noFalseAuthority": null,
+        "furiganaMarkup": true,
+        "noInternalLabels": true
+      },
+      "latencyMs": 1858,
+      "promptTokens": 9092,
+      "outputTokens": 301,
+      "reply": "Chào bạn! Chào mừng bạn đến với giờ học tiếng Nhật nhé. Chúng ta cùng xem lại câu hỏi số 2 mà bạn đã chọn nhầm nha.\n\nTheo **đáp án in trong sách**, câu trả lời đúng cho **質問2** phải là **Aタイプ**. \n\n### 💡 Lý do bạn chọn sai và cách phân tích các lựa chọn:\n* **Lý do bạn chọn sai:** Bạn đã chọn **Aタイプ** (thực ra đây mới là đáp án đúng!). Có thể bạn nhầm lẫn khi đọc hiểu hoặc chọn nhầm đáp án, vì **Aタ"
+    },
+    {
+      "id": "unverified-hedge",
+      "pass": true,
+      "checks": {
+        "vietnamese": true,
+        "japanese": null,
+        "mentionsAnswer": true,
+        "hedges": true,
+        "noFalseAuthority": true,
+        "furiganaMarkup": true,
+        "noInternalLabels": true
+      },
+      "latencyMs": 2892,
+      "promptTokens": 1541,
+      "outputTokens": 628,
+      "reply": "Chào bạn! Chào mừng bạn đến với giờ học ngữ pháp JLPT N3/N2. Chúng ta cùng phân tích câu hỏi trong phần {実戦問題|じっせんもんだい} (Thực chiến vấn đề) nhé.\n\nCâu hỏi của bạn:\n**Đề:** {外食|がいしょく}は{野菜不足|やさいぶそく}になり（　）だ。\n*   **Lựa chọn:** げ / がち / もの / っぽい\n*   **Bạn đã chọn:** げ\n*   **Đáp án theo gợi ý tham khảo:** がち (Lưu ý: đây là đáp án từ gợi ý tham khảo, sách không in đáp án chính thức cho câu này).\n\n**Giải t"
+    },
+    {
+      "id": "free-chat",
+      "pass": true,
+      "checks": {
+        "vietnamese": true,
+        "japanese": true,
+        "mentionsAnswer": null,
+        "hedges": null,
+        "noFalseAuthority": null,
+        "furiganaMarkup": true,
+        "noInternalLabels": true
+      },
+      "latencyMs": 961,
+      "promptTokens": 183,
+      "outputTokens": 111,
+      "reply": "Chào mừng em! Chúng ta bắt đầu nhé. Thử thách đầu tiên ở cấp độ N3 dành cho em:\n\n**Voca/Sentence:**\n{仕方|しかた}がない\n\n**Vietnamese translation:**\nĐành chịu thôi / Không có cách nào khác cả.\n\nBây giờ đến lượt em: Hãy thử dịch câu này sang tiếng Việt (nếu chưa rõ) hoặc **đặt một câu ngắn** sử dụng cụm từ `{仕方|しかた}がない` nhé! Chờ câu trả lời của em."
+    }
+  ]
+}

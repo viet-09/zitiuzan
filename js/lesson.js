@@ -19,6 +19,7 @@ import { getQuestionClassification, getLessonImages, getVietnameseExplanation } 
 import { questionTypeInfo } from './question-types.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderQuizItem } from './quiz-items.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
+import { lessonContentForTutor } from './tutor-prompt.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { startLessonTimer } from './study-time.js';
 import { completeLessonOnce, toggleLessonCompletion } from './completion.js';
@@ -582,7 +583,7 @@ function jumpToSection(scope, targetId) {
 }
 
 function lessonContext(found, content) {
-  const compact = JSON.stringify(content || {}).slice(0, 10000);
+  const compact = lessonContentForTutor(content);
   return {
     lessonId: found.lesson.id,
     category: found.category?.name || found.category?.id || '',

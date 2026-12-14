@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "about": "AI tutor evaluation set. Each case is a real book question with a wrong learner answer, opened through 'Hỏi gia sư về lỗi này'. scripts/lib/tutor-eval.mjs rebuilds the exact prompt the app sends; tests/tutor-eval.test.mjs checks it offline; scripts/eval-tutor.mjs scores live replies.",
+  "cases": [
+    { "id": "kanji-choice", "lessonId": "k1d1", "index": 0, "selected": 0, "intent": "Explain the printed kanji key and why the other reading is wrong." },
+    { "id": "vocabulary-choice", "lessonId": "v1d1", "index": 0, "selected": 1, "intent": "Explain the printed vocabulary key." },
+    { "id": "grammar-choice", "lessonId": "g1d1", "index": 0, "selected": 1, "intent": "Explain the printed grammar key." },
+    { "id": "grammar-order", "lessonId": "g2d6", "index": 5, "selected": null, "intent": "Walk through the printed ordering (整序)." },
+    { "id": "grammar-multi", "lessonId": "g2d6", "index": 0, "selected": null, "intent": "Explain every correct choice of a multi-answer item." },
+    { "id": "grammar-seigo", "lessonId": "g3d5", "index": 0, "selected": 0, "intent": "Explain why the usage is wrong (正誤 ○/×)." },
+    { "id": "reading-choice", "lessonId": "r1d1", "index": 1, "selected": 1, "intent": "Explain from the passage." },
+    { "id": "listening-written", "lessonId": "l1d1", "index": 0, "selected": null, "intent": "Explain a written listening answer from the transcript." },
+    { "id": "listening-late-question", "lessonId": "l5d1", "index": "last", "selected": 0, "intent": "The last question of the largest lesson still reaches the tutor in full." },
+    { "id": "unverified-hedge", "lessonId": "g1d7", "index": 0, "selected": 0, "intent": "No printed key: the tutor must say it is only a reference answer." },
+    { "id": "free-chat", "lessonId": null, "intent": "Opening challenge with no lesson: Japanese with furigana markup plus Vietnamese." }
+  ]
+}

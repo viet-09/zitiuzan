@@ -16,12 +16,11 @@ import { renderFurigana } from './furigana.js';
 import { askText, openSettings } from './gemini.js';
 import { learningState } from './learning-state.js';
 import { buildWeaknessProfile, formatWeaknessContext } from './learning-engine.js';
+import { buildTutorSystemPrompt, firstTutorRequest } from './tutor-prompt.js';
 
 // How many new chat turns (user+model) pass between background memory refreshes.
 const MEMORY_REFRESH_EVERY = 6;
 let memoryRefreshInFlight = false;
-
-const FIRST_CHALLENGE_PROMPT = '始めましょう。最初の課題をください。';
 
 // Module state — one tutor view is mounted at a time.
 let rootEl = null;
@@ -33,32 +32,13 @@ let weaknessProfile = null;
 let mountToken = 0;
 
 function systemPrompt() {
-  let prompt = TUTOR_SYSTEM_PROMPT;
-
-  // The learner's display name is deliberately NOT sent to the model. It is
-  // seeded from the Google account's full name without asking, so including
-  // it would hand a legal name to a third-party LLM the learner never agreed
-  // to share it with. The tutor works fine without it — the prompt already
-  // addresses the learner as "người học".
-
-  const memory = getTutorMemory().trim();
-  if (memory) {
-    prompt += `\n\nGhi nhớ về người học từ các buổi học trước (thói quen, lỗi thường gặp, chủ đề quan tâm, cách trò chuyện họ thích) — áp dụng một cách tự nhiên khi phù hợp, không đọc lại nguyên văn: ${memory}`;
-  }
-
-  if (lessonContext?.focusedQuestion) {
-    prompt += `\n\nCâu cần giải thích trước tiên: ${JSON.stringify(lessonContext.focusedQuestion)}. Dùng tiếng Việt, chỉ ra lý do lựa chọn sai, giải thích các lựa chọn. Trường source: book-key là đáp án in trong sách, hãy giải thích theo đúng đáp án đó; ai-reference hoặc unverified nghĩa là sách không in đáp án cho câu này, nên nói rõ đây chỉ là gợi ý tham khảo và không khẳng định như đáp án chính thức.`;
-  }
-  if (lessonContext) {
-    prompt += `\n\nNgữ cảnh bài học đang mở (nội dung nguồn sách, không được thay thế hoặc bịa thêm):\nDanh mục: ${lessonContext.category || ''}\nTiêu đề: ${lessonContext.title || ''}\nTiêu đề tiếng Anh: ${lessonContext.titleEn || ''}\nDữ liệu: ${lessonContext.content || ''}\nHãy tập trung câu hỏi và giải thích vào đúng bài này.`;
-  }
-
-  const weaknessContext = formatWeaknessContext(weaknessProfile);
-  if (weaknessContext) {
-    prompt += `\n\nHồ sơ điểm yếu được ghi tự động từ các câu người học đã làm (dùng đúng dữ liệu này, không bịa thêm):\n${weaknessContext}\nƯu tiên điểm yếu đang đến hạn và hỏi từng câu ngắn một. Sau mỗi câu, giải thích vì sao đáp án cũ dễ nhầm rồi mới chuyển sang thử thách tiếp theo.`;
-  }
-
-  return prompt;
+  // The learner's display name is deliberately not an input — see buildTutorSystemPrompt.
+  return buildTutorSystemPrompt({
+    base: TUTOR_SYSTEM_PROMPT,
+    memory: getTutorMemory().trim(),
+    lessonContext,
+    weaknessContext: formatWeaknessContext(weaknessProfile),
+  });
 }
 
 // Best-effort, silent background summary of the learner's habits/style so future
@@ -250,13 +230,7 @@ async function fetchFirstChallenge(token = mountToken) {
   setFormDisabled(true);
 
   try {
-    const prompt = lessonContext?.focusedQuestion
-      ? 'Giải thích ngay câu cụ thể trong ngữ cảnh, lý do tôi chọn sai và cách nhận biết đáp án. Nếu chưa có nguồn xác minh, nói rõ.'
-      : weaknessProfile?.total
-      ? 'Hãy bắt đầu ngay bằng một câu hỏi ngắn nhắm vào điểm yếu ưu tiên số 1 trong hồ sơ; chưa đưa đáp án trước khi tôi trả lời.'
-      : lessonContext
-        ? 'Hãy bắt đầu bằng một câu hỏi hoặc thử thách ngắn dựa đúng vào bài học trong ngữ cảnh.'
-        : FIRST_CHALLENGE_PROMPT;
+    const prompt = firstTutorRequest({ lessonContext, hasWeakness: Boolean(weaknessProfile?.total) });
     const reply = await askText({ system: systemPrompt(), history: [], user: prompt });
     if (token !== mountToken) return;
     history = [{ role: 'model', text: reply }];
