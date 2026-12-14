@@ -1,22 +1,24 @@
 # 日本語総まとめ N2 — Báo cáo VFinal
 
-Ngày kiểm tra: 14/12/2026 (JST). Nhánh `vfinal`, cache PWA `n2-journal-v45`.
+Ngày kiểm tra: 14/12/2026 (JST). Nhánh `main`, cache PWA `n2-journal-v45`.
 
-- Nhánh `vfinal` đã push lên GitHub nhưng chưa merge vào `main`, nên trang production chưa đổi.
-- Ngày 14/12/2026 đã deploy 3 Edge Function có hạn mức AI: `mint-live-token` v35, `exam-review-explain` v27, `lesson-review-quiz` v12.
+- Ngày 14/12/2026 đã phát hành lên production theo yêu cầu của chủ dự án, gồm web app (`main`, cache v45) và 5 Edge Function:
+  - `mint-live-token` v35;
+  - `exam-review-explain` v27;
+  - `lesson-review-quiz` v12;
+  - `exam-review` v32;
+  - `gemini-proxy` v36.
+
+  Mỗi hàm khởi động đúng và trả 401 khi không có phiên đăng nhập.
+- Việc phát hành không đóng các cổng FAIL/BLOCKED ở mục 8.
 
 ## 0. Quyết định phát hành
 
-**Chưa phát hành production.** Mã nguồn đã sẵn sàng để thử trên staging. Phần còn chặn đều nằm ngoài phạm vi có thể tự làm trong repo:
+**Đã phát hành theo quyết định của chủ dự án (14/12/2026).** Khuyến nghị ban đầu là chưa phát hành. Các việc dưới đây vẫn cần làm để đóng các cổng còn mở:
 
 1. Thu hồi và thay khóa Gemini từng bị lộ trong lịch sử git công khai (mục 6, C1). Việc này chủ tài khoản phải làm trên Google AI Studio.
-2. Deploy `exam-review` và `gemini-proxy`. Hai hàm này vẫn chạy bản 25/8, chưa có bản sửa bảo mật tháng 10:
-   - `exam-review` trả khóa đáp án của mọi câu cho bất kỳ ai nộp một bài;
-   - `gemini-proxy` chỉ giới hạn lượt gọi trong bộ nhớ.
-
-   3 hàm có hạn mức AI đã được deploy.
-3. Thử trên staging bằng tài khoản test: Google OAuth thật, hai tài khoản trên một máy, hai thiết bị, gia sư AI và luyện nói trực tuyến, thi thử.
-4. Có tập đáp án 別冊 của sách Ngữ pháp để xác minh 160 câu 7日目 còn lại.
+2. Thử trên production bằng tài khoản test: Google OAuth thật, hai tài khoản trên một máy, hai thiết bị, gia sư AI và luyện nói trực tuyến, thi thử.
+3. Có tập đáp án 別冊 của sách Ngữ pháp để xác minh 160 câu 7日目 còn lại.
 
 ## 1. Thay đổi so với RC v44
 
@@ -199,14 +201,12 @@ Giữ nguyên bản sắc: nền giấy kem, chữ đen/đỏ, phong cách sổ 
 | AI trên production (model mặc định, Edge Function, luyện nói) | BLOCKED | Cần phiên đăng nhập thật và hạn mức |
 | Xác thực, cô lập dữ liệu phía client | PASS | Unit test chuyển tài khoản |
 | RLS production, verify_jwt, cấu hình auth | BLOCKED | Mới đọc `schema.sql`; chưa so với production |
-| Hai tài khoản / hai thiết bị thật | BLOCKED | Cần staging và tài khoản test |
+| Hai tài khoản / hai thiết bị thật | BLOCKED | Cần tài khoản test trên production |
 | Đồng bộ và khôi phục offline | PASS cục bộ | E2E mở lại offline, test hàng đợi |
 | Chấm điểm JLPT (điểm thô, điểm chuẩn hóa, ngưỡng N2) | PASS về logic | Unit test |
 | Bí mật / khóa API | FAIL | Khóa cũ trong lịch sử git chưa được thu hồi (người dùng xác nhận) |
-| Hạn mức AI trên production, 3 hàm | PASS | Đã deploy và khởi động đúng; chưa thử với phiên đăng nhập thật |
-| Hạn mức AI trên production, `gemini-proxy` | FAIL | Bản 25/8 chưa dùng sổ hạn mức |
-| Bản sửa bảo mật tháng 10 trên production | FAIL | `exam-review` (lộ khóa đáp án) và `gemini-proxy` chưa deploy |
-| Hiệu năng | PASS cục bộ / BLOCKED staging | Core Web Vitals cần staging |
+| Hạn mức AI và bản sửa bảo mật tháng 10 trên production | PASS | 5 hàm đã deploy ngày 14/12/2026 và khởi động đúng; chưa thử với phiên đăng nhập thật |
+| Hiệu năng | PASS cục bộ / BLOCKED production | Chưa đo Core Web Vitals trên production |
 | Truy cập (a11y) | PASS ở phần đã kiểm tra | axe trên dashboard mobile; chưa audit toàn bộ |
 | Chống hồi quy | PASS | 245 unit, 20 E2E, kiểm tra cú pháp, version, dữ liệu |
 | Migration và bảo toàn dữ liệu | PASS (test) / BLOCKED (dữ liệu thật) | Unit test ánh xạ 432 khóa |
@@ -217,4 +217,4 @@ Giữ nguyên bản sắc: nền giấy kem, chữ đen/đỏ, phong cách sổ 
 - Đánh giá gia sư: `node scripts/eval-tutor.mjs` (mặc định flash-lite, khoảng 11 lượt gọi).
 - Chạy cục bộ: `python scripts/dev-server.py 4173`, rồi mở http://127.0.0.1:4173.
 - Thay nội dung hoặc mã phía client thì tăng version bằng `node scripts/bump-version.mjs <n>`.
-- Deploy theo [OPERATIONS.md](OPERATIONS.md) sau khi hoàn tất các điều kiện ở mục 0.
+- Lần deploy sau: theo [OPERATIONS.md](OPERATIONS.md). Chỉ deploy riêng các Edge Function đã thay đổi; `npm run deploy:supabase` còn ghi đè secret `GEMINI_API_KEY` bằng giá trị trong `.env.local`.
