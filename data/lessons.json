@@ -1339,50 +1339,50 @@
               "id": "r1d1",
               "day": 1,
               "type": "lesson",
-              "title": "割引券・クーポン",
+              "title": "{割引券|わりびきけん}・クーポン",
               "titleEn": "Discount Coupons"
             },
             {
               "id": "r1d2",
               "day": 2,
               "type": "lesson",
-              "title": "{第1週|だい1しゅう} {身|み}の{回|まわ}りの{文書|ぶんしょ}を{読|よ}もう\n2{日目|にちめ} ダイレクトメール",
-              "titleEn": "Direct Mail (DM) 直邮广告\n다이렉트 메일\n(직접 개인이나 가정으로 발송되는 광고 우편물)"
+              "title": "ダイレクトメール",
+              "titleEn": "Direct Mail (DM)"
             },
             {
               "id": "r1d3",
               "day": 3,
               "type": "lesson",
-              "title": "4日目 アパート・マンション情報",
-              "titleEn": "Apartment Information"
+              "title": "アルバイト{情報|じょうほう}",
+              "titleEn": ""
             },
             {
               "id": "r1d4",
               "day": 4,
               "type": "lesson",
-              "title": "利用案内",
-              "titleEn": "User Guides"
+              "title": "アパート・マンション{情報|じょうほう}",
+              "titleEn": "Apartment Information"
             },
             {
               "id": "r1d5",
               "day": 5,
               "type": "lesson",
-              "title": "第1週 身の回りの文書を読もう 6日目 レシピ",
-              "titleEn": "Recipes"
+              "title": "{利用案内|りようあんない}",
+              "titleEn": "User Guides"
             },
             {
               "id": "r1d6",
               "day": 6,
               "type": "lesson",
-              "title": "{第|だい}1{週|しゅう} 7{日目|にちめ} {実戦問題|じっせんもんだい}",
-              "titleEn": "Practice Exercise"
+              "title": "レシピ",
+              "titleEn": "Recipes"
             },
             {
               "id": "r1d7",
               "day": 7,
               "type": "practice",
-              "title": "森山駅周辺 ホテル情報",
-              "titleEn": "r1d7"
+              "title": "{実戦問題|じっせんもんだい}",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -1393,50 +1393,50 @@
               "id": "r2d1",
               "day": 1,
               "type": "lesson",
-              "title": "お知らせ②",
-              "titleEn": "Notice ②"
+              "title": "お{知|し}らせ①",
+              "titleEn": "Notice ①"
             },
             {
               "id": "r2d2",
               "day": 2,
               "type": "lesson",
-              "title": "3日目 お知らせ3",
-              "titleEn": "Notice 3"
+              "title": "お{知|し}らせ②",
+              "titleEn": "Notice ②"
             },
             {
               "id": "r2d3",
               "day": 3,
               "type": "lesson",
-              "title": "第2週 4日目 通知①",
-              "titleEn": "Notices 1"
+              "title": "お{知|し}らせ③",
+              "titleEn": "Notice ③"
             },
             {
               "id": "r2d4",
               "day": 4,
               "type": "lesson",
-              "title": "5日目 通知2",
-              "titleEn": "5th Day Notices 2"
+              "title": "{通知|つうち}①",
+              "titleEn": "Notices ①"
             },
             {
               "id": "r2d5",
               "day": 5,
               "type": "lesson",
-              "title": "第2週 6日目 通知③",
-              "titleEn": "Week 2: Let's learn to read various notices!"
+              "title": "{通知|つうち}②",
+              "titleEn": "Notices ②"
             },
             {
               "id": "r2d6",
               "day": 6,
               "type": "lesson",
-              "title": "7日目 実戦問題",
-              "titleEn": "Practice Exercise"
+              "title": "{通知|つうち}③",
+              "titleEn": "Notices ③"
             },
             {
               "id": "r2d7",
               "day": 7,
               "type": "practice",
-              "title": "やさしいヨガ講座",
-              "titleEn": "r2d7"
+              "title": "{実戦問題|じっせんもんだい}",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -1447,50 +1447,50 @@
               "id": "r3d1",
               "day": 1,
               "type": "lesson",
-              "title": "{増|ふ}え{続|つづ}ける{医療|いりょう}ミス",
-              "titleEn": "Increasing Medical Errors"
+              "title": "{意見文|いけんぶん}①",
+              "titleEn": "Opinions ①"
             },
             {
               "id": "r3d2",
               "day": 2,
               "type": "lesson",
-              "title": "意見文③",
-              "titleEn": "Opinions ③"
+              "title": "{意見文|いけんぶん}②",
+              "titleEn": "Opinions ②"
             },
             {
               "id": "r3d3",
               "day": 3,
               "type": "lesson",
-              "title": "意見文④",
-              "titleEn": "Opinions ④"
+              "title": "{意見文|いけんぶん}③",
+              "titleEn": "Opinions ③"
             },
             {
               "id": "r3d4",
               "day": 4,
               "type": "lesson",
-              "title": "説明文①",
-              "titleEn": "Explanatory Notes ①"
+              "title": "{意見文|いけんぶん}④",
+              "titleEn": "Opinions ④"
             },
             {
               "id": "r3d5",
               "day": 5,
               "type": "lesson",
-              "title": "説明文②",
-              "titleEn": "Explanatory Notes ②"
+              "title": "{説明文|せつめいぶん}①",
+              "titleEn": "Explanatory Notes ①"
             },
             {
               "id": "r3d6",
               "day": 6,
               "type": "lesson",
-              "title": "7日目 実戦問題",
-              "titleEn": "Practice Exercise"
+              "title": "{説明文|せつめいぶん}②",
+              "titleEn": "Explanatory Notes ②"
             },
             {
               "id": "r3d7",
               "day": 7,
               "type": "practice",
-              "title": "第三週",
-              "titleEn": "Week 3: Let's read opinions and explanations!"
+              "title": "{実戦問題|じっせんもんだい}",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -1501,50 +1501,50 @@
               "id": "r4d1",
               "day": 1,
               "type": "lesson",
-              "title": "第4週 2日目 エッセイ(2)",
-              "titleEn": "Essays 2"
+              "title": "エッセイ①",
+              "titleEn": "Essays ①"
             },
             {
               "id": "r4d2",
               "day": 2,
               "type": "lesson",
-              "title": "第4週 3日目 エッセイ(3)",
-              "titleEn": "Week 4 Day 3 Essays"
+              "title": "エッセイ②",
+              "titleEn": "Essays ②"
             },
             {
               "id": "r4d3",
               "day": 3,
               "type": "lesson",
-              "title": "エッセイ④",
-              "titleEn": "Essays 4"
+              "title": "エッセイ③",
+              "titleEn": "Essays ③"
             },
             {
               "id": "r4d4",
               "day": 4,
               "type": "lesson",
-              "title": "第4週 エッセイや小説を読もう 5日目 小説①",
-              "titleEn": "Novels ①"
+              "title": "エッセイ④",
+              "titleEn": "Essays ④"
             },
             {
               "id": "r4d5",
               "day": 5,
               "type": "lesson",
-              "title": "小説(2) 小说(2) 소설(2)",
-              "titleEn": "Novels (2)"
+              "title": "{小説|しょうせつ}①",
+              "titleEn": "Novels ①"
             },
             {
               "id": "r4d6",
               "day": 6,
               "type": "lesson",
-              "title": "第4週 7日目 実戦問題",
-              "titleEn": "Week 4: Let's read essays and novels!"
+              "title": "{小説|しょうせつ}②",
+              "titleEn": "Novels ②"
             },
             {
               "id": "r4d7",
               "day": 7,
               "type": "practice",
-              "title": "問題2 AとBの両方を読んで、後の問いに対する答えとして、最もよいものを1・2・3・4から一つ選びなさい。",
-              "titleEn": "Week 4: Let's read essays and novels!"
+              "title": "{実戦問題|じっせんもんだい}",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -1555,50 +1555,50 @@
               "id": "r5d1",
               "day": 1,
               "type": "lesson",
-              "title": "第5週 2日目 見出し(2)",
-              "titleEn": "Headlines (2)"
+              "title": "見出し①",
+              "titleEn": "Headlines ①"
             },
             {
               "id": "r5d2",
               "day": 2,
               "type": "lesson",
-              "title": "第5週 3日目 記事",
-              "titleEn": "Articles"
+              "title": "見出し②",
+              "titleEn": "Headlines ②"
             },
             {
               "id": "r5d3",
               "day": 3,
               "type": "lesson",
-              "title": "グラフ①",
-              "titleEn": "Graphs ①"
+              "title": "記事",
+              "titleEn": "Articles"
             },
             {
               "id": "r5d4",
               "day": 4,
               "type": "lesson",
-              "title": "グラフ(2)",
-              "titleEn": "Graphs 2"
+              "title": "グラフ①",
+              "titleEn": "Graphs ①"
             },
             {
               "id": "r5d5",
               "day": 5,
               "type": "lesson",
-              "title": "6日目 書評",
-              "titleEn": "Critiques"
+              "title": "グラフ②",
+              "titleEn": "Graphs ②"
             },
             {
               "id": "r5d6",
               "day": 6,
               "type": "lesson",
-              "title": "{第5週|だいしゅう} {7日目|なぬかめ} {実戦問題|じっせんもんだい}",
-              "titleEn": "Week 5: Let's read the newspaper!"
+              "title": "書評",
+              "titleEn": "Critiques"
             },
             {
               "id": "r5d7",
               "day": 7,
               "type": "practice",
-              "title": "問題2 次の新聞記事を読んで、後の問いに対する答えとして最もよいものを1・2・3・4から一つ選びなさい。",
-              "titleEn": "Week 5: Let's read the newspaper!"
+              "title": "実戦問題",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -1609,50 +1609,50 @@
               "id": "r6d1",
               "day": 1,
               "type": "lesson",
-              "title": "{化学|かがく}に関する{文章|ぶんしょう}",
-              "titleEn": "Article on Chemistry"
+              "title": "言語に関する文章",
+              "titleEn": "Articles on Linguistics"
             },
             {
               "id": "r6d2",
               "day": 2,
               "type": "lesson",
-              "title": "{生物|せいぶつ}に関する{文章|ぶんしょう}",
-              "titleEn": "Article on Biology"
+              "title": "化学に関する文章",
+              "titleEn": "Article on Chemistry"
             },
             {
               "id": "r6d3",
               "day": 3,
               "type": "lesson",
-              "title": "{物理|ぶつり}に{関|かん}する{文章|ぶんしょう}",
-              "titleEn": "Article on Physics"
+              "title": "生物に関する文章",
+              "titleEn": "Article on Biology"
             },
             {
               "id": "r6d4",
               "day": 4,
               "type": "lesson",
-              "title": "次の文章を読んで、後の問いに答えなさい。",
-              "titleEn": "Fundamentally, it slows down as it approaches the uphill slope, but it actually gets pushed by the other cars whose speed has been accelerated on the preceding downhill."
+              "title": "物理に関する文章",
+              "titleEn": "Article on Physics"
             },
             {
               "id": "r6d5",
               "day": 5,
               "type": "lesson",
-              "title": "数学に関する文章",
-              "titleEn": "Articles on Mathematics"
+              "title": "医学に関する文章",
+              "titleEn": "Article on Medicine"
             },
             {
               "id": "r6d6",
               "day": 6,
               "type": "lesson",
-              "title": "実戦問題",
-              "titleEn": "Practice Exercise"
+              "title": "数学に関する文章",
+              "titleEn": "Articles on Mathematics"
             },
             {
               "id": "r6d7",
               "day": 7,
               "type": "practice",
-              "title": "問題2",
-              "titleEn": "Week 6: Let's read some editorials!"
+              "title": "実戦問題",
+              "titleEn": "Practice Exercise"
             }
           ]
         }

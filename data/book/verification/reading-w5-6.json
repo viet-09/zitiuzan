@@ -1,0 +1,1246 @@
+{
+ "category": "reading",
+ "weeks": [
+  5,
+  6
+ ],
+ "sourcePdf": "52. Somatome N2 Dokkai.pdf",
+ "pageOffset": -1,
+ "pageOffsetNote": "pdfPages/keyPdfPage are 0-based fitz indices; printed page number = index + 1 (e.g. printed p.78 = index 77). Answer booklet: 第5週 = index 117, 第6週 = indices 118-119.",
+ "lessons": {
+  "r5d1": {
+   "bookDay": "第5週 1日目",
+   "pdfPages": [
+    77,
+    78
+   ],
+   "printedPages": [
+    78,
+    79
+   ],
+   "title": "見出し①",
+   "titleEn": "Headlines ①",
+   "currentHolder": "r5d1",
+   "passagesStatus": "new",
+   "intro": "見出しから文を作って理解しよう Make a sentence from the headline that demonstrates the main point!",
+   "passages": [
+    {
+     "heading": "例えばこんなふうに見出しを文にします。",
+     "text": "A鉄道新線 2030年に延期\n収益悪化のため\nA鉄道は新線の開通を、収益悪化のため2030年に延期した。\n\"A\" Railway decided to postpone the opening of the new line till 2030 due to lack of revenue.\n○○劇場 さよなら公演に 長蛇の列\n○○劇場の最後の公演（を見たい人たちが）とても長い列を作って並んだ。\nThose who wanted to see the last performance at ○○ Theater formed a long line.\n裁判員裁判 判決 自宅放火被告に 懲役1年6ヵ月\n裁判員裁判で、自宅に放火した被告に懲役1年6ヵ月の判決が出た。\nAt the jury trial, the defendant was sentenced to 18 months in prison for setting fire to his own home."
+    },
+    {
+     "heading": "問題 次の新聞記事を読んで、後の問いに答えなさい。（答えは別冊p.6）",
+     "text": "A国 火山噴火(注1)「空の足」正常化\nA国火山噴火による影響で、大混乱となっていた欧州の航空輸送網(注2)が22日中に正常化する見通しを発表した。15日に火山灰(注3)が拡散して(注4)以来、10万便以上が欠航、世界中で700万人以上が足止めされた。\n航空業界の受けた損失は15億～25億ユーロに上るとみられ、観光業を含むとさらに損失は拡大するとみられている。*\n(注1) 火山噴火：a volcanic eruption\n(注2) 航空輸送網：an air transportation network\n(注3) 火山灰：volcanic ashes\n(注4) 拡散する：to diffuse\n* The financial damage to the airline industry may amount to between 15-25 billion euros, and more, if you include the tourist industry."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\n女：あ、あの人たちやっと帰れるのね。\n男：え？ ああ、ずっと空港で寝袋にくるまって飛行機が飛ぶの待ってた人たちか。\n女：1週間よ。気の毒に。でもしょうがないね、自然災害じゃ。\n男：よかったよ、飛べるようになって。乗客だけじゃなくて、商品も足止め(注1)されていたからビジネスにも影響があっただろうし、航空業界の損失(注2)は2,000億円とか3,000億円とか、とにかく、すごい額らしいから。\n(注1) 足止め：being trapped\n(注2) 損失：a loss",
+     "options": [
+      "1 空港で催し物があったので、観光客は出発を遅らせた。",
+      "2 自然災害の影響で予定の飛行機に乗れない人たちがいた。",
+      "3 乱れていた空のダイヤはまだもとに戻らない。",
+      "4 この災害で観光客だけでなく輸出や輸入の商品も影響を受けた。",
+      "5 この災害の影響でホテル業界は多額の利益を得た。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "2・4",
+     "keyPdfPage": 78,
+     "fromExisting": null,
+     "note": "Printed footer on p.79 (PDF idx 78): （左ページの答え→2・4). Two correct choices. Not in current data (r5d1 has only 問1/問2).",
+     "answerIndices": [
+      1,
+      3
+     ]
+    },
+    {
+     "prompt": "問1 「空の足」とは何か。",
+     "options": [
+      "1 観光業",
+      "2 空港の構内",
+      "3 航空業界",
+      "4 飛行機の便"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "keyPdfPage": 117,
+     "fromExisting": {
+      "lessonId": "r5d1",
+      "index": 0
+     },
+     "note": "Current answerIndex 2 is wrong."
+    },
+    {
+     "prompt": "問2 この記事の内容と合っているものはどれか。",
+     "options": [
+      "1 この災害による航空、観光業界の損失は25億ユーロにとどまった。",
+      "2 火山が噴火するといつも飛行機は飛べなくなる。",
+      "3 火山噴火の影響で観光客は欧州旅行を中止し、日本などアジアへ来た。",
+      "4 混乱から正常化まで1週間かかった。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "keyPdfPage": 117,
+     "fromExisting": {
+      "lessonId": "r5d1",
+      "index": 1
+     },
+     "note": "Current answerIndex -1."
+    }
+   ],
+   "notes": "Current r5d1 is a hybrid: its title '第5週 2日目 見出し(2)' and intro '助詞に注意して文の意味を予想しよう' belong to day 2, but its passage and 2 questions are day 1's article page (p.79). Holder passage lacks the whole of p.78 (headline tips and 練習 conversation) and has a transcription error ('正常にする' vs printed '正常化する', 'なっている' vs 'なっていた'). Mascot speech bubble on p.77 omitted. Furigana not transcribed in new passages (printed on nearly every kanji)."
+  },
+  "r5d2": {
+   "bookDay": "第5週 2日目",
+   "pdfPages": [
+    79,
+    80
+   ],
+   "printedPages": [
+    80,
+    81
+   ],
+   "title": "見出し②",
+   "titleEn": "Headlines ②",
+   "currentHolder": null,
+   "passagesStatus": "new",
+   "intro": "助詞に注意して文の意味を予想しよう Let's guess the meaning of the sentences by paying attention to the particles!",
+   "passages": [
+    {
+     "heading": "例えばこんなふうに助詞で終わる見出しも多いです。",
+     "text": "製品事故 安全基準見直しも\n安全基準の見直しも検討されている。\nThe revision of the safety standards is being discussed.\nABCカンパニー会長 退任へ\n退任という方向へ動いている。\nThe general sentiment is leaning towards him resigning.\n経済 他国よりも国内救済を\n他の国よりも国内経済の救済をすべきだ。\nThe domestic economy should be saved rather than those of other countries."
+    },
+    {
+     "heading": "問題 次の新聞記事を読んで、後の問いに答えなさい。（答えは別冊p.6）",
+     "text": "お中元もエコを主力に\n有機農法飲料など続々と\nお中元商戦を目前に、百貨店の○○と△△は目玉商品を公開した。\n両百貨店とも、「エコ」をテーマに商品を並べ、産地や素材へのこだわり(注1)を強調している。\n○○百貨店はお中元用商品2500品から主力商品として25品を選び、展示した。有機農法(注2)によるジュース、レストランなどで余った食材をエサとして飼育した豚の肉などもあった。△△百貨店でも地下入り口に10品並べ、「人と地球にやさしいグリーンギフト」として農薬を減らして栽培(注3)した野菜の冷製スープなどの商品を主力としている。\n両百貨店とも「ほかでは買えない」ものを演出し、客に財布のひもをゆるめてもらうのがねらいだ*。\n(注1) こだわり：particular preferences\n(注2) 有機農法：organic farming\n(注3) 栽培する：to grow\n* They aim to get customers to loosen their wallets."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\n客：あら、もうお中元の商品が並んでるのね。\n店員：いらっしゃいませ。今年は「エコ」をテーマに当店でしかお求めになれないギフトをご用意させていただいております。ぜひ、ご利用くださいませ。\n客：エコだなんて、安いものという感じがしない？ 贈り物としてどうかしら……。\n店員：エコと申しますのは、環境に配慮し(注1)、また産地や素材(注2)、製法などが特別なもの、という意味でございますので、手間をかけた(注3)当店自慢の商品でもございまして、贈り主様の意識の高さが相手様に伝わることと存じます。\n(注1) 配慮する：to give some considerations\n(注2) 素材：materials/ingredients\n(注3) 手間をかける：to spend more time and effort",
+     "options": [
+      "1 エコというのはエコノミー、すなわち経済的だという意味だ。",
+      "2 エコというのは環境に配慮するという意味だ。",
+      "3 エコをテーマにした商品はどこでも買うことができる。",
+      "4 この店では今年は「エコ」をテーマにしたギフトを用意している。",
+      "5 この店では素材や製法にかかる費用をおさえて商品を買いやすい値段にしている。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "2・4",
+     "keyPdfPage": 80,
+     "fromExisting": null,
+     "note": "Printed footer on p.81 (PDF idx 80): （左ページの答え→2・4). Two correct choices.",
+     "answerIndices": [
+      1,
+      3
+     ]
+    },
+    {
+     "prompt": "問1 文中で目玉商品と同じ意味で使われている言葉はどれか。",
+     "options": [
+      "1 中元用商品",
+      "2 エコ商品",
+      "3 ギフト商品",
+      "4 主力商品"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "keyPdfPage": 117,
+     "fromExisting": null,
+     "note": "Not in current data."
+    },
+    {
+     "prompt": "問2 この記事の内容と合っているものはどれか。",
+     "options": [
+      "1 どちらの百貨店も客が買いやすいような値段設定にしている。",
+      "2 どちらの百貨店も環境に配慮した商品に注目している。",
+      "3 どちらの百貨店も同じような商品を並べて商戦に臨んでいる。",
+      "4 一方の百貨店では品数を多くし、他方では品数を少なくして商戦に臨んでいる。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 117,
+     "fromExisting": null,
+     "note": "Not in current data."
+    }
+   ],
+   "notes": "Nothing of day 2 is in reading.json except the title/intro text carried by r5d1 (whose passage and questions are day 1's). The article is printed vertically (right-to-left columns); transcribed in reading order. Day 2 text is entirely new. Furigana not transcribed."
+  },
+  "r5d3": {
+   "bookDay": "第5週 3日目",
+   "pdfPages": [
+    81,
+    82
+   ],
+   "printedPages": [
+    82,
+    83
+   ],
+   "title": "記事",
+   "titleEn": "Articles",
+   "currentHolder": "r5d2",
+   "passagesStatus": "new",
+   "intro": "事件や事故の記事に慣れよう Try to familiarize yourself with articles dealing with crimes and accidents!",
+   "passages": [
+    {
+     "heading": "",
+     "text": "大麻譲渡容疑で男ら逮捕 女子中学生が所持\n○市の市立中学生3年の女子生徒（14）が大麻を所持したとして逮捕された事件で、この生徒に大麻を渡したとして○市の男二人が大麻取り扱い法違反の疑いで逮捕されていたことがわかった。逮捕されたのは18歳の少年と21歳の男で、いずれも大麻所持を認めているという。\n事件や事故の記事は、ほぼ同じ表現が使われます。"
+    },
+    {
+     "heading": "例えばこんな表現がよく出てきます。",
+     "text": "大麻：marijuana\n譲渡：a transfer\n所持：possession\n認めている：to admit\n違反：violation of laws\n容疑：suspicion\n逮捕：an arrest\nひき逃げ：a hit and run\n通報：a report\n罰則：penal regulations\n飲酒運転：drunken driving"
+    },
+    {
+     "heading": "問題 次の新聞記事を読んで、後の問いに答えなさい。（答えは別冊p.6）",
+     "text": "ひき逃げか 女性死亡\n横浜・港北区\n18日午後9時ごろ。横浜市港北区○○町のJR横浜線の踏切近くの市道で、女性が血を流し、うつぶせ(注1)で倒れているのを近くに住む男性が見つけ一一〇番通報した。女性は病院に運ばれたが間もなく死亡が確認された。\n付近の路面に約一七〇メートルにわたって引きずられたような跡や血痕(注2)が残っていたことから、港北署ではひき逃げ事件とみて捜査している。\nまた、女性は60代ぐらいとみられ、身元(注3)や死因の特定を急いでいる。*\n(注1) うつぶせ：lying on one's stomach\n(注2) 血痕：血のあと\n(注3) 身元：one's identity\n* They are trying to identify the victim and the cause of her death"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\n《Aさんは新聞を見ながらBさんと話しています。》\nA：またひき逃げだって。多いね。\nB：どうして逃げるのかな。すぐに通報すれば、助かったかもしれないのに。\nA：怖くなって逃げるとか、もしかしたら、飲酒運転していたかもしれないね。\nB：ああ、飲酒運転の罰則が厳しいから、お酒を飲んでいたことがわからなくなるように逃げるんだよね。ひき逃げの罰則がまだまだ甘いんじゃないかな。\nA：うん、幼児3人が亡くなる事件があってから、両方の罰則が厳しくなったんだよね。でも飲酒運転はずいぶん減ったのにひき逃げはあんまり減ってないんでしょ？ もっと厳しくしないと、なくならないんじゃないかな。",
+     "options": [
+      "1 Aさんは飲酒運転による交通事故の記事を読んでいる。",
+      "2 Aさんはひき逃げで幼児3人が死亡した記事を読んでいる。",
+      "3 Bさんはひき逃げをする人の気持ちが理解できない。",
+      "4 AさんとBさんは飲酒運転の罰則をもっと厳しくすべきだと言っている。",
+      "5 AさんとBさんはひき逃げ事件の罰則をもっと厳しくすべきだと言っている。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "3・5",
+     "keyPdfPage": 82,
+     "fromExisting": {
+      "lessonId": "r5d2",
+      "index": 0
+     },
+     "note": "Printed footer on p.83 (PDF idx 82): （左ページの答え→3・5). Two correct choices; current record has the single answerIndex 4 (choice 5) only. Current prompt lacks the conversation (it is not in the current prompt text at all).",
+     "answerIndices": [
+      2,
+      4
+     ]
+    },
+    {
+     "prompt": "問1 警察がひき逃げ事件と考えているのはなぜか。",
+     "options": [
+      "1 道路にひき逃げされたと思われるような跡があったから。",
+      "2 飲酒運転によるひき逃げ事件が多発しているから。",
+      "3 女性が血を流し、うつぶせで倒れていたから。",
+      "4 女性が道路をわたって引きずられたから。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "keyPdfPage": 117,
+     "fromExisting": null,
+     "note": "Not in current data."
+    },
+    {
+     "prompt": "問2 この記事の内容と合っているものはどれか。",
+     "options": [
+      "1 飲酒運転をしていた人が女性を引いたとみられる。",
+      "2 ひき逃げされたとみられる女性はまだ身元が不明である。",
+      "3 踏切事故にあった女性は病院に運ばれたが助からなかった。",
+      "4 女性をひいた車を運転していた男性が警察に通報した。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 117,
+     "fromExisting": null,
+     "note": "Not in current data. Key note: 3 is not a level-crossing accident."
+    }
+   ],
+   "notes": "r5d2 holds only the top of p.82 (the 大麻 headline box + 練習 question, whose prompt/conversation text is missing). Title/intro are right for day 3. The ひき逃げ article and 問1/問2 are missing from reading.json. Furigana not transcribed."
+  },
+  "r5d4": {
+   "bookDay": "第5週 4日目",
+   "pdfPages": [
+    83,
+    84
+   ],
+   "printedPages": [
+    84,
+    85
+   ],
+   "title": "グラフ①",
+   "titleEn": "Graphs ①",
+   "currentHolder": "r5d3",
+   "passagesStatus": "new",
+   "intro": "グラフの違いを見つけよう Let's compare and analyze the graphs!",
+   "passages": [
+    {
+     "heading": "比べてどこが違うか考えましょう。",
+     "text": "（棒グラフ2つ、A B C）\nBが最も高い\nAが最も低い\nAが最も高い\nBが最も低い\n（帯グラフ2つ）A 70% B 20% C：Aが7割、Bが2割\nA 20% B 70% C：Aが2割、Bが7割\n★グラフが2つ以上あるときはどこが違うかよく見比べてみましょう。\nWhen there are multiple graphs, have a close look at what the differences are."
+    },
+    {
+     "heading": "問題 次の記事を読んで、後の問いに答えなさい。（答えは別冊p.6）",
+     "text": "腕時計に付加機能(注1) 7割が「不要」\n時計メーカーが実施した調査で、腕時計に付加機能はいらないと答えた人が7割もいたことがわかった。「機能が増えると操作が複雑になる」「デザイン性が損なわれる(注2)」という理由からのようだ。IT分野から次世代型機器として腕時計型のパソコンなどさまざまな製品の提案がされており、今後腕時計のIT化、多機能化が進むと思われている中での意外な調査結果だったが、50代からは通信機能や健康診断機能、20代からはデジカメ機能が少数ながら支持されている(注3)。金額やサイズの面で手軽な(注4)機器が出てくれば、支持はさらに広がるかもしれない。\n(注1) 付加機能：an additional feature\n(注2) 損なわれる：to spoil\n(注3) 支持する：to support\n(注4) 手軽な：handy and affordable"
+    },
+    {
+     "heading": "問い この記事の内容と合うグラフはどれか。（グラフ1〜4）",
+     "text": "凡例：通信(携帯電話)機能 / ゲーム機能 / 健康診断機能 / パソコン機能 / デジカメ機能 / 付加機能はいらない\n各グラフは横棒グラフ。行：全体、20代、30代、40代、50代～　横軸：0、20、40、60、80、100（数値ラベルなし、棒の長さのみ）\n（資料：シチズン意識調査 http://www.citizen.co.jp/research/watch/20020813/09.html）"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\n母親：また、違う時計しているのね。一体いくつ持ってるの？\n息子：5つくらいあるけど、お気に入りは3つくらいかな。仕事用、おしゃれ用、遊び用……。あれ、そういえば、母さんは時計していないの？\n母親：最近、携帯電話で見るから。要らないの。\n息子：へえ、若い子みたいだね。\n母親：でも、携帯って面倒なのよね、意外と。落としたり、忘れたり。だから、携帯電話が時計みたいに腕につけられるといいんだけど。\n息子：それなら、時計に通信機能がつけばいいわけだよね。そういうのあるらしいよ。\n母親：まあ、便利ね。だったら、ついでに万歩計(注)とか健康診断の機能もつけてほしいわ。\n(注) 万歩計：a pedometer",
+     "options": [
+      "1 息子は腕時計が好きだ。",
+      "2 母親は腕時計が面倒だから使わない。",
+      "3 息子の時計には通信機能がついている。",
+      "4 母親は携帯電話を時計代わりにしている。",
+      "5 現在、時計に通信機能がついているものはない。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "1・4",
+     "keyPdfPage": 84,
+     "fromExisting": {
+      "lessonId": "r5d3",
+      "index": 0
+     },
+     "note": "Printed footer on p.85 (PDF idx 84): （左ページの答え→1・4). Two correct choices. Current record has answerIndex -1. Current text has OCR slips: '見 るから', 'つげばいい', 'けども' (printed: 見るから / つけばいい / だけど).",
+     "answerIndices": [
+      0,
+      3
+     ]
+    },
+    {
+     "prompt": "問い この記事の内容と合うグラフはどれか。",
+     "options": [
+      "1",
+      "2",
+      "3",
+      "4"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 117,
+     "fromExisting": {
+      "lessonId": "r5d4",
+      "index": 0
+     },
+     "note": "Options are four printed bar-chart images labelled 1-4 (no text)."
+    }
+   ],
+   "notes": "Current r5d3 = the page-1 content of day 4 (tip box + 練習); current r5d4 (titled グラフ(2)) = the page-2 article + graph question of day 4. Both are halves of the same day. Day 4 therefore consumes r5d3 and r5d4. Graph bars are images; only labels/legend recorded. Furigana not transcribed."
+  },
+  "r5d5": {
+   "bookDay": "第5週 5日目",
+   "pdfPages": [
+    85,
+    86
+   ],
+   "printedPages": [
+    86,
+    87
+   ],
+   "title": "グラフ②",
+   "titleEn": "Graphs ②",
+   "currentHolder": null,
+   "passagesStatus": "new",
+   "intro": "グラフでよく使われる表現を覚えよう Let's learn the expressions often used in graphs!",
+   "passages": [
+    {
+     "heading": "例えばこんな表現がよく使われます。",
+     "text": "～割(%)を占める：to make up ~% of\n大半を占める：to occupy the majority\n(～%／～円 など)に達する：comes to ... % / yen\nAはBを上回る：A exceeds B\nわずかに／やや：slightly/somewhat\nはるかに／大きく：by far/a lot\n割合：a ratio\n○○率：rate\n総○○数：gross number of ○\n下回る：A falls short of B"
+    },
+    {
+     "heading": "問題 次のグラフと表を見て、後の問いに答えなさい。（答えは別冊p.6）",
+     "text": "[図] 火遊びによる火災のうち発火源(注1)がライターであるものの占める割合*\n（平成11～20年 全国（全年齢））\n円グラフ：発火源がライター 17,160件 (53%)\nその他 14,948件 (47%)\n[表] 火遊びによる火災のうち発火源がライターの火災の死傷者(注2)発生率\n（平成16～20年 政令指定都市（12歳以下））\n行為者(注3)の年齢｜件数[件]｜総件数（全年齢）に占める割合｜死者数[人]｜負傷者(注4)数[人]｜死傷者の発生率※2\n5歳未満｜107｜8.1%｜1｜73｜69.2%\n5歳以上12歳以下｜419｜31.8%｜7｜72｜18.9%\n合計｜526※1｜39.9%｜8｜145｜29.1%\n※1 全年齢での総件数は1,319件\n※2 「死傷者の発生率」＝(死者数＋負傷者数)÷件数×100\n（資料：消費者庁「子供のライターの使用に関する注意喚起について」）\n(注1) 発火源：the cause of the fire\n(注2) 死傷者：casualties\n(注3) 行為者：a doer\n(注4) 負傷者：an injured person\n* The percentage of fires set with lighters while people are at play"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\n妻：え？ またライターの火事？ また、子どもたちが犠牲になったって。かわいそうに。親がよく管理しないとね、子どもがいじらないように。\n夫：昔はこんなにライターの火事ってなかったような気がするな。車の中の火事か……。車の中は火の回りが速いし、今は燃えやすい素材が身の回りに多いんだろうなあ。\n妻：簡単に火がつかないようなライターにすべきよね。\n夫：そういう製品もあったんだけど、コストが高くつくし、使いにくくて売れなかったんだって。今また子どもが簡単に操作できないような安全基準を設けようという声が上がってるよ。",
+     "options": [
+      "1 子どもがライターをいじって起きる火事が続いている。",
+      "2 車の中は物が燃えやすく、火が広がりやすい。",
+      "3 昔に比べて今は、車の中にライターを置く人が多い。",
+      "4 子どもが簡単に使えないようなライターが値上がりしている。",
+      "5 子どもが簡単に操作できない安全基準が設けられた。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "1・2",
+     "keyPdfPage": 86,
+     "fromExisting": null,
+     "note": "Printed footer on p.87 (PDF idx 86): （左ページの答え→1・2). Two correct choices. Not in current data.",
+     "answerIndices": [
+      0,
+      1
+     ]
+    },
+    {
+     "prompt": "問い グラフの説明として正しいものはどれか。",
+     "options": [
+      "1 平成16年から20年にかけて政令指定都市では火遊びによる火災のうち発火源がライターであるものが約1300件発生し、その約4割が12歳以下によるものである。",
+      "2 平成16年から20年にかけて政令指定都市では火遊びによる火災のうち発火源がライターであるものの5歳未満の死傷者発生率は約半数を占めている。",
+      "3 平成11年から20年にかけて全国では火遊びによる火災のうち発火源がライターであるものは約7割を占めている。",
+      "4 平成11年から20年にかけて全国では火遊びによる火災のうち発火源がライターであるものはその他であるものをはるかに上回っている。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "keyPdfPage": 117,
+     "fromExisting": null,
+     "note": "Not in current data."
+    }
+   ],
+   "notes": "Day 5 (グラフ②) is missing from reading.json entirely. Key notes: 2 is about 7 tenths (69.2%), not about half; 3 is about half (53%) not 7 tenths; 4 is only slightly above (53%:47%). Furigana not transcribed."
+  },
+  "r5d6": {
+   "bookDay": "第5週 6日目",
+   "pdfPages": [
+    87,
+    88
+   ],
+   "printedPages": [
+    88,
+    89
+   ],
+   "title": "書評",
+   "titleEn": "Critiques",
+   "currentHolder": "r5d5",
+   "passagesStatus": "new",
+   "intro": "引用部分を表す「　」『　』に注意！ Pay attention to「 」『 』which indicate quotations!",
+   "passages": [
+    {
+     "heading": "「　」や『　』は…",
+     "text": "◆「　」『　』の記号はほかの人の話し言葉や、文章や本のタイトルなどを引用するときに使います。強調したい言葉などにも使います。\n「 」『 』are used to indicate what someone has said or what someone has written, or to quote the title of a book. They are also used to emphasize certain words.\nボクは『総まとめ』で勉強してるよ。\nこのページは「書評」っていうタイトルだよ！"
+    },
+    {
+     "heading": "問題 次の文章は、ある本について書かれたものである。読んで、後の問いに答えなさい。（答えは別冊p.6）",
+     "text": "本『われ笑う、ゆえにわれあり』 土屋賢二 著（文春文庫）\n作者本人は本書を「ユーモアエッセイ」と称して(注1)いるが、ユーモアのつもりで読んでいると、いつの間にか鋭い社会批評であったり、冗談だと思えば哲学の問題であったりする。\nその文章は非常に読みやすい。やさしい言葉や表現を用いているため、哲学の話と気がつかない場合がある。しかし、いつの間にか、本来難しいはずの論理を考えていたりするという①不思議なエッセイである。\n本書の「人間を定義するのは不可能である」という項目の中で、さまざまな例をあげながら「人間の定義」を論じて(注2)いるのだが、「我々がどこから見ても人間に見えるが犬から生まれた場合」や、「一生の間に1分間だけカエルになった場合」など、突拍子もない(注3)条件に笑いながら読み進んでいくと、「定義」とはどういうものかということが、ぼんやりとではあるが見えてくるのである*。（②）にもお勧め(注4)の一冊である。\n(注1) 称する：to claim\n(注2) 論じる：to deal with/discuss\n(注3) 突拍子もない：crazy and unrealistic\n(注4) お勧め：recommended\n* You will gradually but vaguely understand what the definition means."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\n女の人：土屋先生のエッセイ(注1)、読んだ？\n男の人：土屋先生って、あの哲学の教授？\n女の人：そう。あの先生、エッセイも書いているのよ。\n男の人：ふーん。哲学の本じゃないんだ。\n女の人：うん、でもね、「人間の定義(注2)」を書いているところなんて、笑っちゃうんだけど、読んでいくうちに、結局は哲学を考えさせられるっていう不思議なエッセイなの。でも、文章は難しくないから、すらすら読めて、楽しかったー。\n男の人：へえ、読みたいな。貸してよ。\n(注1) エッセイ：an essay　*随筆。やわらかい文体で気軽に書いた文章。\n(注2) 定義：a definition",
+     "options": [
+      "1 女の人は哲学の本を読んでいる。",
+      "2 土屋先生のエッセイはおもしろい。",
+      "3 土屋先生のエッセイは不思議でわかりにくいところがある。",
+      "4 女の人は土屋先生のエッセイを簡単に読めた。",
+      "5 男の人は、哲学の本は読みたくない。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "2・4",
+     "keyPdfPage": 88,
+     "fromExisting": {
+      "lessonId": "r5d5",
+      "index": 0
+     },
+     "note": "Printed footer on p.89 (PDF idx 88): （左ページの答え→2・4). Two correct choices. The current data splits this ONE printed question into 5 records r5d5[0]-[4], one per statement (prompt = the statement, options '1'..'5', all answerIndex -1). They are replaced by this single question; r5d5[1] (choice 2) and r5d5[3] (choice 4) are the two true statements.",
+     "answerIndices": [
+      1,
+      3
+     ]
+    },
+    {
+     "prompt": "問1 なぜ①不思議なエッセイなのか。",
+     "options": [
+      "1 エッセイなのに哲学のことばかり書いてあるから。",
+      "2 やさしい言葉や表現を用いているから。",
+      "3 知らないうちに、哲学的なことを考えさせられるから。",
+      "4 理解しにくい冗談が多いから。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "keyPdfPage": 117,
+     "fromExisting": null,
+     "note": "Not in current data."
+    },
+    {
+     "prompt": "問2 （②）に入るものとして最も適当なものはどれか。",
+     "options": [
+      "1 ユーモアには興味がないという若者",
+      "2 哲学には興味がないという若者",
+      "3 エッセイには興味がないという若者",
+      "4 条件には興味がないという若者"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 117,
+     "fromExisting": null,
+     "note": "Not in current data."
+    }
+   ],
+   "notes": "Current r5d5 holds the page-1 tip box and the 練習 conversation of day 6 (title '6日目 書評' is right) with the 練習 split into five 1-statement records. The 書評 article (p.89) and 問1/問2 are missing from reading.json. Furigana not transcribed."
+  },
+  "r5d7": {
+   "bookDay": "第5週 7日目",
+   "pdfPages": [
+    89,
+    90,
+    91,
+    92
+   ],
+   "printedPages": [
+    90,
+    91,
+    92,
+    93
+   ],
+   "title": "実戦問題",
+   "titleEn": "Practice Exercise",
+   "currentHolder": "r5d6",
+   "passagesStatus": "new",
+   "intro": "制限時間：20分　問題1～2：1問15点×4問　問題3：1問20点×2問　（答えは別冊p.6）",
+   "passages": [
+    {
+     "heading": "問題1 次の記事はある写真展の紹介記事である。読んで、後の問いに対する答えとして最もよいものを1・2・3・4から一つ選びなさい。",
+     "text": "{現在|げんざい}、{古川|ふるかわ}{市美術|しびじゅつ}{館|かん}で{震災|しんさい}(注1){後|ご}10{年|ねん}を{記念|きねん}した{写真展|しゃしんてん}が{開|ひら}かれている。カメラマン(注2)はプロではなく、{一般|いっぱん}の{人|ひと}たち。{地震|じしん}{直後|ちょくご}の{町|まち}のようすを{撮|と}った{写真|しゃしん}{約|やく}100{点|てん}が{展示|てんじ}されて(注3)いる。「この{家|いえ}は、{亡|な}くなった{主人|しゅじん}が{好|す}きだった{家|いえ}なんです。{壊|こ}れたままの{形|かたち}でもいいから、とにかく{写真|しゃしん}に{撮|と}って{残|のこ}しておきたいと{思|お}って。そしたら、お{隣|となり}の{家|いえ}も、その{隣|となり}の{家|いえ}も{残|のこ}したいと{思|お}って、この{辺|へん}りを{夢中|むちゅう}で{撮|と}りました。」と{話|は}すのは、60{代|だい}の{主婦|しゅふ}の{安川|やすかわ}さん。{復興|ふっこう}(注4)が{進|すす}み、{新|あたら}しい{町並|まちな}み(注5)が{広|ひろ}がる{古川|ふるかわ}。10{年前|ねんまえ}、{確|たし}かにここで{起|お}こった{出来事|できごと}が{昨日|きのう}のこのように{思|お}い{出|だ}される。{今月末|こんげつまつ}まで{開催|かいさい}されて(注6)いる。\n(注1) 震災：地震によって起こる災害\n(注2) カメラマン：写真を撮る人\n(注3) 展示する：並べて多くの人に見せる\n(注4) 復興：再び盛んになること\n(注5) 町並み：町でいろいろな建物が並んでいるようす\n(注6) 開催する：行う、開く"
+    },
+    {
+     "heading": "問題2 次の新聞記事を読んで、後の問いに対する答えとして最もよいものを1・2・3・4から一つ選びなさい。",
+     "text": "京都、人身事故(注1)で13万人影響　JR東海道線\n― 裁判員も遅刻 ―\n8日午前7時5分ごろ、京都府○町のJR東海道線◎駅付近の踏切で、女性が下り貨物列車にはねられ(注2)死亡した。JR西日本によると、上下線85本が運休、103本が遅れ、13万人に影響が出た。\n神戸地裁で開かれた大麻取り扱い法違反などの罪に問われた被告(注3)の裁判員裁判に裁判員が遅刻。25分遅れて開廷(注4)した。\n△署によると、死亡したのは70代ぐらいの女性で、身元確認を進めている。目撃者(注5)の話では、女性が自ら遮断棒(注6)を持ち上げて線路内に入った。\n(注1) 人身事故：人がけがをしたり死んだりする事故\n(注2) はねられる：ひかれる\n(注3) 被告：悪いことをして裁判にかけられる人\n(注4) 開廷：裁判が始まること\n(注5) 目撃者：事件や事故を見た人\n(注6) 遮断棒：電車が通る間、踏切に人や車が入らないようにするための棒"
+    },
+    {
+     "heading": "問題3 次のAとBは、それぞれ「おさかなポスト」についてかかれた記事である。AとBの両方を読んで、後の問いに対する答えとして、最もよいものを1・2・3・4から一つ選びなさい。",
+     "text": "A\n川崎「おさかなポスト」に捨て魚、年1万匹\n自宅で飼えなくなった魚を引き取る川崎市多摩区の「おさかなポスト」に、年間約1万匹ものペットが捨てられている。外来魚(注1)が川に捨てられるのを防ぐポスト本来の目的は実現しつつあるが、「最後まで面倒を見るのが飼い主の責任なのに」と管理者は残念がっている。\nポストは縦約60センチ、横約120センチ、深さ約100センチの網のかごで、捨てられた魚は近くの小中学校や老人ホームなどに贈られる。\n捨てられる魚は過去3年、年間約1万匹。飼えなくなった最近の理由は、「マンションからアパートに引っ越した」「えさ代が払えなくなった」など不況(注2)によるものが多いという。\nB\n多摩川の「タマゾン」対策に「おさかなポスト」\nいま多摩川が「タマゾン」などと呼ばれている。これは、アマゾン川にすむようなピラニアやアロワナ、グッピー、エンゼルフィッシュといった様々な外来種が増えたため、もともといた魚が外来種に食べられて少なくなってしまったからである。\nこの「タマゾン」対策に、「おさかなポスト」というものが効果を上げている。このポストは2005年に設置されたが、そのきっかけは2004年の夏のこと。「世話をしないなら捨てなさい」と母親に叱られて泣きながら金魚を捨てに来た男の子に「川に捨てないで。ときどき会いにきなさい。」と言って金魚を預かったのが始まりで、「生き物の命を大切にすること」と「生態系を乱すのを防ぐこと」に役立っていると管理者は言う。\n(注1) 外来魚：日本にはいなかった外国の魚\n(注2) 不況：景気が悪いこと"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "問題1 【1】 ここで起こった出来事とは、どんな出来事か。",
+     "options": [
+      "1 地震があったこと",
+      "2 安川さんの家が地震で壊れたこと",
+      "3 安川さんの夫が亡くなったこと",
+      "4 写真展を開いたこと"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "keyPdfPage": 117,
+     "fromExisting": {
+      "lessonId": "r5d6",
+      "index": 0
+     },
+     "note": "Current answerIndex 0 agrees."
+    },
+    {
+     "prompt": "問題1 【2】 この文章の内容と合っているものはどれか。",
+     "options": [
+      "1 安川さんは、地震が起きているときに写真を撮った。",
+      "2 安川さんは、地震から10年たった町の写真を撮った。",
+      "3 安川さんは、地震の直後の町を写真に撮った。",
+      "4 安川さんは、地震のあとプロのカメラマンになった。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "keyPdfPage": 117,
+     "fromExisting": {
+      "lessonId": "r5d6",
+      "index": 1
+     },
+     "note": "Current answerIndex 2 agrees."
+    },
+    {
+     "prompt": "問題2 【3】 この記事からはっきりわかることはどれか。",
+     "options": [
+      "1 事故で死亡した人は自殺だった。",
+      "2 人をはねた電車の乗客にけがはなかった。",
+      "3 事故による開廷の遅れは裁判に影響した。",
+      "4 死亡した人の身元はまだわかっていない。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "keyPdfPage": 117,
+     "fromExisting": {
+      "lessonId": "r5d7",
+      "index": 0
+     },
+     "note": "Current answerIndex 3 agrees."
+    },
+    {
+     "prompt": "問題2 【4】 この記事からわからないことはどれか。",
+     "options": [
+      "1 裁判の終わった時刻",
+      "2 事故の起こった時刻",
+      "3 運休した電車の本数",
+      "4 亡くなった人の性別"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "keyPdfPage": 117,
+     "fromExisting": {
+      "lessonId": "r5d7",
+      "index": 1
+     },
+     "note": "Current answerIndex 0 agrees."
+    },
+    {
+     "prompt": "問題3 【5】 両方の記事に書かれている内容はどれか。",
+     "options": [
+      "1 おさかなポストが置かれるようになったきっかけ",
+      "2 おさかなポストを設置している目的",
+      "3 外来魚が川に捨てられると困る理由",
+      "4 おさかなポストに捨てられる魚の数"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 117,
+     "fromExisting": null,
+     "note": "Not in current data (問題3 questions missing). Key notes: 1 is B only, 3 is B only, 4 is A only."
+    },
+    {
+     "prompt": "問題3 【6】 両方の記事から判断して「おさかなポスト」に関して管理者はどのように思っていると考えられるか。",
+     "options": [
+      "1 おさかなポストに捨てられる魚の数が増えているので困っている。",
+      "2 ペットの外来魚は日本の川に捨てられると死んでしまうので捨てないでほしい。",
+      "3 近くの学校や老人ホームに贈ると喜ばれるのでもっと集めたい。",
+      "4 ペットの魚の命も、川にもともとすんでいる魚の命も大切にしてほしい。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "keyPdfPage": 117,
+     "fromExisting": null,
+     "note": "Not in current data."
+    }
+   ],
+   "notes": "Day 7 is spread over current r5d6 (問題1 passage + 2 questions) and r5d7 (問題2 passage + 2 questions, and 問題3 passages A/B as passage[1], with questions 5-6 missing). Printed 4 pages p.90-93 (PDF idx 89-92). The 問題1 passage text reuses the existing furigana text of r5d6 (verified identical wording to the page) with printed (注n) markers and note lines added; 問題2 and 問題3 are plain (existing r5d7 text had errors: '大麻取り扱い違反' vs printed '大麻取り扱い法違反', '被告の裁判員に裁判員が遅刻' vs printed '被告の裁判員裁判に裁判員が遅刻', headline split from its subtitle). Page p.94 (PDF idx 93) is a tips page '「統合問題」に慣れよう②' not part of any day."
+  },
+  "r6d1": {
+   "bookDay": "第6週 1日目",
+   "pdfPages": [
+    95,
+    96
+   ],
+   "printedPages": [
+    96,
+    97
+   ],
+   "title": "言語に関する文章",
+   "titleEn": "Articles on Linguistics",
+   "currentHolder": null,
+   "passagesStatus": "new",
+   "intro": "長い文章はスラッシュ（／）で分けて理解しよう Try to understand a long sentence by splitting it into two with （／）!",
+   "passages": [
+    {
+     "heading": "例えばこんなふうに切ることができます。",
+     "text": "最近の子どもたちは／兄弟も少なく、／両親とも働いている場合も多いので、／昔に比べると／家族間の会話もどんどん減ってきていると／言われている。\n★特に主題（TOPIC）と文末に注意し、何がどうだと述べているか理解しましょう。\nPay attention to the main theme and the ending, and try to understand what is being said about what!\n切らないと食べにくい。"
+    },
+    {
+     "heading": "問題 次の文章を読んで、後の問いに答えなさい。（答えは別冊p.7）",
+     "text": "言葉は時代とともに進化する(注1)。ほかの言語と同様に今まで日本語もずっと変化し続けてきたが、現在は特に猛烈なスピードで(注2)変化しているようだ。\nその原因の一つとして考えられるのは、いわゆるＩＴに関係すること、つまりパソコンや携帯電話などである。以前は専門家にしかわからなかったコンピューター用語も、今では一般の会話の中に当然のように出てくるようになった。また、携帯電話やパソコンのメール、掲示板などの書き込みから次々と新しい言葉が生まれている。(^_^)や(-_-;)のような顔文字も入り、そこでの会話はまるで宇宙人がしゃべっているように思えるくらいである。\nこれまでも多くの言葉が生まれては消えていき、残る言葉の数は限られているので、このような事態も特に驚くことではないという言語学者もいる。しかし、これほど新しい言葉や表現が増えると大半が消えていったとしても、かなりの数の新しい言葉が残るのではないだろうか*。50年後の日本語は今とはまったく別の言語になっているのかもしれない、というのは言い過ぎだろうか。\n(注1) 進化する：to evolve\n(注2) 猛烈なスピードで：at a breakneck speed\n* Even though a lot of new words disappear, a fair number of them will remain."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\nA先生：最近の生徒たちの会話、何を話しているのかよくわからないですよね。\nB先生：本当に。インターネットの掲示板(注1)の書き込み(注2)なんか見ると、宇宙人の会話のようなものがありますよ。それにしても、今の若い人たちは新しい言葉を山のように作り出していますよね。\nA先生：ええ、でも、どれだけそういう言葉が残っていくんでしょうか。たいていは消えていきますよね。\nB先生：ええ、でもコンピューター用語(注3)なんかは、次々辞書に追加しなくてはいけなくて大変でしょうね。\n(注1) 掲示板：a bulletin board system (bbs)\n(注2) 書き込み：posting\n(注3) 用語：jargon",
+     "options": [
+      "1 最近の生徒たちは難しい内容の会話をしている。",
+      "2 若い人たちは、掲示板などで新しい言葉を使って会話している。",
+      "3 A先生は生徒たちの会話がよくわからないが、B先生はよく理解している。",
+      "4 インターネットの掲示板に宇宙人のような人が書き込みをしている。",
+      "5 B先生はコンピュータ用語は辞書に必要だと思っている。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "2・5",
+     "keyPdfPage": 96,
+     "fromExisting": null,
+     "note": "Printed footer on p.97 (PDF idx 96): （左ページの答え→2・5). Two correct choices.",
+     "answerIndices": [
+      1,
+      4
+     ]
+    },
+    {
+     "prompt": "問1 どうして特に驚くことではないのか。",
+     "options": [
+      "1 残っていく新しい言葉の数は今までと変わらないだろうから。",
+      "2 生み出された新しい言葉は思ったほど多くないから。",
+      "3 携帯電話やパソコンの影響で新しい言葉が増えているから。",
+      "4 いつの時代も若い人の会話は宇宙人の会話のようだから。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "keyPdfPage": 118,
+     "fromExisting": null,
+     "note": "Not in current data."
+    },
+    {
+     "prompt": "問2 筆者の最も言いたいことはどれか。",
+     "options": [
+      "1 若い人は普通の言葉で会話したほうがいい。",
+      "2 これからは今までよりも多くの新しい言葉が残っていくだろう。",
+      "3 言葉が変化しているとは言えない。",
+      "4 古い日本語を大切にしなければならない。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 118,
+     "fromExisting": null,
+     "note": "Not in current data."
+    }
+   ],
+   "notes": "Day 1 (言語に関する文章) is entirely missing from reading.json. In the printed headline the 特に驚くことではない in 問1 is underlined. Furigana not transcribed."
+  },
+  "r6d2": {
+   "bookDay": "第6週 2日目",
+   "pdfPages": [
+    97,
+    98
+   ],
+   "printedPages": [
+    98,
+    99
+   ],
+   "title": "化学に関する文章",
+   "titleEn": "Article on Chemistry",
+   "currentHolder": "r6d2",
+   "passagesStatus": "new",
+   "intro": "キーワードを見つけよう Try to find the key words!",
+   "passages": [
+    {
+     "heading": "例えばこんなふうにチェックします。",
+     "text": "（キーワードを○で囲んだ見本の紙面：）\nどんな文章にもキーワードというものがあります。\nキーワードとは、カギになる言葉です。\n文章を素早く理解するためには、キーワードが有効です。\nキーワードはたいていの場合、何度もくり返されます。\n文章にキーワードという言葉が何度も出てきたら、それがキーワードだという可能性が高いです。\nさて、この文章のキーワードは？\n①キーワード\n②ドッグフード\n③ワイルドカード\n④サーフボード\n★何度も出てくる言葉はキーワードです。\n○をつけながら読みましょう。\nWords appearing repeatedly are keywords. Mark them as you read."
+    },
+    {
+     "heading": "問題 次の文章を読んで、後の問いに答えなさい。（答えは別冊p.7）",
+     "text": "{近年|きんねん}、「シックハウス{症候群|しょうこうぐん}」という{言葉|ことば}が{用|もち}いられるようになった。「シック」「ハウス」はともに{英語|えいご}の「sick（{病気|びょうき}）」「house（{家|いえ}）」から{来|き}ているが、{実際|じっさい}にはどういうものなのだろうか。\n{新築|しんちく}の{家|いえ}に{引|ひ}っ{越|こ}しをすると、{体調|たいちょう}が{悪|わる}くなる{人|ひと}がいる。これは{家|いえ}に{使|つか}われている{材料|ざいりょう}に{対|たい}して{人間|にんげん}の{体|からだ}がアレルギーのような{反応|はんのう}(注1)を{起|お}こすためである。この{症状|しょうじょう}が「シックハウス{症候群|しょうこうぐん}」で、{木材|もくざい}や{壁紙|かべがみ}に{使用|しよう}されている{接着剤|せっちゃくざい}の{原料|げんりょう}に{含|ふく}まれるホルムアルデヒド(注2)が{主|おも}な{原因|げんいん}だと言われている。\nホルムアルデヒドにはたんぱく{質|しつ}(注3)を{変化|へんか}させるという{特性|とくせい}がある。{人間|にんげん}の{体|からだ}は{水分|すいぶん}を{除|のぞ}くと{半分|はんぶん}{近|ちか}くがたんぱく{質|しつ}で{形成|けいせい}されて(注4)おり、これが{人体|じんたい}に{害|がい}を{与|あた}えるのは{当然|とうぜん}である。\nしかし、「シックハウス{症候群|しょうこうぐん}」が、このたんぱく{質|しつ}の{変質|へんしつ}によるものなのかと言われると、{一概|いちがい}にそうとも{言|い}えない(注5)。なぜならホルムアルデヒドを{含|ふく}む{接着剤|せっちゃくざい}を{使|つか}った{壁紙|かべがみ}を{貼|は}った{部屋|へや}であっても、{空気中|くうきちゅう}に{含|ふく}まれるホルムアルデヒドはほんのわずかで、たんぱく{質|しつ}を{変質|へんしつ}させる{量|りょう}には{満|み}たない(注6)からだ。\n(注1) 反応：a reaction\n(注2) ホルムアルデヒド：formaldehyde\n(注3) たんぱく質：protein\n(注4) 形成する：to form\n(注5) 一概に～ない：cannot generalize\n(注6) ～に満たない：insufficient"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\nA：わあ、きれいなマンション。新築なんだね。\nB：うん。でもさ、なんか、この部屋に引っ越してから調子が悪いんだ。\nA：え？ どんなふうに？\nB：よく頭痛がするし、目がチカチカする(注1)んだよね。\nA：あ、もしかしたら、シックハウス症候群(注2)じゃない？ ほら、壁紙の接着剤(注3)なんかでアレルギー症状(注4)が出るっていうじゃない。\nB：やっぱりそうかなぁ。病院へ行って調べてもらおうかな。\n(注1) チカチカする：(eyes) burning\n(注2) シックハウス症候群：sick-house syndrome\n(注3) 接着剤：adhesive\n(注4) アレルギー症状：an allergic reaction",
+     "options": [
+      "1 Bさんは最近、新築のマンションに引っ越した。",
+      "2 Bさんの体調が悪い原因は、はっきりわかっている。",
+      "3 Bさんは引っ越しする前から接着剤に対してアレルギー症状が出ていた。",
+      "4 Aさんもシックハウス症候群である。",
+      "5 Bさんは頭痛や目がチカチカする原因を病院で調べてもらいたい。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "1・5",
+     "keyPdfPage": 98,
+     "fromExisting": {
+      "lessonId": "r6d1",
+      "index": 0
+     },
+     "note": "Printed footer on p.99 (PDF idx 98): （左ページの答え→1・5). Two correct choices; the current record has answerIndex -1 and its prompt is only '練習' (conversation sits in r6d1 passage[1]). Current options match the page.",
+     "answerIndices": [
+      0,
+      4
+     ]
+    },
+    {
+     "prompt": "問1 これは何について書かれた文章か。",
+     "options": [
+      "1 シックハウス症候群の症状について",
+      "2 シックハウス症候群の原因物質について",
+      "3 シックハウス症候群の治療方法について",
+      "4 シックハウス症候群になりやすい体質について"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 118,
+     "fromExisting": {
+      "lessonId": "r6d2",
+      "index": 0
+     },
+     "note": "Current answerIndex 2 (choice 3) is wrong; book says 2. Key note: the keyword of the article is ホルムアルデヒド."
+    },
+    {
+     "prompt": "問2 なぜ一概にそうとも言えないのか。",
+     "options": [
+      "1 ホルムアルデヒドがたんぱく質を変質させるとは限らないから。",
+      "2 空気中のホルムアルデヒドの量はたんぱく質を変質させるほどの量ではないから。",
+      "3 接着剤にホルムアルデヒドが含まれていない場合があるから。",
+      "4 人によってアレルギー症状は違うから。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 118,
+     "fromExisting": {
+      "lessonId": "r6d2",
+      "index": 1
+     },
+     "note": "Current answerIndex 1 agrees."
+    }
+   ],
+   "notes": "Current r6d2 (title '生物に関する文章') holds the 問題 article + 問1/問2 of day 2 (化学). Current r6d1 (title '化学に関する文章') holds the page-1 tip + 練習 conversation of day 2. Together they make day 2; titles of the pair are 化学 (correct for day 2). Article text reuses the existing furigana markup of r6d2 verified against the page, with one fix: existing '半分子近く' is an OCR error for printed '半分近く'; footnote lines added. The キーワード illustration text on p.98 is partly covered by a hand in the picture; transcribed as legible."
+  },
+  "r6d3": {
+   "bookDay": "第6週 3日目",
+   "pdfPages": [
+    99,
+    100
+   ],
+   "printedPages": [
+    100,
+    101
+   ],
+   "title": "生物に関する文章",
+   "titleEn": "Article on Biology",
+   "currentHolder": "r6d3",
+   "passagesStatus": "new",
+   "intro": "段落ごとに意味を理解しよう Try to understand it paragraph by paragraph!",
+   "passages": [
+    {
+     "heading": "こんな段落構成になっていることが多いです。",
+     "text": "第1段落：事実や説明（生物の特性など）\n↓\n第2段落：筆者が言いたいこと\n★生物に関する文章は、左のように段落によってはっきりと内容が分かれていることが多いです。\nArticles about biology tend to be clearly divided into paragraphs as can be seen in the example here.\nボクが言いたいことは…\nあなたのことなんか聞いてない！"
+    },
+    {
+     "heading": "問題 次の文章を読んで、後の問いに答えなさい。（答えは別冊p.7）",
+     "text": "ハチに{刺|さ}されると、はれてとても{痛|いた}い。{中|なか}でも{怖|こわ}いのはスズメバチである。スズメバチの{針|はり}(注1)はミツバチ(注2)などと{違|ちが}い、{何度|なんど}でも{刺|さ}せる。\n{毒性|どくせい}が{強|つ}い(注3)ので1{匹|ひき}だけでもひどくはれたり{大変|たいへん}だが、ほとんどの{場合|ばあい}、{集団|しゅうだん}で{襲|おそ}って(注4)くるのでさらに{恐|おそ}ろしい。また、スズメバチに{限|かぎ}らず、ハチに{刺|さ}されて{怖|こわ}いのはそれだけではない。アレルギーによるショック{症状|しょうじょう}(注5)だ。もし、アレルギー{体質|たいしつ}の{人|ひと}が{刺|さ}されると、1{回|かい}{目|め}は{痛|いた}みだけですむが、2{回|かい}{目|め}に{刺|さ}されると、{抗体|こうたい}(注6)によりアレルギー{反応|はんのう}を{起|お}こし、{吐|は}き{気|け}やめまいが{起|お}こり、{場合|ばあい}によっては{呼吸|こきゅう}{困難|こんなん}で{死|し}んでしまうこともあるのだ*。\n\nハチに{刺|さ}されないようにするためには、{服装|ふくそう}や{帽子|ぼうし}はできるだけ{白|しろ}っぽいものにしたほうがよい。ハチは{黒|くろ}いものを{攻撃|こうげき}する{習性|しゅうせい}(注7)があるからである。それから、スズメバチなどは{巣|す}に{近|ちか}づいた{人|ひと}に{対|たい}してカチカチと{音|おと}を{出|だ}すので、そういう{音|おと}が{聞|き}こえたら、そっと、すぐにそこから{逃|に}げるのが{一番|いちばん}である。\n(注1) (ハチの)針：a bee sting\n(注2) ミツバチ：a bee\n(注3) 毒性が強い：very poisonous\n(注4) 襲う：to attack\n(注5) ショック症状：shock\n(注6) 抗体：antibody\n(注7) 習性：behavior patterns\n* in some cases, you could die from breathing difficulties"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\n女の人：ハチ(注1)に刺されたことある？\n男の人：うん、スズメバチ(注2)に刺されたことがあるけど、ものすごく痛かったよ。こんなにはれた(注3)し。\n女の人：私も一度刺されたんだけど、次は気をつけろってお医者さんに言われたの。私、アレルギー体質(注4)だから、次に刺されたらアレルギー反応を起こすかもしれないんだって。死ぬ場合だってあるらしいよ。\n男の人：へー、怖いんだね。刺されないように気をつけなきゃ。\n(注1) ハチ：a bee\n(注2) スズメバチ：a hornet\n(注3) はれる：to swell\n(注4) アレルギー体質：allergic",
+     "options": [
+      "1 2人はハチの種類について話している。",
+      "2 2人ともハチに刺されたことがある。",
+      "3 男の人はアレルギー体質である。",
+      "4 女の人はハチに刺されたときにアレルギー反応を起こした。",
+      "5 女の人はハチに刺されないように特に注意が必要だ。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "2・5",
+     "keyPdfPage": 100,
+     "fromExisting": null,
+     "note": "Printed footer on p.101 (PDF idx 100): （左ページの答え→2・5). Two correct choices. Not in current data.",
+     "answerIndices": [
+      1,
+      4
+     ]
+    },
+    {
+     "prompt": "問1 怖いのはそれだけではないとあるが、ほかに何が怖いのか。",
+     "options": [
+      "1 スズメバチに刺されること",
+      "2 痛くてはれること",
+      "3 アレルギー体質になること",
+      "4 アレルギー反応を起こすこと"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "keyPdfPage": 118,
+     "fromExisting": {
+      "lessonId": "r6d3",
+      "index": 0
+     },
+     "note": "Current options match page (one OCR slip: option 2 reads 'H痛くてはれること'); current answerIndex 3 agrees."
+    },
+    {
+     "prompt": "問2 ハチに攻撃されないようにするためには、どうすればいいか。",
+     "options": [
+      "1 帽子をかぶらないようにする。",
+      "2 黒っぽい服を着ないようにする。",
+      "3 カチカチと音をたてて逃げる。",
+      "4 集団行動をしないようにする。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 118,
+     "fromExisting": {
+      "lessonId": "r6d3",
+      "index": 1
+     },
+     "note": "Current answerIndex 1 agrees."
+    }
+   ],
+   "notes": "Current r6d3 (title '物理に関する文章') holds the day-3 (生物) article + 問1/問2 (labelled 問い1/問い2). Article text reuses the existing furigana markup (verified identical to the page); the 問題 instruction line and footnote lines added. Page-1 tip box and the ハチ 練習 are missing from reading.json."
+  },
+  "r6d4": {
+   "bookDay": "第6週 4日目",
+   "pdfPages": [
+    101,
+    102
+   ],
+   "printedPages": [
+    102,
+    103
+   ],
+   "title": "物理に関する文章",
+   "titleEn": "Article on Physics",
+   "currentHolder": "r6d4",
+   "passagesStatus": "new",
+   "intro": "複雑な文章を整理して理解しよう① Try to understand the complicated sentences by reorganizing them! ①",
+   "passages": [
+    {
+     "heading": "例えば、右の文章はこんな構成になっています。",
+     "text": "読者への問いかけ：みなさんは、こう思うことはありませんか？\n問題提起：AとBは……のでしょうか？\n結論①：実は○○の場合はBのほうが……です。\n①の説明：……なので、……からです。一方、……\n結論②：逆に××の場合はAのほうが……です。\n②の説明：……のため、……というわけです。それに対して……\n結論の部分と説明の部分を区別して読めば難しくありません。\nその区別ができないボクはどうするの？"
+    },
+    {
+     "heading": "問題 次の文章を読んで、後の問いに答えなさい。（答えは別冊p.7）",
+     "text": "遊園地でジェットコースターに乗るとき、「いちばん前は怖いからいやだ！」あるいは「いちばん前でスリルを味わいたい！」と思うことはありませんか。実際、前の席と後ろの席では怖さが違うのでしょうか。\n実は頂上を通過するときは後ろの席のほうが怖いと考えられます。コースターの先頭車両が頂上を通り過ぎるときは、後部車両がまだ坂を上っているところなので、下降し始めた先頭車両の加速はゆるやかになるからです。一方、後部車両が頂上を通過するときは、下降により加速している先頭車両に引っ張られるため、先頭車両に比べて速いスピードで走り抜けることになります。\n逆に谷の部分を通過するときは、前の席のほうが怖いと考えられます。本来は上り坂に差し掛かって(注)スピードが落ちるはずのところを、下り坂でスピードを上げている後部車両に押し上げられ、加速してしまうからです*。それに対して、後部車両が同じ地点を通るときには上り坂で先頭車両のスピードが落ちているために、先頭車両に比べて遅いスピードで通ることになるというわけです。\n(注) 差し掛かる：to approach\n* Fundamentally, it slows down as it approaches the uphill slope, but it actually gets pushed by the other cars whose speed has been accelerated on the preceding downhill."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\n女：見て、すごい！ あんなのよく乗れるよね。特にいちばん前なんて考えられない。\n男：いちばん前がいちばん怖いとは限らないんだよ。てっぺん(注1)を通過するときは前の席より後ろの席のほうが加速するから怖いんだ。前の車両に引っ張られるからね。\n女：じゃ、いちばん下のほうを通るときは逆なの？\n男：そうそう、後ろの車両に押されて加速が増すからね。\n女：まあ、理屈ではそうかもしれないけど、やっぱりいちばん前の座席は怖いな。前に何にもないんだもん。わー、見て！ 一回転してる！ 落ちるー！\n男：落ちないよ、遠心力(注2)があるんだから。\n(注1) てっぺん：頂上、一番高いところ\n(注2) 遠心力：centrifugal force",
+     "options": [
+      "1 二人はジェットコースターに乗っている。",
+      "2 女の人はジェットコースターに乗りたがっている。",
+      "3 男の人は冷静にジェットコースターを見ている。",
+      "4 ジェットコースターのスピードはつねに変わらない。",
+      "5 ジェットコースターは座席によって怖さの感じ方が違う。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "3・5",
+     "keyPdfPage": 102,
+     "fromExisting": null,
+     "note": "Printed footer on p.103 (PDF idx 102): （左ページの答え→3・5). Two correct choices. Not in current data. The key page also notes that 「理屈では」 here means 「理論では」.",
+     "answerIndices": [
+      2,
+      4
+     ]
+    },
+    {
+     "prompt": "問1 怖さが違うのでしょうかという問いに対して筆者はどう言っているか。",
+     "options": [
+      "1 同じ",
+      "2 違う",
+      "3 どちらとも言えない",
+      "4 人によって違う"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 118,
+     "fromExisting": {
+      "lessonId": "r6d4",
+      "index": 0
+     },
+     "note": "Current answerIndex 1 agrees. Key note: a question put to the reader is a common device to draw interest."
+    },
+    {
+     "prompt": "問2 この文章の内容と合うものはどれか。",
+     "options": [
+      "1 怖がりな人は先頭車両に乗るべきではない。",
+      "2 スリルを楽しみたい人は先頭車両に乗るべきだ。",
+      "3 一番下の部分を通過するときは先頭車両の速度が増す。",
+      "4 頂上を通過するときは先頭車両の速度が増す。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "keyPdfPage": 118,
+     "fromExisting": {
+      "lessonId": "r6d4",
+      "index": 1
+     },
+     "note": "MISMATCH: current answerIndex 3 (choice 4) but book says 3 (choice 3). Options verified identical on p.103 (PDF idx 102)."
+    }
+   ],
+   "notes": "Current r6d4 holds the day-4 article + 問1/問2 (its title/titleEn fields are garbled: title is the 問題 instruction, titleEn is the footnote sentence). The page-1 tip table and 練習 are missing. Article text reuses the existing (plain) text, corrected against the page: existing lacked 'はず' in 'スピードが落ちるはずのところを' and 'いる' in 'スピードを上げている'. Furigana not transcribed."
+  },
+  "r6d5": {
+   "bookDay": "第6週 5日目",
+   "pdfPages": [
+    103,
+    104
+   ],
+   "printedPages": [
+    104,
+    105
+   ],
+   "title": "医学に関する文章",
+   "titleEn": "Article on Medicine",
+   "currentHolder": "r6d5",
+   "passagesStatus": "new",
+   "intro": "複雑な文章を整理して理解しよう② Try to understand the complicated sentences by reorganizing them! ②",
+   "passages": [
+    {
+     "heading": "例えば、右の文章はこんな構成になっています。",
+     "text": "何について話すか：「AED」という装置……ご存じですか？\nそれは何なのか：「AED」とは……です。\n詳しい説明：2004年から……\n意見の根拠：少しでも早く……「AED」を使って……行うことが重要\n筆者の意見：「AED」が使えるようにしましょう！\nこれ何？"
+    },
+    {
+     "heading": "問題 次の文章を読んで、後の問いに答えなさい。（答えは別冊p.7）",
+     "text": "近年、学校やスポーツクラブ、駅、デパートなどの公共施設で「AED」という装置を見かけるようになりました。みなさんはこのAEDとは何か、またどのように使ったらよいかをご存じでしょうか。\nAED（自動体外式除細動器）とは、心室細動（けいれん（注）して血液を流すポンプの機能を失った状態）になった心臓に電気ショックを与え、正常なリズムに戻すための医療機器です。2004年から医療関係者以外でも使用できるようになり、人が多く集まる場所に設置されるようになりました。AEDは、音声で操作方法をガイドしてくれるので、専門的な知識のない人でも簡単に使用することができます。また、心臓の動き（心電図）を測定・分析し、電気ショックが必要な人にのみ電気ショックを流す仕組みになっているので、安心です。\nAEDによる処置は時間との勝負です＊。心室細動に対しては、一秒でも早く、電気ショックを行う必要があります。成功の可能性は、1分ごとに10%近く低下すると言われています。日本では、救急車が到着するまでに平均約7分かかります。つまり、成功率は（　）程度に下がってしまうわけです。ですから、救急車が到着する前に、少しでも早く、患者の近くにいる人がAEDを使用して電気ショックを行うことが重要なのです。\n最近では、一般市民がAEDを使用して救命した事例も増えてきました。AEDだけでなく人工呼吸などの救命法を学んでおくことで、救える命があります。これらの救命法の講習会は各地の消防署などで行われています。ぜひ積極的に参加してください。私たちの行動で、大切な命を救うことができるのです。\n(注) けいれん：convulsions\n* Time is so crucial in the AED treatment."
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\n子ども：お母さん、あれ何？\n母親：ああ、AEDっていうのよ。急に病気になって倒れた人を助ける機械なの。\n子ども：駅の人が使うの？\n母親：だれでも使っていいの。使い方は機械がしゃべって教えてくれるんだって。\n子ども：へえー、なんでも治してくれるの？\n母親：ううん、心臓がおかしくなった人に使うみたいよ。ほら、よくテレビドラマの救急病院で心臓に電気ショックをしてるの見たことあるでしょ。あんなのらしいんだけど、お母さんもよくわからないから、使えないと思うなあ。\n子ども：え！ じゃ、ぼくの心臓が急に止まったらどうするの？\n母親：そっか、そしたら、使うかも。でも、ちゃんと使えるのか心配。練習させてほしいよね。市役所に聞いたら、そういう講習会があるかもね。聞いてみよう。",
+     "options": [
+      "1 AEDは緊急時に助けを呼ぶ機械である。",
+      "2 AEDは急病人に使われる医療機器である。",
+      "3 AEDを使うには資格が必要だ。",
+      "4 この母親はAEDの使い方を知っている。",
+      "5 この母親はAEDに関心を持った。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "2・5",
+     "keyPdfPage": 104,
+     "fromExisting": null,
+     "note": "Printed footer on p.105 (PDF idx 104): （左ページの答え→2・5). Two correct choices. Not in current data.",
+     "answerIndices": [
+      1,
+      4
+     ]
+    },
+    {
+     "prompt": "問1 （　）に入る最も適当なものはどれか。",
+     "options": [
+      "1 10%",
+      "2 30%",
+      "3 50%",
+      "4 70%"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 118,
+     "fromExisting": {
+      "lessonId": "r6d5",
+      "index": 0
+     },
+     "note": "Current answerIndex 1 agrees."
+    },
+    {
+     "prompt": "問2 この文章の内容と合うものはどれか。",
+     "options": [
+      "1 AEDはまだまだ数が少ないのでもっと設置場所を増やす必要がある。",
+      "2 AEDよりも人工呼吸などの応急処置のほうが一般市民には簡単にできる。",
+      "3 AEDは設置されていても一般市民には難しくて使えないのが現状だ。",
+      "4 AEDなどの応急処置を学んでおけば一般市民でも人の命が救える。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "keyPdfPage": 118,
+     "fromExisting": {
+      "lessonId": "r6d5",
+      "index": 1
+     },
+     "note": "Current answerIndex 3 agrees."
+    }
+   ],
+   "notes": "Current r6d5 holds the day-5 (医学/AED) article + 問1/問2, but ALSO carries day 6's 練習 conversation as passage[1] and day 6's 練習 question as question[2] (ラクダ) - those belong to r6d6. Article text reuses the existing text (verified identical, no furigana in holder); the page-1 tip table and AED 練習 are missing from reading.json. Furigana not transcribed."
+  },
+  "r6d6": {
+   "bookDay": "第6週 6日目",
+   "pdfPages": [
+    105,
+    106
+   ],
+   "printedPages": [
+    106,
+    107
+   ],
+   "title": "数学に関する文章",
+   "titleEn": "Articles on Mathematics",
+   "currentHolder": "r6d6",
+   "passagesStatus": "new",
+   "intro": "複雑な文章を整理して理解しよう③ Try to understand the complicated sentences by reorganizing them! ③",
+   "passages": [
+    {
+     "heading": "例えば、右の文章はこんな構成になっています。",
+     "text": "第1段落：筆者が読者に呼びかけ、意見を言っている\n第2段落：昔……\n第3段落：そこへ……\n第4段落：何年か後……　（第2～第5段落 ＝ 話）\n第5段落：ところが……\nこのように2つの部分に分かれていることがわかります。\n全体の構成がわかったら、問いを先に読むと効果的です。"
+    },
+    {
+     "heading": "問題 次の文章を読んで、後の問いに答えなさい。（答えは別冊p.7）",
+     "text": "みなさんは、分数が得意だろうか。分数と聞くだけで、嫌だと思う人もいるかもしれない。実はコンピューターでさえ、分数は苦手だとか。でも、①この話を読めば、きっと分数に興味を持つようになるだろう。\n昔、アラビア(注1)のある村で年老いた商人が3人の息子に次のような言葉を残して亡くなった。「私が死んだらラクダをお前たちにやる。長男は1/2、次男は1/3、三男は1/9とする。」ところが、ラクダの数は17頭だったので、2でも、3でも9でも割り切れない(注2)。3人はけんかを始めてしまった。\nそこへ旅の老人がラクダに乗ってやってきた。そしてけんかの理由を聞き、「それなら私のラクダを貸してあげよう。」と言った。父親の残したラクダに1頭足すと18頭になったので、長男は9頭、次男は6頭、三男は2頭で父親の言葉どおりに分けることができた。余った1頭は元通りに旅の老人が連れていった。\n何年か後、同じように11頭のラクダを持っている老人が「長男には1/2、次男には1/3、三男には1/6のラクダを。」と言い残して死んでしまった。そこで、前述の(注3)話を思い出した近所の人が自分のラクダを連れてきて解決してみせようとした*。長男には1/2の6頭、次男には1/3の4頭、三男には1/6の2頭。\nところが、今度は3人のラクダを合計すると6+4+2=12頭となり、連れてきたラクダを持って帰ることができず、損をしてしまった。前の話では1/2+1/3+1/9=17/18になるのに対し、1/2+1/3+1/6=1となり、（②）に気づかなかったのだ。\n(注1) アラビア：Arabia\n(注2) 割り切れる：can be divided by ...\n(注3) 前述の：前に述べた\n* A neighbor who remembered the story he had heard earlier brought his own camel to settle the problem"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "練習 次の会話文を読んで、後の文から正しいものを選ぼう。（答えは次のページ）\n子：お父さん、ラクダ(注)の計算の話、知ってる？\n父：ああ、1頭借りて3人で分けて、借りた1頭もちゃんと返せたって話ね。\n子：うん、その後の話がわからないんだ。\n父：まねした人が貸した1頭を返してもらえなかったっていうんだろ？\n子：そう。どうして、同じようにしたのにだめだったの？\n父：分数にして、足し算してみたら答えが違うことに気が付くよ。\n　　1/2 + 1/3 + 1/9はどうやって足す？\n子：えっと、分母を18にして、9＋6＋2だから、17/18でしょ。それから、こっちは分母を12にして6＋4＋2で、12/12……あ、そうか。\n(注) ラクダ：a camel",
+     "options": [
+      "1 子どもはラクダの計算の話を聞いたことがない。",
+      "2 ラクダの計算を使うと何かを分けるときに必ずうまくいく。",
+      "3 ラクダの計算の話には、借りたラクダを返せた話と返せない話がある。",
+      "4 父親はラクダの計算を子どもから教えてもらった。",
+      "5 子どもは父親のヒントでラクダの計算を理解した。"
+     ],
+     "answerIndex": null,
+     "bookAnswer": "3・5",
+     "keyPdfPage": 106,
+     "fromExisting": {
+      "lessonId": "r6d5",
+      "index": 2
+     },
+     "note": "Printed footer on p.107 (PDF idx 106): （左ページの答え→3・5). Two correct choices; current record has answerIndex -1 and is misfiled under r6d5 (question[2]; conversation also in r6d5 passage[1]). Current option prefixes use '１.' full-width numerals instead of '1 '; wording matches.",
+     "answerIndices": [
+      2,
+      4
+     ]
+    },
+    {
+     "prompt": "問1 ①この話とはどんな話か。最も適当なものを選びなさい。",
+     "options": [
+      "1 分数の苦手な人の話",
+      "2 ラクダの分配の話",
+      "3 分数に興味を持った人の話",
+      "4 アラビアの老人の話"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 118,
+     "fromExisting": {
+      "lessonId": "r6d6",
+      "index": 0
+     },
+     "note": "Current answerIndex 1 agrees."
+    },
+    {
+     "prompt": "問2 （②）に入る最も適当なものはどれか。",
+     "options": [
+      "1 数が少なくなること",
+      "2 数が多くなること",
+      "3 割り切れて余りがなくなること",
+      "4 また割り切れなくなること"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "keyPdfPage": 118,
+     "fromExisting": {
+      "lessonId": "r6d6",
+      "index": 1
+     },
+     "note": "Current answerIndex 2 agrees."
+    }
+   ],
+   "notes": "Current r6d6 (title '実戦問題') actually holds day 6's 問題 article + 問1/問2 (it is NOT the week-6 practice exam). Day 6's 練習 sits in r6d5 (see r6d5 notes). Article text reuses the existing plain text corrected against the page: existing had OCR error '分事に興味' for printed '分数に興味'; footnote lines added. Furigana not transcribed."
+  },
+  "r6d7": {
+   "bookDay": "第6週 7日目",
+   "pdfPages": [
+    107,
+    108,
+    109,
+    110
+   ],
+   "printedPages": [
+    108,
+    109,
+    110,
+    111
+   ],
+   "title": "実戦問題",
+   "titleEn": "Practice Exercise",
+   "currentHolder": "r6d7",
+   "passagesStatus": "new",
+   "intro": "制限時間：20分　問題1：1問10点×4問　問題2：1問15点×4問　（答えは別冊p.7～8）",
+   "passages": [
+    {
+     "heading": "問題1 次の（1）から（2）の文章を読んで、後の問いに対する答えとして最もよいものを1・2・3・4から一つ選びなさい。　（1）",
+     "text": "もし、あなたが草原にいて目の前に猛獣(注1)が現れたとしたら、人間の自然な行動として全力で逃げ出すだろう。しかし、逃げ出すのはかえって危険になり、いちばん身近な木に登って待つのがよい場合もある。\n私たち人間は、このようなときその場の状況をとっさに(注2)判断し、正しく行動するという知恵を働かせなければならない。このことは、毎日の生活についても言えることである。例えば、おふろにお湯を貯めるとき、人が入ってもあふれないように水の量を加減しなければならない。お客さんの来る時間に合わせて料理を用意しなければならない。つまり、やろうとしていることの目的を考慮に入れておくという基本的な知恵が必要なのだ。\n(注1) 猛獣：肉食の、性質が荒々しい動物\n(注2) とっさに：ほんの少しの間に"
+    },
+    {
+     "heading": "（2）",
+     "text": "スピーチをする際に困るのは、自分がしゃべっているうちに会場が白けて(注1)しまうこと。こうなるとよけいに緊張が高まって、スピーチがしどろもどろ(注2)になってしまう。こんなときにかねてから(注3)用意しておいた①「笑いのツボ」、つまり絶対にウケる話をすれば会場が一気になごみ(注4)、話を聞いてもらえる環境を作ることができる。\nといっても普通の人はスピーチや挨拶をする機会はそんなに多くないので、「ウケパターン」を体で覚えるところまではいかないという人もいるだろう。\nしかし、しゃべりというのは何もパーティー会場だけでするものではなく、会社の朝礼(注5)や取引先(注6)との会話など普段からしているもの。日頃の会話の中でも、自分のネタ(注7)がウケているかどうかを客観的に(注8)判断するように意識することが肝心である(注9)。\nそして、少しでもウケたネタがあったら、それを何回か使ってブラッシュアップ(注10)し、絶対にウケるネタに仕上げていく。そうすれば、②スピーチに自信が持てるようになる。\n（高嶋秀武『話のおもしろい人、つまらない人』PHP研究所）\n(注1) 白ける：気まずくなる\n(注2) しどろもどろ：話し方がきちんとしていない様子\n(注3) かねてから：前から\n(注4) 一気になごむ：急に雰囲気がよくなる\n(注5) 朝礼：朝、授業や仕事を始める前にする集まり\n(注6) 取引先：会社が商売する相手\n(注7) ネタ：（この場合）話の材料\n(注8) 客観的に：ほかの人から見てもそうだと思われるように\n(注9) 肝心である：とても大切である\n(注10) ブラッシュアップ：さらに良くすること (brush up)"
+    },
+    {
+     "heading": "問題2 次の文章を読んで、後の問いに対する答えとして最もよいものを1・2・3・4から一つ選びなさい。",
+     "text": "A\n障子は破ろうと思えばすぐ破れる。ちょっとものが触ったり、子供が指を突いただけで破れてしまう。こんな弱い商品はない。しかしだれもが、障子は欠陥商品だから、もっと強度を上げろとは主張してはいない。この障子というものは、①もののあり方の非常によい面を示している。ものがメーカーの努力によってよくなった。丈夫になって、ちょっとやそっとでは壊れない。このことが使う側に乱暴に扱っても平気という粗暴な気持ちを養ってしまった。ものによって人間が育てられるということの逆現象である。丈夫なもの、壊れないものを使って、知らぬ間に壊れていったのは人間自身のほうだ。だが障子は、弱いがゆえにこそ、取り扱う者に丁寧な扱いを要求する。それによって、扱う者が育つ。昔ながらに、障子のあけたて(注1)一つにしても作法があるのは、そういう意味を持っているのである。\nB\nそれだけではない。障子は、直すことを考えるという立場からみたとき、②実にすばらしいものだ。今日の進んだ技術の道具、例えばマイクロ・コンピューターでも自動車でも、直すときは、その故障した部分を修理するのではない。悪い部分を含めたユニット全体を取り替えてしまう。部分修理のめんどう、手間を節約したほうがより合理的だという姿勢である。仮にICが二十個ついたプリント基板があって、そのうち一個が壊れていたとすると、そっくり取り替えてしまうから、壊れていない残りの十九個も廃棄してしまう。そういう修理方法が最近ではきわめて多くなってきた。これは障子の修理の仕方と正反対である。\nC\n障子では、一箇所破れたといっても全部取り替えるようなことはしない。そればかりか、破れた桝の一五センチ角ぐらいの紙全体を切り取ってそこに新しい紙をはるというようなことさえ、初めはしない。まずは、破れた所を元に戻し、破れ目に、色紙を紅葉の葉にかたどってはるというようなことをする。すると、その障子は、修理する以前よりも美しくなる。たいていのものは壊れる前を100とすれば壊れて30、直して80がいいところだが、障子は破れる前が100で、直せば130にもなる。壊れて修理したほうがより美しくなる。パリから有名なデザイナーが来て、日本の建築をあちこち見て歩いたとき、破れた障子に、紅葉や桜がはってあるのに、いたく(注2)感じ入って、そればかりカメラに収めて帰ったという。\nD\nものを直すということは人間にとって非常にだいじなことであり、道具というものにほんとうの愛情を感じる源でもある。修理は機械と人間とが一体となることなのだ。\n（森政弘「障子の破れに学ぶもの」『中学新しい国語3〈平成9年度〉』東京書籍）\n(注1) あけたて：開け閉め\n(注2) いたく：たいへん、とても"
+    }
+   ],
+   "questions": [
+    {
+     "prompt": "問題1（1） 【1】 このようなときとはどんなときか。",
+     "options": [
+      "1 危険を感じたとき",
+      "2 草原にいるとき",
+      "3 木に登っているとき",
+      "4 日常生活を送るとき"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "keyPdfPage": 118,
+     "fromExisting": null,
+     "note": "Not in current data."
+    },
+    {
+     "prompt": "問題1（1） 【2】 この文章で筆者は何を言いたいのか。",
+     "options": [
+      "1 危険を感じたときの行動の仕方を学ぶべきだ。",
+      "2 状況判断を間違えると危険である。",
+      "3 日常生活を送るうえで、知恵を働かせることが必要だ。",
+      "4 目的をもって日常生活を送るべきだ。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "keyPdfPage": 118,
+     "fromExisting": null,
+     "note": "Not in current data."
+    },
+    {
+     "prompt": "問題1（2） 【3】 ①「笑いのツボ」とあるが、ここではどういうことか。",
+     "options": [
+      "1 みんなが笑えるような環境",
+      "2 おもしろい話を聞いている人の笑い声",
+      "3 みんなが白けた話",
+      "4 みんなの反応がよかった話"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "keyPdfPage": 118,
+     "fromExisting": null,
+     "note": "Not in current data."
+    },
+    {
+     "prompt": "問題1（2） 【4】 ②スピーチに自信が持てるようになるためには、どうすればいいか。",
+     "options": [
+      "1 みんなの反応がよかった話をさらによくしていくように訓練する。",
+      "2 会社などで成功するように努力する。",
+      "3 緊張しないように体の訓練をする。",
+      "4 スピーチをするとき、話が途中で止まらないように努力する。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "keyPdfPage": 118,
+     "fromExisting": null,
+     "note": "Not in current data."
+    },
+    {
+     "prompt": "問題2 【5】 ①もののあり方の非常によい面とは、ここではどのようなことか。",
+     "options": [
+      "1 丈夫でこわれないこと",
+      "2 使う側が乱暴に扱っても平気であること",
+      "3 取り扱う者に丁寧な扱いが必要なこと",
+      "4 強度を上げる必要のないこと"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "keyPdfPage": 119,
+     "fromExisting": {
+      "lessonId": "r6d7",
+      "index": 0
+     },
+     "note": "Same question stem as r6d7[0], but the current OPTIONS DO NOT match the book (current: 'メーカーの努力によって丈夫になり壊れなくなったこと' / '壊れやすいので扱う者に丁寧な扱いを要求し育てること' / ...). Current answerIndex 1 designates a different sentence; map by question, not by option text. Book answer 3."
+    },
+    {
+     "prompt": "問題2 【6】 ②実にすばらしいものだとあるが、筆者によると、それはなぜか。",
+     "options": [
+      "1 障子は進んだ技術により、部分修理できるようになったから。",
+      "2 障子は一箇所破れたぐらいでは修理する必要がないから。",
+      "3 障子の修理は、手間がかからず合理的であるから。",
+      "4 障子は、壊れて修理したあとのほうが美しくなるから。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "keyPdfPage": 119,
+     "fromExisting": {
+      "lessonId": "r6d7",
+      "index": 1
+     },
+     "note": "Same question stem as r6d7[1] (current prompt reads '何がすばらしいのか。'), but current OPTIONS DO NOT match the book. Current answerIndex 2 designates a different sentence. Book answer 4. Key note: reason is in section C."
+    },
+    {
+     "prompt": "問題2 【7】 左の文章のどこかに次の文章が入るが、それはどこか。\n「今日、機械はどんどん進歩して、壊れたからといって素人が手を出すことはできない。専門家にしか直せないものほど、進歩的で価値あるものと思いがちだ。もちろんその考えもあながち間違いではない。だが、素人にすぐ直せるようなものを軽く見るようになると間違ってくる。」",
+     "options": [
+      "1 AとBの間",
+      "2 BとCの間",
+      "3 CとDの間",
+      "4 Dの後ろ"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "keyPdfPage": 119,
+     "fromExisting": null,
+     "note": "Not in current data. Key note: D states the conclusion; the sentence leads into it."
+    },
+    {
+     "prompt": "問題2 【8】 筆者はこの文章で何を言いたいのか。",
+     "options": [
+      "1 素人の修理も、専門家が直すことと同様、重要なことである。",
+      "2 ものを修理することによって、ものを大切にする気持ちが育つものだ。",
+      "3 ものを修理することは、実は進歩的で合理的なことだ。",
+      "4 ものを修理するときは、修理後のほうがよりよくなるようにすべきである。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "keyPdfPage": 119,
+     "fromExisting": null,
+     "note": "Not in current data."
+    }
+   ],
+   "notes": "The week-6 実戦問題 is p.108-111 (PDF idx 107-110): 問題1 (1) and (2) [questions 1-4] and 問題2 (passage A-D, questions 5-8). reading.json has only 問題2's passage (current r6d7, passages A-D, 2 questions) and NO 問題1. Current r6d6 (title '実戦問題') is really day 6 (数学). Current r6d7 question options do not match the printed options (it looks like paraphrased/regenerated options); treat r6d7's two questions as replaced by Q5/Q6. Existing r6d7 passages also had transcription errors (主張していない vs 主張してはいない, 育てる vs 育てられる, 弱いゆえに vs 弱いがゆえに, 修理するのでない vs 修理するのではない, ぐらの vs ぐらいの, 'はんである' vs 'はるという', 見歩いた vs 見て歩いた); retyped plain from the page. Furigana not transcribed. The A-D paragraph brackets in the margin are represented by the labels A, B, C, D."
+  }
+ }
+}

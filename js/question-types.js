@@ -16,6 +16,7 @@ export const QUESTION_TYPE_LABELS = {
   'grammar-bunpou':  { label: '文法形式', tip: '【】に入る文法形式を選ぶ。' },
   'grammar-hyougen': { label: '表現',    tip: '文脈に最も自然な表現を選ぶ。' },
   'grammar-tadose':  { label: '整序',    tip: '語を並べ替えて正しい文を作る。' },
+  'grammar-seigo':   { label: '正誤',    tip: '使い方が正しければ○、間違っていれば✕を選ぶ。' },
 
   'reading-shusho':  { label: '主旨',  tip: '文章の主題・タイトルを選ぶ。' },
   'reading-riyuu':   { label: '理由',  tip: '筆者が示す理由・原因を選ぶ。' },

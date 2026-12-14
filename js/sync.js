@@ -18,6 +18,8 @@ import { isSafeImageDataUrl } from './profile-avatar.js';
 import { migrateLegacyStorage } from './account-storage.js';
 import { learningState, REVIEW_CAPACITY } from './learning-state.js';
 import { mergeReviewCollections, reviewFromRow, reviewToRow } from './review-sync.js';
+import { applyAnswerKeyMigration } from './learning-engine.js';
+import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
 
 const COMPLETION_QUEUE_KEY = 'n2_completion_queue_v1';
 const REVIEW_QUEUE_KEY = 'n2_review_sync_queue_v1';
@@ -356,11 +358,14 @@ export async function pullFromCloud(userId) {
   }
   if (!reviewsRes.error) {
     const remote = (reviewsRes.data || []).map(reviewFromRow);
-    const merged = mergeReviewCollections(learningState.getReviews(), remote);
+    // Cloud rows written before the answer-key verification are migrated like local ones,
+    // and every record the migration changed is pushed back so other devices agree.
+    const { reviews: merged, changed } = applyAnswerKeyMigration(mergeReviewCollections(learningState.getReviews(), remote), REVIEW_KEY_MIGRATIONS);
     learningState.replaceReviews(merged);
+    const changedKeys = new Set(changed.map((review) => review.key));
     const remoteByKey = new Map(remote.map((review) => [review.key, review.lastReviewedAt]));
     for (const review of merged) {
-      if (remoteByKey.get(review.key) === review.lastReviewedAt) continue;
+      if (!changedKeys.has(review.key) && remoteByKey.get(review.key) === review.lastReviewedAt) continue;
       try { await pushReviewRemote(review, userId); } catch { queueReviewMutation(review, userId); }
     }
   }

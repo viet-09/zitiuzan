@@ -1,0 +1,4835 @@
+{
+ "category": "grammar",
+ "sourcePdf": "51. Somatome N2 Bunpo.pdf",
+ "keyLocation": "Daily 練習 answers are boxed \"NNページの答え\" lines on the page 2 after the practice page (PDF pages 17-141; day 6 of each week sits after the 実戦 pages, e.g. p.28, 60, 76, 92, 108, 124, 141). 7日目 実戦問題 answers are in the 別冊 booklet, NOT in this PDF.",
+ "lessons": {
+  "g1d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "1週1日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 17,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "1週1日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 17,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "1週1日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 17,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "1週1日目 練習Ⅰ ④",
+     "bookAnswer": "ab",
+     "answerIndex": null,
+     "pdfPage": 17,
+     "note": "book prints two answers (a and b)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "1週1日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 17,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "1週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→3→2→1",
+     "answerIndex": 3,
+     "pdfPage": 17,
+     "note": "slot 1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "1週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→3→2→1",
+     "answerIndex": 2,
+     "pdfPage": 17,
+     "note": "slot 2"
+    },
+    {
+     "index": 7,
+     "bookLabel": "1週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→3→2→1",
+     "answerIndex": 1,
+     "pdfPage": 17,
+     "note": "slot 3"
+    },
+    {
+     "index": 8,
+     "bookLabel": "1週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→3→2→1",
+     "answerIndex": 0,
+     "pdfPage": 17,
+     "note": "slot 4"
+    },
+    {
+     "index": 9,
+     "bookLabel": "1週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→2→1→3",
+     "answerIndex": 3,
+     "pdfPage": 17,
+     "note": "slot 1"
+    },
+    {
+     "index": 10,
+     "bookLabel": "1週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→2→1→3",
+     "answerIndex": 1,
+     "pdfPage": 17,
+     "note": "slot 2"
+    },
+    {
+     "index": 11,
+     "bookLabel": "1週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→2→1→3",
+     "answerIndex": 0,
+     "pdfPage": 17,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "1週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→2→1→3",
+     "answerIndex": 2,
+     "pdfPage": 17,
+     "note": "slot 4"
+    }
+   ],
+   "notes": ""
+  },
+  "g1d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "1週2日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 19,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 1,
+     "bookLabel": "1週2日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 19,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 2,
+     "bookLabel": "1週2日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 19,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 3,
+     "bookLabel": "1週2日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 19,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 4,
+     "bookLabel": "1週2日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 19,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 5,
+     "bookLabel": "1週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "1→4→3→2",
+     "answerIndex": 0,
+     "pdfPage": 19,
+     "note": "slot 1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "1週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "1→4→3→2",
+     "answerIndex": 3,
+     "pdfPage": 19,
+     "note": "slot 2"
+    },
+    {
+     "index": 7,
+     "bookLabel": "1週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "1→4→3→2",
+     "answerIndex": 2,
+     "pdfPage": 19,
+     "note": "slot 3"
+    },
+    {
+     "index": 8,
+     "bookLabel": "1週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "1→4→3→2",
+     "answerIndex": 1,
+     "pdfPage": 19,
+     "note": "slot 4"
+    },
+    {
+     "index": 9,
+     "bookLabel": "1週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 3,
+     "pdfPage": 19,
+     "note": "slot 1"
+    },
+    {
+     "index": 10,
+     "bookLabel": "1週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 0,
+     "pdfPage": 19,
+     "note": "slot 2"
+    },
+    {
+     "index": 11,
+     "bookLabel": "1週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 2,
+     "pdfPage": 19,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "1週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 1,
+     "pdfPage": 19,
+     "note": "slot 4"
+    }
+   ],
+   "notes": ""
+  },
+  "g1d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "1週3日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "1週3日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "1週3日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "1週3日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "1週3日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "1週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→1→4",
+     "answerIndex": 2,
+     "pdfPage": 21,
+     "note": "slot 1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "1週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→1→4",
+     "answerIndex": 1,
+     "pdfPage": 21,
+     "note": "slot 2"
+    },
+    {
+     "index": 7,
+     "bookLabel": "1週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→1→4",
+     "answerIndex": 0,
+     "pdfPage": 21,
+     "note": "slot 3"
+    },
+    {
+     "index": 8,
+     "bookLabel": "1週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→1→4",
+     "answerIndex": 3,
+     "pdfPage": 21,
+     "note": "slot 4"
+    },
+    {
+     "index": 9,
+     "bookLabel": "1週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 3,
+     "pdfPage": 21,
+     "note": "slot 1"
+    },
+    {
+     "index": 10,
+     "bookLabel": "1週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 0,
+     "pdfPage": 21,
+     "note": "slot 2"
+    },
+    {
+     "index": 11,
+     "bookLabel": "1週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 2,
+     "pdfPage": 21,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "1週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 1,
+     "pdfPage": 21,
+     "note": "slot 4"
+    }
+   ],
+   "notes": ""
+  },
+  "g1d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "1週4日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 23,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "1週4日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 23,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "1週4日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 23,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "1週4日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 23,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "1週4日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 23,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "1週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 1,
+     "pdfPage": 23,
+     "note": "slot 1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "1週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 0,
+     "pdfPage": 23,
+     "note": "slot 2"
+    },
+    {
+     "index": 7,
+     "bookLabel": "1週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 3,
+     "pdfPage": 23,
+     "note": "slot 3"
+    },
+    {
+     "index": 8,
+     "bookLabel": "1週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 2,
+     "pdfPage": 23,
+     "note": "slot 4"
+    },
+    {
+     "index": 9,
+     "bookLabel": "1週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 3,
+     "pdfPage": 23,
+     "note": "slot 1"
+    },
+    {
+     "index": 10,
+     "bookLabel": "1週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 0,
+     "pdfPage": 23,
+     "note": "slot 2"
+    },
+    {
+     "index": 11,
+     "bookLabel": "1週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 2,
+     "pdfPage": 23,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "1週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 1,
+     "pdfPage": 23,
+     "note": "slot 4"
+    }
+   ],
+   "notes": ""
+  },
+  "g1d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "1週5日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 25,
+     "note": "mismatch confirmed on PDF p.23 (printed options checked; key on p.25)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "1週5日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 25,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "1週5日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 25,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "1週5日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 25,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "1週5日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 25,
+     "note": "mismatch confirmed on PDF p.23 (printed options checked; key on p.25)"
+    },
+    {
+     "index": 5,
+     "bookLabel": "1週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 3,
+     "pdfPage": 25,
+     "note": "slot 1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "1週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 0,
+     "pdfPage": 25,
+     "note": "slot 2"
+    },
+    {
+     "index": 7,
+     "bookLabel": "1週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 2,
+     "pdfPage": 25,
+     "note": "slot 3"
+    },
+    {
+     "index": 8,
+     "bookLabel": "1週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 1,
+     "pdfPage": 25,
+     "note": "slot 4"
+    },
+    {
+     "index": 9,
+     "bookLabel": "1週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 1,
+     "pdfPage": 25,
+     "note": "slot 1"
+    },
+    {
+     "index": 10,
+     "bookLabel": "1週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 0,
+     "pdfPage": 25,
+     "note": "slot 2"
+    },
+    {
+     "index": 11,
+     "bookLabel": "1週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 3,
+     "pdfPage": 25,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "1週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 2,
+     "pdfPage": 25,
+     "note": "slot 4"
+    }
+   ],
+   "notes": ""
+  },
+  "g1d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "1週6日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 28,
+     "note": "mismatch confirmed on PDF p.25 (printed options checked; key on p.28)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "1週6日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 28,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "1週6日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 28,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "1週6日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 28,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "1週6日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 28,
+     "note": "mismatch confirmed on PDF p.25 (printed options checked; key on p.28)"
+    },
+    {
+     "index": 5,
+     "bookLabel": "1週6日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 1,
+     "pdfPage": 28,
+     "note": "slot 1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "1週6日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 0,
+     "pdfPage": 28,
+     "note": "slot 2"
+    },
+    {
+     "index": 7,
+     "bookLabel": "1週6日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 3,
+     "pdfPage": 28,
+     "note": "slot 3"
+    },
+    {
+     "index": 8,
+     "bookLabel": "1週6日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 2,
+     "pdfPage": 28,
+     "note": "slot 4"
+    },
+    {
+     "index": 9,
+     "bookLabel": "1週6日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→2→3→1",
+     "answerIndex": 3,
+     "pdfPage": 28,
+     "note": "slot 1"
+    },
+    {
+     "index": 10,
+     "bookLabel": "1週6日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→2→3→1",
+     "answerIndex": 1,
+     "pdfPage": 28,
+     "note": "slot 2"
+    },
+    {
+     "index": 11,
+     "bookLabel": "1週6日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→2→3→1",
+     "answerIndex": 2,
+     "pdfPage": 28,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "1週6日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→2→3→1",
+     "answerIndex": 0,
+     "pdfPage": 28,
+     "note": "slot 4"
+    }
+   ],
+   "notes": ""
+  },
+  "g1d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "1週7日目 実戦問題 1",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "1週7日目 実戦問題 2",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "1週7日目 実戦問題 3",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "1週7日目 実戦問題 4",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "1週7日目 実戦問題 5",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 5,
+     "bookLabel": "1週7日目 実戦問題 6",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "1週7日目 実戦問題 7",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 7,
+     "bookLabel": "1週7日目 実戦問題 8",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 8,
+     "bookLabel": "1週7日目 実戦問題 9",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 9,
+     "bookLabel": "1週7日目 実戦問題 10",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 10,
+     "bookLabel": "1週7日目 実戦問題 11",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 11,
+     "bookLabel": "1週7日目 実戦問題 12",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 12,
+     "bookLabel": "1週7日目 実戦問題 13",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 13,
+     "bookLabel": "1週7日目 実戦問題 14",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 14,
+     "bookLabel": "1週7日目 実戦問題 15",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 15,
+     "bookLabel": "1週7日目 実戦問題 16",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 16,
+     "bookLabel": "1週7日目 実戦問題 17",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 17,
+     "bookLabel": "1週7日目 実戦問題 18",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 18,
+     "bookLabel": "1週7日目 実戦問題 19",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 19,
+     "bookLabel": "1週7日目 実戦問題 20",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 26,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    }
+   ],
+   "notes": "7日目 実戦問題: answers are in the separate 別冊 booklet, which is not part of this PDF."
+  },
+  "g2d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "2週1日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "2週1日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "2週1日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "2週1日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "2週1日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "2週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→2→3→1",
+     "answerIndex": 3,
+     "pdfPage": 33,
+     "note": "slot 1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "2週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→2→3→1",
+     "answerIndex": 1,
+     "pdfPage": 33,
+     "note": "slot 2"
+    },
+    {
+     "index": 7,
+     "bookLabel": "2週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→2→3→1",
+     "answerIndex": 2,
+     "pdfPage": 33,
+     "note": "slot 3"
+    },
+    {
+     "index": 8,
+     "bookLabel": "2週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→2→3→1",
+     "answerIndex": 0,
+     "pdfPage": 33,
+     "note": "slot 4"
+    },
+    {
+     "index": 9,
+     "bookLabel": "2週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 1,
+     "pdfPage": 33,
+     "note": "slot 1"
+    },
+    {
+     "index": 10,
+     "bookLabel": "2週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 0,
+     "pdfPage": 33,
+     "note": "slot 2"
+    },
+    {
+     "index": 11,
+     "bookLabel": "2週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 2,
+     "pdfPage": 33,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "2週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 3,
+     "pdfPage": 33,
+     "note": "slot 4"
+    }
+   ],
+   "notes": ""
+  },
+  "g2d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "2週2日目 練習Ⅰ ①",
+     "bookAnswer": "ab",
+     "answerIndex": null,
+     "pdfPage": 35,
+     "note": "book prints two answers (a and b)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "2週2日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 35,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "2週2日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 35,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "2週2日目 練習Ⅰ ④",
+     "bookAnswer": "ab",
+     "answerIndex": null,
+     "pdfPage": 35,
+     "note": "book prints two answers (a and b)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "2週2日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 35,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "2週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 1,
+     "pdfPage": 35,
+     "note": "slot 1; mismatch confirmed on PDF p.33 (printed options checked; key on p.35)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "2週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 0,
+     "pdfPage": 35,
+     "note": "slot 2; mismatch confirmed on PDF p.33 (printed options checked; key on p.35)"
+    },
+    {
+     "index": 7,
+     "bookLabel": "2週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 3,
+     "pdfPage": 35,
+     "note": "slot 3; mismatch confirmed on PDF p.33 (printed options checked; key on p.35)"
+    },
+    {
+     "index": 8,
+     "bookLabel": "2週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 2,
+     "pdfPage": 35,
+     "note": "slot 4; mismatch confirmed on PDF p.33 (printed options checked; key on p.35)"
+    },
+    {
+     "index": 9,
+     "bookLabel": "2週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 3,
+     "pdfPage": 35,
+     "note": "slot 1; mismatch confirmed on PDF p.33 (printed options checked; key on p.35)"
+    },
+    {
+     "index": 10,
+     "bookLabel": "2週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 0,
+     "pdfPage": 35,
+     "note": "slot 2"
+    },
+    {
+     "index": 11,
+     "bookLabel": "2週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 2,
+     "pdfPage": 35,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "2週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 1,
+     "pdfPage": 35,
+     "note": "slot 4; mismatch confirmed on PDF p.33 (printed options checked; key on p.35)"
+    }
+   ],
+   "notes": "JSON slot answers of Ⅱ⑥⑦ equal the previous lesson key (g2d1) - JSON mis-keyed. "
+  },
+  "g2d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "2週3日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "2週3日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "2週3日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "2週3日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "2週3日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "2週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→1→4 (★ = slot 3 -> 1)",
+     "answerIndex": 0,
+     "pdfPage": 37,
+     "note": "★ marked in slot 3 of the JSON prompt; printed key is the full order; mismatch confirmed on PDF p.35 (printed options checked; key on p.37)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "2週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "1→4→2→3 (★ = slot 3 -> 2)",
+     "answerIndex": 1,
+     "pdfPage": 37,
+     "note": "★ marked in slot 3 of the JSON prompt; printed key is the full order"
+    }
+   ],
+   "notes": ""
+  },
+  "g2d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "2週4日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "2週4日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "2週4日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "2週4日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "2週4日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "2週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→4→1",
+     "answerIndex": 2,
+     "pdfPage": 39,
+     "note": "slot 1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "2週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→4→1",
+     "answerIndex": 1,
+     "pdfPage": 39,
+     "note": "slot 2"
+    },
+    {
+     "index": 7,
+     "bookLabel": "2週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→4→1",
+     "answerIndex": 3,
+     "pdfPage": 39,
+     "note": "slot 3; mismatch confirmed on PDF p.37 (printed options checked; key on p.39)"
+    },
+    {
+     "index": 8,
+     "bookLabel": "2週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→4→1",
+     "answerIndex": 0,
+     "pdfPage": 39,
+     "note": "slot 4; mismatch confirmed on PDF p.37 (printed options checked; key on p.39)"
+    },
+    {
+     "index": 9,
+     "bookLabel": "2週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 1,
+     "pdfPage": 39,
+     "note": "slot 1"
+    },
+    {
+     "index": 10,
+     "bookLabel": "2週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 0,
+     "pdfPage": 39,
+     "note": "slot 2"
+    },
+    {
+     "index": 11,
+     "bookLabel": "2週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 3,
+     "pdfPage": 39,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "2週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 2,
+     "pdfPage": 39,
+     "note": "slot 4"
+    }
+   ],
+   "notes": ""
+  },
+  "g2d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "2週5日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 41,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "2週5日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 41,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "2週5日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 41,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "2週5日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 41,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "2週5日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 41,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "2週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 1,
+     "pdfPage": 41,
+     "note": "slot 1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "2週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 0,
+     "pdfPage": 41,
+     "note": "slot 2"
+    },
+    {
+     "index": 7,
+     "bookLabel": "2週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 2,
+     "pdfPage": 41,
+     "note": "slot 3"
+    },
+    {
+     "index": 8,
+     "bookLabel": "2週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 3,
+     "pdfPage": 41,
+     "note": "slot 4"
+    },
+    {
+     "index": 9,
+     "bookLabel": "2週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": 1,
+     "pdfPage": 41,
+     "note": "slot 1"
+    },
+    {
+     "index": 10,
+     "bookLabel": "2週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": 3,
+     "pdfPage": 41,
+     "note": "slot 2"
+    },
+    {
+     "index": 11,
+     "bookLabel": "2週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": 2,
+     "pdfPage": 41,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "2週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": 0,
+     "pdfPage": 41,
+     "note": "slot 4"
+    }
+   ],
+   "notes": ""
+  },
+  "g2d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "2週6日目 練習Ⅰ ①",
+     "bookAnswer": "ab",
+     "answerIndex": null,
+     "pdfPage": 44,
+     "note": "book prints two answers (a and b)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "2週6日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 44,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "2週6日目 練習Ⅰ ③",
+     "bookAnswer": "ab",
+     "answerIndex": null,
+     "pdfPage": 44,
+     "note": "book prints two answers (a and b)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "2週6日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 44,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "2週6日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 44,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "2週6日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→1→2→3",
+     "answerIndex": null,
+     "pdfPage": 44,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 4→1→2→3)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "2週6日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→3→1→4",
+     "answerIndex": null,
+     "pdfPage": 44,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→3→1→4)"
+    }
+   ],
+   "notes": ""
+  },
+  "g2d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "2週7日目 実戦問題 1",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "2週7日目 実戦問題 2",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "2週7日目 実戦問題 3",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "2週7日目 実戦問題 4",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "2週7日目 実戦問題 5",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 5,
+     "bookLabel": "2週7日目 実戦問題 6",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "2週7日目 実戦問題 7",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 7,
+     "bookLabel": "2週7日目 実戦問題 8",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 8,
+     "bookLabel": "2週7日目 実戦問題 9",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 9,
+     "bookLabel": "2週7日目 実戦問題 10",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 10,
+     "bookLabel": "2週7日目 実戦問題 11",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 11,
+     "bookLabel": "2週7日目 実戦問題 12",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 12,
+     "bookLabel": "2週7日目 実戦問題 13",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 13,
+     "bookLabel": "2週7日目 実戦問題 14",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 14,
+     "bookLabel": "2週7日目 実戦問題 15",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 15,
+     "bookLabel": "2週7日目 実戦問題 16",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 16,
+     "bookLabel": "2週7日目 実戦問題 17",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 17,
+     "bookLabel": "2週7日目 実戦問題 18",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 18,
+     "bookLabel": "2週7日目 実戦問題 19",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 19,
+     "bookLabel": "2週7日目 実戦問題 20",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 42,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    }
+   ],
+   "notes": "7日目 実戦問題: answers are in the separate 別冊 booklet, which is not part of this PDF."
+  },
+  "g3d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "3週1日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "3週1日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "3週1日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "3週1日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "3週1日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "3週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": 1,
+     "pdfPage": 49,
+     "note": "slot 1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "3週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": 3,
+     "pdfPage": 49,
+     "note": "slot 2"
+    },
+    {
+     "index": 7,
+     "bookLabel": "3週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": 2,
+     "pdfPage": 49,
+     "note": "slot 3"
+    },
+    {
+     "index": 8,
+     "bookLabel": "3週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": 0,
+     "pdfPage": 49,
+     "note": "slot 4"
+    },
+    {
+     "index": 9,
+     "bookLabel": "3週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "1→3→4→2",
+     "answerIndex": 0,
+     "pdfPage": 49,
+     "note": "slot 1"
+    },
+    {
+     "index": 10,
+     "bookLabel": "3週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "1→3→4→2",
+     "answerIndex": 2,
+     "pdfPage": 49,
+     "note": "slot 2"
+    },
+    {
+     "index": 11,
+     "bookLabel": "3週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "1→3→4→2",
+     "answerIndex": 3,
+     "pdfPage": 49,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "3週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "1→3→4→2",
+     "answerIndex": 1,
+     "pdfPage": 49,
+     "note": "slot 4"
+    }
+   ],
+   "notes": ""
+  },
+  "g3d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "3週2日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "3週2日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "3週2日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "3週2日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "3週2日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "3週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→1→3",
+     "answerIndex": null,
+     "pdfPage": 51,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→4→1→3)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "3週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "1→4→3→2",
+     "answerIndex": null,
+     "pdfPage": 51,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 1→4→3→2)"
+    }
+   ],
+   "notes": ""
+  },
+  "g3d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "3週3日目 練習Ⅰ ①",
+     "bookAnswer": "x",
+     "answerIndex": 1,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "3週3日目 練習Ⅰ ②",
+     "bookAnswer": "o",
+     "answerIndex": 0,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "3週3日目 練習Ⅰ ③",
+     "bookAnswer": "o",
+     "answerIndex": 0,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "3週3日目 練習Ⅰ ④",
+     "bookAnswer": "o",
+     "answerIndex": 0,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "3週3日目 練習Ⅰ ⑤",
+     "bookAnswer": "x",
+     "answerIndex": 1,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "3週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "1→4→2→3",
+     "answerIndex": 0,
+     "pdfPage": 53,
+     "note": "slot 1; mismatch confirmed on PDF p.51 (printed options checked; key on p.53)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "3週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "1→4→2→3",
+     "answerIndex": 3,
+     "pdfPage": 53,
+     "note": "slot 2"
+    },
+    {
+     "index": 7,
+     "bookLabel": "3週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "1→4→2→3",
+     "answerIndex": 1,
+     "pdfPage": 53,
+     "note": "slot 3; mismatch confirmed on PDF p.51 (printed options checked; key on p.53)"
+    },
+    {
+     "index": 8,
+     "bookLabel": "3週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "1→4→2→3",
+     "answerIndex": 2,
+     "pdfPage": 53,
+     "note": "slot 4"
+    },
+    {
+     "index": 9,
+     "bookLabel": "3週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 1,
+     "pdfPage": 53,
+     "note": "slot 1; mismatch confirmed on PDF p.51 (printed options checked; key on p.53)"
+    },
+    {
+     "index": 10,
+     "bookLabel": "3週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 0,
+     "pdfPage": 53,
+     "note": "slot 2; mismatch confirmed on PDF p.51 (printed options checked; key on p.53)"
+    },
+    {
+     "index": 11,
+     "bookLabel": "3週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 2,
+     "pdfPage": 53,
+     "note": "slot 3"
+    },
+    {
+     "index": 12,
+     "bookLabel": "3週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→3→4",
+     "answerIndex": 3,
+     "pdfPage": 53,
+     "note": "slot 4; mismatch confirmed on PDF p.51 (printed options checked; key on p.53)"
+    }
+   ],
+   "notes": "JSON slot answers of Ⅱ⑥⑦ equal the next lesson key (g3d4) - JSON mis-keyed. "
+  },
+  "g3d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "3週4日目 練習Ⅰ ①",
+     "bookAnswer": "x",
+     "answerIndex": 1,
+     "pdfPage": 55,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "3週4日目 練習Ⅰ ②",
+     "bookAnswer": "o",
+     "answerIndex": 0,
+     "pdfPage": 55,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "3週4日目 練習Ⅰ ③",
+     "bookAnswer": "x",
+     "answerIndex": 1,
+     "pdfPage": 55,
+     "note": "mismatch confirmed on PDF p.53 (printed options checked; key on p.55)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "3週4日目 練習Ⅰ ④",
+     "bookAnswer": "x",
+     "answerIndex": 1,
+     "pdfPage": 55,
+     "note": "mismatch confirmed on PDF p.53 (printed options checked; key on p.55)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "3週4日目 練習Ⅰ ⑤",
+     "bookAnswer": "o",
+     "answerIndex": 0,
+     "pdfPage": 55,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "3週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→1→3",
+     "answerIndex": null,
+     "pdfPage": 55,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→4→1→3)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "3週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "3→4→2→1",
+     "answerIndex": null,
+     "pdfPage": 55,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 3→4→2→1)"
+    }
+   ],
+   "notes": ""
+  },
+  "g3d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "3週5日目 練習Ⅰ ①",
+     "bookAnswer": "x",
+     "answerIndex": null,
+     "pdfPage": 57,
+     "note": "options are not ○/×"
+    },
+    {
+     "index": 1,
+     "bookLabel": "3週5日目 練習Ⅰ ②",
+     "bookAnswer": "o",
+     "answerIndex": null,
+     "pdfPage": 57,
+     "note": "options are not ○/×"
+    },
+    {
+     "index": 2,
+     "bookLabel": "3週5日目 練習Ⅰ ③",
+     "bookAnswer": "x",
+     "answerIndex": null,
+     "pdfPage": 57,
+     "note": "options are not ○/×"
+    },
+    {
+     "index": 3,
+     "bookLabel": "3週5日目 練習Ⅰ ④",
+     "bookAnswer": "o",
+     "answerIndex": null,
+     "pdfPage": 57,
+     "note": "options are not ○/×"
+    },
+    {
+     "index": 4,
+     "bookLabel": "3週5日目 練習Ⅰ ⑤",
+     "bookAnswer": "x",
+     "answerIndex": null,
+     "pdfPage": 57,
+     "note": "options are not ○/×"
+    },
+    {
+     "index": 5,
+     "bookLabel": "3週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→1→4",
+     "answerIndex": null,
+     "pdfPage": 57,
+     "note": "no option equals the printed order 3→2→1→4"
+    },
+    {
+     "index": 6,
+     "bookLabel": "3週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": 2,
+     "pdfPage": 57,
+     "note": "option is the full printed order; mismatch confirmed on PDF p.55 (printed options checked; key on p.57)"
+    }
+   ],
+   "notes": ""
+  },
+  "g3d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "3週6日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 60,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 1,
+     "bookLabel": "3週6日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 60,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 2,
+     "bookLabel": "3週6日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 60,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 3,
+     "bookLabel": "3週6日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 60,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 4,
+     "bookLabel": "3週6日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 60,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 5,
+     "bookLabel": "3週6日目 練習Ⅱ ⑥",
+     "bookAnswer": "1→3→4→2",
+     "answerIndex": null,
+     "pdfPage": 60,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 1→3→4→2)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "3週6日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→1→3→2",
+     "answerIndex": null,
+     "pdfPage": 60,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 4→1→3→2)"
+    }
+   ],
+   "notes": ""
+  },
+  "g3d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "3週7日目 実戦問題 1",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "3週7日目 実戦問題 2",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "3週7日目 実戦問題 3",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "3週7日目 実戦問題 4",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "3週7日目 実戦問題 5",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 5,
+     "bookLabel": "3週7日目 実戦問題 6",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "3週7日目 実戦問題 7",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 7,
+     "bookLabel": "3週7日目 実戦問題 8",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 8,
+     "bookLabel": "3週7日目 実戦問題 9",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 9,
+     "bookLabel": "3週7日目 実戦問題 10",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 10,
+     "bookLabel": "3週7日目 実戦問題 11",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 11,
+     "bookLabel": "3週7日目 実戦問題 12",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 12,
+     "bookLabel": "3週7日目 実戦問題 13",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 13,
+     "bookLabel": "3週7日目 実戦問題 14",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 14,
+     "bookLabel": "3週7日目 実戦問題 15",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 15,
+     "bookLabel": "3週7日目 実戦問題 16",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 16,
+     "bookLabel": "3週7日目 実戦問題 17",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 17,
+     "bookLabel": "3週7日目 実戦問題 18",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 18,
+     "bookLabel": "3週7日目 実戦問題 19",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 19,
+     "bookLabel": "3週7日目 実戦問題 20",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 58,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    }
+   ],
+   "notes": "7日目 実戦問題: answers are in the separate 別冊 booklet, which is not part of this PDF."
+  },
+  "g4d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "4週1日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 65,
+     "note": "mismatch confirmed on PDF p.63 (printed options checked; key on p.65)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "4週1日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 65,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "4週1日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 65,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "4週1日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 65,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "4週1日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 65,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "4週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→2→1→3",
+     "answerIndex": null,
+     "pdfPage": 65,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 4→2→1→3)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "4週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "3→2→1→4",
+     "answerIndex": null,
+     "pdfPage": 65,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 3→2→1→4)"
+    }
+   ],
+   "notes": ""
+  },
+  "g4d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "4週2日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 67,
+     "note": "mismatch confirmed on PDF p.65 (printed options checked; key on p.67)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "4週2日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 67,
+     "note": "mismatch confirmed on PDF p.65 (printed options checked; key on p.67)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "4週2日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 67,
+     "note": "mismatch confirmed on PDF p.65 (printed options checked; key on p.67)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "4週2日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 67,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "4週2日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 67,
+     "note": "mismatch confirmed on PDF p.65 (printed options checked; key on p.67)"
+    },
+    {
+     "index": 5,
+     "bookLabel": "4週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "1→3→4→2",
+     "answerIndex": null,
+     "pdfPage": 67,
+     "note": "no option equals the printed order 1→3→4→2"
+    },
+    {
+     "index": 6,
+     "bookLabel": "4週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": null,
+     "pdfPage": 67,
+     "note": "no option equals the printed order 2→1→4→3"
+    }
+   ],
+   "notes": ""
+  },
+  "g4d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "4週3日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "4週3日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "4週3日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "4週3日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "4週3日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "4週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": null,
+     "pdfPage": 69,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→4→3→1)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "4週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→3→1→4",
+     "answerIndex": null,
+     "pdfPage": 69,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→3→1→4)"
+    }
+   ],
+   "notes": ""
+  },
+  "g4d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "4週4日目 練習Ⅰ ①",
+     "bookAnswer": "o",
+     "answerIndex": 0,
+     "pdfPage": 71,
+     "note": "mismatch confirmed on PDF p.69 (printed options checked; key on p.71)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "4週4日目 練習Ⅰ ②",
+     "bookAnswer": "o",
+     "answerIndex": 0,
+     "pdfPage": 71,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "4週4日目 練習Ⅰ ③",
+     "bookAnswer": "x",
+     "answerIndex": 1,
+     "pdfPage": 71,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "4週4日目 練習Ⅰ ④",
+     "bookAnswer": "x",
+     "answerIndex": 1,
+     "pdfPage": 71,
+     "note": "mismatch confirmed on PDF p.69 (printed options checked; key on p.71)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "4週4日目 練習Ⅰ ⑤",
+     "bookAnswer": "o",
+     "answerIndex": 0,
+     "pdfPage": 71,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "4週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→1→2→4",
+     "answerIndex": null,
+     "pdfPage": 71,
+     "note": "no option equals the printed order 3→1→2→4"
+    },
+    {
+     "index": 6,
+     "bookLabel": "4週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": 0,
+     "pdfPage": 71,
+     "note": "option is the full printed order; mismatch confirmed on PDF p.69 (printed options checked; key on p.71)"
+    }
+   ],
+   "notes": ""
+  },
+  "g4d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "4週5日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 73,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "4週5日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 73,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "4週5日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 73,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "4週5日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 73,
+     "note": "mismatch confirmed on PDF p.71 (printed options checked; key on p.73)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "4週5日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 73,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "4週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→3→1→4",
+     "answerIndex": null,
+     "pdfPage": 73,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→3→1→4)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "4週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": null,
+     "pdfPage": 73,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→1→4→3)"
+    }
+   ],
+   "notes": ""
+  },
+  "g4d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "4週6日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 76,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "4週6日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 76,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "4週6日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 76,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "4週6日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 76,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "4週6日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 76,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "4週6日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→4→1",
+     "answerIndex": null,
+     "pdfPage": 76,
+     "note": "no option equals the printed order 3→2→4→1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "4週6日目 練習Ⅱ ⑦",
+     "bookAnswer": "1→4→2→3",
+     "answerIndex": null,
+     "pdfPage": 76,
+     "note": "no option equals the printed order 1→4→2→3"
+    }
+   ],
+   "notes": ""
+  },
+  "g4d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "4週7日目 実戦問題 1",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "4週7日目 実戦問題 2",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "4週7日目 実戦問題 3",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "4週7日目 実戦問題 4",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "4週7日目 実戦問題 5",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 5,
+     "bookLabel": "4週7日目 実戦問題 6",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "4週7日目 実戦問題 7",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 7,
+     "bookLabel": "4週7日目 実戦問題 8",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 8,
+     "bookLabel": "4週7日目 実戦問題 9",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 9,
+     "bookLabel": "4週7日目 実戦問題 10",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 10,
+     "bookLabel": "4週7日目 実戦問題 11",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 11,
+     "bookLabel": "4週7日目 実戦問題 12",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 12,
+     "bookLabel": "4週7日目 実戦問題 13",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 13,
+     "bookLabel": "4週7日目 実戦問題 14",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 14,
+     "bookLabel": "4週7日目 実戦問題 15",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 15,
+     "bookLabel": "4週7日目 実戦問題 16",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 16,
+     "bookLabel": "4週7日目 実戦問題 17",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 17,
+     "bookLabel": "4週7日目 実戦問題 18",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 18,
+     "bookLabel": "4週7日目 実戦問題 19",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 19,
+     "bookLabel": "4週7日目 実戦問題 20",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 74,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    }
+   ],
+   "notes": "7日目 実戦問題: answers are in the separate 別冊 booklet, which is not part of this PDF."
+  },
+  "g5d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "5週1日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "5週1日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "5週1日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "5週1日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "5週1日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "5週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": null,
+     "pdfPage": 81,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→1→4→3)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "5週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "3→2→1→4",
+     "answerIndex": null,
+     "pdfPage": 81,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 3→2→1→4)"
+    }
+   ],
+   "notes": ""
+  },
+  "g5d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "5週2日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "5週2日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "5週2日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "5週2日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "5週2日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "5週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→1→2→3",
+     "answerIndex": null,
+     "pdfPage": 83,
+     "note": "no option equals the printed order 4→1→2→3"
+    },
+    {
+     "index": 6,
+     "bookLabel": "5週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": null,
+     "pdfPage": 83,
+     "note": "no option equals the printed order 2→4→3→1"
+    }
+   ],
+   "notes": ""
+  },
+  "g5d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "5週3日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 85,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "5週3日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 85,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "5週3日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 85,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "5週3日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 85,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "5週3日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 85,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "5週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→2→3→1",
+     "answerIndex": null,
+     "pdfPage": 85,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 4→2→3→1)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "5週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": null,
+     "pdfPage": 85,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→4→3→1)"
+    }
+   ],
+   "notes": ""
+  },
+  "g5d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "5週4日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 87,
+     "note": "mismatch confirmed on PDF p.85 (printed options checked; key on p.87)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "5週4日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 87,
+     "note": "mismatch confirmed on PDF p.85 (printed options checked; key on p.87)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "5週4日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 87,
+     "note": "mismatch confirmed on PDF p.85 (printed options checked; key on p.87)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "5週4日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 87,
+     "note": "mismatch confirmed on PDF p.85 (printed options checked; key on p.87)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "5週4日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 87,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "5週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→1→3",
+     "answerIndex": null,
+     "pdfPage": 87,
+     "note": "no option equals the printed order 2→4→1→3"
+    },
+    {
+     "index": 6,
+     "bookLabel": "5週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "1→4→3→2",
+     "answerIndex": 0,
+     "pdfPage": 87,
+     "note": "option is the full printed order"
+    }
+   ],
+   "notes": ""
+  },
+  "g5d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "5週5日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 89,
+     "note": "mismatch confirmed on PDF p.87 (printed options checked; key on p.89)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "5週5日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 89,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "5週5日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 89,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "5週5日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 89,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "5週5日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 89,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "5週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→1→3",
+     "answerIndex": null,
+     "pdfPage": 89,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→4→1→3)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "5週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→2→1→3",
+     "answerIndex": null,
+     "pdfPage": 89,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 4→2→1→3)"
+    }
+   ],
+   "notes": ""
+  },
+  "g5d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "5週6日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 92,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "5週6日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 92,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "5週6日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 92,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "5週6日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 92,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "5週6日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 92,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "5週6日目 練習Ⅱ ⑥",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 92,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "g5d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "5週7日目 実戦問題 1",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "5週7日目 実戦問題 2",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "5週7日目 実戦問題 3",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "5週7日目 実戦問題 4",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "5週7日目 実戦問題 5",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 5,
+     "bookLabel": "5週7日目 実戦問題 6",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "5週7日目 実戦問題 7",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 7,
+     "bookLabel": "5週7日目 実戦問題 8",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 8,
+     "bookLabel": "5週7日目 実戦問題 9",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 9,
+     "bookLabel": "5週7日目 実戦問題 10",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 10,
+     "bookLabel": "5週7日目 実戦問題 11",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 11,
+     "bookLabel": "5週7日目 実戦問題 12",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 12,
+     "bookLabel": "5週7日目 実戦問題 13",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 13,
+     "bookLabel": "5週7日目 実戦問題 14",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 14,
+     "bookLabel": "5週7日目 実戦問題 15",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 15,
+     "bookLabel": "5週7日目 実戦問題 16",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 16,
+     "bookLabel": "5週7日目 実戦問題 17",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 17,
+     "bookLabel": "5週7日目 実戦問題 18",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 18,
+     "bookLabel": "5週7日目 実戦問題 19",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 19,
+     "bookLabel": "5週7日目 実戦問題 20",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 90,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    }
+   ],
+   "notes": "7日目 実戦問題: answers are in the separate 別冊 booklet, which is not part of this PDF."
+  },
+  "g6d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "6週1日目 練習Ⅰ ①",
+     "bookAnswer": "x",
+     "answerIndex": 1,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "6週1日目 練習Ⅰ ②",
+     "bookAnswer": "o",
+     "answerIndex": 0,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "6週1日目 練習Ⅰ ③",
+     "bookAnswer": "x",
+     "answerIndex": 1,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "6週1日目 練習Ⅰ ④",
+     "bookAnswer": "x",
+     "answerIndex": 1,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "6週1日目 練習Ⅰ ⑤",
+     "bookAnswer": "o",
+     "answerIndex": 0,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "6週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 97,
+     "note": "options not numbered; assumed printed order 1-4"
+    },
+    {
+     "index": 6,
+     "bookLabel": "6週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 97,
+     "note": "options not numbered; assumed printed order 1-4"
+    },
+    {
+     "index": 7,
+     "bookLabel": "6週1日目 練習Ⅱ ⑧",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 97,
+     "note": "options not numbered; assumed printed order 1-4"
+    }
+   ],
+   "notes": ""
+  },
+  "g6d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "6週2日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "6週2日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "6週2日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "6週2日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "6週2日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "6週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "6週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "6週2日目 練習Ⅱ ⑧",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 8,
+     "bookLabel": "6週2日目 練習Ⅱ ⑨",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 99,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "g6d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "6週3日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "6週3日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "6週3日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "6週3日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "6週3日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "6週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": null,
+     "pdfPage": 101,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→1→4→3)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "6週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→4→1→3",
+     "answerIndex": null,
+     "pdfPage": 101,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→4→1→3)"
+    }
+   ],
+   "notes": ""
+  },
+  "g6d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "6週4日目 練習Ⅰ ①",
+     "bookAnswer": "x",
+     "answerIndex": null,
+     "pdfPage": 103,
+     "note": "options are not ○/×"
+    },
+    {
+     "index": 1,
+     "bookLabel": "6週4日目 練習Ⅰ ②",
+     "bookAnswer": "o",
+     "answerIndex": null,
+     "pdfPage": 103,
+     "note": "options are not ○/×"
+    },
+    {
+     "index": 2,
+     "bookLabel": "6週4日目 練習Ⅰ ③",
+     "bookAnswer": "o",
+     "answerIndex": null,
+     "pdfPage": 103,
+     "note": "options are not ○/×"
+    },
+    {
+     "index": 3,
+     "bookLabel": "6週4日目 練習Ⅰ ④",
+     "bookAnswer": "x",
+     "answerIndex": null,
+     "pdfPage": 103,
+     "note": "options are not ○/×"
+    },
+    {
+     "index": 4,
+     "bookLabel": "6週4日目 練習Ⅰ ⑤",
+     "bookAnswer": "x",
+     "answerIndex": null,
+     "pdfPage": 103,
+     "note": "options are not ○/×"
+    },
+    {
+     "index": 5,
+     "bookLabel": "6週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 103,
+     "note": "options not numbered; assumed printed order 1-4; mismatch confirmed on PDF p.101 (printed options checked; key on p.103)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "6週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 103,
+     "note": "options not numbered; assumed printed order 1-4; mismatch confirmed on PDF p.101 (printed options checked; key on p.103)"
+    }
+   ],
+   "notes": ""
+  },
+  "g6d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "6週5日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 105,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "6週5日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 105,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "6週5日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 105,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "6週5日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 105,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "6週5日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 105,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "6週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 105,
+     "note": "options not numbered; assumed printed order 1-4"
+    },
+    {
+     "index": 6,
+     "bookLabel": "6週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 105,
+     "note": "options not numbered; assumed printed order 1-4; mismatch confirmed on PDF p.103 (printed options checked; key on p.105)"
+    }
+   ],
+   "notes": ""
+  },
+  "g6d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "6週6日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 108,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "6週6日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 108,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "6週6日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 108,
+     "note": "mismatch confirmed on PDF p.105 (printed options checked; key on p.108)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "6週6日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 108,
+     "note": "mismatch confirmed on PDF p.105 (printed options checked; key on p.108)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "6週6日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 108,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "6週6日目 練習Ⅱ ⑥/⑦/⑧",
+     "bookAnswer": "4/2/1",
+     "answerIndex": null,
+     "pdfPage": 108,
+     "note": "JSON merges the blanks ⑥/⑦/⑧ (book answers ⑥4 ⑦2 ⑧1) into one question; cannot map"
+    }
+   ],
+   "notes": "JSON merges Ⅱ⑥⑦⑧ into one question. "
+  },
+  "g6d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "6週7日目 実戦問題 1",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "6週7日目 実戦問題 2",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "6週7日目 実戦問題 3",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "6週7日目 実戦問題 4",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "6週7日目 実戦問題 5",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 5,
+     "bookLabel": "6週7日目 実戦問題 6",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "6週7日目 実戦問題 7",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 7,
+     "bookLabel": "6週7日目 実戦問題 8",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 8,
+     "bookLabel": "6週7日目 実戦問題 9",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 9,
+     "bookLabel": "6週7日目 実戦問題 10",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 10,
+     "bookLabel": "6週7日目 実戦問題 11",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 11,
+     "bookLabel": "6週7日目 実戦問題 12",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 12,
+     "bookLabel": "6週7日目 実戦問題 13",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 13,
+     "bookLabel": "6週7日目 実戦問題 14",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 14,
+     "bookLabel": "6週7日目 実戦問題 15",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 15,
+     "bookLabel": "6週7日目 実戦問題 16",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 16,
+     "bookLabel": "6週7日目 実戦問題 17",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 17,
+     "bookLabel": "6週7日目 実戦問題 18",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 18,
+     "bookLabel": "6週7日目 実戦問題 19",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 19,
+     "bookLabel": "6週7日目 実戦問題 20",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 106,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    }
+   ],
+   "notes": "7日目 実戦問題: answers are in the separate 別冊 booklet, which is not part of this PDF."
+  },
+  "g7d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7週1日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 113,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "7週1日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 113,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "7週1日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 113,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7週1日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 113,
+     "note": "mismatch confirmed on PDF p.111 (printed options checked; key on p.113)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "7週1日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 113,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→3→2→1",
+     "answerIndex": null,
+     "pdfPage": 113,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 4→3→2→1)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "7週1日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": null,
+     "pdfPage": 113,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→1→4→3)"
+    }
+   ],
+   "notes": ""
+  },
+  "g7d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7週2日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 115,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "7週2日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 115,
+     "note": "mismatch confirmed on PDF p.113 (printed options checked; key on p.115)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "7週2日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 115,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7週2日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 115,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "7週2日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 115,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→2→1→3",
+     "answerIndex": null,
+     "pdfPage": 115,
+     "note": "no option equals the printed order 4→2→1→3"
+    },
+    {
+     "index": 6,
+     "bookLabel": "7週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→4→1→3",
+     "answerIndex": null,
+     "pdfPage": 115,
+     "note": "no option equals the printed order 2→4→1→3"
+    }
+   ],
+   "notes": ""
+  },
+  "g7d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7週3日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 117,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 1,
+     "bookLabel": "7週3日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 117,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 2,
+     "bookLabel": "7週3日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 117,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 3,
+     "bookLabel": "7週3日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 117,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 4,
+     "bookLabel": "7週3日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 117,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 5,
+     "bookLabel": "7週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 117,
+     "note": "options not numbered; assumed printed order 1-4; mismatch confirmed on PDF p.115 (printed options checked; key on p.117)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "7週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 117,
+     "note": "options not numbered; assumed printed order 1-4; mismatch confirmed on PDF p.115 (printed options checked; key on p.117)"
+    },
+    {
+     "index": 7,
+     "bookLabel": "7週3日目 練習Ⅱ ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 117,
+     "note": "options not numbered; assumed printed order 1-4; mismatch confirmed on PDF p.115 (printed options checked; key on p.117)"
+    }
+   ],
+   "notes": ""
+  },
+  "g7d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7週4日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 119,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "7週4日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 119,
+     "note": "mismatch confirmed on PDF p.117 (printed options checked; key on p.119)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "7週4日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 119,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7週4日目 練習Ⅰ ④",
+     "bookAnswer": "ab",
+     "answerIndex": null,
+     "pdfPage": 119,
+     "note": "book prints two answers (a and b)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "7週4日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 119,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→1→3",
+     "answerIndex": null,
+     "pdfPage": 119,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 2→4→1→3)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "7週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "3→1→4→2",
+     "answerIndex": null,
+     "pdfPage": 119,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 3→1→4→2)"
+    }
+   ],
+   "notes": ""
+  },
+  "g7d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7週5日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 121,
+     "note": "mismatch confirmed on PDF p.119 (printed options checked; key on p.121)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "7週5日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 121,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "7週5日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 121,
+     "note": "mismatch confirmed on PDF p.119 (printed options checked; key on p.121)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "7週5日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 121,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "7週5日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 121,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 121,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "7週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 121,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "7週5日目 練習Ⅱ ⑧",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 121,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "g7d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7週6日目 練習Ⅰ ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 124,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "7週6日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 124,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "7週6日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 124,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7週6日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 124,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "7週6日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 124,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7週6日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→1→3",
+     "answerIndex": null,
+     "pdfPage": 124,
+     "note": "no option equals the printed order 2→4→1→3"
+    },
+    {
+     "index": 6,
+     "bookLabel": "7週6日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→3→1→2",
+     "answerIndex": null,
+     "pdfPage": 124,
+     "note": "no option equals the printed order 4→3→1→2"
+    }
+   ],
+   "notes": ""
+  },
+  "g7d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7週7日目 実戦問題 1",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "7週7日目 実戦問題 2",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "7週7日目 実戦問題 3",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "7週7日目 実戦問題 4",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "7週7日目 実戦問題 5",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 5,
+     "bookLabel": "7週7日目 実戦問題 6",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "7週7日目 実戦問題 7",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 7,
+     "bookLabel": "7週7日目 実戦問題 8",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 8,
+     "bookLabel": "7週7日目 実戦問題 9",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 9,
+     "bookLabel": "7週7日目 実戦問題 10",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 10,
+     "bookLabel": "7週7日目 実戦問題 11",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 11,
+     "bookLabel": "7週7日目 実戦問題 12",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 12,
+     "bookLabel": "7週7日目 実戦問題 13",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 13,
+     "bookLabel": "7週7日目 実戦問題 14",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 14,
+     "bookLabel": "7週7日目 実戦問題 15",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 15,
+     "bookLabel": "7週7日目 実戦問題 16",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 16,
+     "bookLabel": "7週7日目 実戦問題 17",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 17,
+     "bookLabel": "7週7日目 実戦問題 18",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 18,
+     "bookLabel": "7週7日目 実戦問題 19",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 19,
+     "bookLabel": "7週7日目 実戦問題 20",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 122,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    }
+   ],
+   "notes": "7日目 実戦問題: answers are in the separate 別冊 booklet, which is not part of this PDF."
+  },
+  "g8d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "8週1日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 129,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "8週1日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 129,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "8週1日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 129,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "8週1日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 129,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "8週1日目 練習Ⅱ ⑤",
+     "bookAnswer": "2→4→1→3 (★ = slot 3 -> 1)",
+     "answerIndex": 2,
+     "pdfPage": 129,
+     "note": "★ marked in slot 3 of the JSON prompt; printed key is the full order"
+    },
+    {
+     "index": 5,
+     "bookLabel": "8週1日目 練習Ⅱ ⑥",
+     "bookAnswer": "1→4→2→3 (★ = slot 2 -> 4)",
+     "answerIndex": 0,
+     "pdfPage": 129,
+     "note": "★ marked in slot 2 of the JSON prompt; printed key is the full order; mismatch confirmed on PDF p.127 (printed options checked; key on p.129)"
+    }
+   ],
+   "notes": ""
+  },
+  "g8d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "8週2日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 131,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "8週2日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 131,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "8週2日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 131,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "8週2日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 131,
+     "note": "mismatch confirmed on PDF p.129 (printed options checked; key on p.131)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "8週2日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 131,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "8週2日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→4→1",
+     "answerIndex": null,
+     "pdfPage": 131,
+     "note": "no option equals the printed order 3→2→4→1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "8週2日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→2→1→3",
+     "answerIndex": null,
+     "pdfPage": 131,
+     "note": "single ordering question without a marked ★ slot: slot not specified (printed order 4→2→1→3)"
+    }
+   ],
+   "notes": "Ⅱ⑥ options in JSON are corrupted (\"52→4→1→3\"); Ⅱ⑦ options 3/4 are swapped vs print. "
+  },
+  "g8d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "8週3日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 133,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 1,
+     "bookLabel": "8週3日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 133,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 2,
+     "bookLabel": "8週3日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 133,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 3,
+     "bookLabel": "8週3日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 133,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 4,
+     "bookLabel": "8週3日目 練習Ⅰ ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 133,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 5,
+     "bookLabel": "8週3日目 練習Ⅱ ⑥",
+     "bookAnswer": "2→4→3→1",
+     "answerIndex": null,
+     "pdfPage": 133,
+     "note": "no option equals the printed order 2→4→3→1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "8週3日目 練習Ⅱ ⑦",
+     "bookAnswer": "1→3→4→2",
+     "answerIndex": null,
+     "pdfPage": 133,
+     "note": "no option equals the printed order 1→3→4→2"
+    }
+   ],
+   "notes": ""
+  },
+  "g8d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "8週4日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 135,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 1,
+     "bookLabel": "8週4日目 練習Ⅰ ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 135,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 2,
+     "bookLabel": "8週4日目 練習Ⅰ ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 135,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 3,
+     "bookLabel": "8週4日目 練習Ⅰ ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 135,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 4,
+     "bookLabel": "8週4日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 135,
+     "note": "options not lettered; assumed printed order"
+    },
+    {
+     "index": 5,
+     "bookLabel": "8週4日目 練習Ⅱ ⑥",
+     "bookAnswer": "3→2→1→4",
+     "answerIndex": null,
+     "pdfPage": 135,
+     "note": "no option equals the printed order 3→2→1→4"
+    },
+    {
+     "index": 6,
+     "bookLabel": "8週4日目 練習Ⅱ ⑦",
+     "bookAnswer": "4→2→1→3",
+     "answerIndex": null,
+     "pdfPage": 135,
+     "note": "no option equals the printed order 4→2→1→3"
+    }
+   ],
+   "notes": ""
+  },
+  "g8d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "8週5日目 練習Ⅰ ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 137,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "8週5日目 練習Ⅰ ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 137,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "8週5日目 練習Ⅰ ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 137,
+     "note": "mismatch confirmed on PDF p.135 (printed options checked; key on p.137)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "8週5日目 練習Ⅰ ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 137,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "8週5日目 練習Ⅰ ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 137,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "8週5日目 練習Ⅱ ⑥",
+     "bookAnswer": "4→2→3→1",
+     "answerIndex": null,
+     "pdfPage": 137,
+     "note": "no option equals the printed order 4→2→3→1"
+    },
+    {
+     "index": 6,
+     "bookLabel": "8週5日目 練習Ⅱ ⑦",
+     "bookAnswer": "2→1→4→3",
+     "answerIndex": 2,
+     "pdfPage": 137,
+     "note": "option is the full printed order; mismatch confirmed on PDF p.135 (printed options checked; key on p.137)"
+    }
+   ],
+   "notes": ""
+  },
+  "g8d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "8週6日目 練習Ⅰ ①",
+     "bookAnswer": "ab",
+     "answerIndex": null,
+     "pdfPage": 141,
+     "note": "book prints two answers (a and b)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "8週6日目 練習Ⅰ ②",
+     "bookAnswer": "ab",
+     "answerIndex": null,
+     "pdfPage": 141,
+     "note": "book prints two answers (a and b)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "8週6日目 練習Ⅱ ③/④/⑤",
+     "bookAnswer": "1/3/4",
+     "answerIndex": null,
+     "pdfPage": 141,
+     "note": "JSON merges the blanks ③/④/⑤ (book answers ③1 ④3 ⑤4) into one question; cannot map"
+    }
+   ],
+   "notes": "JSON has 3 questions for 5 book items (Ⅰ①② two-blank a,b items; Ⅱ③④⑤ merged). "
+  },
+  "g8d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "8週7日目 実戦問題 1",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 1,
+     "bookLabel": "8週7日目 実戦問題 2",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 2,
+     "bookLabel": "8週7日目 実戦問題 3",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 3,
+     "bookLabel": "8週7日目 実戦問題 4",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 4,
+     "bookLabel": "8週7日目 実戦問題 5",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 5,
+     "bookLabel": "8週7日目 実戦問題 6",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 6,
+     "bookLabel": "8週7日目 実戦問題 7",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 7,
+     "bookLabel": "8週7日目 実戦問題 8",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 8,
+     "bookLabel": "8週7日目 実戦問題 9",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 9,
+     "bookLabel": "8週7日目 実戦問題 10",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 10,
+     "bookLabel": "8週7日目 実戦問題 11",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 11,
+     "bookLabel": "8週7日目 実戦問題 12",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 12,
+     "bookLabel": "8週7日目 実戦問題 13",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 13,
+     "bookLabel": "8週7日目 実戦問題 14",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 14,
+     "bookLabel": "8週7日目 実戦問題 15",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 15,
+     "bookLabel": "8週7日目 実戦問題 16",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 16,
+     "bookLabel": "8週7日目 実戦問題 17",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 17,
+     "bookLabel": "8週7日目 実戦問題 18",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 18,
+     "bookLabel": "8週7日目 実戦問題 19",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    },
+    {
+     "index": 19,
+     "bookLabel": "8週7日目 実戦問題 20",
+     "bookAnswer": "",
+     "answerIndex": null,
+     "pdfPage": 138,
+     "note": "key not printed in PDF (printed prompt says 答えは別冊; no 別冊 in this PDF)"
+    }
+   ],
+   "notes": "7日目 実戦問題: answers are in the separate 別冊 booklet, which is not part of this PDF."
+  }
+ },
+ "textCorrections": [
+  {
+   "lessonId": "g8d2",
+   "index": 6,
+   "field": "options[2]",
+   "before": "3 当選した。",
+   "after": "3 全く反対のことを言い出した。",
+   "pdfPage": 129,
+   "note": "options 3 and 4 swapped relative to print"
+  },
+  {
+   "lessonId": "g8d2",
+   "index": 6,
+   "field": "options[3]",
+   "before": "4 全く反対のことを言い出した。",
+   "after": "4 当選した。",
+   "pdfPage": 129,
+   "note": "options 3 and 4 swapped relative to print"
+  }
+ ]
+}

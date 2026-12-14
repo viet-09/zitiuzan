@@ -17,6 +17,7 @@ import { askText } from './gemini.js';
 import { renderTutor } from './tutor.js';
 import { getQuestionClassification, getLessonImages, getVietnameseExplanation } from './store.js';
 import { questionTypeInfo } from './question-types.js';
+import { QUIZ_ACTIONS, handleQuizAction, renderQuizItem } from './quiz-items.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { startLessonTimer } from './study-time.js';
 import { completeLessonOnce, toggleLessonCompletion } from './completion.js';
@@ -91,8 +92,16 @@ function answerIndex(question) {
   return Number.isInteger(index) ? index : -1;
 }
 
-function renderQuestionHeader(lessonId, questionIndex) {
-  const info = getQuestionClassification(lessonId, questionIndex);
+// Grammar questions carry no stored label (the model-assigned ones were often wrong);
+// the printed form says what kind of exercise an ordering or ○/× item is.
+function formClassification(question) {
+  if (question?.type === 'order') return { type: 'grammar-tadose' };
+  if (question?.options?.join('') === '○✕') return { type: 'grammar-seigo' };
+  return null;
+}
+
+function renderQuestionHeader(lessonId, questionIndex, question) {
+  const info = getQuestionClassification(lessonId, questionIndex) || formClassification(question);
   if (!info) return '';
   const t = questionTypeInfo(info.type);
   const label = escapeHtml(t.label || info.type);
@@ -120,21 +129,27 @@ function renderQuestions(questions, lessonId, title = '練習') {
     </section>`;
 }
 
-// Grammar book splits practice into 練習I (binary a/b: choose correct form)
-// and 練習II (4-blank word order: ＿＿ ＿＿ ＿＿ ＿＿). Each 練習II item is
-// printed as 4 sibling questions, one per blank position, sharing the same
-// sentence + 4 candidate words but each asking independently "what goes at
-// position N" with its own answer — NOT one combined reorder-all-4 puzzle.
-// (An earlier version collapsed these into a single multi-slot widget, but
-// that answered nothing until all 4 slots were filled, and a bug marked the
-// whole thing "answered" after the very first click — silently ignoring
-// every click after that. Rendering each sibling as its own normal
-// single-choice question sidesteps both problems and matches the book.)
+// Grammar book splits practice into 練習I (two choices, or ○/×) and 練習II (put
+// the parts in order). A 練習II item is one `order` question graded on the whole
+// printed order (js/quiz-items.js); a two-option question opens 練習I.
+// A printed question split into one question per blank (splitOf) is shown right
+// after the question it came from, though its index sits at the end of the array.
+function displayOrder(questions) {
+  const order = [];
+  questions.forEach((question, index) => {
+    if (Number.isInteger(question?.splitOf)) return;
+    order.push(index);
+    questions.forEach((other, otherIndex) => { if (other?.splitOf === index) order.push(otherIndex); });
+  });
+  questions.forEach((question, index) => { if (!order.includes(index)) order.push(index); });
+  return order;
+}
+
 function groupQuestionsBySection(questions) {
   const groups = [];
   let current = { label: '', items: [] };
   const pushCurrent = () => { if (current.items.length) groups.push(current); current = { label: '', items: [] }; };
-  for (let i = 0; i < questions.length; i++) {
+  for (const i of displayOrder(questions)) {
     const q = questions[i];
     const opts = Array.isArray(q?.options) ? q.options : [];
     if (opts.length === 2 && current.label !== '練習Ⅰ') {
@@ -151,31 +166,12 @@ function groupQuestionsBySection(questions) {
 }
 
 function renderQuestionItem(question, lessonId, questionIndex) {
-  const options = Array.isArray(question?.options) ? question.options : [];
   const headerIndex = question?._originalIndex ?? questionIndex;
-  const header = renderQuestionHeader(lessonId, headerIndex);
-  const suspectNumericChoices = findLesson(lessonId)?.category?.id === 'reading' && options.length > 2 && options.every((value, i) => String(value).trim() === String(i + 1));
-  const candidate = answerIndex(question);
-  const correct = suspectNumericChoices || options.length < 2 || candidate < 0 || candidate >= options.length ? -1 : candidate;
-  // Book-style "price tag" for reading questions whose options are amounts
-  // of money (e.g. "7,000円" / "8,000円"). Rendered as a row of circular
-  // price pills alongside the prompt.
-  const isPriceQuestion = options.length >= 2
-    && options.every((o) => /[\d,]+円/.test(String(o).replace(/\{([^|}]+)\|[^}]+\}/g, '$1')));
-  const priceTags = isPriceQuestion
-    ? `<div class="price-tag-row" aria-label="選択肢（金額）">${options.map((o, i) => `<button type="button" class="price-tag" data-action="quiz-option" data-idx="${i}" lang="ja">${renderFurigana(o)}</button>`).join('')}</div>`
-    : '';
-  return `
-    <div class="quiz-question${isPriceQuestion ? ' quiz-question-price' : ''}" data-correct-idx="${correct}" data-review-key="${escapeHtml(`${lessonId}:q${headerIndex}`)}" data-answer-source="${correct < 0 ? 'unverified' : question?.answerSource === 'ai-solved' ? 'ai-solved' : 'book'}" data-review-prompt="${escapeHtml(question?.prompt || question?.q || '')}" data-review-options="${escapeHtml(JSON.stringify(options))}">
-      ${header}
-      ${correct < 0 ? '<p class="readiness-evidence">Chưa có đáp án dạng chọn một đáng tin cậy. Hãy đối chiếu trang sách.</p>' : question?.answerSource === 'ai-solved' ? '<p class="readiness-evidence">Đáp án tham khảo do AI suy luận, chưa xác minh.</p>' : ''}
-      <div class="quiz-q-text" lang="ja">${renderFurigana(question?.prompt || question?.q || '')}</div>
-      ${priceTags}
-      <div class="quiz-options"${isPriceQuestion ? ' hidden' : ''}>
-        ${options.map((option, optionIndex) => `<button type="button" class="quiz-option" data-action="quiz-option" data-idx="${optionIndex}" lang="ja">${renderFurigana(option)}</button>`).join('')}
-      </div>
-      <div class="quiz-explain" role="status" hidden></div>
-    </div>`;
+  return renderQuizItem(question, {
+    reviewKey: `${lessonId}:q${headerIndex}`,
+    header: renderQuestionHeader(lessonId, headerIndex, question),
+    categoryId: findLesson(lessonId)?.category?.id || '',
+  });
 }
 
 function renderKanji(lessonId, content) {
@@ -453,7 +449,7 @@ function renderRevisionItem(question, lessonId, index) {
   const correct = Number.isInteger(question?.answerIndex) ? question.answerIndex : -1;
   const note = String(question?.note || '').trim();
   return `
-    <div class="quiz-question" data-revision data-review-prompt="${escapeHtml(question?.prompt || '')}" data-review-options="${escapeHtml(JSON.stringify(options))}" data-correct-idx="${correct}" data-review-key="${escapeHtml(`${lessonId}:r${index}`)}"${note ? ` data-revision-note="${escapeHtml(note)}"` : ''}>
+    <div class="quiz-question" data-revision data-kind="choice" data-answer-source="ai-solved" data-review-prompt="${escapeHtml(question?.prompt || '')}" data-review-options="${escapeHtml(JSON.stringify(options))}" data-correct-idx="${correct}" data-review-key="${escapeHtml(`${lessonId}:r${index}`)}"${note ? ` data-revision-note="${escapeHtml(note)}"` : ''}>
       <div class="quiz-q-text" lang="ja">${renderFurigana(question?.prompt || '')}</div>
       <div class="quiz-options">
         ${options.map((option, optionIndex) => `<button type="button" class="quiz-option" data-action="quiz-option" data-idx="${optionIndex}" lang="ja">${renderFurigana(option)}</button>`).join('')}
@@ -462,39 +458,18 @@ function renderRevisionItem(question, lessonId, index) {
     </div>`;
 }
 
-function handleQuiz(button, lessonId, categoryId) {
-  const container = button.closest('.quiz-question');
-  if (!container || container.classList.contains('is-answered')) return;
-  container.classList.add('is-answered');
-  const correct = Number(container.dataset.correctIdx);
-  const selected = Number(button.dataset.idx);
-  // Pick the selector set: price-tag questions have hidden .quiz-options
-  // and use .price-tag instead.
-  const targets = container.classList.contains('quiz-question-price')
-    ? [...container.querySelectorAll('.price-tag')]
-    : [...container.querySelectorAll('.quiz-option')];
-  targets.forEach((option) => {
-    option.disabled = true;
-    const index = Number(option.dataset.idx);
-    if (correct >= 0 && index === correct) option.classList.add('is-correct');
-    else if (index === selected) option.classList.add(correct < 0 ? 'is-unverified' : 'is-incorrect');
-  });
-  const status = container.querySelector('.quiz-explain');
-  if (status) {
-    status.hidden = false;
-    const correctTarget = targets[correct];
-    const answerLine = correct >= 0 && correctTarget
-      ? `${container.dataset.answerSource === 'ai-solved' ? 'Đáp án tham khảo (AI suy luận, chưa đối chiếu sách)' : 'Đáp án trong dữ liệu sách'}: ${correctTarget.textContent.trim()}`
-      : 'Đáp án của câu này chưa được xác minh.';
-    // Revision questions carry the reason the answer is right; the book's own
-    // questions have no such note and just show the answer.
-    const note = container.dataset.revisionNote;
-    status.textContent = note ? `${answerLine} — ${note}` : answerLine;
-  }
+function handleQuiz(action, button, lessonId, categoryId) {
+  const result = handleQuizAction(action, button);
+  if (!result) return;
+  const { container } = result;
+  const correct = result.kind === 'choice' ? result.correctIndex : -1;
+  const selected = result.kind === 'choice' ? result.selected : -1;
+  const wasCorrect = result.isCorrect === true;
   const reviewKey = container.dataset.reviewKey || `${lessonId}:quiz`;
-  const wasCorrect = selected === correct;
-  container.dataset.selectedIdx = String(selected);
-  if (correct >= 0 && correct < targets.length && container.dataset.answerSource !== 'ai-solved' && container.dataset.revision === undefined) {
+  // Only single-choice answers read from the printed key enter spaced repetition: the
+  // review flow replays that snapshot, and an AI or unverified key is no evidence.
+  const isRecorded = result.kind === 'choice' && correct >= 0 && container.dataset.answerSource === 'book' && container.dataset.revision === undefined;
+  if (isRecorded) {
     const originalOptions = JSON.parse(container.dataset.reviewOptions || '[]');
     learningState.recordReview({
       key: reviewKey,
@@ -510,10 +485,10 @@ function handleQuiz(button, lessonId, categoryId) {
       now: new Date(),
     });
   }
-  if (correct >= 0 && !wasCorrect && !container.querySelector('.quiz-inline-coach')) {
+  if (result.isCorrect === false && !container.querySelector('.quiz-inline-coach')) {
     container.insertAdjacentHTML('beforeend', `
       <div class="quiz-inline-coach">
-        <span>${container.dataset.answerSource === 'ai-solved' || container.dataset.revision !== undefined ? 'Đáp án tham khảo — hãy kiểm tra cùng gia sư.' : 'Đã ghi vào sổ lỗi và lên lịch ôn.'}</span>
+        <span>${container.dataset.answerSource !== 'book' ? 'Đáp án tham khảo — hãy kiểm tra cùng gia sư.' : isRecorded ? 'Đã ghi vào sổ lỗi và lên lịch ôn.' : 'Xem đáp án ở trên, rồi hỏi gia sư nếu chưa rõ.'}</span>
         <button type="button" class="study-btn" data-action="ask-tutor">Hỏi gia sư về lỗi này</button>
       </div>`);
   }
@@ -887,7 +862,7 @@ export function renderLesson(root, id) {
     }
     else if (action === 'view-book') openBookViewer(button);
     else if (action === 'speak') speak(button.dataset.jp || '');
-    else if (action === 'quiz-option') handleQuiz(button, id, findLesson(id)?.category?.id || '');
+    else if (QUIZ_ACTIONS.has(action)) handleQuiz(action, button, id, findLesson(id)?.category?.id || '');
     else if (action === 'explain-word') openExplanation(button);
     else if (action === 'explain-sentence') openSentenceExplanation(button);
     else if (action === 'practice-kanji') {
@@ -909,11 +884,14 @@ export function renderLesson(root, id) {
       const options = JSON.parse(question.dataset.reviewOptions || '[]');
       const selected = Number(question.dataset.selectedIdx);
       const correct = Number(question.dataset.correctIdx);
+      const indexes = (name) => (question.dataset[name] || '').split(',').filter(Boolean).map((i) => options[Number(i)]);
       context.focusedQuestion = {
         prompt: question.dataset.reviewPrompt || review?.prompt || '',
+        options,
         selectedAnswer: options[selected] || review?.selectedAnswer || '',
-        correctAnswer: options[correct] || review?.correctAnswer || '',
-        source: question.dataset.answerSource === 'book' ? 'book-key' : 'ai-reference',
+        correctAnswer: options[correct] || review?.correctAnswer
+          || indexes('answerOrder').join(' → ') || indexes('answerSet').join(' / ') || question.dataset.answerText || '',
+        source: { book: 'book-key', 'ai-solved': 'ai-reference' }[question.dataset.answerSource] || 'unverified',
       };
     }
     setTutorContext(context);

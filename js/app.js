@@ -26,7 +26,8 @@ import { openSignInGate } from './auth.js';
 import { clearUserScopedStorage } from './account-storage.js';
 import { onAuthChange, ready as supabaseReady, currentUser } from './supabase.js';
 import { flushCompletionQueue, flushReviewQueue, maybeMigrateLocalData, maybeSeedProfileFromGoogle, pullFromCloud, pushProfile, syncReviewRemote } from './sync.js';
-import { REVIEW_RECORDED_EVENT } from './learning-state.js';
+import { REVIEW_RECORDED_EVENT, learningState } from './learning-state.js';
+import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
 import { mountAppViewportFit } from './viewport-fit.js?v=44';
 
 function registerServiceWorker() {
@@ -131,6 +132,9 @@ async function loadLessons() {
 // lesson list and titles.
 
 async function bootstrap() {
+    // Records graded against answer keys the source verification corrected are re-pointed or
+    // retired before anything reads them; pullFromCloud repeats this for records from the cloud.
+    learningState.migrateAnswerKeys(REVIEW_KEY_MIGRATIONS);
     registerServiceWorker();
     setCurrentDate();
     initFuriganaToggle();

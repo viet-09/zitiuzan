@@ -1,4 +1,4 @@
-import { getDueReviews, recordReviewResult } from './learning-engine.js';
+import { applyAnswerKeyMigration, getDueReviews, recordReviewResult } from './learning-engine.js';
 
 export const REVIEW_STORAGE_KEY = 'n2_reviews_v1';
 export const BOOKMARK_STORAGE_KEY = 'n2_bookmarks_v1';
@@ -30,15 +30,23 @@ export function createLearningState(storage = globalThis.localStorage) {
       : [];
   };
 
+  const replaceReviews = (items) => {
+    const reviews = Array.isArray(items)
+      ? items.filter((item) => item && typeof item === 'object' && typeof item.key === 'string')
+        .sort((a, b) => (Date.parse(b.lastReviewedAt) || 0) - (Date.parse(a.lastReviewedAt) || 0)).slice(0, REVIEW_CAPACITY)
+      : [];
+    writeJSON(storage, REVIEW_STORAGE_KEY, reviews);
+    return reviews;
+  };
+
   return {
     getReviews,
-    replaceReviews(items) {
-      const reviews = Array.isArray(items)
-        ? items.filter((item) => item && typeof item === 'object' && typeof item.key === 'string')
-          .sort((a, b) => (Date.parse(b.lastReviewedAt) || 0) - (Date.parse(a.lastReviewedAt) || 0)).slice(0, REVIEW_CAPACITY)
-        : [];
-      writeJSON(storage, REVIEW_STORAGE_KEY, reviews);
-      return reviews;
+    replaceReviews,
+    /** Applies the answer-key migration table to stored records; returns the records it changed. */
+    migrateAnswerKeys(table, now = new Date()) {
+      const { reviews, changed } = applyAnswerKeyMigration(getReviews(), table, now);
+      if (changed.length) replaceReviews(reviews);
+      return changed;
     },
     getDueReviews(now = new Date()) {
       return getDueReviews(getReviews(), now);

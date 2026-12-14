@@ -291,8 +291,35 @@ function validateQuestion(value, location) {
     if (duplicates.length > 0) {
       warn('DUPLICATE_OPTIONS', `${location}.options`, `Repeated option(s): ${formatList(duplicates)}.`);
     }
+    validateQuestionType(value, location);
+  }
+  if (value.answerSource !== undefined && !ANSWER_SOURCES.includes(value.answerSource)) {
+    fail('ANSWER_SOURCE', `${location}.answerSource`, `Expected one of ${formatList(ANSWER_SOURCES)}.`);
+  }
+  if (value.splitOf !== undefined && !Number.isInteger(value.splitOf)) {
+    fail('SPLIT_OF', `${location}.splitOf`, 'Expected the integer index of the printed question it was split from.');
   }
   validatedQuestions += 1;
+}
+
+// Printed question forms beyond single choice (js/quiz-items.js). Their key is not answerIndex.
+const ANSWER_SOURCES = ['book-key', 'ai-solved', 'unverified'];
+const isIndexList = (list, size) => Array.isArray(list) && list.length > 0
+  && new Set(list).size === list.length && list.every((index) => Number.isInteger(index) && index >= 0 && index < size);
+
+function validateQuestionType(value, location) {
+  if (value.type === undefined || value.type === 'choice') return;
+  const size = value.options.length;
+  if (value.answerIndex !== -1) fail('TYPED_ANSWER_INDEX', `${location}.answerIndex`, `A "${value.type}" question keeps answerIndex -1.`);
+  if (value.type === 'multi') {
+    if (!isIndexList(value.answerIndices, size)) fail('MULTI_ANSWERS', `${location}.answerIndices`, 'Expected unique option indexes.');
+  } else if (value.type === 'order') {
+    if (!isIndexList(value.answerOrder, size) || value.answerOrder.length !== size) fail('ORDER_ANSWER', `${location}.answerOrder`, 'Expected a permutation of every option index.');
+  } else if (value.type === 'written') {
+    if (typeof value.answerText !== 'string' || !value.answerText.trim()) fail('WRITTEN_ANSWER', `${location}.answerText`, 'Expected the printed answer text.');
+  } else {
+    fail('QUESTION_TYPE', `${location}.type`, `Unknown question type "${value.type}".`);
+  }
 }
 
 function validateQuestions(value, location) {

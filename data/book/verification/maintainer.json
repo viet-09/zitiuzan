@@ -1,0 +1,1491 @@
+{
+  "note": "Maintainer decisions for items a verification agent left unmapped. Each names the printed evidence it rests on. Entries here override an agent's entry for the same question.",
+  "categories": {
+    "kanji": {
+      "textCorrections": [
+        {
+          "lessonId": "k7d7",
+          "index": 10,
+          "field": "options",
+          "before": "[\"輪血\",\"輪皿\",\"輸血\",\"輸皿\"]",
+          "after": "[\"輸血\",\"輸皿\",\"輪血\",\"輪皿\"]",
+          "pdfPage": 120,
+          "note": "Read at 500 dpi: printed order is 1 輸血 2 輸皿 3 輪血 4 輪皿; the stored order was different."
+        }
+      ],
+      "lessons": {
+        "k7d7": {
+          "questions": [
+            {
+              "index": 10,
+              "bookLabel": "7日目 [11]",
+              "bookAnswer": "1",
+              "answerIndex": 0,
+              "pdfPage": 173,
+              "note": "Key prints 1; option 1 on PDF p.120 is 輸血 (glyphs checked at 500 dpi)."
+            },
+            {
+              "index": 20,
+              "bookLabel": "7日目 [21]-[25]",
+              "bookAnswer": "猫 / 匹 / 馬 / 軒 / 戸",
+              "answerIndex": 5,
+              "pdfPage": 173,
+              "note": "Word-bank blanks split per EXTRACT_SPEC.",
+              "blanks": [
+                {
+                  "blank": 21,
+                  "bookAnswer": "猫",
+                  "answerIndex": 5
+                },
+                {
+                  "blank": 22,
+                  "bookAnswer": "匹",
+                  "answerIndex": 2
+                },
+                {
+                  "blank": 23,
+                  "bookAnswer": "馬",
+                  "answerIndex": 0
+                },
+                {
+                  "blank": 24,
+                  "bookAnswer": "軒",
+                  "answerIndex": 1,
+                  "note": "Key prints 軒 without furigana; the counter 〜軒 for houses and shops (the sentence) is read けん, the only matching reading in the printed bank."
+                },
+                {
+                  "blank": 25,
+                  "bookAnswer": "戸",
+                  "answerIndex": 4
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "vocabulary": {
+      "lessons": {
+        "v7d7": {
+          "questions": [
+            {
+              "index": 7,
+              "bookLabel": "7日目 実戦問題 8",
+              "bookAnswer": "3 (explanation: 許可証の再発行)",
+              "answerIndex": 3,
+              "pdfPage": 154,
+              "note": "The key's number 3 (生産) contradicts its own explanation 「許可証の再発行」, which designates option 4 発行. Treated as a misprint of the number; the explanation is the printed evidence used."
+            }
+          ]
+        }
+      },
+      "textCorrections": [
+        {
+          "lessonId": "v4d1",
+          "index": 6,
+          "field": "options[3]",
+          "before": "4 確実に",
+          "after": "4 確かに",
+          "pdfPage": 61,
+          "note": "Printed option 4 is 確か に (たしかに); checked on the page and by the independent re-check."
+        }
+      ]
+    },
+    "listening": {
+      "textCorrections": [
+        {
+          "lessonId": "l4d3",
+          "index": 2,
+          "field": "options",
+          "before": "[\"1 事務室に書類を提出しに行く\",\"2 奨学金の説明会に行く\",\"3 経済的な事情について相談する\",\"4 友達のアルバイトを紹介してもらう\"]",
+          "after": "[\"1\",\"2\",\"3\",\"4\"]",
+          "pdfPage": 57,
+          "note": "The stored options belong to no printed item; the lesson page prints only 1-4 for 3番 (the choices are spoken; they are in the script)."
+        }
+      ],
+      "lessons": {
+        "l4d3": {
+          "questions": [
+            {
+              "index": 2,
+              "bookLabel": "3番",
+              "type": "choice",
+              "bookAnswer": "4",
+              "answerIndex": 3,
+              "pdfPage": 109,
+              "note": "Printed answer 4 (3時からB棟2階で就職ガイダンスがある, spoken choice)."
+            }
+          ]
+        }
+      }
+    },
+    "grammar": {
+      "textCorrections": [
+        {
+          "lessonId": "g7d4",
+          "index": 3,
+          "field": "options",
+          "before": "[\"a\",\"b\"]",
+          "after": "[\"a. 通じて\",\"b. 通して\"]",
+          "pdfPage": 117,
+          "note": "The stored options were bare letters; the printed choices are in the prompt."
+        }
+      ],
+      "lessons": {
+        "g2d6": {
+          "questions": [
+            {
+              "index": 0,
+              "type": "multi",
+              "bookLabel": "2週6日目 練習Ⅰ ①",
+              "bookAnswer": "ab",
+              "answerIndices": [
+                0,
+                1
+              ],
+              "pdfPage": 44,
+              "note": "Single blank printed \"ab\": both forms are correct, so the learner must choose both."
+            },
+            {
+              "index": 2,
+              "type": "multi",
+              "bookLabel": "2週6日目 練習Ⅰ ③",
+              "bookAnswer": "ab",
+              "answerIndices": [
+                0,
+                1
+              ],
+              "pdfPage": 44,
+              "note": "Single blank printed \"ab\": both forms are correct, so the learner must choose both."
+            },
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "2週6日目 練習Ⅱ ⑥",
+              "bookAnswer": "4→1→2→3",
+              "prompt": "⑥ {学生|がくせい} ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ べきだ。",
+              "parts": [
+                "{教師|きょうし}も",
+                "{成長|せいちょう}",
+                "していく",
+                "とともに"
+              ],
+              "pdfPage": 44,
+              "practicePdfPage": 41,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "2週6日目 練習Ⅱ ⑦",
+              "bookAnswer": "2→3→1→4",
+              "prompt": "⑦ {係員|かかりいん}の ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ ください。",
+              "parts": [
+                "{車|くるま}を",
+                "{指示|しじ}に",
+                "したがって",
+                "{止|と}めて"
+              ],
+              "pdfPage": 44,
+              "practicePdfPage": 41,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g3d2": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "3週2日目 練習Ⅱ ⑥",
+              "bookAnswer": "2→4→1→3",
+              "prompt": "⑥ {仕事|しごと}がこんなにたくさんあるんです。 ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿。",
+              "parts": [
+                "わけが",
+                "{忙|いそが}しく",
+                "ありません",
+                "ない"
+              ],
+              "pdfPage": 51,
+              "practicePdfPage": 49,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "3週2日目 練習Ⅱ ⑦",
+              "bookAnswer": "1→4→3→2",
+              "prompt": "⑦ {手紙|てがみ}を{出|だ}し{忘|わす}れていたと{父|ちち}は{言|い}った。 ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ だ。",
+              "parts": [
+                "いくら",
+                "わけ",
+                "{届|とど}かない",
+                "{待|ま}っても"
+              ],
+              "pdfPage": 51,
+              "practicePdfPage": 49,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g3d4": {
+          "questions": [
+            {
+              "index": 0,
+              "bookLabel": "3週4日目 練習Ⅰ ①",
+              "bookAnswer": "x",
+              "answerIndex": 1,
+              "explanation": "乗った→乗る",
+              "pdfPage": 55,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 1,
+              "bookLabel": "3週4日目 練習Ⅰ ②",
+              "bookAnswer": "o",
+              "answerIndex": 0,
+              "pdfPage": 55,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 2,
+              "bookLabel": "3週4日目 練習Ⅰ ③",
+              "bookAnswer": "x",
+              "answerIndex": 1,
+              "explanation": "花見の→花見",
+              "pdfPage": 55,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 3,
+              "bookLabel": "3週4日目 練習Ⅰ ④",
+              "bookAnswer": "x",
+              "answerIndex": 1,
+              "explanation": "調べる→調べた",
+              "pdfPage": 55,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 4,
+              "bookLabel": "3週4日目 練習Ⅰ ⑤",
+              "bookAnswer": "o",
+              "answerIndex": 0,
+              "pdfPage": 55,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "3週4日目 練習Ⅱ ⑥",
+              "bookAnswer": "2→4→1→3",
+              "prompt": "「もしもし、ちょうど{電話|でんわ} ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ なんです。」",
+              "parts": [
+                "いた",
+                "しよう",
+                "ところ",
+                "と{思|おも}って"
+              ],
+              "pdfPage": 55,
+              "practicePdfPage": 53,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "3週4日目 練習Ⅱ ⑦",
+              "bookAnswer": "3→4→2→1",
+              "prompt": "{宿題|しゅくだい}がたくさん ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ ではない。",
+              "parts": [
+                "どころ",
+                "{見|み}る",
+                "あって",
+                "テレビを"
+              ],
+              "pdfPage": 55,
+              "practicePdfPage": 53,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g3d5": {
+          "questions": [
+            {
+              "index": 0,
+              "bookLabel": "3週5日目 練習Ⅰ ①",
+              "bookAnswer": "x",
+              "answerIndex": 1,
+              "explanation": "元気だらけで→元気いっぱい",
+              "pdfPage": 57,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 1,
+              "bookLabel": "3週5日目 練習Ⅰ ②",
+              "bookAnswer": "o",
+              "answerIndex": 0,
+              "pdfPage": 57,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 2,
+              "bookLabel": "3週5日目 練習Ⅰ ③",
+              "bookAnswer": "x",
+              "answerIndex": 1,
+              "explanation": "ゴミのだらけ→ゴミだらけ",
+              "pdfPage": 57,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 3,
+              "bookLabel": "3週5日目 練習Ⅰ ④",
+              "bookAnswer": "o",
+              "answerIndex": 0,
+              "pdfPage": 57,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 4,
+              "bookLabel": "3週5日目 練習Ⅰ ⑤",
+              "bookAnswer": "x",
+              "answerIndex": 1,
+              "explanation": "卒業してきり→卒業してから／卒業するとき会ったきり",
+              "pdfPage": 57,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "3週5日目 練習Ⅱ ⑥",
+              "bookAnswer": "3→2→1→4",
+              "prompt": "⑥ {今日|きょう}が{最後|さいご}だ。もう、お{酒|さけ}は ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ つもりだ。",
+              "parts": [
+                "で",
+                "きり",
+                "これ",
+                "やめる"
+              ],
+              "pdfPage": 57,
+              "practicePdfPage": 55,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "3週5日目 練習Ⅱ ⑦",
+              "bookAnswer": "4→1→3→2",
+              "prompt": "⑦ {窓|まど}を ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {風邪|かぜ}を{引|ひ}いた。",
+              "parts": [
+                "っぱなし",
+                "{寝|ね}たら",
+                "にして",
+                "{開|あ}け"
+              ],
+              "pdfPage": 57,
+              "practicePdfPage": 55,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g3d6": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "3週6日目 練習Ⅱ ⑥",
+              "bookAnswer": "1→3→4→2",
+              "prompt": " ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {商品|しょうひん}は{売|う}れなかった。",
+              "parts": [
+                "{店側|みせがわ}の",
+                "{新|あたら}しい",
+                "{予想|よそう}",
+                "に{反|はん}して"
+              ],
+              "pdfPage": 60,
+              "practicePdfPage": 57,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "3週6日目 練習Ⅱ ⑦",
+              "bookAnswer": "4→1→3→2",
+              "prompt": "あの{日本人|にほんじん}は ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {日本語|にほんご}が{少|すこ}しおかしいようだ。",
+              "parts": [
+                "{得意|とくい}だ",
+                "{反面|はんめん}",
+                "と{言|い}われている",
+                "{英語|えいご}が"
+              ],
+              "pdfPage": 60,
+              "practicePdfPage": 57,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g4d1": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "4週1日目 練習Ⅱ ⑥",
+              "bookAnswer": "4→2→1→3",
+              "prompt": "この{機械|きかい}は ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ もわかりづらい。",
+              "parts": [
+                "{上|うえ}に",
+                "{難|むずか}しい",
+                "{説明書|せつめいしょ}",
+                "{操作|そうさ}が"
+              ],
+              "pdfPage": 65,
+              "practicePdfPage": 63,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "4週1日目 練習Ⅱ ⑦",
+              "bookAnswer": "3→2→1→4",
+              "prompt": "{彼|かれ}は ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {面接|めんせつ}が{心配|しんぱい}だ。",
+              "parts": [
+                "では",
+                "{上|うえ}",
+                "{成績|せいせき}の",
+                "{問題|もんだい}ないが"
+              ],
+              "pdfPage": 65,
+              "practicePdfPage": 63,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g4d2": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "4週2日目 練習Ⅱ ⑥",
+              "bookAnswer": "1→3→4→2",
+              "prompt": "このような ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {次第|しだい}です。",
+              "parts": [
+                "{事情|じじょう}から",
+                "する",
+                "{利用規則|りようきそく}を",
+                "{改正|かいせい}"
+              ],
+              "pdfPage": 67,
+              "practicePdfPage": 65,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "4週2日目 練習Ⅱ ⑦",
+              "bookAnswer": "2→1→4→3",
+              "prompt": "このアパートは{女性対象|じょせいたいしょう}というわけではないが、 ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ だ。",
+              "parts": [
+                "といえば",
+                "どちらか",
+                "{向|む}き",
+                "{女性|じょせい}"
+              ],
+              "pdfPage": 67,
+              "practicePdfPage": 65,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g4d3": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "4週3日目 練習Ⅱ ⑥",
+              "bookAnswer": "2→4→3→1",
+              "prompt": "{彼|かれ}が{何|なん}らかの{形|かたち}でその{事件|じけん}と ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {疑|うたが}いが{持|も}たれている。",
+              "parts": [
+                "という",
+                "{関|かか}わって",
+                "ないか",
+                "いるのでは"
+              ],
+              "pdfPage": 69,
+              "practicePdfPage": 67,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "4週3日目 練習Ⅱ ⑦",
+              "bookAnswer": "2→3→1→4",
+              "prompt": "このコースの{成績|せいせき}は{出席|しゅっせき}、{宿題|しゅくだい}、{各課|かくか}の{試験|しけん}と ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ されます。",
+              "parts": [
+                "{総合的|そうごうてき}に",
+                "{最終試験|さいしゅうしけん}",
+                "によって",
+                "{評価|ひょうか}"
+              ],
+              "pdfPage": 69,
+              "practicePdfPage": 67,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g4d4": {
+          "questions": [
+            {
+              "index": 0,
+              "bookLabel": "4週4日目 練習Ⅰ ①",
+              "bookAnswer": "o",
+              "answerIndex": 0,
+              "pdfPage": 71,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 1,
+              "bookLabel": "4週4日目 練習Ⅰ ②",
+              "bookAnswer": "o",
+              "answerIndex": 0,
+              "pdfPage": 71,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 2,
+              "bookLabel": "4週4日目 練習Ⅰ ③",
+              "bookAnswer": "x",
+              "answerIndex": 1,
+              "explanation": "行ったながら→行きながら／行ったけれど（も）／行ったが など",
+              "pdfPage": 71,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 3,
+              "bookLabel": "4週4日目 練習Ⅰ ④",
+              "bookAnswer": "x",
+              "answerIndex": 1,
+              "explanation": "日本人くせして→日本人のくせして",
+              "pdfPage": 71,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 4,
+              "bookLabel": "4週4日目 練習Ⅰ ⑤",
+              "bookAnswer": "o",
+              "answerIndex": 0,
+              "pdfPage": 71,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "4週4日目 練習Ⅱ ⑥",
+              "bookAnswer": "3→1→2→4",
+              "prompt": "{政治|せいじ}の{情勢|じょうせい}を ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {計画|けいかく}しよう。",
+              "parts": [
+                "つつ",
+                "{事業|じぎょう}の",
+                "{見守|みまも}り",
+                "{拡大|かくだい}を"
+              ],
+              "pdfPage": 71,
+              "practicePdfPage": 69,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "4週4日目 練習Ⅱ ⑦",
+              "bookAnswer": "2→4→3→1",
+              "prompt": "{今度|こんど}{引|ひ}っ{越|こ}す{家|いえ}には ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ ものがあります。",
+              "parts": [
+                "{呼|よ}べる",
+                "{小|ちい}さい",
+                "{庭|にわ}と",
+                "ながらも"
+              ],
+              "pdfPage": 71,
+              "practicePdfPage": 69,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g4d5": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "4週5日目 練習Ⅱ ⑥",
+              "bookAnswer": "2→3→1→4",
+              "prompt": "⑥ {明日|あした}の{会議|かいぎ}は、{第一会議室|だいいちかいぎしつ} ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ なっています。",
+              "parts": [
+                "こと",
+                "で",
+                "{行|おこな}われる",
+                "に"
+              ],
+              "pdfPage": 73,
+              "practicePdfPage": 71,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "4週5日目 練習Ⅱ ⑦",
+              "bookAnswer": "2→1→4→3",
+              "prompt": "⑦ {法律|ほうりつ}は ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ と{思|おも}います。",
+              "parts": [
+                "ある",
+                "{正|ただ}しく",
+                "だ",
+                "べき"
+              ],
+              "pdfPage": 73,
+              "practicePdfPage": 71,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g4d6": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "4週6日目 練習Ⅱ ⑥",
+              "bookAnswer": "3→2→4→1",
+              "prompt": "{論文|ろんぶん}を ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ ルールがある。",
+              "parts": [
+                "べき",
+                "にあたって",
+                "{書|か}く",
+                "{守|まも}る"
+              ],
+              "pdfPage": 76,
+              "practicePdfPage": 73,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "4週6日目 練習Ⅱ ⑦",
+              "bookAnswer": "1→4→2→3",
+              "prompt": "{客|きゃく}の ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {望|のぞ}まれる。",
+              "parts": [
+                "{希望|きぼう}",
+                "{商品|しょうひん}の",
+                "{開発|かいはつ}が",
+                "にそった"
+              ],
+              "pdfPage": 76,
+              "practicePdfPage": 73,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g5d1": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "5週1日目 練習Ⅱ ⑥",
+              "bookAnswer": "2→1→4→3",
+              "prompt": "{車内|しゃない}での{携帯電話|けいたいでんわ}の{使用|しよう}は ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿。",
+              "parts": [
+                "トラブルの",
+                "{乗客同士|じょうきゃくどうし}の",
+                "なりかねない",
+                "{原因|げんいん}とも"
+              ],
+              "pdfPage": 81,
+              "practicePdfPage": 79,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "5週1日目 練習Ⅱ ⑦",
+              "bookAnswer": "3→2→1→4",
+              "prompt": "いつも ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {信|しん}じられっこない。",
+              "parts": [
+                "{君|きみ}の{話|はなし}",
+                "{言|い}っている",
+                "うそばかり",
+                "なんか"
+              ],
+              "pdfPage": 81,
+              "practicePdfPage": 79,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g5d2": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "5週2日目 練習Ⅱ ⑥",
+              "bookAnswer": "4→1→2→3",
+              "prompt": "{毛|け}の{色|いろ}が{白|しろ}い ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {犬|いぬ}や{猫|ねこ}は{多|おお}い。",
+              "parts": [
+                "シロという",
+                "{名前|なまえ}が",
+                "つけられる",
+                "ことから"
+              ],
+              "pdfPage": 83,
+              "practicePdfPage": 81,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "5週2日目 練習Ⅱ ⑦",
+              "bookAnswer": "2→4→3→1",
+              "prompt": "あなたが{何|なに}を{悩|なや}んでいるのか ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ られない。",
+              "parts": [
+                "{助|たす}け",
+                "{言|い}って",
+                "ことには",
+                "くれない"
+              ],
+              "pdfPage": 83,
+              "practicePdfPage": 81,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g5d3": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "5週3日目 練習Ⅱ ⑥",
+              "bookAnswer": "4→2→3→1",
+              "prompt": "⑥ {今度|こんど}のアルバイト、 ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ です。",
+              "parts": [
+                "だけまし",
+                "けど",
+                "{交通費|こうつうひ}が{出|で}る",
+                "{時給|じきゅう}は{安|やす}い"
+              ],
+              "pdfPage": 85,
+              "practicePdfPage": 83,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "5週3日目 練習Ⅱ ⑦",
+              "bookAnswer": "2→4→3→1",
+              "prompt": "⑦ A{社|しゃ}の{株価|かぶか}が{暴落|ぼうらく}して、{私|わたし}の ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ なってしまった。",
+              "parts": [
+                "{同然|どうぜん}に",
+                "{持|も}っていた",
+                "{紙|かみ}くず",
+                "{株券|かぶけん}は"
+              ],
+              "pdfPage": 85,
+              "practicePdfPage": 83,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g5d4": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "5週4日目 練習Ⅱ ⑥",
+              "bookAnswer": "2→4→1→3",
+              "prompt": "たまたま ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {事故|じこ}にあってしまった。",
+              "parts": [
+                "かかった",
+                "そこを",
+                "ばかりに",
+                "{通|とお}り"
+              ],
+              "pdfPage": 87,
+              "practicePdfPage": 85,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "5週4日目 練習Ⅱ ⑦",
+              "bookAnswer": "1→4→3→2",
+              "prompt": "{彼|かれ}は{文章表現|ぶんしょうひょうげん}が{上手|じょうず}だ。 ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿。",
+              "parts": [
+                "{新聞記者|しんぶんきしゃ}",
+                "ある",
+                "のことは",
+                "だけ"
+              ],
+              "pdfPage": 87,
+              "practicePdfPage": 85,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g5d5": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "5週5日目 練習Ⅱ ⑥",
+              "bookAnswer": "2→4→1→3",
+              "prompt": "{雨|あめ}の{中|なか}を{走|はし}ってきた{彼女|かのじょ}は ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ だった。",
+              "parts": [
+                "{川|かわ}で{泳|およ}いできた",
+                "{全身|ぜんしん}ずぶぬれで",
+                "かのよう",
+                "まるで"
+              ],
+              "pdfPage": 89,
+              "practicePdfPage": 87,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "5週5日目 練習Ⅱ ⑦",
+              "bookAnswer": "4→2→1→3",
+              "prompt": "{今|いま}の{私|わたし}の ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ ない。",
+              "parts": [
+                "{言|い}い{表|あらわ}し",
+                "{言葉|ことば}では",
+                "ようが",
+                "{気持|きも}ちは"
+              ],
+              "pdfPage": 89,
+              "practicePdfPage": 87,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g6d3": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "6週3日目 練習Ⅱ ⑥",
+              "bookAnswer": "2→1→4→3",
+              "prompt": "いくら{体|からだ}にいい ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ よくない。",
+              "parts": [
+                "{同|おな}じもの",
+                "からといって",
+                "{食|た}べるのは",
+                "ばかり"
+              ],
+              "pdfPage": 101,
+              "practicePdfPage": 99,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "6週3日目 練習Ⅱ ⑦",
+              "bookAnswer": "2→4→1→3",
+              "prompt": "{事実関係|じじつかんけい}をしっかり{認識|にんしき} ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ コメントできません。",
+              "parts": [
+                "その{件|けん}",
+                "してから",
+                "については",
+                "でないと"
+              ],
+              "pdfPage": 101,
+              "practicePdfPage": 99,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g7d1": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "7週1日目 練習Ⅱ ⑥",
+              "bookAnswer": "4→3→2→1",
+              "prompt": "{本当|ほんとう}のことを ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ もらえなかった。",
+              "parts": [
+                "{信|しん}じて",
+                "かかわらず",
+                "にも",
+                "{言|い}った"
+              ],
+              "pdfPage": 113,
+              "practicePdfPage": 111,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "7週1日目 練習Ⅱ ⑦",
+              "bookAnswer": "2→1→4→3",
+              "prompt": "まわりの{人|ひと}たちに ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {歌|うた}い{続|つづ}けた。",
+              "parts": [
+                "のも",
+                "{聞|き}こえる",
+                "{歌|うた}を",
+                "かまわず"
+              ],
+              "pdfPage": 113,
+              "practicePdfPage": 111,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g7d2": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "7週2日目 練習Ⅱ ⑥",
+              "bookAnswer": "4→2→1→3",
+              "prompt": "{高|たか}い ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ ならない。",
+              "parts": [
+                "{必要|ひつよう}なら",
+                "{安|やす}いにしろ",
+                "{買|か}わなければ",
+                "にしろ"
+              ],
+              "pdfPage": 115,
+              "practicePdfPage": 113,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "7週2日目 練習Ⅱ ⑦",
+              "bookAnswer": "2→4→1→3",
+              "prompt": "{大家|おおや}さんには ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ になっている。",
+              "parts": [
+                "つけ",
+                "{何|なに}か",
+                "お{世話|せわ}",
+                "に"
+              ],
+              "pdfPage": 115,
+              "practicePdfPage": 113,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g7d4": {
+          "questions": [
+            {
+              "index": 3,
+              "type": "multi",
+              "bookLabel": "7週4日目 練習Ⅰ ④",
+              "bookAnswer": "ab",
+              "answerIndices": [
+                0,
+                1
+              ],
+              "pdfPage": 119,
+              "note": "Single blank printed \"ab\": both forms are correct, so the learner must choose both."
+            },
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "7週4日目 練習Ⅱ ⑥",
+              "bookAnswer": "2→4→1→3",
+              "prompt": "{入院中|にゅういんちゅう}、{友達|ともだち}が ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {勉強|べんきょう}した。",
+              "parts": [
+                "ノートを",
+                "{書|か}いてくれた",
+                "たよりに",
+                "{授業|じゅぎょう}の"
+              ],
+              "pdfPage": 119,
+              "practicePdfPage": 117,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "7週4日目 練習Ⅱ ⑦",
+              "bookAnswer": "3→1→4→2",
+              "prompt": "{大学受験|だいがくじゅけん}の{日|ひ}、{息子|むすこ}が{合格|ごうかく} ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ お{弁当|べんとう}を{作|つく}った。",
+              "parts": [
+                "ようにと",
+                "こめて",
+                "します",
+                "{願|ねが}いを"
+              ],
+              "pdfPage": 119,
+              "practicePdfPage": 117,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g7d6": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "7週6日目 練習Ⅱ ⑥",
+              "bookAnswer": "2→4→1→3",
+              "prompt": " ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ ご{注意|ちゅうい}ください。",
+              "parts": [
+                "お{忘|わす}れ{物|もの}の",
+                "お{帰|かえ}りの",
+                "ないよう",
+                "{際|さい}には"
+              ],
+              "pdfPage": 124,
+              "practicePdfPage": 121,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "7週6日目 練習Ⅱ ⑦",
+              "bookAnswer": "4→3→1→2",
+              "prompt": "{工事中|こうじちゅう} ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ となっております。",
+              "parts": [
+                "この{先|さき}",
+                "{片側通行|かたがわつうこう}",
+                "つき",
+                "に"
+              ],
+              "pdfPage": 124,
+              "practicePdfPage": 121,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g8d2": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "8週2日目 練習Ⅱ ⑥",
+              "bookAnswer": "3→2→4→1",
+              "prompt": "{一人暮|ひとりぐ}らしのお{年寄|としよ}りの{問題|もんだい}と、{留学生|りゅうがくせい}の{受|う}け{入|い}れ{先|さき}の{問題|もんだい}があった。 ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ という{案|あん}が{出|だ}された。",
+              "parts": [
+                "{共同生活|きょうどうせいかつ}",
+                "お{年寄|としよ}りと",
+                "そこで",
+                "{留学生|りゅうがくせい}との"
+              ],
+              "pdfPage": 131,
+              "practicePdfPage": 129,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "8週2日目 練習Ⅱ ⑦",
+              "bookAnswer": "4→2→1→3",
+              "prompt": "{田中氏|たなかし}はこの{地区|ちく}の{空港|くうこう}の{必要性|ひつようせい}を{強|つよ}く{訴|うった}えて ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿",
+              "parts": [
+                "{当選|とうせん}したら",
+                "それが",
+                "{全|まった}く{反対|はんたい}のことを{言|い}い{出|だ}した。",
+                "{当選|とうせん}した。"
+              ],
+              "pdfPage": 131,
+              "practicePdfPage": 129,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g8d3": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "8週3日目 練習Ⅱ ⑥",
+              "bookAnswer": "2→4→3→1",
+              "prompt": "{最近|さいきん}はCD、 ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿。",
+              "parts": [
+                "{多|おお}く{販売|はんばい}されている",
+                "すなわち",
+                "{語学教材|ごがくきょうざい}が",
+                "コンパクトディスク{付|つ}きの"
+              ],
+              "pdfPage": 133,
+              "practicePdfPage": 131,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "8週3日目 練習Ⅱ ⑦",
+              "bookAnswer": "1→3→4→2",
+              "prompt": "{事故|じこ}にあったときは ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿",
+              "parts": [
+                "なんともなかった。",
+                "{頭|あたま}が{痛|いた}くなった。",
+                "だが",
+                "そのあくる{日|ひ}に"
+              ],
+              "pdfPage": 133,
+              "practicePdfPage": 131,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g8d4": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "8週4日目 練習Ⅱ ⑥",
+              "bookAnswer": "3→2→1→4",
+              "prompt": "ゴルフは{確|たし}かに{子|こ}どものときからやっています。 ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ なんです。",
+              "parts": [
+                "わけではなく",
+                "ちゃんと{習|なら}った",
+                "ただし",
+                "{自己流|じこりゅう}"
+              ],
+              "pdfPage": 135,
+              "practicePdfPage": 133,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "8週4日目 練習Ⅱ ⑦",
+              "bookAnswer": "4→2→1→3",
+              "prompt": "{最近|さいきん}{疲労|ひろう}がたまっています。 ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ としても{寝|ね}られないからです。",
+              "parts": [
+                "{心配事|しんぱいごと}があって",
+                "{忙|いそが}しすぎる{上|うえ}に",
+                "{寝|ね}よう",
+                "というのは"
+              ],
+              "pdfPage": 135,
+              "practicePdfPage": 133,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g8d5": {
+          "questions": [
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "8週5日目 練習Ⅱ ⑥",
+              "bookAnswer": "4→2→3→1",
+              "prompt": "{何|なに}かいつもと{違|ちが}う ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿",
+              "parts": [
+                "{雪|ゆき}がしんしんと{降|ふ}っていた。",
+                "{窓|まど}を{開|あ}けてみた。",
+                "すると",
+                "{気配|けはい}がして"
+              ],
+              "pdfPage": 137,
+              "practicePdfPage": 135,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 6,
+              "type": "order",
+              "bookLabel": "8週5日目 練習Ⅱ ⑦",
+              "bookAnswer": "2→1→4→3",
+              "prompt": "お{忙|いそが}しい ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {今日|きょう}のテーマですが……。",
+              "parts": [
+                "お{集|あつ}まりいただき",
+                "{中|なか}を",
+                "さて",
+                "ありがとうございます。"
+              ],
+              "pdfPage": 137,
+              "practicePdfPage": 135,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g8d1": {
+          "questions": [
+            {
+              "index": 4,
+              "type": "order",
+              "bookLabel": "8週1日目 練習Ⅱ ⑤",
+              "bookAnswer": "2→4→1→3",
+              "prompt": "あのメーカーはいろいろと{問題|もんだい}を{起|お}こしている。 ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ {私|わたし}には{理解|りかい}できない。",
+              "parts": [
+                "というのは",
+                "それなのに",
+                "どういうことなのか",
+                "{客|きゃく}が{減|へ}らない"
+              ],
+              "pdfPage": 129,
+              "practicePdfPage": 127,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            },
+            {
+              "index": 5,
+              "type": "order",
+              "bookLabel": "8週1日目 練習Ⅱ ⑥",
+              "bookAnswer": "1→4→2→3",
+              "prompt": "{彼|かれ}はテレビ{番組|ばんぐみ}を{見|み}ては{文句|もんく}ばかり{言|い}っている。 ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ つもりはなさそうだ。",
+              "parts": [
+                "それなら",
+                "と{思|おも}うのだが",
+                "{見|み}るのをやめる",
+                "{見|み}なければいい"
+              ],
+              "pdfPage": 129,
+              "practicePdfPage": 127,
+              "note": "Printed 練習Ⅱ: 下の語を並べ替えて正しい文を作りなさい — the key prints the full order, so this is one ordering question, not single choice."
+            }
+          ]
+        },
+        "g6d4": {
+          "questions": [
+            {
+              "index": 0,
+              "bookLabel": "6週4日目 練習Ⅰ ①",
+              "bookAnswer": "x",
+              "answerIndex": 1,
+              "explanation": "とかのことです→とのことです",
+              "pdfPage": 103,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 1,
+              "bookLabel": "6週4日目 練習Ⅰ ②",
+              "bookAnswer": "o",
+              "answerIndex": 0,
+              "pdfPage": 103,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 2,
+              "bookLabel": "6週4日目 練習Ⅰ ③",
+              "bookAnswer": "o",
+              "answerIndex": 0,
+              "pdfPage": 103,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 3,
+              "bookLabel": "6週4日目 練習Ⅰ ④",
+              "bookAnswer": "x",
+              "answerIndex": 1,
+              "explanation": "行くまいか→行こうか",
+              "pdfPage": 103,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            },
+            {
+              "index": 4,
+              "bookLabel": "6週4日目 練習Ⅰ ⑤",
+              "bookAnswer": "x",
+              "answerIndex": 1,
+              "explanation": "行こうか行きまいか→行こうか行くまいか",
+              "pdfPage": 103,
+              "note": "Printed ○/× key; the stored options are the same marks."
+            }
+          ]
+        },
+        "g2d2": {
+          "questions": [
+            {
+              "index": 0,
+              "bookLabel": "2週2日目 練習Ⅰ ①",
+              "bookAnswer": "a、b",
+              "pdfPage": 35,
+              "note": "Two blanks, key printed \"a、b\": first blank a, second blank b. One question per blank; the stored combined options matched neither.",
+              "replaceWith": [
+                {
+                  "prompt": "① やり【（a. かけた　b. ぬいた）】ことは、{最後|さいご}までやり（a. かけよう　b. ぬこう）。",
+                  "options": [
+                    "a. かけた",
+                    "b. ぬいた"
+                  ],
+                  "answerIndex": 0
+                },
+                {
+                  "prompt": "① やり（a. かけた　b. ぬいた）ことは、{最後|さいご}までやり【（a. かけよう　b. ぬこう）】。",
+                  "options": [
+                    "a. かけよう",
+                    "b. ぬこう"
+                  ],
+                  "answerIndex": 1
+                }
+              ]
+            },
+            {
+              "index": 3,
+              "type": "multi",
+              "bookLabel": "2週2日目 練習Ⅰ ④",
+              "bookAnswer": "ab",
+              "answerIndices": [
+                0,
+                1
+              ],
+              "pdfPage": 35,
+              "note": "Single blank printed \"ab\": both forms are correct, so the learner must choose both."
+            }
+          ]
+        },
+        "g1d1": {
+          "questions": [
+            {
+              "index": 3,
+              "bookLabel": "1週1日目 練習Ⅰ ④",
+              "bookAnswer": "a、b",
+              "pdfPage": 17,
+              "note": "Two blanks, key printed \"a、b\": first blank a, second blank b. One question per blank; the stored combined options matched neither.",
+              "replaceWith": [
+                {
+                  "prompt": "④ {風邪|かぜ}【（a. {気味|ぎみ}で b. がちで）】、{熱|ねつ}（a. {気味|ぎみ}だ b. っぽい）。",
+                  "options": [
+                    "a. {気味|ぎみ}で",
+                    "b. がちで"
+                  ],
+                  "answerIndex": 0
+                },
+                {
+                  "prompt": "④ {風邪|かぜ}（a. {気味|ぎみ}で b. がちで）、{熱|ねつ}【（a. {気味|ぎみ}だ b. っぽい）】。",
+                  "options": [
+                    "a. {気味|ぎみ}だ",
+                    "b. っぽい"
+                  ],
+                  "answerIndex": 1
+                }
+              ]
+            }
+          ]
+        },
+        "g8d6": {
+          "questions": [
+            {
+              "index": 0,
+              "bookLabel": "8週6日目 練習Ⅰ ①",
+              "bookAnswer": "a、b",
+              "pdfPage": 141,
+              "note": "Two blanks, key printed \"a、b\": first blank a, second blank b. One question per blank; the stored combined options matched neither.",
+              "replaceWith": [
+                {
+                  "prompt": "私は出かけるのが嫌いで、人づきあいも悪い。【（a. しかも b. 要するに）】気が利かない。（a. それでも b. 要するに）ツアーコンダクターの仕事には向いていないのだ。",
+                  "options": [
+                    "a. しかも",
+                    "b. 要するに"
+                  ],
+                  "answerIndex": 0
+                },
+                {
+                  "prompt": "私は出かけるのが嫌いで、人づきあいも悪い。（a. しかも b. 要するに）気が利かない。【（a. それでも b. 要するに）】ツアーコンダクターの仕事には向いていないのだ。",
+                  "options": [
+                    "a. それでも",
+                    "b. 要するに"
+                  ],
+                  "answerIndex": 1
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "bookLabel": "8週6日目 練習Ⅰ ②",
+              "bookAnswer": "a、b",
+              "pdfPage": 141,
+              "note": "Two blanks, key printed \"a、b\": first blank a, second blank b. One question per blank; the stored combined options matched neither.",
+              "replaceWith": [
+                {
+                  "prompt": "どしゃぶりの雨に強風、【（a. おまけに b. ちなみに）】雷まで鳴り出した。（a. それなら b. それでも）出かけなければならない。",
+                  "options": [
+                    "a. おまけに",
+                    "b. ちなみに"
+                  ],
+                  "answerIndex": 0
+                },
+                {
+                  "prompt": "どしゃぶりの雨に強風、（a. おまけに b. ちなみに）雷まで鳴り出した。【（a. それなら b. それでも）】出かけなければならない。",
+                  "options": [
+                    "a. それなら",
+                    "b. それでも"
+                  ],
+                  "answerIndex": 1
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "bookLabel": "8週6日目 練習Ⅱ ③/④/⑤",
+              "bookAnswer": "③1 ④3 ⑤4",
+              "pdfPage": 141,
+              "note": "Word bank shared by three numbered blanks: one question per blank, each with the full bank.",
+              "replaceWith": [
+                {
+                  "prompt": "友人の仕事は危険で、汚くて、【③（　）】きついらしい。④（ ）そういう仕事は俗に「3K」と呼ばれている。⑤（ ）「き」、すなわち「K」が3つ続くというわけだ。",
+                  "options": [
+                    "1 おまけに",
+                    "2 ただし",
+                    "3 ちなみに",
+                    "4 要するに"
+                  ],
+                  "answerIndex": 0
+                },
+                {
+                  "prompt": "友人の仕事は危険で、汚くて、③（ ）きついらしい。【④（　）】そういう仕事は俗に「3K」と呼ばれている。⑤（ ）「き」、すなわち「K」が3つ続くというわけだ。",
+                  "options": [
+                    "1 おまけに",
+                    "2 ただし",
+                    "3 ちなみに",
+                    "4 要するに"
+                  ],
+                  "answerIndex": 2
+                },
+                {
+                  "prompt": "友人の仕事は危険で、汚くて、③（ ）きついらしい。④（ ）そういう仕事は俗に「3K」と呼ばれている。【⑤（　）】「き」、すなわち「K」が3つ続くというわけだ。",
+                  "options": [
+                    "1 おまけに",
+                    "2 ただし",
+                    "3 ちなみに",
+                    "4 要するに"
+                  ],
+                  "answerIndex": 3
+                }
+              ]
+            }
+          ]
+        },
+        "g6d6": {
+          "questions": [
+            {
+              "index": 5,
+              "bookLabel": "6週6日目 練習Ⅱ ⑥/⑦/⑧",
+              "bookAnswer": "⑥4 ⑦2 ⑧1",
+              "pdfPage": 108,
+              "note": "Word bank shared by three numbered blanks: one question per blank, each with the full bank.",
+              "replaceWith": [
+                {
+                  "prompt": "昨日東京【⑥（　）】開かれた世界会議には、研究者や技術者⑦（ ）、多くの人々が参加し、石油などの資源⑧（ ）問題について話し合った。",
+                  "options": [
+                    "1 をめぐる",
+                    "2 をはじめ",
+                    "3 をめぐって",
+                    "4 において"
+                  ],
+                  "answerIndex": 3
+                },
+                {
+                  "prompt": "昨日東京⑥（ ）開かれた世界会議には、研究者や技術者【⑦（　）】、多くの人々が参加し、石油などの資源⑧（ ）問題について話し合った。",
+                  "options": [
+                    "1 をめぐる",
+                    "2 をはじめ",
+                    "3 をめぐって",
+                    "4 において"
+                  ],
+                  "answerIndex": 1
+                },
+                {
+                  "prompt": "昨日東京⑥（ ）開かれた世界会議には、研究者や技術者⑦（ ）、多くの人々が参加し、石油などの資源【⑧（　）】問題について話し合った。",
+                  "options": [
+                    "1 をめぐる",
+                    "2 をはじめ",
+                    "3 をめぐって",
+                    "4 において"
+                  ],
+                  "answerIndex": 0
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

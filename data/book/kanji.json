@@ -303,7 +303,8 @@
           "入らなければならない",
           "入ってはいけない"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「お静かに」＝",
@@ -311,7 +312,8 @@
           "静かにしてください",
           "静かにしてはいけません"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「（ ）ですから、下がってください。」",
@@ -319,7 +321,8 @@
           "危うい",
           "危ない"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「スピード落とせ」＝ スピードを",
@@ -327,7 +330,8 @@
           "上げろ",
           "おそくしろ"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「遊泳禁止」＝",
@@ -335,7 +339,8 @@
           "ここで遊ぶべきだ",
           "ここで泳いではいけない"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「落石注意」＝",
@@ -343,7 +348,8 @@
           "石が落ちてくるかもしれない",
           "石を落としてはいけない"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「駐車禁止」＝",
@@ -351,7 +357,8 @@
           "駐車場がない",
           "車を止めてはいけない"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -654,7 +661,8 @@
           "禁煙席",
           "喫煙所"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「この (a. 付近  b. 日付) に喫茶店はありませんか。」",
@@ -662,7 +670,8 @@
           "付近",
           "日付"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「日本語は (a. 日常  b. 非常) 会話ならできます。」",
@@ -670,7 +679,8 @@
           "日常",
           "非常"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "あの人は (a. 常識  b. 御中) がない。",
@@ -678,7 +688,8 @@
           "常識",
           "御中"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "A「すみません、化粧室はどこですか。」 B「はい、(a. お手洗い  b. 案内所) は、あちらでございます。」",
@@ -686,7 +697,8 @@
           "お手洗い",
           "案内所"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "A「会議室はどこですか。」 B「(a. 段階  b. 階段) を上って、すぐ右です。」",
@@ -694,7 +706,8 @@
           "段階",
           "階段"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「このごろ (a. 一段と  b. 石段と) 寒くなってきましたね。」",
@@ -702,7 +715,8 @@
           "一段と",
           "石段と"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "ベストセラーになった小説が映画 (a. 化  b. 案) された。",
@@ -710,7 +724,8 @@
           "化",
           "案"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -1008,7 +1023,8 @@
           "準備中",
           "定休日"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「開放厳禁」＝（　）",
@@ -1016,7 +1032,8 @@
           "開けてはいけない",
           "開けておいてはいけない"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "A「何にする?」B「安くて早いから（　）がいいよ。」",
@@ -1024,7 +1041,8 @@
           "定食",
           "洋食"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "うちのチームは（　）まで勝ち進んだ。",
@@ -1032,7 +1050,8 @@
           "準急",
           "準決勝"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「備え付けの紙以外、流さないでください。」＝トイレットペーパー（　）使えない。",
@@ -1040,7 +1059,8 @@
           "しか",
           "だけ"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「テストをしますから、本を（　）ください。」",
@@ -1048,7 +1068,8 @@
           "閉めて",
           "閉じて"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「エレベーターは（　）ですから、階段を使ってください。」",
@@ -1056,7 +1077,8 @@
           "点検中",
           "検問中"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "（　）セールを行う。",
@@ -1064,7 +1086,8 @@
           "閉店",
           "閉会"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -1358,7 +1381,8 @@
           "精算所",
           "清算所"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「その切符では（　）は通れませんから、駅員のいるほうを通ってください。」",
@@ -1366,7 +1390,8 @@
           "改札口",
           "自動改札"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「わからないことは駅の（　）で聞いてください。」",
@@ -1374,7 +1399,8 @@
           "窓口",
           "受付"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「今度の快速は（　）から発車します。」",
@@ -1382,7 +1408,8 @@
           "3番線",
           "3号車"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「4月から電車の時刻が（　）されます。」",
@@ -1390,7 +1417,8 @@
           "改正",
           "改刻"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「（　）に物を落としたときは、駅係員にお知らせください。」",
@@ -1398,7 +1426,8 @@
           "線路内",
           "道路内"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "○○君は足が（　）。",
@@ -1406,7 +1435,8 @@
           "快い",
           "速い"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -1755,7 +1785,8 @@
           "降車口",
           "乗車口"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "お金を細かくしたいときは（　）します。",
@@ -1763,7 +1794,8 @@
           "両替",
           "運賃"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "○町を通って△駅へ行く＝○町（　）△駅行き",
@@ -1771,7 +1803,8 @@
           "経由",
           "回送"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "（　）バスで田舎へ帰る。",
@@ -1779,7 +1812,8 @@
           "深刻",
           "深夜"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "ここはお年寄りや体の不自由な方のための（　）です。",
@@ -1787,7 +1821,8 @@
           "優先席",
           "自由席"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "深夜はタクシーの運賃が（　）になります。",
@@ -1795,7 +1830,8 @@
           "割増",
           "割引"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "（　）の座席は出たり入ったりしやすい。",
@@ -1803,7 +1839,8 @@
           "窓側",
           "通路側"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "これは安全性に（　）車です。",
@@ -1811,7 +1848,8 @@
           "優れた",
           "優しい"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -2125,7 +2163,8 @@
           "小包",
           "速達"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "国際郵便＝（　）へ送る郵便",
@@ -2133,7 +2172,8 @@
           "海外",
           "国内"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "郵便貯金＝郵便局（　）",
@@ -2141,7 +2181,8 @@
           "からお金を送る",
           "にお金を預ける"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この紙を（　）に持って行って、薬をもらってください。",
@@ -2149,7 +2190,8 @@
           "薬局",
           "包帯"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "急病人のために、夜でも開いている入口＝（　）",
@@ -2157,7 +2199,8 @@
           "夜間救急入口",
           "非常口"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "初めて診察を受けに来た人は（　）受付へ行く。",
@@ -2165,7 +2208,8 @@
           "初診",
           "再診"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "（　）の一つです。",
@@ -2173,7 +2217,8 @@
           "科学は化学",
           "化学は科学"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "手術は（　）で行います。",
@@ -2181,7 +2226,8 @@
           "内科",
           "外科"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -2199,7 +2245,8 @@
           "ちゅうしゃ",
           "じょうしゃ"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "チューインガムは紙に【包んで】捨てましょう。",
@@ -2209,7 +2256,8 @@
           "たたんで",
           "すすんで"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "外国【為替】の窓口は2階です。",
@@ -2219,7 +2267,8 @@
           "かわせ",
           "りょうがえ"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "【喫煙席】はあちらです。",
@@ -2229,7 +2278,8 @@
           "きっえんせき",
           "きつえんせき"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "食堂はまだ【準備】中です。",
@@ -2239,7 +2289,8 @@
           "きゅうぎょう",
           "じゅんび"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "デパートの【閉店】セールに行く。",
@@ -2249,7 +2300,8 @@
           "さいてん",
           "せいてん"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "【医療】関係の仕事をする。",
@@ -2259,7 +2311,8 @@
           "ひりょう",
           "しんりょう"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "【救急】車をよぶときは119に電話します。",
@@ -2269,7 +2322,8 @@
           "きゅうきょう",
           "きょうきょう"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "富士山に【初雪】が降りました。",
@@ -2279,7 +2333,8 @@
           "しょゆき",
           "しょせつ"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "機械でも【精算】できます。",
@@ -2289,7 +2344,8 @@
           "せいさん",
           "けいさん"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "このエレベーターは【ていいん】9名です。",
@@ -2299,7 +2355,8 @@
           "店員",
           "定員"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "御手洗いは【せいそう】中です。",
@@ -2309,7 +2366,8 @@
           "精掃",
           "精帰"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "地デジ【ほうそう】というのは何ですか。",
@@ -2319,7 +2377,8 @@
           "放送",
           "発送"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この手紙は【そくたつ】でおねがいします。",
@@ -2329,7 +2388,8 @@
           "発達",
           "友達"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "【くうこう】までリムジンバスで行きました。",
@@ -2339,7 +2399,8 @@
           "港口",
           "高校"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "一万円（　）を両替してくれませんか。",
@@ -2349,7 +2410,8 @@
           "付",
           "段"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "日本からの海外旅行は1964年に自由（　）されました。",
@@ -2359,7 +2421,8 @@
           "案",
           "席"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "（　）入国手続きをする。",
@@ -2369,7 +2432,8 @@
           "御",
           "再"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "このバスは運（　）を先にはらいます。",
@@ -2379,7 +2443,8 @@
           "賃",
           "貸"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "1（　）車は禁煙車です。",
@@ -2389,7 +2454,8 @@
           "番",
           "階"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "読み終えた新聞などは、デパートの（　）紙やトイレットペーパーなどに…（下の語群から選ぶ）",
@@ -2402,7 +2468,8 @@
           "つねに",
           "とじない"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "…トイレットペーパーなどに（　）されます。（下の語群から選ぶ）",
@@ -2415,7 +2482,8 @@
           "つねに",
           "とじない"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "ゴミとして（　）で、リサイクルするように…（下の語群から選ぶ）",
@@ -2428,7 +2496,8 @@
           "つねに",
           "とじない"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "リサイクルするように（　）気をつけているという人が…（下の語群から選ぶ）",
@@ -2441,7 +2510,8 @@
           "つねに",
           "とじない"
         ],
-        "answerIndex": 5
+        "answerIndex": 5,
+        "answerSource": "book-key"
       },
       {
         "prompt": "…気をつけているという人が（　）います。（下の語群から選ぶ）",
@@ -2454,7 +2524,8 @@
           "つねに",
           "とじない"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": [
@@ -2932,7 +3003,8 @@
           "a. 準備",
           "b. 復習"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "② 手袋が (a. 片方　b. 両方) しかない。どこで落としたのだろう。",
@@ -2940,7 +3012,8 @@
           "a. 片方",
           "b. 両方"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ 飛行機や電車などを交通 (a. 機関　b. 関係) という。",
@@ -2948,7 +3021,8 @@
           "a. 機関",
           "b. 関係"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ 私は通学に (a. 回復　b. 往復) ３時間かかります。",
@@ -2956,7 +3030,8 @@
           "a. 回復",
           "b. 往復"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "① ここでは係員の (a. 指示　b. 指定) 通りに駐車してください。",
@@ -2964,7 +3039,8 @@
           "a. 指示",
           "b. 指定"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "② この時刻 (a. 表　b. 図) に電車の発車時刻が書いてあります。",
@@ -2972,7 +3048,8 @@
           "a. 表",
           "b. 図"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ 銀行員「(a. 回数券　b. 整理券) をお取りになってお待ちください。」",
@@ -2980,7 +3057,8 @@
           "a. 回数券",
           "b. 整理券"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ 朝からおなかの (a. 整備　b. 調子) がよくない。",
@@ -2988,7 +3066,8 @@
           "a. 整備",
           "b. 調子"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -3333,7 +3412,7 @@
           "調整"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "② 私は家族や友人に＿＿＿られて生きています。",
@@ -3342,7 +3421,7 @@
           "支え"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ この日本語の＿＿＿は英語で何と言いますか。",
@@ -3351,7 +3430,7 @@
           "表現"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ 銀行にお金を＿＿＿。",
@@ -3360,7 +3439,7 @@
           "預かる"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "① 漢字の＿＿＿のテストで100点を取った。",
@@ -3369,7 +3448,7 @@
           "書き取り"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "② 「五百円＿＿＿はお使いになれません。」",
@@ -3378,7 +3457,7 @@
           "硬貨"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ ＿＿＿を消しゴムで消して書き{直|なお}す。",
@@ -3387,7 +3466,7 @@
           "間違い"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ 電話番号を＿＿＿ください。",
@@ -3396,7 +3475,7 @@
           "お認め"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -3751,7 +3830,7 @@
           "冷えて"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この辺は (a. 緑 b. 紅) が多くて静かできれいですね。",
@@ -3760,7 +3839,7 @@
           "紅"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "キャッシュバックというのは (a. 返事 b. 返金) のことです。",
@@ -3769,7 +3848,7 @@
           "返金"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この自動販売機は硬貨だけでなく千円 (a. 玉 b. 札) も使える。",
@@ -3778,7 +3857,7 @@
           "札"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「18歳 (a. 以下 b. 未満)」には18歳は入りません。",
@@ -3787,7 +3866,7 @@
           "未満"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 小児 b. 幼児) 科の医者の数が足りないそうです。",
@@ -3796,7 +3875,7 @@
           "幼児"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 集団 b. 団体) 旅行は安いが、自由に行動できない。",
@@ -3805,7 +3884,7 @@
           "団体"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "冬sの登山は危険に (a. 老いている b. 満ちている)。",
@@ -3814,7 +3893,7 @@
           "満ちている"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -4163,7 +4242,8 @@
           "除湿",
           "停電"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "{次|つぎ}の駅で地下鉄に (　　　) ましょう。",
@@ -4171,7 +4251,8 @@
           "乗り換え",
           "切り換え"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "室内の温度が高くなりすぎたら、(　　　) 温度を下げましょう。",
@@ -4179,7 +4260,8 @@
           "設定",
           "指定"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "年中{無休|むきゅう}。ただし、{年末年始|ねんまつねんし}を (　　　)。",
@@ -4187,7 +4269,8 @@
           "包む",
           "除く"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "テレビの音声 (　　　) をして英語で聞く。",
@@ -4195,7 +4278,8 @@
           "切換",
           "換気"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(　　　) モードでビデオを予約録画する。",
@@ -4203,7 +4287,8 @@
           "標準",
           "水準"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "見終わったビデオは (　　　) してお返しください。",
@@ -4211,7 +4296,8 @@
           "早送り",
           "巻き戻し"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "中国の人口は日本の約10 (　　　) です。",
@@ -4219,7 +4305,8 @@
           "倍",
           "量"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -4584,7 +4671,7 @@
           "停留"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "② 大事な手紙やお金を郵便 (a. 書留 b. 貯金) で送る。",
@@ -4593,7 +4680,7 @@
           "貯金"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ 家を買ったので毎月のローン※の (a. 温帯 b. 返済) がたいへんだ。",
@@ -4602,7 +4689,7 @@
           "返済"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ もうすぐ受験なので、{神社|じんじゃ}で (a. お守り b. お伝え) を買った。",
@@ -4611,7 +4698,7 @@
           "お伝え"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "① 車も人も、信号を (a. 保ち b. 守り) ましょう。",
@@ -4620,7 +4707,7 @@
           "守り"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "② {携帯|けいたい}電話の電話番号が (a. 変え b. 変わり) ましたのでお知らせします。",
@@ -4629,7 +4716,7 @@
           "変わり"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ 選考の{結果|けっか}、オリンピックに出場する選手が (a. 選んだ b. 決まった)。",
@@ -4638,7 +4725,7 @@
           "決まった"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ メールを (a. 規定 b. 新規) 作成する。",
@@ -4647,7 +4734,7 @@
           "新規"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -4977,7 +5064,7 @@
           "映像"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "コピー機の調子が悪いので（a. 修理 b. 編集）に来てください。",
@@ -4986,7 +5073,7 @@
           "編集"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この部屋はエアコン（a. 機能 b. 完備）です。",
@@ -4995,7 +5082,7 @@
           "完備"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "アドレスを（a. 登録 b. 登場）する。",
@@ -5004,7 +5091,7 @@
           "登場"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "ここに受け取りの（a. 認め印 b. 目印）をお願いします。",
@@ -5013,7 +5100,7 @@
           "目印"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "タイトルは（a. 中央 b. 拡大）に、日付と名前は右に書きます。",
@@ -5022,7 +5109,7 @@
           "拡大"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "ここにある書類を（a. 書式 b. 分類）してファイルしてください。",
@@ -5031,7 +5118,7 @@
           "分類"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "作成したファイルを（a. 保存 b. 生存）する。",
@@ -5040,7 +5127,7 @@
           "生存"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -5130,7 +5217,7 @@
           "かのう"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "切符の払い戻しをする。",
@@ -5141,7 +5228,7 @@
           "はらいのこし"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この印は取り消しを表しています。",
@@ -5152,7 +5239,7 @@
           "いんさつ"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "部屋の中央にテーブルがあります。",
@@ -5163,7 +5250,7 @@
           "まんなか"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "このごろ、幼い子どもの事故が増えている。",
@@ -5174,7 +5261,7 @@
           "ようさい"
         ],
         "answerIndex": 2,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "印刷して拡大コピーしてください。",
@@ -5185,7 +5272,7 @@
           "そうだい"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "文字を選択して変換する。",
@@ -5196,7 +5283,7 @@
           "へんかん"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この時期は湿度が高い。",
@@ -5207,7 +5294,7 @@
           "いつど"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "団地のベランダに布団がほしてある。",
@@ -5218,7 +5305,7 @@
           "まくら"
         ],
         "answerIndex": 2,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "コピー用紙の枚数を数える。",
@@ -5228,7 +5315,8 @@
           "そらえる",
           "かぞえる"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "本日の営業はしゅうりょうしました。",
@@ -5239,7 +5327,7 @@
           "未了"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "その件はまだ話し合いが済んでいないのでほりゅうです。",
@@ -5250,7 +5338,7 @@
           "保温"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "日本では年末に大そうじをします。",
@@ -5261,7 +5349,7 @@
           "洗濯"
         ],
         "answerIndex": 2,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "このへんもずいぶん道路がせいびされてきました。",
@@ -5272,7 +5360,7 @@
           "整備"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "今年のもくひょうをたてる。",
@@ -5283,7 +5371,7 @@
           "木表"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この本は上中下の3（ ）から成っている。",
@@ -5294,7 +5382,7 @@
           "枚"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "カップで米の分（ ）を量る。",
@@ -5305,7 +5393,7 @@
           "量"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "日本（ ）のあいさつやマナーを覚える。",
@@ -5316,7 +5404,7 @@
           "式"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "メールといっしょに画（ ）を送信する。",
@@ -5327,7 +5415,7 @@
           "表"
         ],
         "answerIndex": 2,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "短（ ）小説を読む。",
@@ -5338,7 +5426,7 @@
           "数"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "今朝、地震で（ ）電になりました。",
@@ -5349,10 +5437,10 @@
           "満"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
-        "prompt": "日本ではどこにでも自動22（ ）機がある。20歳23（ ）の人に禁止されているものも24（ ）に買えるのが25（ ）だと外国人はよく言う。",
+        "prompt": "日本ではどこにでも自動【22（　）】機がある。20歳23（ ）の人に禁止されているものも24（ ）に買えるのが25（ ）だと外国人はよく言う。",
         "options": [
           "とうろく",
           "みまん",
@@ -5362,7 +5450,49 @@
           "おさない"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
+      },
+      {
+        "prompt": "日本ではどこにでも自動22（ ）機がある。20歳【23（　）】の人に禁止されているものも24（ ）に買えるのが25（ ）だと外国人はよく言う。",
+        "options": [
+          "とうろく",
+          "みまん",
+          "ふしぎ",
+          "はんばい",
+          "じゆう",
+          "おさない"
+        ],
+        "answerIndex": 1,
+        "answerSource": "book-key",
+        "splitOf": 21
+      },
+      {
+        "prompt": "日本ではどこにでも自動22（ ）機がある。20歳23（ ）の人に禁止されているものも【24（　）】に買えるのが25（ ）だと外国人はよく言う。",
+        "options": [
+          "とうろく",
+          "みまん",
+          "ふしぎ",
+          "はんばい",
+          "じゆう",
+          "おさない"
+        ],
+        "answerIndex": 4,
+        "answerSource": "book-key",
+        "splitOf": 21
+      },
+      {
+        "prompt": "日本ではどこにでも自動22（ ）機がある。20歳23（ ）の人に禁止されているものも24（ ）に買えるのが【25（　）】だと外国人はよく言う。",
+        "options": [
+          "とうろく",
+          "みまん",
+          "ふしぎ",
+          "はんばい",
+          "じゆう",
+          "おさない"
+        ],
+        "answerIndex": 2,
+        "answerSource": "book-key",
+        "splitOf": 21
       }
     ],
     "reviewKanji": []
@@ -5752,7 +5882,7 @@
           "b.現代"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a.細かい b.細い) お金が要るんですが、両替してくれませんか。",
@@ -5761,7 +5891,7 @@
           "b.細い"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a.金額 b.金利)が低いときに、お金を借りたほうがいいですね。",
@@ -5770,7 +5900,7 @@
           "b.金利"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "読んだ本の内容を(a.要約 b.要点)する。",
@@ -5779,7 +5909,7 @@
           "b.要点"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "手紙のあて名にはふつう「(a.様 b.殿)」を使います。",
@@ -5788,7 +5918,7 @@
           "b.殿"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "その信号を右に(a.曲げて b.曲がって)ください。",
@@ -5797,7 +5927,7 @@
           "b.曲がって"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "コンビニでも(a.払い込み b.飛び込み)ができるので便利だ。",
@@ -5806,7 +5936,7 @@
           "b.飛び込み"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "ごみの(a.収集 b.吸収)は月・水・金です。",
@@ -5815,7 +5945,7 @@
           "b.吸収"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -6169,7 +6299,7 @@
           "連休"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「会議に使いますから、この(a. 衣類 b. 書類)をコピーしてください。」",
@@ -6178,7 +6308,7 @@
           "書類"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "教科書*や参考書、(a. その他 b. 他方) 必要な本を買う。 *教科書: textbook 教科书 ",
@@ -6187,7 +6317,7 @@
           "他方"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "品物が入荷しましたら、電話で (a. ご連絡 b. お届け) します。",
@@ -6196,7 +6326,7 @@
           "お届け"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「山の(a. 頂上 b. 頂点)でお弁当にしましょう。」",
@@ -6205,7 +6335,7 @@
           "頂点"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「今お配りしたプリントに作業の(a. 分担 b. 復習)が書いてあります。」",
@@ -6214,7 +6344,7 @@
           "復習"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "アイスクリームは冷蔵庫の(a. 冷蔵庫 b. 冷凍室)に入れます。",
@@ -6223,7 +6353,7 @@
           "冷凍室"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "A = B とは、 A は B と(a. 等しい b. 当たる)という意味です。",
@@ -6232,7 +6362,7 @@
           "当たる"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -6617,7 +6747,7 @@
           "聞く"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "外国の人たちと (a. 交流 b. 交換) するのは楽しいです。",
@@ -6626,7 +6756,7 @@
           "交換"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "今までに一度も負けたことのない (a. 相手 b. 相当) に負けてしまった。",
@@ -6635,7 +6765,7 @@
           "相当"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "卵10個入りパック百円! お一人様1パック (a. 参り b. 限り)!",
@@ -6644,7 +6774,7 @@
           "限り"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "子どもの勉強のことは (a. 担任 b. 責任) の先生にお任せしています。",
@@ -6653,7 +6783,7 @@
           "責任"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この薬を飲んでください。1週間 (a. 経験 b. 経過) をみましょう。",
@@ -6662,7 +6792,7 @@
           "経過"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "仕事の量的多過ぎる。社員の (a. 負担 b. 担当) を軽くしなければならない。",
@@ -6671,7 +6801,7 @@
           "担当"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "このカードは全店 (a. 共通 b. 通過) でお使いになれます。",
@@ -6680,7 +6810,7 @@
           "通過"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -7044,7 +7174,8 @@
           "保って",
           "積もって"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "落ち葉や木の枝は (a. 燃やせる b. 埋め立て) ゴミになります。",
@@ -7052,7 +7183,8 @@
           "燃やせる",
           "埋め立て"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この洗剤※を使うときは必ずゴム (a. 手袋 b. 足袋) をしてください。 ※洗剤: cleansers 洗洁剂 ",
@@ -7060,7 +7192,8 @@
           "手袋",
           "足袋"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "植物から自動車の (a. 原料 b. 燃料) を作る。 植 601",
@@ -7068,7 +7201,8 @@
           "原料",
           "燃料"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 衣 b. 器) がきれいだと、料理もおいしく見える。",
@@ -7076,7 +7210,8 @@
           "衣",
           "器"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この時計はスイス (a. 製 b. 作) です。",
@@ -7084,7 +7219,8 @@
           "製",
           "作"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 雑用 b. 雑音) がひどくて電話がよく聞こえません。",
@@ -7092,7 +7228,8 @@
           "雑用",
           "雑音"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この町ではリサイクルのため、第2土曜日に古新聞・古雑誌などを (a. 回収 b. 包装) します。",
@@ -7100,7 +7237,8 @@
           "回収",
           "包装"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -7462,7 +7600,7 @@
           "b. 訓練"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「届かないので(a. 延期 b. 延長)コードを持ってきてください。」※コード : cord 软线 ",
@@ -7471,7 +7609,7 @@
           "b. 延長"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「あ!(a. 火事 b. 地震)だ!揺れてる!」※揺れる : shake 揺动, 揺摆 ",
@@ -7480,7 +7618,7 @@
           "b. 地震"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "材料がやわらかくなったら、さとうを(a. 加えます b. 凍えます)。",
@@ -7489,7 +7627,7 @@
           "b. 凍えます"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 迷信 b. 迷惑)メールが何通も届いて困っている。",
@@ -7498,7 +7636,7 @@
           "b. 迷惑"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 平日 b. 平成)のこの時間は道路が込んでいる。",
@@ -7507,7 +7645,7 @@
           "b. 平成"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「(a. 駐車 b. 禁煙)お断り」",
@@ -7516,7 +7654,7 @@
           "b. 禁煙"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "大学に入学(a. 願書 b. 明細)を郵送する。",
@@ -7525,7 +7663,7 @@
           "b. 明細"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -7880,7 +8018,7 @@
           "b. 同封"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "最近、全国（a. 各位 b. 各地）で異常な事件が起こっている。",
@@ -7889,7 +8027,7 @@
           "b. 各地"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "朝、（a. 果物 b. 貨物）を食えると体にいいそうだ。",
@@ -7898,7 +8036,7 @@
           "b. 貨物"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "運動靴のひもがほどけそうですよ。しっかり（a. 結んで b. 積んで）。",
@@ -7907,7 +8045,7 @@
           "b. 積んで"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "会社の経理（a. 事務 b. 任務）を担当しています。",
@@ -7916,7 +8054,7 @@
           "b. 任務"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "旅券事務所でパスポートの（a. 延期 b. 更新）をする。",
@@ -7925,7 +8063,7 @@
           "b. 更新"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "女子更衣室は2階に（a. 移り b. 写り）ました。",
@@ -7934,7 +8072,7 @@
           "b. 写り"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "引っ越した家の（a. 周り b. 配り）は緑が多い。",
@@ -7943,7 +8081,7 @@
           "b. 配り"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -8055,7 +8193,8 @@
           "りょうしゅ",
           "りょうしゅう"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "殿",
@@ -8065,7 +8204,8 @@
           "くん",
           "でん"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "番号",
@@ -8075,7 +8215,8 @@
           "ぽんご",
           "ばんごう"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "金額",
@@ -8085,7 +8226,8 @@
           "かかく",
           "りょうきん"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "千葉からお越しの田畑様、お連れ様がお待ちです。",
@@ -8095,7 +8237,8 @@
           "おとし",
           "おこし"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "海を埋め立てて空港を建てる。",
@@ -8105,7 +8248,8 @@
           "うめたてて",
           "ぬめたてて"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この資料は必ずご持参ください。",
@@ -8115,7 +8259,8 @@
           "からなず",
           "かれなず"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "写真は実物とは少し異なります。",
@@ -8125,7 +8270,8 @@
           "ことなります",
           "いなります"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "男女平等に仕事の機会があたえられる。",
@@ -8135,7 +8281,8 @@
           "ひょうとう",
           "べいどう"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "迷子のお知らせをいたします。",
@@ -8145,7 +8292,8 @@
           "まいご",
           "まいこ"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "関係者かくいい サーバー停止のお知らせです。",
@@ -8155,7 +8303,8 @@
           "名位",
           "角位"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "アンケートにごきょうりょくお願いします。",
@@ -8165,7 +8314,8 @@
           "協力",
           "助力"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "正月は多くの人々がお寺や神社におまいりする。",
@@ -8175,7 +8325,8 @@
           "お断り",
           "お周り"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "このカードのゆうこう期限は1年です。",
@@ -8185,7 +8336,8 @@
           "用効",
           "有効"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "訓練は雨で来週にのびた。",
@@ -8195,7 +8347,8 @@
           "平びた",
           "結びた"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "手紙を開（ ）する。",
@@ -8205,7 +8358,8 @@
           "封",
           "葉"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "試験（ ）日は駅が込むので、帰りの切符も買っておいたほうがいい。",
@@ -8215,7 +8369,8 @@
           "本",
           "現"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "今朝は寒さで水道（ ）が凍っている。",
@@ -8225,7 +8380,8 @@
           "管",
           "蔵"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "これはスイス（ ）の時計です。",
@@ -8235,7 +8391,8 @@
           "整",
           "製"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "コンビニで「（ ）にお入れしますか。」と聞かれたので、「いえ、いいです。」と答えた。",
@@ -8245,7 +8402,8 @@
           "装",
           "衣"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "電話の受話（ ）を取る。",
@@ -8255,7 +8413,8 @@
           "記",
           "気"
         ],
-        "answerIndex": 0
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "お客様のクレジットのご利用限度（ ）は80万円です。",
@@ -8265,7 +8424,8 @@
           "代",
           "金"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "これはさくらスーパーの（ ）です。全国の店で（ ）できて、500円までの買い物ができます。おつりも出ます。ただし、現金に（ ）はできません。",
@@ -8277,7 +8437,7 @@
           "ゆうこう"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -8627,7 +8787,7 @@
           "b. 頼み"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "② 来日する友人を空港の（a. 出発 b. 到着）ロビーで待つ。",
@@ -8636,7 +8796,7 @@
           "b. 到着"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ 商品の配送を（a. 依頼 b. 願い）する。",
@@ -8645,7 +8805,7 @@
           "b. 願い"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ 市民が駅前に立ち（a. 署名 b. 照明）を集める活動を始めた。",
@@ -8654,7 +8814,7 @@
           "b. 照明"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "① 日本では結婚すると夫の（a. 性 b. 姓）になる女の人が多い。",
@@ -8663,7 +8823,7 @@
           "b. 姓"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "② 朝夕の（a. 通勤 b. 出勤）ラッシュ時は電車が満員になる。",
@@ -8672,7 +8832,7 @@
           "b. 出勤"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ お客様に迷子のお知らせを（a. 申します b. 申し上げます）。",
@@ -8681,7 +8841,7 @@
           "b. 申し上げます"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ パスポートの（a. 申請 b. 再生）をする。",
@@ -8690,7 +8850,7 @@
           "b. 再生"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -9035,7 +9195,7 @@
           "自治会"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "短所、つまり (a. 利点 b. 欠点) はだれにでもあるだろう。",
@@ -9044,7 +9204,7 @@
           "欠点"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 未婚 b. 再婚) というのはもう一度結婚することです。",
@@ -9053,7 +9213,7 @@
           "再婚"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "結婚式の (a. 委任状 b. 招待状) に返事を書く。",
@@ -9062,7 +9222,7 @@
           "招待状"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "梅雨明けの暑い時に、日本では (a. 暑中見舞い b. 年賀状) を出す。",
@@ -9071,7 +9231,7 @@
           "年賀状"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "5月5日は「こどもの日」、(a. 祝日 b. 平日) です。",
@@ -9080,7 +9240,7 @@
           "平日"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "明日は北海道へ (a. 出張 b. 主張) だ。",
@@ -9089,7 +9249,7 @@
           "主張"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "りんごを送ってもらったので (a. お祝い b. お礼) の手紙を出す。",
@@ -9098,7 +9258,7 @@
           "お礼"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -9438,7 +9598,7 @@
           "伸ばして"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この道路は（a. 追い越し b. 引っ越し）禁止です。",
@@ -9447,7 +9607,7 @@
           "引っ越し"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この川は（a. 浅い b. 細い）ので、子どもたちが遊ぶのにちょうどいい。",
@@ -9456,7 +9616,7 @@
           "細い"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "P.S. というのは（a. 追伸 b. 返信）のことです。",
@@ -9465,7 +9625,7 @@
           "返信"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "年の（a. 慣れ b. 暮れ）にお世話になった人にお礼をする習慣がある。",
@@ -9474,7 +9634,7 @@
           "暮れ"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "（a. 健康 b. 生活）保険証を持ってきてください。",
@@ -9483,7 +9643,7 @@
           "生活"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "私はいつも食事の前に（a. お祈り b. お祝い）をします。",
@@ -9492,16 +9652,16 @@
           "お祝い"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
-        "prompt": "（a. 活発な b. 健全な）議論をする。",
+        "prompt": "（a. 活発な b. 健在な）議論をする。",
         "options": [
           "活発な",
-          "健全な"
+          "健在な"
         ],
-        "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -9855,7 +10015,8 @@
           "拝見",
           "お伺い"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「君には（a. 失業 b. 失望）したよ」と部長に言われてしまった。",
@@ -9863,7 +10024,8 @@
           "失業",
           "失望"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「ご結婚おめでとう！ お（a. 幸い b. 幸せ）に！」",
@@ -9871,7 +10033,8 @@
           "幸い",
           "幸せ"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "雪のため、元日の（a. 参拝者 b. 打者）はやや少なかった。",
@@ -9879,7 +10042,8 @@
           "参拝者",
           "打者"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この辺りも開発が進み、（a. 自然 b. 天然）が失われつつある。",
@@ -9887,7 +10051,8 @@
           "自然",
           "天然"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "今の職場は友人に（a. 招待 b. 紹介）してもらった。",
@@ -9895,7 +10060,8 @@
           "招待",
           "紹介"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「まっすぐ行って、（a. 突っ込み b. 突き当たり）を右に曲がってください。」",
@@ -9903,7 +10069,8 @@
           "突っ込み",
           "突き当たり"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "（a. 失業 b. 職業）訓練を受けて仕事を見つける。",
@@ -9911,7 +10078,8 @@
           "失業",
           "職業"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -10272,7 +10440,8 @@
           "a. 章",
           "b. 部"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "健康のために (a. 準備 b. 適度) な運動をするようにしています。",
@@ -10280,7 +10449,8 @@
           "a. 準備",
           "b. 適度"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "明日行くかどうかは天気 (a. 次第 b. 次第に) です。",
@@ -10288,7 +10458,8 @@
           "a. 次第",
           "b. 次第に"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 正直に b. 直ちに) 安全な場所に移動してください。",
@@ -10296,7 +10467,8 @@
           "a. 正直に",
           "b. 直ちに"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "周囲の住民はマンションの建設に (a. 違反 b. 反対) している。",
@@ -10304,7 +10476,8 @@
           "a. 違反",
           "b. 反対"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 形式 b. 図形) も重要だが、内容はもっと重要だ。",
@@ -10312,7 +10485,8 @@
           "a. 形式",
           "b. 図形"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "副社長がよく働いてくれるので、社長は (a. 助けて b. 助かって) いる。",
@@ -10320,7 +10494,8 @@
           "a. 助けて",
           "b. 助かって"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "彼女は花に (a. 例えば b. 例えると) 白いユリです。",
@@ -10328,7 +10503,8 @@
           "a. 例えば",
           "b. 例えると"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -10785,7 +10961,8 @@
           "a. 夢中",
           "b. 感動"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "大学では数学を(a. 専攻 b. 専門)した。",
@@ -10793,7 +10970,8 @@
           "a. 専攻",
           "b. 専門"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この建物のトイレは洋式と(a. 和式 b. 正式)のほかに車いす*用のもある。",
@@ -10801,7 +10979,8 @@
           "a. 和式",
           "b. 正式"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この製品は(a. 良好 b. 改良)を重ね、良い味になった。",
@@ -10809,7 +10988,8 @@
           "a. 良好",
           "b. 改良"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "あの人と私はオリンピックで金メダルを(a. 戦った b. 争った)仲だ。",
@@ -10817,7 +10997,8 @@
           "a. 戦った",
           "b. 争った"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "姉から(a. 愛情 b. 恋愛)のこもった手紙をもらった。",
@@ -10825,7 +11006,8 @@
           "a. 愛情",
           "b. 恋愛"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -10843,7 +11025,8 @@
           "じゅちょう",
           "しゅちょう"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "デパートはお歳暮の買い物をする人たちで込んでいた。",
@@ -10853,7 +11036,8 @@
           "おとしくれ",
           "おとしだま"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "本日はお招き頂きまして、ありがとうございます。",
@@ -10863,7 +11047,8 @@
           "おなめき",
           "おまめき"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "信用を失ってはビジネスはできない。",
@@ -10873,7 +11058,8 @@
           "あしらって",
           "おぎなって"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "花と緑に囲まれた家に住みたい。",
@@ -10883,7 +11069,8 @@
           "かこまれた",
           "いとなまれた"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "お互いに体に気をつけて{頑|がん}張りましょう。",
@@ -10893,7 +11080,8 @@
           "おとがい",
           "おだかい"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "子供らしく素直に育ってほしい。",
@@ -10903,7 +11091,8 @@
           "そっちょく",
           "すなお"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この歌には争いをやめようというメッセージが込められている。",
@@ -10913,7 +11102,8 @@
           "あらそい",
           "いさかい"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "結婚して以来、私はすっかり妻に頼っている。",
@@ -10923,7 +11113,8 @@
           "ひたって",
           "たよって"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "スピーチで漢字を読み間違えて恥をかいた。",
@@ -10933,7 +11124,8 @@
           "はじ",
           "あぐら"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "国によって文化やしゅうかんは異なる。",
@@ -10943,7 +11135,8 @@
           "主観",
           "週刊"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "うちあわせは２時からです。",
@@ -10953,7 +11146,8 @@
           "持ち合わせ",
           "落ち合わせ"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "明日はさいじつでお休みだ。",
@@ -10963,7 +11157,8 @@
           "際日",
           "祭日"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "こちらに勤務先とぶしょ名をお書きください。",
@@ -10973,7 +11168,8 @@
           "部署",
           "部諸"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "幼い子にきちんとあいさつをされてかんしんした。",
@@ -10983,7 +11179,8 @@
           "寒心",
           "感心"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この試験に受かった人は二（　）試験が受けられる。",
@@ -10993,7 +11190,8 @@
           "部",
           "助"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "家の事情で（　）学することにしました。",
@@ -11003,7 +11201,8 @@
           "誤",
           "中"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "兄は消防（　）に勤めています。",
@@ -11013,7 +11212,8 @@
           "暑",
           "署"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "友達の石田（　）が遊びに来た。",
@@ -11023,7 +11223,8 @@
           "君",
           "奥"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "年賀（　）を印刷する。",
@@ -11033,7 +11234,8 @@
           "礼",
           "紙"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "おかげさまで両親は（　）在です。",
@@ -11043,7 +11245,8 @@
           "現",
           "保"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "現代社会の（　）問題についての講演を聞く。",
@@ -11053,7 +11256,8 @@
           "総",
           "要"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "兄はいつも私をからかうので（　）と思うこともある。",
@@ -11064,7 +11268,8 @@
           "こいしい",
           "あさましい"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "でも、{困|こま}ったとき、いつも助けてくれる（　）人だ。",
@@ -11075,7 +11280,8 @@
           "こいしい",
           "あさましい"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "もう半年も会っていないので、兄が（　）。",
@@ -11086,7 +11292,8 @@
           "こいしい",
           "あさましい"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": [
@@ -11723,7 +11930,8 @@
           "a. 傾向",
           "b. 原因"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「(a. 恐れ入ります b. 恐ろしいです)が、荷物はそちらに置いてください。」",
@@ -11731,7 +11939,8 @@
           "a. 恐れ入ります",
           "b. 恐ろしいです"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "アフリカ(a. 原料 b. 原産)のお茶を飲む。",
@@ -11739,7 +11948,8 @@
           "a. 原料",
           "b. 原産"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この車にはABSという安全(a. 装置 b. 位置)がついています。",
@@ -11747,7 +11957,8 @@
           "a. 装置",
           "b. 位置"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "「作品には手を(a. 触れないで b. 届けないで)ください。」",
@@ -11755,7 +11966,8 @@
           "a. 触れないで",
           "b. 届けないで"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "今朝は寝坊をして朝食をとる(a. 余分 b. 余裕)がなかった。",
@@ -11763,7 +11975,8 @@
           "a. 余分",
           "b. 余裕"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "電灯をつけるのを忘れるぐらいゲームに(a. 熱心 b. 熱中)した。",
@@ -11771,7 +11984,8 @@
           "a. 熱心",
           "b. 熱中"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 灯台 b. 灯油)は船に位置を教えます。",
@@ -11779,7 +11993,8 @@
           "a. 灯台",
           "b. 灯油"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -12066,7 +12281,7 @@
           "b. 柔軟"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "猫を抱いたら、服に猫の (a. 毛 b. 糸) がたくさんついてしまった。",
@@ -12075,7 +12290,7 @@
           "b. 糸"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この化粧品は肌の弱い方用で、(a. 香料 b. 香辛料) は使用しておりません。",
@@ -12084,7 +12299,7 @@
           "b. 香辛料"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "妹は (a. 茶道 b. 柔道) の選手です。",
@@ -12093,7 +12308,7 @@
           "b. 柔道"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "その看板は黄色いペンキで (a. 写して b. 塗って) あってよく目立つ。",
@@ -12102,7 +12317,7 @@
           "b. 塗って"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この風邪薬はお湯に (a. 溶かして b. 溶けて) お飲みください。",
@@ -12111,7 +12326,7 @@
           "b. 溶けて"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "子供たちは (a. 泥 b. 肌) だらけになって遊ぶので、洗濯が大変だ。",
@@ -12120,7 +12335,7 @@
           "b. 肌"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 一諸 b. 一緒) に映画に行きませんか。",
@@ -12129,7 +12344,7 @@
           "b. 一緒"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -12484,7 +12699,7 @@
           "b.分布"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この花入れは柱にかかったり、(a.床屋 b.床の間) に置いたりしてください。",
@@ -12493,7 +12708,7 @@
           "b.床の間"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "家に帰る (a.中途 b.途中)、コンビニに寄って、乾電池を買った。",
@@ -12502,7 +12717,7 @@
           "b.途中"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a.床 b.壁) にカーペットをしく。",
@@ -12511,7 +12726,7 @@
           "b.壁"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "歯医者で歯を (a.抜いた b.抜けた) ばかりなので具合が悪い。",
@@ -12520,7 +12735,7 @@
           "b.抜けた"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "髪がぬれたままだと風邪を引くから (a.磨いた b.乾かした) ほうがいいですよ。",
@@ -12529,7 +12744,7 @@
           "b.乾かした"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "毛糸のセーターを引き出しやタンスにしまう際には、(a.防虫剤 b.殺虫剤) を一緒に入れます。",
@@ -12538,7 +12753,7 @@
           "b.殺虫剤"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "歯周病 (a.予防 b.防止) によく効く歯磨きを買う。",
@@ -12547,7 +12762,7 @@
           "b.防止"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -12884,7 +13099,7 @@
           "b. 肩書き"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "神社には（a. 上様 b. 神様）が、寺には仏様がいらっしゃいます。",
@@ -12893,7 +13108,7 @@
           "b. 神様"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この腰掛けは高さが（a. 調節 b. 調子）できます。",
@@ -12902,7 +13117,7 @@
           "b. 調子"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "虫に（a. 抜かれて b. 刺されて）かゆい。",
@@ -12911,7 +13126,7 @@
           "b. 刺されて"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "（a. 汁 b. 汗）をかいたのでシャワーを浴びたい。",
@@ -12920,7 +13135,7 @@
           "b. 汗"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "医師に相談したら（a. 的確な b. 快適な）助言をしてくれた。",
@@ -12929,7 +13144,7 @@
           "b. 快適な"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "指を（a. 折って b. 祈って）数を数える。",
@@ -12938,7 +13153,7 @@
           "b. 祈って"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この洗濯機には（a. 乾電 b. 乾燥）機能も付いています。",
@@ -12947,7 +13162,7 @@
           "b. 乾燥"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -13274,7 +13489,7 @@
           "改造"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この試合の (a. 費用 b. 賞金) の額は1位と2位とでは全然違う。",
@@ -13283,7 +13498,7 @@
           "賞金"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「(a. 身長 b. 身体) と体重をここに記入してください。」",
@@ -13292,7 +13507,7 @@
           "身体"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この電車は (a. 車庫 b. 金庫) に入りますので、ご乗車になれません。",
@@ -13301,7 +13516,7 @@
           "金庫"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「開封後はなるべく早く (a. お召し上がり b. お召しになって) ください。」",
@@ -13310,7 +13525,7 @@
           "お召しになって"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「この町の発展と繁栄を願って、(a. 一杯 b. 乾杯) !」",
@@ -13319,7 +13534,7 @@
           "乾杯"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「(a. 年末 b. 年未) 年始は休業とさせていただきます。」",
@@ -13327,7 +13542,8 @@
           "年末",
           "年未"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "明日は (a. 粉末 b. 花粉) が多くなりそうです。ご注意ください。",
@@ -13336,7 +13552,7 @@
           "花粉"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -13702,7 +13918,8 @@
           "a. 訪ねて",
           "b. 栄えて"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "台風が近づいて雨や風が強くなり、注意報が (a. 警報 b. 電報) に変わった。",
@@ -13710,7 +13927,8 @@
           "a. 警報",
           "b. 電報"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "あの人の言動には (a. 内外 b. 裏表) があって、信用できない。",
@@ -13718,7 +13936,8 @@
           "a. 内外",
           "b. 裏表"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "お客様に (a. お呼び出し b. お呼び込み) を申し上げます。",
@@ -13726,7 +13945,8 @@
           "a. お呼び出し",
           "b. お呼び込み"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 正面 b. 前面) 玄関は閉まっていますから、裏口から入ってください。",
@@ -13734,7 +13954,8 @@
           "a. 正面",
           "b. 前面"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "合格した人は入学 (a. 手続き b. 操作) をしてください。",
@@ -13742,7 +13963,8 @@
           "a. 手続き",
           "b. 操作"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "新製品を買いたい人の (a. 行 b. 列) が店の前から交差点まで続いている。",
@@ -13750,7 +13972,8 @@
           "a. 行",
           "b. 列"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "私は課長に (a. 辞表 b. 裏表) を出した。",
@@ -13758,7 +13981,8 @@
           "a. 辞表",
           "b. 裏表"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -13776,7 +14000,8 @@
           "はくが",
           "しらが"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "布製のバッグに本を入れる。",
@@ -13786,7 +14011,8 @@
           "ふの",
           "ぬの"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "地震で家が傾いた。",
@@ -13796,7 +14022,8 @@
           "かたむいた",
           "おどろいた"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "日本のお土産に浴衣はいかがですか。",
@@ -13806,7 +14033,8 @@
           "うちわ",
           "ゆのみ"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この虫は指で触ると体を丸くします。",
@@ -13816,7 +14044,8 @@
           "さわる",
           "あたる"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "物置に眠っている不用品を回収いたします。",
@@ -13826,7 +14055,8 @@
           "ぶっち",
           "ものおき"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "私は5人兄弟の末っ子です。",
@@ -13836,7 +14066,8 @@
           "みっこ",
           "ひとりっこ"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "木の実を拾い集める。",
@@ -13846,7 +14077,8 @@
           "こ",
           "ね"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "お湯が沸いた。",
@@ -13856,7 +14088,8 @@
           "わいた",
           "ないた"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "悩みを相談する人がいない。",
@@ -13866,7 +14099,8 @@
           "のぞみ",
           "ねたみ"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "台風が日本にせっきんしている。",
@@ -13876,7 +14110,8 @@
           "間近",
           "遠近"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "彼女は北海道しゅっしんです。",
@@ -13886,7 +14121,8 @@
           "白身",
           "出身"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "かぐを買わずにレンタルする。",
@@ -13896,7 +14132,8 @@
           "家見",
           "家旦"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "かべにポスターがはってあります。",
@@ -13906,7 +14143,8 @@
           "床",
           "布"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "水をいっぱいください。",
@@ -13916,7 +14154,8 @@
           "一技",
           "一牧"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "強いにおいが苦手なので、( )香料のものを選ぶ。",
@@ -13926,7 +14165,8 @@
           "不",
           "全"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "一ヶ月の食( )はいくらぐらいかかりますか。",
@@ -13936,7 +14176,8 @@
           "費",
           "料"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "ここは追い( )禁止区間です。",
@@ -13946,7 +14187,8 @@
           "出し",
           "抜き"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "1分は60( )だ。",
@@ -13956,7 +14198,8 @@
           "秒",
           "料"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "日本の代表( )な祭りに参加する。",
@@ -13966,7 +14209,8 @@
           "色",
           "化"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "低温やけどの【おそれ】あり。乳幼児や自分で温度ちょうせつのできない方、皮膚の弱い方が使用する場合は特に注意してください。",
@@ -13974,7 +14218,8 @@
           "恐れ",
           "おそれ"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "低温やけどのおそれあり。乳幼児や自分で温度【ちょうせつ】のできない方、皮膚の弱い方が使用する場合は特に注意してください。",
@@ -13982,7 +14227,8 @@
           "調節",
           "ちょうせつ"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "【おりたたんだ】まま使用しないこと。",
@@ -13990,7 +14236,8 @@
           "折りたたんだ",
           "おりたたんだ"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "重いものを上に【おかない】こと。",
@@ -13998,7 +14245,8 @@
           "置かない",
           "おかない"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "【もうふ】は手洗いしてください。",
@@ -14006,7 +14254,8 @@
           "毛布",
           "もうふ"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": [
@@ -14508,7 +14757,7 @@
           "平均"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「広告が事実と異なり、(a. 心得 b. 納得) がいかない場合はこちらにご連絡を。」",
@@ -14517,7 +14766,7 @@
           "納得"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「〇〇ランドの入場者数がすでに百万人を (a. 超え b. 告げ) ました。」",
@@ -14526,7 +14775,7 @@
           "告げ"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "世界で最も (a. 定価 b. 物価) の高い都市はどこでしょう。",
@@ -14535,7 +14784,7 @@
           "物価"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "子供を (a. 対象 b. 対照) としたテレビ番組を制作する。",
@@ -14544,7 +14793,7 @@
           "対照"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "コレステロールの (a. 数値 b. 価値) が上がっているので注意してください。",
@@ -14553,7 +14802,7 @@
           "価値"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 靴下 b. 雨靴) は無いが、ぬれてもいい靴ならある。",
@@ -14562,7 +14811,7 @@
           "雨靴"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この番組は〇〇食品の (a. 提供 b. 現象) でお送りしました。",
@@ -14571,7 +14820,7 @@
           "現象"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -14956,7 +15205,7 @@
           "b. 固めて"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "その作業は（a. 純粋 b. 単純）だが、ミスをすると危険だ。",
@@ -14965,7 +15214,7 @@
           "b. 単純"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "商品を使ったり作ったりして見せて売ることを（a. 実演 b. 演習）販売という。",
@@ -14974,7 +15223,7 @@
           "b. 演習"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "年に2回、住民による地域の（a. 雑草 b. 除草）作業が行われる。",
@@ -14983,7 +15232,7 @@
           "b. 除草"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "事故（a. 処置 b. 処理）中の道路に、まだ車の破片が散らばっている。",
@@ -14992,7 +15241,7 @@
           "b. 処理"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "贈り物の包装はサービスカウンターで（a. 承ります b. 預かります）。",
@@ -15001,7 +15250,7 @@
           "b. 預かります"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "省エネというのはエネルギーを（a. 省略 b. 節約）することです。",
@@ -15010,7 +15259,7 @@
           "b. 節約"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "全国の珍しいお菓子を集めた（a. 展示 b. 発展）会が開かれた。",
@@ -15019,7 +15268,7 @@
           "b. 発展"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -15379,7 +15628,7 @@
           "宿"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "冬季オリンピック選手の帰国を空港で（a. 出迎える b. 迎えに行く）。",
@@ -15388,7 +15637,7 @@
           "迎えに行く"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この町は自然に囲まれた緑（a. 豊かな b. 富む）ところです。",
@@ -15397,7 +15646,7 @@
           "富む"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "明日から（a. 1泊 b. 1晩）2日の旅行に行きます。",
@@ -15406,7 +15655,7 @@
           "1晩"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "様々な（a. 方角 b. 角度）からアプローチして問題を解決する。",
@@ -15415,7 +15664,7 @@
           "角度"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "居間と食堂を合わせて12（a. 畳 b. 置）です。",
@@ -15424,7 +15673,7 @@
           "置"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "私は大学で（a. 新築 b. 建築）の勉強をしています。",
@@ -15433,7 +15682,7 @@
           "建築"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "お金が必要になったので、定期預金を（a. 解約 b. 解決）する。",
@@ -15442,7 +15691,7 @@
           "解決"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -15792,7 +16041,7 @@
           "役"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "市役所は (a. 警察 b. 診察) 署の向かいにあります。",
@@ -15801,7 +16050,7 @@
           "診察"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "日本の科学 (a. 技術 b. 手術) を学ぶために来ました。",
@@ -15810,7 +16059,7 @@
           "手術"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "あのお相撲さんは (a. 現役 b. 役目) を引退して解説者になるそうだ。",
@@ -15819,7 +16068,7 @@
           "役目"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "湖の (a. 岸 b. 谷) に白鳥がたくさんいるのが見える。",
@@ -15828,7 +16077,7 @@
           "谷"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "日本 (a. 半島 b. 列島) を北から南まで旅行してみたい。",
@@ -15837,7 +16086,7 @@
           "列島"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この公園の中に、お (a. 城 b. 湾) や植物園があります。",
@@ -15846,7 +16095,7 @@
           "湾"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 渓谷 b. 海岸) には波で打ち寄せられたごみが落ちていた。",
@@ -15855,7 +16104,7 @@
           "海岸"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -16234,7 +16483,8 @@
           "観光",
           "観察"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この建物は (a. 財産 b. 国宝) に指定されています。",
@@ -16242,7 +16492,8 @@
           "財産",
           "国宝"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "渋谷駅の犬の (a. 銅像 b. 仏像) の前で待ち合わせしましょう。",
@@ -16250,7 +16501,8 @@
           "銅像",
           "仏像"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "あの国には3人の (a. 王子 b. 玉子) がいます。",
@@ -16258,7 +16510,8 @@
           "王子",
           "玉子"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "有名な絵画の (a. 複写 b. 複製) を部屋にかざる。",
@@ -16266,7 +16519,8 @@
           "複写",
           "複製"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "これに関する説明は複雑なため、ここでは (a. 省略 b. 節約) します。",
@@ -16274,7 +16528,8 @@
           "省略",
           "節約"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "出版社の (a. 順番 b. 刊行物) の案内を見て、注文する。",
@@ -16282,7 +16537,8 @@
           "順番",
           "刊行物"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "昨日、デパートでテレビによく出ている (a. 芸能 b. 役者) 人を見かけた。",
@@ -16290,7 +16546,8 @@
           "芸能",
           "役者"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -16636,7 +16893,8 @@
           "a. 甘い",
           "b. 辛い"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(2) 肌が弱い人は、（a. 綿 b. 毛）のシャツを着るとよいでしょう。",
@@ -16644,7 +16902,8 @@
           "a. 綿",
           "b. 毛"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(3) 当店のスパゲティは（a. 一皿 b. 一山）が2人前の量です。",
@@ -16652,7 +16911,8 @@
           "a. 一皿",
           "b. 一山"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(4) 今は田中ですが、（a. 前名 b. 旧姓）は林です。",
@@ -16660,7 +16920,8 @@
           "a. 前名",
           "b. 旧姓"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(1) 「みそ汁、味が（a. 薄い b. 厚い）から、今度からもう少し濃くして。」",
@@ -16668,7 +16929,8 @@
           "a. 薄い",
           "b. 厚い"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(2) 「（a. 一層 b. 一粒）でお口の中がスッキリ※、さわやか！ ○○キャンディー」※スッキリ: clean/refreshing 舒畅, 畅快, 流畅 ",
@@ -16676,7 +16938,8 @@
           "a. 一層",
           "b. 一粒"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(3) 「教育制度の改革に（a. 消極的 b. 積極的）に取り組もう！」",
@@ -16684,7 +16947,8 @@
           "a. 消極的",
           "b. 積極的"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(4) フランス（a. 革命 b. 改革）は1978年に起きた。",
@@ -16692,7 +16956,8 @@
           "a. 革命",
           "b. 改革"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -16711,7 +16976,7 @@
           "ゆうぶ"
         ],
         "answerIndex": 2,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "料理の手間を省くために電子レンジを活用する。",
@@ -16722,7 +16987,7 @@
           "ほどく"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "入居者を募集しています。",
@@ -16733,7 +16998,7 @@
           "にゅうきょしゃ"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "駅から徒歩3分のところに住んでいます。",
@@ -16744,7 +17009,7 @@
           "そほ"
         ],
         "answerIndex": 2,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "富を得ることが幸せとは限らない。",
@@ -16755,7 +17020,7 @@
           "おる"
         ],
         "answerIndex": 2,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この辺りに財布が落ちていませんでしたか。",
@@ -16766,7 +17031,7 @@
           "あたり"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "木綿のシャツを着る。",
@@ -16777,7 +17042,7 @@
           "こわた"
         ],
         "answerIndex": 2,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "長い髪はゴムで束ねてください。",
@@ -16788,7 +17053,7 @@
           "そくねて"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "放置自転車は市が処分します。",
@@ -16799,7 +17064,7 @@
           "ちょぶん"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "燃えている家の中にいた子供は無事助け出された。",
@@ -16810,7 +17075,7 @@
           "ぶじ"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "私のふるさとは自然がゆたかです。",
@@ -16821,7 +17086,7 @@
           "泉か"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "手がすべって、おさらを割ってしまった。",
@@ -16832,7 +17097,7 @@
           "宝"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "今日は牛肉がお買いどくです。",
@@ -16843,7 +17108,7 @@
           "読"
         ],
         "answerIndex": 2,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "日本でいちばん大きいみずうみはどこにありますか。",
@@ -16854,7 +17119,7 @@
           "岸"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "1位の選手には賞金がおくられます。",
@@ -16865,7 +17130,7 @@
           "贈られ"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "乾電池のプラスとマイナスの（ ）をつなぐと電気が流れます。",
@@ -16876,7 +17141,7 @@
           "極"
         ],
         "answerIndex": 3,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "6（ ）一間にバストイレ付きの部屋をさがしています。",
@@ -16887,7 +17152,7 @@
           "屋"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "24色の絵の（ ）を買った。",
@@ -16898,7 +17163,7 @@
           "画"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "美術館に国宝（ ）を見に行ってきました。すばらしかったです。",
@@ -16909,7 +17174,7 @@
           "財"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "新聞の朝（ ）を読む。",
@@ -16919,8 +17184,8 @@
           "組",
           "編"
         ],
-        "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この図書は（ ）館にあります。",
@@ -16930,8 +17195,8 @@
           "支",
           "旧"
         ],
-        "answerIndex": 2,
-        "answerSource": "ai-solved"
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "（ ）エネのため、使わない電気のコンセントは抜いてあります。",
@@ -16942,7 +17207,7 @@
           "消"
         ],
         "answerIndex": 2,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "「超おいしい」とか「超きれい」という言い方がありますが、これは俗語です。新幹線のことを超（ ）と言ったり、とても安いものを超（ ）、とても込んでいることを超（ ）と言うのは正しい使い方です。",
@@ -16955,7 +17220,7 @@
           "いっぱい"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -17334,7 +17599,8 @@
           "求人",
           "応募"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "（a. 支給 b. 時給）800円です。",
@@ -17342,7 +17608,8 @@
           "支給",
           "時給"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "ここに駐車するには会社の（a. 免許 b. 許可）が必要です。",
@@ -17350,7 +17617,8 @@
           "免許",
           "許可"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "勤務時間は相談に（a. 応じます b. 与えます）。",
@@ -17358,7 +17626,8 @@
           "応じます",
           "与えます"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "機械を（a. 指導 b. 導入）して作業のスピードを上げる。",
@@ -17366,7 +17635,8 @@
           "指導",
           "導入"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "毎朝のランニングをするのが、私の（a. 日課 b. 日程）です。",
@@ -17374,7 +17644,8 @@
           "日課",
           "日程"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "（a. 制限 b. 過程）時間内に問題を解く練習をする。",
@@ -17382,7 +17653,8 @@
           "制限",
           "過程"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "ラジオ（a. 講演 b. 講座）で日本語を勉強する。",
@@ -17390,7 +17662,8 @@
           "講演",
           "講座"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -17740,7 +18013,7 @@
           "b. 探る"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "地域全体で子供たちを(a. 育ち b. 育て)ましょう。",
@@ -17749,7 +18022,7 @@
           "b. 育て"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "多くの駅では、禁煙になって(a. 灰 b. 灰皿)がなくなった。",
@@ -17758,7 +18031,7 @@
           "b. 灰皿"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "朝早くから(a. 校庭 b. 家庭)を走っているのは運動部の生徒です。",
@@ -17767,7 +18040,7 @@
           "b. 家庭"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 公共 b. 公園)の場では互いにルールを守ろう。",
@@ -17776,7 +18049,7 @@
           "b. 公園"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "歩行者は横断歩道を(a. 渡し b. 渡り)ましょう。",
@@ -17785,7 +18058,7 @@
           "b. 渡り"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この店ではたくさんの(a. 種類 b. 書類)の花の種を売っている。",
@@ -17794,7 +18067,7 @@
           "b. 書類"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "人気のある劇団の(a. 講演 b. 公演)を見に行く。",
@@ -17803,7 +18076,7 @@
           "b. 公演"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -18148,7 +18421,7 @@
           "b.干し"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "猫が家の（a.屋根 b.羽根）の上を歩いている。",
@@ -18157,7 +18430,7 @@
           "b.羽根"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "（a.酒屋 b.居酒屋）で新入社員の歓迎会をする。",
@@ -18166,7 +18439,7 @@
           "b.居酒屋"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "海辺で拾った（a.貝 b.具）でアクセサリーを作る。",
@@ -18175,7 +18448,7 @@
           "b.具"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この価格に消費税は（a.込まれて b.含まれて）おりません。",
@@ -18184,7 +18457,7 @@
           "b.含まれて"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "ガスより（a.炭 b.材）で焼いたほうが、肉も魚もおいしい。",
@@ -18193,7 +18466,7 @@
           "b.材"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "貝を濃い塩水にしばらくつけておいて（a.砂 b.脂）を抜く。",
@@ -18202,7 +18475,7 @@
           "b.脂"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "（a.干物 b.植物）を育てる。",
@@ -18211,7 +18484,7 @@
           "b.植物"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -18550,7 +18823,8 @@
           "a. 水筒",
           "b. 筒"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "② この試験はマークシートではなく、（a. 前述 b. 記述）式です。",
@@ -18558,7 +18832,8 @@
           "a. 前述",
           "b. 記述"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ この論文は（a. 構内 b. 構成）が非常に良い。",
@@ -18566,7 +18841,8 @@
           "a. 構内",
           "b. 構成"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ 彼は（a. 志望 b. 意志）が弱くて、お酒をやめられない。",
@@ -18574,7 +18850,8 @@
           "a. 志望",
           "b. 意志"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "① 夏休みの自由研究で植物（a. 採集 b. 採点）をした。",
@@ -18582,7 +18859,8 @@
           "a. 採集",
           "b. 採点"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "② 前を走っている車には（a. 仮免許 b. 仮採用）練習中と書いてある。",
@@ -18591,7 +18869,7 @@
           "b. 仮採用"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ 兄は新聞（a. 筆者 b. 記者）です。",
@@ -18600,7 +18878,7 @@
           "b. 記者"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ ノートは（a. 机 b. 筆）の引き出しに入っています。",
@@ -18608,7 +18886,8 @@
           "a. 机",
           "b. 筆"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -18927,7 +19206,7 @@
           "造船"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "船便は遅いから (a. 航空 b. 空港) 便でお願いします。",
@@ -18936,7 +19215,7 @@
           "空港"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 陸上 b. 大陸) の気候は降水量※が少ない。※降水量 precipitation 降雨量 ",
@@ -18945,7 +19224,7 @@
           "大陸"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "火事や事故などに備えて (a. 損害 b. 公害) 保険に入る。",
@@ -18954,7 +19233,7 @@
           "公害"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "現金 (a. 郵送 b. 輸送) 車が事故を起こした。",
@@ -18963,7 +19242,7 @@
           "輸送"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "昼休みで飲食店はどこも (a. 混雑 b. 混乱) している。",
@@ -18972,7 +19251,7 @@
           "混乱"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 理想 b. 感想) と現実にはギャップ※がある。※ギャップ: a gap (观念 ... 等的) 差距 ",
@@ -18981,7 +19260,7 @@
           "感想"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "人身事故でダイヤが (a. 乱れて b. 混じって) います。",
@@ -18990,7 +19269,7 @@
           "混じって"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -19219,13 +19498,13 @@
     ],
     "practice": [
       {
-        "prompt": "① (a. 卒業 b. 卒業) 記念に校庭に木を植える。",
+        "prompt": "① (a. 率業 b. 卒業) 記念に校庭に木を植える。",
         "options": [
-          "a. 卒業",
+          "a. 率業",
           "b. 卒業"
         ],
-        "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "② 今日は良いお天気に (a. 恵まれて b. 晴れて) 春のような陽気でした。",
@@ -19234,7 +19513,7 @@
           "b. 晴れて"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ 疲れたときはちょっと休んだほうが (a. 利率 b. 能率) が上がる。",
@@ -19243,7 +19522,7 @@
           "b. 能率"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ メガネが湯気で (a. 曇って b. 雲って) 何も見えない。",
@@ -19252,7 +19531,7 @@
           "b. 雲って"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "⑤ 昔の人は、便利な機械がない代わりに (a. 知恵 b. 予想) を使って生活した。",
@@ -19261,7 +19540,7 @@
           "b. 予想"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "⑥ 都心のマンションから郊外の (a. 一戸建て b. 家庭) に引っ越した。",
@@ -19270,7 +19549,7 @@
           "b. 家庭"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -19454,7 +19733,8 @@
           "あたえる",
           "つたえる"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "濃いめのコーヒーが好きだ。",
@@ -19464,7 +19744,8 @@
           "こいめ",
           "すいめ"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "人々を幸せな未来へと導く。",
@@ -19474,7 +19755,8 @@
           "ながびく",
           "ささやく"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "自らの主張を明確に述べる。",
@@ -19484,7 +19766,8 @@
           "なべる",
           "くべる"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "乱筆乱文お許しください。",
@@ -19494,7 +19777,8 @@
           "おすごし",
           "おさっし"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "宇宙旅行が夢ではなくなった。",
@@ -19504,7 +19788,8 @@
           "ふちゅう",
           "うちゅう"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "率直な意見を聞かせてほしい。",
@@ -19514,7 +19799,8 @@
           "りっちょく",
           "そっちょく"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "材料をよく混ぜます。",
@@ -19524,7 +19810,8 @@
           "みぜます",
           "めぜます"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "受験の許可が出た。",
@@ -19534,7 +19821,8 @@
           "ごうか",
           "しちょか"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "今夜は吹雪になりそうです。",
@@ -19544,17 +19832,19 @@
           "はつゆき",
           "なだれ"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "手術でゆけつが必要となる場合があります。",
         "options": [
-          "輪血",
-          "輪皿",
           "輸血",
-          "輸皿"
+          "輸皿",
+          "輪血",
+          "輪皿"
         ],
-        "answerIndex": 2
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "結果よりもかていのほうが大切だということもある。",
@@ -19564,7 +19854,8 @@
           "課程",
           "過程"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "第一ぼうの大学に合格してうれしい。",
@@ -19574,7 +19865,8 @@
           "死亡",
           "予防"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "花のたねをまく。",
@@ -19584,7 +19876,8 @@
           "灰",
           "種"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "かもめ丸は悪天候のためけっこうとなりました。",
@@ -19594,7 +19887,8 @@
           "欠航",
           "血行"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "雑誌を1（ ）買ってきてくれませんか。",
@@ -19604,7 +19898,8 @@
           "杯",
           "枚"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "今から、口（ ）試験があります。",
@@ -19614,7 +19909,8 @@
           "記",
           "述"
         ],
-        "answerIndex": 0
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "ここにずっと住むわけではなく、（ ）の住まいです。",
@@ -19624,7 +19920,8 @@
           "単",
           "応"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "仕事で業（ ）を上げれば給料も上がるだろう。",
@@ -19634,7 +19931,8 @@
           "績",
           "漬"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "水（ ）にお茶を入れて持参する。",
@@ -19644,10 +19942,11 @@
           "封",
           "包"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
-        "prompt": "次の（ ）に入る言葉を下から選び、漢字で書きなさい。犬や21（ ）のように小さい動物は「〜22（ ）」と数えるが、牛や23（ ）のように大型のものは「〜頭」と数える。家や店は「〜24（ ）」と数えるが、家は「〜25（ ）」とも数える。",
+        "prompt": "次の（ ）に入る言葉を下から選び、漢字で書きなさい。犬や【21（　）】のように小さい動物は「〜22（ ）」と数えるが、牛や23（ ）のように大型のものは「〜頭」と数える。家や店は「〜24（ ）」と数えるが、家は「〜25（ ）」とも数える。",
         "options": [
           "うま",
           "けん",
@@ -19656,7 +19955,64 @@
           "こ",
           "ねこ"
         ],
-        "answerIndex": -1
+        "answerIndex": 5,
+        "answerSource": "book-key"
+      },
+      {
+        "prompt": "次の（ ）に入る言葉を下から選び、漢字で書きなさい。犬や21（ ）のように小さい動物は「〜【22（　）】」と数えるが、牛や23（ ）のように大型のものは「〜頭」と数える。家や店は「〜24（ ）」と数えるが、家は「〜25（ ）」とも数える。",
+        "options": [
+          "うま",
+          "けん",
+          "ひき",
+          "さつ",
+          "こ",
+          "ねこ"
+        ],
+        "answerIndex": 2,
+        "answerSource": "book-key",
+        "splitOf": 20
+      },
+      {
+        "prompt": "次の（ ）に入る言葉を下から選び、漢字で書きなさい。犬や21（ ）のように小さい動物は「〜22（ ）」と数えるが、牛や【23（　）】のように大型のものは「〜頭」と数える。家や店は「〜24（ ）」と数えるが、家は「〜25（ ）」とも数える。",
+        "options": [
+          "うま",
+          "けん",
+          "ひき",
+          "さつ",
+          "こ",
+          "ねこ"
+        ],
+        "answerIndex": 0,
+        "answerSource": "book-key",
+        "splitOf": 20
+      },
+      {
+        "prompt": "次の（ ）に入る言葉を下から選び、漢字で書きなさい。犬や21（ ）のように小さい動物は「〜22（ ）」と数えるが、牛や23（ ）のように大型のものは「〜頭」と数える。家や店は「〜【24（　）】」と数えるが、家は「〜25（ ）」とも数える。",
+        "options": [
+          "うま",
+          "けん",
+          "ひき",
+          "さつ",
+          "こ",
+          "ねこ"
+        ],
+        "answerIndex": 1,
+        "answerSource": "book-key",
+        "splitOf": 20
+      },
+      {
+        "prompt": "次の（ ）に入る言葉を下から選び、漢字で書きなさい。犬や21（ ）のように小さい動物は「〜22（ ）」と数えるが、牛や23（ ）のように大型のものは「〜頭」と数える。家や店は「〜24（ ）」と数えるが、家は「〜【25（　）】」とも数える。",
+        "options": [
+          "うま",
+          "けん",
+          "ひき",
+          "さつ",
+          "こ",
+          "ねこ"
+        ],
+        "answerIndex": 4,
+        "answerSource": "book-key",
+        "splitOf": 20
       }
     ],
     "reviewKanji": []
@@ -20011,7 +20367,7 @@
           "b. 捕まる"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "相手は(a. 電話 b. 電波)の届かない所にいるか、電源を切っている。",
@@ -20020,7 +20376,7 @@
           "b. 電波"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "盗みの(a. 疑い b. 疑問)をかけられる。",
@@ -20029,7 +20385,7 @@
           "b. 疑問"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "店長は(a. 絶えず b. 絶えて)客や店員に気を配らねばならない。",
@@ -20038,7 +20394,7 @@
           "b. 絶えて"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "この健康補助食品はカルシウムを(a. 絶つ b. 補う)のに最適です。",
@@ -20047,7 +20403,7 @@
           "b. 補う"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "男が酒を飲んで居酒屋で(a. 逃げて b. 暴れて)います。",
@@ -20056,7 +20412,7 @@
           "b. 暴れて"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "私には支持(a. 政党 b. 政府)はないが、支持する候補者はいる。",
@@ -20065,7 +20421,7 @@
           "b. 政府"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "昨夜、都心でガス(a. 爆発 b. 暴走)がありました。",
@@ -20074,7 +20430,7 @@
           "b. 暴走"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -20383,7 +20739,8 @@
           "a. 兆",
           "b. 逃"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "あなたの{国|くに}と{日本|にほん}は{昔|むかし}から (a. {貿易|ぼうえき} b. {容易|ようい}) をしています。",
@@ -20391,7 +20748,8 @@
           "a. 貿易",
           "b. 容易"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "まず、(a. {安|やす}い b. {易|やす}い) {問題|もんだい}から{解|と}いてみましょう。",
@@ -20399,7 +20757,8 @@
           "a. 安い",
           "b. 易しい"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "{私|わたし}のふるさととは (a. {農業|のうぎょう} b. {農家|のうか}) がさかんです。",
@@ -20407,7 +20766,8 @@
           "a. 農業",
           "b. 農家"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "{大型台風|おおがたたいふう}により、{各地|かくち}で (a. {水害|すいがい} b. {公害|こうがい}) などの{被害|ひがい}が{出|で}ています。",
@@ -20415,7 +20775,8 @@
           "a. 水害",
           "b. 公害"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "{被害者|ひがいしゃ}の (a. {人権|じんけん} b. {苦労|くろう}) を{守|まも}ろう。",
@@ -20423,7 +20784,8 @@
           "a. 人権",
           "b. 苦労"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "{一度|いちど}しかない{人生|じんせい}、(a. {命|いのち} b. {令|れい}) は{大切|たいせつ}にしましょう。",
@@ -20431,7 +20793,8 @@
           "a. 命",
           "b. 令"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "{日本|にほん}の{人口|じんこう}は{約|やく}1 (a. {奥|おく} b. {億|おく}) 3{千万|せんまん}{人|にん}です。",
@@ -20439,7 +20802,8 @@
           "a. 奥",
           "b. 億"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -20778,7 +21142,8 @@
           "巨額",
           "巨大"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "がつかず、試合を延長する。",
@@ -20786,7 +21151,8 @@
           "勝負",
           "競争"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "新聞に意見を（）する。",
@@ -20794,7 +21160,8 @@
           "投書",
           "投資"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "ではなく、話し合いで解決したい。",
@@ -20802,7 +21169,8 @@
           "武士",
           "武力"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "警察は事件の（）を進めている。",
@@ -20810,7 +21178,8 @@
           "捜査",
           "針路"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "強風で傘の骨が（）。",
@@ -20818,7 +21187,8 @@
           "折れた",
           "倒れた"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "救急車を（）ください。",
@@ -20826,7 +21196,8 @@
           "叫んで",
           "呼んで"
         ],
-        "answerIndex": 0
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "この魚は頭も（）も全部食べられます。",
@@ -20834,7 +21205,8 @@
           "針",
           "骨"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -21148,7 +21520,8 @@
           "親善",
           "改善"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "② 多少（a. 条件 b. 尊重）が悪くても、雇ってほしいと思っている。",
@@ -21156,7 +21529,8 @@
           "条件",
           "尊重"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ あの双子は兄弟そろって素晴らしい（a. 頭脳 b. 首脳）を持っている。",
@@ -21164,7 +21538,8 @@
           "頭脳",
           "首脳"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ 両国はさまざまな問題を（a. 抱いて b. 抱えて）いる。",
@@ -21172,7 +21547,8 @@
           "抱いて",
           "抱えて"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "① 犬が庭の土を（a. 埋めて b. 掘って）何かを隠した。",
@@ -21180,7 +21556,8 @@
           "埋めて",
           "掘って"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "② この馬は気が（a. 怖い b. 荒い）。",
@@ -21188,7 +21565,8 @@
           "怖い",
           "荒い"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "③ 優勝したチームは今回とても（a. 勢い b. 景気）があった。",
@@ -21196,7 +21574,8 @@
           "勢い",
           "景気"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "④ 寮では（a. 規律 b. 法律）正しい生活をしている。",
@@ -21204,7 +21583,8 @@
           "規律",
           "法律"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -21491,7 +21871,7 @@
           "b. 評判"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "人間だから、(a. 賢い b. 勇ましい)人でも判断を誤ることがある。",
@@ -21500,7 +21880,7 @@
           "b. 勇ましい"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 敬語 b. 敬意)を正しく使うのはなかなか難しい。",
@@ -21509,7 +21889,7 @@
           "b. 敬意"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "大臣の発言を国民は(a. 批評 b. 批判)的に受けとめた。",
@@ -21518,7 +21898,7 @@
           "b. 批判"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "その帽子、あなたによく(a. 似て b. 似合って)いますよ。",
@@ -21527,7 +21907,7 @@
           "b. 似合って"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "朝早く目が(a. 覚めた b. 覚ました)のに、起きられなかった。",
@@ -21536,7 +21916,7 @@
           "b. 覚ました"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "あの娘さんは有名な武士の(a. 祖先 b. 子孫)だそうです。",
@@ -21545,7 +21925,7 @@
           "b. 子孫"
         ],
         "answerIndex": 1,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 犯人 b. 判人)の顔や服装を覚えていますか。",
@@ -21554,7 +21934,7 @@
           "b. 判人"
         ],
         "answerIndex": 0,
-        "answerSource": "ai-solved"
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -21852,7 +22232,8 @@
           "境界線",
           "環状線"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "ボランティア活動に (a. 国境 b. 環境) はない。",
@@ -21860,7 +22241,8 @@
           "国境",
           "環境"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "これはこの町の人口の (a. 削減 b. 増減) を表したグラフです。",
@@ -21868,7 +22250,8 @@
           "削減",
           "増減"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "あの方はずっと気象庁 (a. 警官 b. 長官) です。",
@@ -21876,7 +22259,8 @@
           "警官",
           "長官"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "柔道の色々な (a. 技 b. 枝) を習う。",
@@ -21884,7 +22268,8 @@
           "技",
           "枝"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "(a. 不況 b. 財政) に負けずに景気回復に努めよう！",
@@ -21892,7 +22277,8 @@
           "不況",
           "財政"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "相撲は相撲でも指や (a. 腕 b. 碗) でする相撲もあります。",
@@ -21900,7 +22286,8 @@
           "腕",
           "碗"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "それは日本 (a. 独身 b. 独自) の考え方だと思う。",
@@ -21908,7 +22295,8 @@
           "独身",
           "独自"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []
@@ -21926,7 +22314,8 @@
           "たいせい",
           "おおいぜい"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "母は典型的な古い日本の女性です。",
@@ -21936,7 +22325,8 @@
           "でんとうてき",
           "てんけいてき"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "子供の意志も尊重すべきです。",
@@ -21946,7 +22336,8 @@
           "けいちょう",
           "そんちょう"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "現代人は他人を敬う気持ちに欠けているのではないだろうか。",
@@ -21956,7 +22347,8 @@
           "あしらう",
           "したがう"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "補足説明をさせて頂きます。",
@@ -21966,7 +22358,8 @@
           "ふぞく",
           "ほぞく"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "兄は県庁で職員として働いています。",
@@ -21976,7 +22369,8 @@
           "けんしょう",
           "けんしょ"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "被告は無罪を主張している。",
@@ -21986,7 +22380,8 @@
           "ふこく",
           "へこく"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "犯した罪をつくなってほしい。",
@@ -21996,7 +22391,8 @@
           "はんした",
           "おかした"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "環境問題について考える。",
@@ -22006,7 +22402,8 @@
           "かんきゅう",
           "けんきゅう"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "各国の選手たちは技を競い合った。",
@@ -22016,7 +22413,8 @@
           "うばい",
           "うやまい"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "会社の信頼を回復するようつとめる。",
@@ -22026,7 +22424,8 @@
           "努める",
           "勉める"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "日本チームは決勝でやぶれた。",
@@ -22036,7 +22435,8 @@
           "折れた",
           "倒れた"
         ],
-        "answerIndex": 1
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "湯かげんはいかがですか。",
@@ -22046,7 +22446,8 @@
           "削減",
           "過減"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "不況のため社員の半数がかいこうされた。",
@@ -22056,7 +22457,8 @@
           "解雇",
           "解戸"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "奥さんの料理のうでまえはすごいですね。",
@@ -22066,7 +22468,8 @@
           "腕米",
           "腕前"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "新( )インフルエンザが流行している。",
@@ -22076,7 +22479,8 @@
           "兵",
           "星"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       },
       {
         "prompt": "外国人には選挙( )がありますか。",
@@ -22086,7 +22490,8 @@
           "条",
           "権"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "大雨のため、各地で水( )が起きている。",
@@ -22096,7 +22501,8 @@
           "爆",
           "暴"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "米国のカリフォルニア( )から来ました。",
@@ -22106,7 +22512,8 @@
           "州",
           "宗"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "野( )から首相の発言に対して批判の声が上がった。",
@@ -22116,7 +22523,8 @@
           "童",
           "覚"
         ],
-        "answerIndex": 0
+        "answerIndex": 0,
+        "answerSource": "book-key"
       },
       {
         "prompt": "国は( )額の借金があります。",
@@ -22126,7 +22534,8 @@
           "巨",
           "満"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "会社の長は社長、学校の長は校長、大学の長は学長で、【22】（　）の長は総理（　）です。",
@@ -22136,7 +22545,8 @@
           "だいじん",
           "せいふ"
         ],
-        "answerIndex": 3
+        "answerIndex": 3,
+        "answerSource": "book-key"
       },
       {
         "prompt": "大学の長は学長で、（　）の長は総理【23】（　）です。",
@@ -22146,7 +22556,8 @@
           "だいじん",
           "せいふ"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "厚生労働省、文部科学省、環境省など各省の長も【24】（　）です。",
@@ -22156,7 +22567,8 @@
           "だいじん",
           "せいふ"
         ],
-        "answerIndex": 2
+        "answerIndex": 2,
+        "answerSource": "book-key"
       },
       {
         "prompt": "気象庁、警察庁など庁の場合は【25】（　）と呼ばれます。",
@@ -22166,7 +22578,8 @@
           "だいじん",
           "せいふ"
         ],
-        "answerIndex": 1
+        "answerIndex": 1,
+        "answerSource": "book-key"
       }
     ],
     "reviewKanji": []

@@ -178,7 +178,9 @@
       "src": "images/reading/r1d3_p16_7.png",
       "kind": "image",
       "page": 16
-    },
+    }
+  ],
+  "r1d4": [
     {
       "src": "images/reading/r1d3_p17_1.png",
       "kind": "image",
@@ -213,9 +215,7 @@
       "src": "images/reading/r1d3_p17_7.png",
       "kind": "image",
       "page": 17
-    }
-  ],
-  "r1d4": [
+    },
     {
       "src": "images/reading/r1d4_p18_1.png",
       "kind": "image",
@@ -250,7 +250,9 @@
       "src": "images/reading/r1d4_p18_7.png",
       "kind": "image",
       "page": 18
-    },
+    }
+  ],
+  "r1d5": [
     {
       "src": "images/reading/r1d4_p19_1.png",
       "kind": "image",
@@ -285,9 +287,7 @@
       "src": "images/reading/r1d4_p19_7.png",
       "kind": "image",
       "page": 19
-    }
-  ],
-  "r1d5": [
+    },
     {
       "src": "images/reading/r1d5_p20_1.png",
       "kind": "image",
@@ -322,7 +322,9 @@
       "src": "images/reading/r1d5_p20_7.png",
       "kind": "image",
       "page": 20
-    },
+    }
+  ],
+  "r1d6": [
     {
       "src": "images/reading/r1d5_p21_1.png",
       "kind": "image",
@@ -357,9 +359,7 @@
       "src": "images/reading/r1d5_p21_7.png",
       "kind": "image",
       "page": 21
-    }
-  ],
-  "r1d6": [
+    },
     {
       "src": "images/reading/r1d6_p22_1.png",
       "kind": "image",
@@ -394,7 +394,9 @@
       "src": "images/reading/r1d6_p22_7.png",
       "kind": "image",
       "page": 22
-    },
+    }
+  ],
+  "r1d7": [
     {
       "src": "images/reading/r1d6_p23_1.png",
       "kind": "image",
@@ -429,9 +431,7 @@
       "src": "images/reading/r1d6_p23_7.png",
       "kind": "image",
       "page": 23
-    }
-  ],
-  "r1d7": [
+    },
     {
       "src": "images/reading/r1d7_p24_1.png",
       "kind": "image",
@@ -538,7 +538,9 @@
       "src": "images/reading/r2d1_p28_7.png",
       "kind": "image",
       "page": 28
-    },
+    }
+  ],
+  "r2d2": [
     {
       "src": "images/reading/r2d1_p29_1.png",
       "kind": "image",
@@ -573,9 +575,7 @@
       "src": "images/reading/r2d1_p29_7.png",
       "kind": "image",
       "page": 29
-    }
-  ],
-  "r2d2": [
+    },
     {
       "src": "images/reading/r2d2_p30_1.png",
       "kind": "image",
@@ -610,7 +610,9 @@
       "src": "images/reading/r2d2_p30_7.png",
       "kind": "image",
       "page": 30
-    },
+    }
+  ],
+  "r2d3": [
     {
       "src": "images/reading/r2d2_p31_1.png",
       "kind": "image",
@@ -645,9 +647,7 @@
       "src": "images/reading/r2d2_p31_7.png",
       "kind": "image",
       "page": 31
-    }
-  ],
-  "r2d3": [
+    },
     {
       "src": "images/reading/r2d3_p32_1.png",
       "kind": "image",
@@ -682,7 +682,9 @@
       "src": "images/reading/r2d3_p32_7.png",
       "kind": "image",
       "page": 32
-    },
+    }
+  ],
+  "r2d4": [
     {
       "src": "images/reading/r2d3_p33_1.png",
       "kind": "image",
@@ -717,9 +719,7 @@
       "src": "images/reading/r2d3_p33_7.png",
       "kind": "image",
       "page": 33
-    }
-  ],
-  "r2d4": [
+    },
     {
       "src": "images/reading/r2d4_p34_1.png",
       "kind": "image",
@@ -754,7 +754,9 @@
       "src": "images/reading/r2d4_p34_7.png",
       "kind": "image",
       "page": 34
-    },
+    }
+  ],
+  "r2d5": [
     {
       "src": "images/reading/r2d4_p35_1.png",
       "kind": "image",
@@ -789,9 +791,7 @@
       "src": "images/reading/r2d4_p35_7.png",
       "kind": "image",
       "page": 35
-    }
-  ],
-  "r2d5": [
+    },
     {
       "src": "images/reading/r2d5_p36_1.png",
       "kind": "image",
@@ -826,7 +826,9 @@
       "src": "images/reading/r2d5_p36_7.png",
       "kind": "image",
       "page": 36
-    },
+    }
+  ],
+  "r2d6": [
     {
       "src": "images/reading/r2d5_p37_1.png",
       "kind": "image",
@@ -861,9 +863,7 @@
       "src": "images/reading/r2d5_p37_7.png",
       "kind": "image",
       "page": 37
-    }
-  ],
-  "r2d6": [
+    },
     {
       "src": "images/reading/r2d6_p38_1.png",
       "kind": "image",
@@ -898,7 +898,9 @@
       "src": "images/reading/r2d6_p38_7.png",
       "kind": "image",
       "page": 38
-    },
+    }
+  ],
+  "r2d7": [
     {
       "src": "images/reading/r2d6_p39_1.png",
       "kind": "image",
@@ -928,9 +930,7 @@
       "src": "images/reading/r2d6_p39_6.png",
       "kind": "image",
       "page": 39
-    }
-  ],
-  "r2d7": [
+    },
     {
       "src": "images/reading/r2d7_p40_1.png",
       "kind": "image",
@@ -1037,7 +1037,9 @@
       "src": "images/reading/r3d1_p44_7.png",
       "kind": "image",
       "page": 44
-    },
+    }
+  ],
+  "r3d2": [
     {
       "src": "images/reading/r3d1_p45_1.png",
       "kind": "image",
@@ -1072,9 +1074,7 @@
       "src": "images/reading/r3d1_p45_7.png",
       "kind": "image",
       "page": 45
-    }
-  ],
-  "r3d2": [
+    },
     {
       "src": "images/reading/r3d2_p46_1.png",
       "kind": "image",
@@ -1109,7 +1109,9 @@
       "src": "images/reading/r3d2_p46_7.png",
       "kind": "image",
       "page": 46
-    },
+    }
+  ],
+  "r3d3": [
     {
       "src": "images/reading/r3d2_p47_1.png",
       "kind": "image",
@@ -1144,9 +1146,7 @@
       "src": "images/reading/r3d2_p47_7.png",
       "kind": "image",
       "page": 47
-    }
-  ],
-  "r3d3": [
+    },
     {
       "src": "images/reading/r3d3_p48_1.png",
       "kind": "image",
@@ -1181,7 +1181,9 @@
       "src": "images/reading/r3d3_p48_7.png",
       "kind": "image",
       "page": 48
-    },
+    }
+  ],
+  "r3d4": [
     {
       "src": "images/reading/r3d3_p49_1.png",
       "kind": "image",
@@ -1216,9 +1218,7 @@
       "src": "images/reading/r3d3_p49_7.png",
       "kind": "image",
       "page": 49
-    }
-  ],
-  "r3d4": [
+    },
     {
       "src": "images/reading/r3d4_p50_1.png",
       "kind": "image",
@@ -1253,7 +1253,9 @@
       "src": "images/reading/r3d4_p50_7.png",
       "kind": "image",
       "page": 50
-    },
+    }
+  ],
+  "r3d5": [
     {
       "src": "images/reading/r3d4_p51_1.png",
       "kind": "image",
@@ -1288,9 +1290,7 @@
       "src": "images/reading/r3d4_p51_7.png",
       "kind": "image",
       "page": 51
-    }
-  ],
-  "r3d5": [
+    },
     {
       "src": "images/reading/r3d5_p52_1.png",
       "kind": "image",
@@ -1325,7 +1325,9 @@
       "src": "images/reading/r3d5_p52_7.png",
       "kind": "image",
       "page": 52
-    },
+    }
+  ],
+  "r3d6": [
     {
       "src": "images/reading/r3d5_p53_1.png",
       "kind": "image",
@@ -1360,9 +1362,7 @@
       "src": "images/reading/r3d5_p53_7.png",
       "kind": "image",
       "page": 53
-    }
-  ],
-  "r3d6": [
+    },
     {
       "src": "images/reading/r3d6_p54_1.png",
       "kind": "image",
@@ -1397,7 +1397,9 @@
       "src": "images/reading/r3d6_p54_7.png",
       "kind": "image",
       "page": 54
-    },
+    }
+  ],
+  "r3d7": [
     {
       "src": "images/reading/r3d6_p55_1.png",
       "kind": "image",
@@ -1432,9 +1434,7 @@
       "src": "images/reading/r3d6_p55_7.png",
       "kind": "image",
       "page": 55
-    }
-  ],
-  "r3d7": [
+    },
     {
       "src": "images/reading/r3d7_p56_1.png",
       "kind": "image",
@@ -1541,7 +1541,9 @@
       "src": "images/reading/r4d1_p60_7.png",
       "kind": "image",
       "page": 60
-    },
+    }
+  ],
+  "r4d2": [
     {
       "src": "images/reading/r4d1_p61_1.png",
       "kind": "image",
@@ -1576,9 +1578,7 @@
       "src": "images/reading/r4d1_p61_7.png",
       "kind": "image",
       "page": 61
-    }
-  ],
-  "r4d2": [
+    },
     {
       "src": "images/reading/r4d2_p62_1.png",
       "kind": "image",
@@ -1613,7 +1613,9 @@
       "src": "images/reading/r4d2_p62_7.png",
       "kind": "image",
       "page": 62
-    },
+    }
+  ],
+  "r4d3": [
     {
       "src": "images/reading/r4d2_p63_1.png",
       "kind": "image",
@@ -1648,9 +1650,7 @@
       "src": "images/reading/r4d2_p63_7.png",
       "kind": "image",
       "page": 63
-    }
-  ],
-  "r4d3": [
+    },
     {
       "src": "images/reading/r4d3_p64_1.png",
       "kind": "image",
@@ -1685,7 +1685,9 @@
       "src": "images/reading/r4d3_p64_7.png",
       "kind": "image",
       "page": 64
-    },
+    }
+  ],
+  "r4d4": [
     {
       "src": "images/reading/r4d3_p65_1.png",
       "kind": "image",
@@ -1720,9 +1722,7 @@
       "src": "images/reading/r4d3_p65_7.png",
       "kind": "image",
       "page": 65
-    }
-  ],
-  "r4d4": [
+    },
     {
       "src": "images/reading/r4d4_p66_1.png",
       "kind": "image",
@@ -1757,7 +1757,9 @@
       "src": "images/reading/r4d4_p66_7.png",
       "kind": "image",
       "page": 66
-    },
+    }
+  ],
+  "r4d5": [
     {
       "src": "images/reading/r4d4_p67_1.png",
       "kind": "image",
@@ -1792,9 +1794,7 @@
       "src": "images/reading/r4d4_p67_7.png",
       "kind": "image",
       "page": 67
-    }
-  ],
-  "r4d5": [
+    },
     {
       "src": "images/reading/r4d5_p68_1.png",
       "kind": "image",
@@ -1829,7 +1829,9 @@
       "src": "images/reading/r4d5_p68_7.png",
       "kind": "image",
       "page": 68
-    },
+    }
+  ],
+  "r4d6": [
     {
       "src": "images/reading/r4d5_p69_1.png",
       "kind": "image",
@@ -1864,9 +1866,7 @@
       "src": "images/reading/r4d5_p69_7.png",
       "kind": "image",
       "page": 69
-    }
-  ],
-  "r4d6": [
+    },
     {
       "src": "images/reading/r4d6_p70_1.png",
       "kind": "image",
@@ -1901,7 +1901,9 @@
       "src": "images/reading/r4d6_p70_7.png",
       "kind": "image",
       "page": 70
-    },
+    }
+  ],
+  "r4d7": [
     {
       "src": "images/reading/r4d6_p71_1.png",
       "kind": "image",
@@ -1936,9 +1938,7 @@
       "src": "images/reading/r4d6_p71_7.png",
       "kind": "image",
       "page": 71
-    }
-  ],
-  "r4d7": [
+    },
     {
       "src": "images/reading/r4d7_p72_1.png",
       "kind": "image",
@@ -2045,7 +2045,9 @@
       "src": "images/reading/r5d1_p78_7.png",
       "kind": "image",
       "page": 78
-    },
+    }
+  ],
+  "r5d2": [
     {
       "src": "images/reading/r5d1_p79_1.png",
       "kind": "image",
@@ -2080,9 +2082,7 @@
       "src": "images/reading/r5d1_p79_7.png",
       "kind": "image",
       "page": 79
-    }
-  ],
-  "r5d2": [
+    },
     {
       "src": "images/reading/r5d2_p80_1.png",
       "kind": "image",
@@ -2117,7 +2117,9 @@
       "src": "images/reading/r5d2_p80_7.png",
       "kind": "image",
       "page": 80
-    },
+    }
+  ],
+  "r5d3": [
     {
       "src": "images/reading/r5d2_p81_1.png",
       "kind": "image",
@@ -2152,9 +2154,7 @@
       "src": "images/reading/r5d2_p81_7.png",
       "kind": "image",
       "page": 81
-    }
-  ],
-  "r5d3": [
+    },
     {
       "src": "images/reading/r5d3_p82_1.png",
       "kind": "image",
@@ -2189,7 +2189,9 @@
       "src": "images/reading/r5d3_p82_7.png",
       "kind": "image",
       "page": 82
-    },
+    }
+  ],
+  "r5d4": [
     {
       "src": "images/reading/r5d3_p83_1.png",
       "kind": "image",
@@ -2224,9 +2226,7 @@
       "src": "images/reading/r5d3_p83_7.png",
       "kind": "image",
       "page": 83
-    }
-  ],
-  "r5d4": [
+    },
     {
       "src": "images/reading/r5d4_p84_1.png",
       "kind": "image",
@@ -2261,7 +2261,9 @@
       "src": "images/reading/r5d4_p84_7.png",
       "kind": "image",
       "page": 84
-    },
+    }
+  ],
+  "r5d5": [
     {
       "src": "images/reading/r5d4_p85_1.png",
       "kind": "image",
@@ -2296,9 +2298,7 @@
       "src": "images/reading/r5d4_p85_7.png",
       "kind": "image",
       "page": 85
-    }
-  ],
-  "r5d5": [
+    },
     {
       "src": "images/reading/r5d5_p86_1.png",
       "kind": "image",
@@ -2333,7 +2333,9 @@
       "src": "images/reading/r5d5_p86_7.png",
       "kind": "image",
       "page": 86
-    },
+    }
+  ],
+  "r5d6": [
     {
       "src": "images/reading/r5d5_p87_1.png",
       "kind": "image",
@@ -2368,9 +2370,7 @@
       "src": "images/reading/r5d5_p87_7.png",
       "kind": "image",
       "page": 87
-    }
-  ],
-  "r5d6": [
+    },
     {
       "src": "images/reading/r5d6_p88_1.png",
       "kind": "image",
@@ -2405,7 +2405,9 @@
       "src": "images/reading/r5d6_p88_7.png",
       "kind": "image",
       "page": 88
-    },
+    }
+  ],
+  "r5d7": [
     {
       "src": "images/reading/r5d6_p89_1.png",
       "kind": "image",
@@ -2440,9 +2442,7 @@
       "src": "images/reading/r5d6_p89_7.png",
       "kind": "image",
       "page": 89
-    }
-  ],
-  "r5d7": [
+    },
     {
       "src": "images/reading/r5d7_p90_1.png",
       "kind": "image",
@@ -2549,7 +2549,9 @@
       "src": "images/reading/r6d1_p96_7.png",
       "kind": "image",
       "page": 96
-    },
+    }
+  ],
+  "r6d2": [
     {
       "src": "images/reading/r6d1_p97_1.png",
       "kind": "image",
@@ -2584,9 +2586,7 @@
       "src": "images/reading/r6d1_p97_7.png",
       "kind": "image",
       "page": 97
-    }
-  ],
-  "r6d2": [
+    },
     {
       "src": "images/reading/r6d2_p98_1.png",
       "kind": "image",
@@ -2621,7 +2621,9 @@
       "src": "images/reading/r6d2_p98_7.png",
       "kind": "image",
       "page": 98
-    },
+    }
+  ],
+  "r6d3": [
     {
       "src": "images/reading/r6d2_p99_1.png",
       "kind": "image",
@@ -2656,9 +2658,7 @@
       "src": "images/reading/r6d2_p99_7.png",
       "kind": "image",
       "page": 99
-    }
-  ],
-  "r6d3": [
+    },
     {
       "src": "images/reading/r6d3_p100_1.png",
       "kind": "image",
@@ -2693,7 +2693,9 @@
       "src": "images/reading/r6d3_p100_7.png",
       "kind": "image",
       "page": 100
-    },
+    }
+  ],
+  "r6d4": [
     {
       "src": "images/reading/r6d3_p101_1.png",
       "kind": "image",
@@ -2728,9 +2730,7 @@
       "src": "images/reading/r6d3_p101_7.png",
       "kind": "image",
       "page": 101
-    }
-  ],
-  "r6d4": [
+    },
     {
       "src": "images/reading/r6d4_p102_1.png",
       "kind": "image",
@@ -2765,7 +2765,9 @@
       "src": "images/reading/r6d4_p102_7.png",
       "kind": "image",
       "page": 102
-    },
+    }
+  ],
+  "r6d5": [
     {
       "src": "images/reading/r6d4_p103_1.png",
       "kind": "image",
@@ -2800,9 +2802,7 @@
       "src": "images/reading/r6d4_p103_7.png",
       "kind": "image",
       "page": 103
-    }
-  ],
-  "r6d5": [
+    },
     {
       "src": "images/reading/r6d5_p104_1.png",
       "kind": "image",
@@ -2837,7 +2837,9 @@
       "src": "images/reading/r6d5_p104_7.png",
       "kind": "image",
       "page": 104
-    },
+    }
+  ],
+  "r6d6": [
     {
       "src": "images/reading/r6d5_p105_1.png",
       "kind": "image",
@@ -2872,9 +2874,7 @@
       "src": "images/reading/r6d5_p105_7.png",
       "kind": "image",
       "page": 105
-    }
-  ],
-  "r6d6": [
+    },
     {
       "src": "images/reading/r6d6_p106_1.png",
       "kind": "image",
@@ -2909,7 +2909,9 @@
       "src": "images/reading/r6d6_p106_7.png",
       "kind": "image",
       "page": 106
-    },
+    }
+  ],
+  "r6d7": [
     {
       "src": "images/reading/r6d6_p107_1.png",
       "kind": "image",
@@ -2944,9 +2946,7 @@
       "src": "images/reading/r6d6_p107_7.png",
       "kind": "image",
       "page": 107
-    }
-  ],
-  "r6d7": [
+    },
     {
       "src": "images/reading/r6d7_p108_1.png",
       "kind": "image",

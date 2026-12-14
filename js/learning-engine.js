@@ -114,6 +114,67 @@ export function recordReviewResult(previous, input) {
   };
 }
 
+/** Short stable hash of the question a review record was graded against (FNV-1a). */
+export function reviewFingerprint(review) {
+  const options = (Array.isArray(review?.options) ? review.options : []).map((option) => String(option ?? '')).filter(Boolean).slice(0, 8);
+  const text = `${String(review?.prompt ?? '')}\u0000${options.join('\u0001')}\u0000${Number(review?.correctIndex)}`;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+const reviewTime = (review) => Date.parse(review?.lastReviewedAt) || 0;
+
+/**
+ * Re-points book-question records at the source-verified answer key.
+ * `table[key]` = { from, now, to, target }: fingerprints of the question the key held before
+ * the verification (`from`) and holds now (`now`, null when nothing gradable is there), and
+ * where the old question's verified version lives (`to` + its content `target`, or null).
+ * A record describing the current question is kept; one describing the old question moves
+ * to its verified version (progress reset when the correct answer changed); any other record
+ * at a changed key is retired: it stays as history but stops counting as evidence.
+ * Matching by content keeps this idempotent across devices without a stored marker.
+ */
+export function applyAnswerKeyMigration(reviews, table = {}, now = new Date()) {
+  const nowIso = (now instanceof Date ? now : new Date(now)).toISOString();
+  const before = new Map();
+  const after = new Map();
+  // Latest review wins; on a tie the record already stored at that key beats a moved copy,
+  // so re-migrating an old cloud row on the next pull changes nothing.
+  const keep = (review, isMoved = false) => {
+    const current = after.get(review.key);
+    const delta = current ? reviewTime(review) - reviewTime(current) : 1;
+    if (delta > 0 || (delta === 0 && !isMoved)) after.set(review.key, review);
+  };
+  for (const review of Array.isArray(reviews) ? reviews : []) {
+    if (!review?.key) continue;
+    before.set(review.key, review);
+    const entry = review.source === 'lesson-book' ? table[review.key] : null;
+    const fingerprint = entry ? reviewFingerprint(review) : '';
+    if (!entry || (entry.now && fingerprint === entry.now)) {
+      keep(review);
+      continue;
+    }
+    if (fingerprint !== entry.from || !entry.target) {
+      keep({ ...review, source: 'retired' });
+      continue;
+    }
+    const { lessonId, prompt, options, correctIndex } = entry.target;
+    const correctAnswer = String(options[correctIndex] ?? '');
+    const moved = { ...review, key: entry.to, lessonId, prompt, options: [...options], correctIndex, correctAnswer };
+    if (String(review.correctAnswer ?? '') !== correctAnswer) {
+      // The old attempts were graded against a wrong key: start over, due now, unassessed.
+      Object.assign(moved, { attempts: 0, correctAttempts: 0, lapses: 0, intervalDays: 0, lastResult: 'correct', selectedAnswer: '', dueAt: nowIso });
+    }
+    keep(moved, moved.key !== review.key);
+  }
+  const changed = [...after.values()].filter((review) => JSON.stringify(before.get(review.key)) !== JSON.stringify(review));
+  return { reviews: [...after.values()], changed };
+}
+
 export function getDueReviews(reviews, now = new Date()) {
   const timestamp = now instanceof Date ? now.getTime() : new Date(now).getTime();
   return (reviews || [])

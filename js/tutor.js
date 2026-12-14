@@ -47,7 +47,7 @@ function systemPrompt() {
   }
 
   if (lessonContext?.focusedQuestion) {
-    prompt += `\n\nCâu cần giải thích trước tiên: ${JSON.stringify(lessonContext.focusedQuestion)}. Dùng tiếng Việt, chỉ ra lý do lựa chọn sai, giải thích các lựa chọn, nếu nguồn là ai-reference thì ghi rõ đáp án chỉ là tham khảo, chưa đối chiếu sách.`;
+    prompt += `\n\nCâu cần giải thích trước tiên: ${JSON.stringify(lessonContext.focusedQuestion)}. Dùng tiếng Việt, chỉ ra lý do lựa chọn sai, giải thích các lựa chọn. Trường source: book-key là đáp án in trong sách, hãy giải thích theo đúng đáp án đó; ai-reference hoặc unverified nghĩa là sách không in đáp án cho câu này, nên nói rõ đây chỉ là gợi ý tham khảo và không khẳng định như đáp án chính thức.`;
   }
   if (lessonContext) {
     prompt += `\n\nNgữ cảnh bài học đang mở (nội dung nguồn sách, không được thay thế hoặc bịa thêm):\nDanh mục: ${lessonContext.category || ''}\nTiêu đề: ${lessonContext.title || ''}\nTiêu đề tiếng Anh: ${lessonContext.titleEn || ''}\nDữ liệu: ${lessonContext.content || ''}\nHãy tập trung câu hỏi và giải thích vào đúng bài này.`;

@@ -1,0 +1,5270 @@
+{
+ "category": "vocabulary",
+ "sourcePdf": "50. Somatome N2 Goi.pdf",
+ "keyLocation": "Daily lessons: boxed 'NNページの答え' line at bottom of PDF page (practice page + 2, or later page when a 実戦 spread intervenes); 7日目 実戦問題 in 解答・解説 PDF pages 151-154",
+ "lessons": {
+  "v1d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v1d1 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 15,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v1d1 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 15,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v1d1 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 15,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v1d1 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 15,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v1d1 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 15,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v1d1 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 15,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v1d1 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 15,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v1d1 練習 ⑧",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 15,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v1d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v1d2 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 17,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v1d2 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 17,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v1d2 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 17,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v1d2 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 17,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v1d2 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 17,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v1d2 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 17,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v1d2 練習 ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 17,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v1d2 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 17,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v1d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v1d3 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 19,
+     "note": "mismatch confirmed on PDF p.17"
+    },
+    {
+     "index": 1,
+     "bookLabel": "v1d3 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 19,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v1d3 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 19,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v1d3 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 19,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v1d3 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 19,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v1d3 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 19,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v1d3 練習 ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 19,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v1d3 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 19,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v1d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v1d4 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v1d4 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v1d4 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v1d4 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v1d4 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v1d4 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v1d4 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 21,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v1d4 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 21,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v1d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v1d5 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 23,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v1d5 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 23,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v1d5 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 23,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v1d5 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 23,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v1d5 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 23,
+     "note": "mismatch confirmed on PDF p.21"
+    },
+    {
+     "index": 5,
+     "bookLabel": "v1d5 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 23,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v1d5 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 23,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v1d5 練習 ⑧",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 23,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v1d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v1d6 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 26,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v1d6 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 26,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v1d6 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 26,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v1d6 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 26,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v1d6 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 26,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v1d6 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 26,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v1d6 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 26,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v1d6 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 26,
+     "note": "mismatch confirmed on PDF p.23"
+    }
+   ],
+   "notes": ""
+  },
+  "v2d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v2d1 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 31,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v2d1 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 31,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v2d1 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 31,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v2d1 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 31,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v2d1 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 31,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v2d1 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 31,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v2d1 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 31,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v2d1 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 31,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v2d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v2d2 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v2d2 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v2d2 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v2d2 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v2d2 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v2d2 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v2d2 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 33,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v2d2 練習 ⑧",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 33,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v2d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v2d3 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 35,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v2d3 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 35,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v2d3 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 35,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v2d3 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 35,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v2d3 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 35,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v2d3 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 35,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v2d3 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 35,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v2d3 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 35,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v2d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v2d4 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v2d4 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v2d4 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v2d4 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v2d4 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v2d4 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v2d4 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 37,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v2d4 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 37,
+     "note": "mismatch confirmed on PDF p.35"
+    }
+   ],
+   "notes": ""
+  },
+  "v2d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v2d5 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v2d5 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v2d5 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v2d5 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v2d5 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v2d5 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v2d5 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 39,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v2d5 練習 ⑧",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 39,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v2d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v2d6 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 42,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v2d6 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 42,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v2d6 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 42,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v2d6 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 42,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v2d6 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 42,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v2d6 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 42,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v2d6 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 42,
+     "note": "mismatch confirmed on PDF p.39"
+    },
+    {
+     "index": 7,
+     "bookLabel": "v2d6 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 42,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v3d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v3d1 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 47,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v3d1 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 47,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v3d1 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 47,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v3d1 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 47,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v3d1 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 47,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v3d1 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 47,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v3d1 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 47,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v3d1 練習 ⑧",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 47,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v3d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v3d2 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v3d2 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v3d2 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v3d2 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v3d2 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v3d2 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v3d2 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 49,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v3d2 練習 ⑧",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 49,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v3d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v3d3 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v3d3 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v3d3 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v3d3 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v3d3 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v3d3 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v3d3 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 51,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v3d3 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 51,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v3d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v3d4 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v3d4 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v3d4 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v3d4 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v3d4 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v3d4 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v3d4 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 53,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v3d4 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 53,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v3d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v3d5 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 55,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v3d5 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 55,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v3d5 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 55,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v3d5 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 55,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v3d5 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 55,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v3d5 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 55,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v3d5 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 55,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v3d5 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 55,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v3d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v3d6 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 58,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v3d6 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 58,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v3d6 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 58,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v3d6 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 58,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v3d6 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 58,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v3d6 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 58,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v3d6 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 58,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v3d6 練習 ⑧",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 58,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v4d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v4d1 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 63,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v4d1 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 63,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v4d1 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 63,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v4d1 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 63,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v4d1 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 63,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v4d1 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 63,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v4d1 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 63,
+     "note": "mismatch confirmed on PDF p.61"
+    },
+    {
+     "index": 7,
+     "bookLabel": "v4d1 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 63,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v4d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v4d2 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 65,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v4d2 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 65,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v4d2 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 65,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v4d2 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 65,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v4d2 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 65,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v4d2 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 65,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v4d2 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 65,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v4d2 練習 ⑧",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 65,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v4d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v4d3 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 67,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v4d3 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 67,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v4d3 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 67,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v4d3 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 67,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v4d3 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 67,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v4d3 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 67,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v4d3 練習 ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 67,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v4d3 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 67,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v4d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v4d4 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v4d4 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v4d4 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v4d4 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v4d4 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v4d4 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v4d4 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 69,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v4d4 練習 ⑧",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 69,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v4d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v4d5 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 71,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v4d5 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 71,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v4d5 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 71,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v4d5 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 71,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v4d5 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 71,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v4d5 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 71,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v4d5 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 71,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v4d5 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 71,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v4d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v4d6 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 74,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v4d6 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 74,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v4d6 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 74,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v4d6 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 74,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v4d6 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 74,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v4d6 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 74,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v4d6 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 74,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v4d6 練習 ⑧",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 74,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v5d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v5d1 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 79,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v5d1 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 79,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v5d1 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 79,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v5d1 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 79,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v5d1 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 79,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v5d1 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 79,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v5d1 練習 ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 79,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v5d1 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 79,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v5d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v5d2 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v5d2 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v5d2 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v5d2 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v5d2 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v5d2 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v5d2 練習 ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 81,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v5d2 練習 ⑧",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 81,
+     "note": "mismatch confirmed on PDF p.79"
+    }
+   ],
+   "notes": ""
+  },
+  "v5d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v5d3 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v5d3 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v5d3 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v5d3 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v5d3 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v5d3 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v5d3 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 83,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v5d3 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 83,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v5d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v5d4 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 85,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v5d4 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 85,
+     "note": "mismatch confirmed on PDF p.83"
+    },
+    {
+     "index": 2,
+     "bookLabel": "v5d4 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 85,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v5d4 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 85,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v5d4 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 85,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v5d4 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 85,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v5d4 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 85,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v5d4 練習 ⑧",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 85,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v5d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v5d5 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 87,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v5d5 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 87,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v5d5 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 87,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v5d5 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 87,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v5d5 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 87,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v5d5 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 87,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v5d5 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 87,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v5d5 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 87,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v5d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v5d6 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 90,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v5d6 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 90,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v5d6 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 90,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v5d6 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 90,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v5d6 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 90,
+     "note": "mismatch confirmed on PDF p.87"
+    },
+    {
+     "index": 5,
+     "bookLabel": "v5d6 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 90,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v5d6 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 90,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v5d6 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 90,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v6d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v6d1 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 95,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v6d1 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 95,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v6d1 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 95,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v6d1 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 95,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v6d1 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 95,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v6d1 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 95,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v6d1 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 95,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v6d1 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 95,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v6d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v6d2 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v6d2 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v6d2 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v6d2 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v6d2 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v6d2 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v6d2 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 97,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v6d2 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 97,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v6d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v6d3 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v6d3 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 99,
+     "note": "mismatch confirmed on PDF p.97"
+    },
+    {
+     "index": 2,
+     "bookLabel": "v6d3 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v6d3 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v6d3 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v6d3 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v6d3 練習 ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 99,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v6d3 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 99,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v6d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v6d4 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v6d4 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v6d4 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v6d4 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v6d4 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v6d4 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v6d4 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 101,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v6d4 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 101,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v6d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v6d5 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 103,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v6d5 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 103,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v6d5 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 103,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v6d5 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 103,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v6d5 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 103,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v6d5 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 103,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v6d5 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 103,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v6d5 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 103,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v6d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v6d6 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 106,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v6d6 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 106,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v6d6 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 106,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v6d6 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 106,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v6d6 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 106,
+     "note": "mismatch confirmed on PDF p.103"
+    },
+    {
+     "index": 5,
+     "bookLabel": "v6d6 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 106,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v6d6 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 106,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v6d6 練習 ⑧",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 106,
+     "note": ""
+    }
+   ],
+   "notes": "Answer box (PDF p.106) is misprinted '101ページの答え' (should be 103); assigned by position (follows practice page 103; 104-105 is the 実戦 spread)."
+  },
+  "v7d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v7d1 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 111,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v7d1 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 111,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v7d1 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 111,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v7d1 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 111,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v7d1 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 111,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v7d1 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 111,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v7d1 練習 ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 111,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v7d1 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 111,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v7d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v7d2 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 113,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v7d2 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 113,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v7d2 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 113,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v7d2 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 113,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v7d2 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 113,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v7d2 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 113,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v7d2 練習 ⑦",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 113,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v7d2 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 113,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v7d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v7d3 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 115,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v7d3 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 115,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v7d3 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 115,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v7d3 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 115,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v7d3 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 115,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v7d3 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 115,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v7d3 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 115,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v7d3 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 115,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v7d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v7d4 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 117,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v7d4 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 117,
+     "note": "mismatch confirmed on PDF p.115"
+    },
+    {
+     "index": 2,
+     "bookLabel": "v7d4 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 117,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v7d4 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 117,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v7d4 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 117,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v7d4 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 117,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v7d4 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 117,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v7d4 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 117,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v7d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v7d5 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 119,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v7d5 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 119,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v7d5 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 119,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v7d5 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 119,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v7d5 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 119,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v7d5 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 119,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v7d5 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 119,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v7d5 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 119,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v7d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v7d6 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 122,
+     "note": "mismatch confirmed on PDF p.119"
+    },
+    {
+     "index": 1,
+     "bookLabel": "v7d6 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 122,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v7d6 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 122,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v7d6 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 122,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v7d6 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 122,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v7d6 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 122,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v7d6 練習 ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 122,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v7d6 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 122,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v8d1": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v8d1 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 127,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v8d1 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 127,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v8d1 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 127,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v8d1 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 127,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v8d1 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 127,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v8d1 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 127,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v8d1 練習 ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 127,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v8d1 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 127,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v8d2": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v8d2 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 129,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v8d2 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 129,
+     "note": "mismatch confirmed on PDF p.127"
+    },
+    {
+     "index": 2,
+     "bookLabel": "v8d2 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 129,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v8d2 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 129,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v8d2 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 129,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v8d2 練習 ⑥",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 129,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v8d2 練習 ⑦",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 129,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v8d2 練習 ⑧",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 129,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v8d3": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v8d3 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 131,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v8d3 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 131,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v8d3 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 131,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v8d3 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 131,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v8d3 練習 ⑤",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 131,
+     "note": "mismatch confirmed on PDF p.129"
+    },
+    {
+     "index": 5,
+     "bookLabel": "v8d3 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 131,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v8d3 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 131,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v8d3 練習 ⑧",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 131,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v8d4": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v8d4 練習 ①",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 133,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v8d4 練習 ②",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 133,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v8d4 練習 ③",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 133,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v8d4 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 133,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v8d4 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 133,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v8d4 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 133,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v8d4 練習 ⑦",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 133,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v8d4 練習 ⑧",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 133,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v8d5": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v8d5 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 135,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "v8d5 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 135,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v8d5 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 135,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v8d5 練習 ④",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 135,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v8d5 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 135,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "v8d5 練習 ⑥",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 135,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "v8d5 練習 ⑦",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 135,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "v8d5 練習 ⑧",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 135,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v8d6": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "v8d6 練習 ①",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 138,
+     "note": "mismatch confirmed on PDF p.135"
+    },
+    {
+     "index": 1,
+     "bookLabel": "v8d6 練習 ②",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 138,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "v8d6 練習 ③",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 138,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "v8d6 練習 ④",
+     "bookAnswer": "a",
+     "answerIndex": 0,
+     "pdfPage": 138,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "v8d6 練習 ⑤",
+     "bookAnswer": "b",
+     "answerIndex": 1,
+     "pdfPage": 138,
+     "note": ""
+    }
+   ],
+   "notes": ""
+  },
+  "v1d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7日目 実戦問題 実戦 1",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "7日目 実戦問題 実戦 2",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "7日目 実戦問題 実戦 3",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7日目 実戦問題 実戦 4",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "7日目 実戦問題 実戦 5",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7日目 実戦問題 実戦 6",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "7日目 実戦問題 実戦 7",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "7日目 実戦問題 実戦 8",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 8,
+     "bookLabel": "7日目 実戦問題 実戦 9",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 9,
+     "bookLabel": "7日目 実戦問題 実戦 10",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 10,
+     "bookLabel": "7日目 実戦問題 実戦 11",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 11,
+     "bookLabel": "7日目 実戦問題 実戦 12",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 12,
+     "bookLabel": "7日目 実戦問題 実戦 13",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 13,
+     "bookLabel": "7日目 実戦問題 実戦 14",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 14,
+     "bookLabel": "7日目 実戦問題 実戦 15",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 15,
+     "bookLabel": "7日目 実戦問題 実戦 16",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 16,
+     "bookLabel": "7日目 実戦問題 実戦 17",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 17,
+     "bookLabel": "7日目 実戦問題 実戦 18",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 18,
+     "bookLabel": "7日目 実戦問題 実戦 19",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 19,
+     "bookLabel": "7日目 実戦問題 実戦 20",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 151,
+     "note": ""
+    }
+   ],
+   "notes": "実戦問題 key (PDF p.151) also has 問題4 items 21-25 that are not in the JSON (JSON holds items 1-20 only). Same for v2d7..v8d7.",
+   "addQuestions": [
+    {
+     "prompt": "問題4 次の言葉の使い方として最もよいものを、1・2・3・4から一つ選びなさい。 つまらないものですが",
+     "options": [
+      "1 よくいらっしゃいました。<u>つまらないものですが</u>、お元気でしたか。",
+      "2 <u>つまらないものですが</u>、どうぞゆっくりしていってください。",
+      "3 これ、<u>つまらないものですが</u>、よかったらどうぞ。",
+      "4 ありがとうございます。<u>つまらないものですが</u>、{遠慮|えんりょ}なくいただきます。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "pdfPage": 26,
+     "bookLabel": "実戦 21"
+    },
+    {
+     "prompt": "高くつく",
+     "options": [
+      "1 あのビル、36階建てですが、とても<u>高くつきます</u>ね。",
+      "2 チラシを見て遠くのスーパーへ行ったが、交通費がかかってかえって<u>高くついた</u>。",
+      "3 富士山は日本でいちばん<u>高くつく</u>山です。",
+      "4 オークションで古いテレビが<u>高くついて</u>売れた。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "pdfPage": 26,
+     "bookLabel": "実戦 22"
+    },
+    {
+     "prompt": "甘える",
+     "options": [
+      "1 {子猫|こねこ}が<u>甘えた</u>声で鳴いていた。",
+      "2 このケーキはとても<u>甘える</u>。",
+      "3 彼は一人っ子なのでとても<u>甘えて</u>育てられたようです。",
+      "4 社長は今日は{機嫌|きげん}が悪く、<u>甘えている</u>。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "pdfPage": 26,
+     "bookLabel": "実戦 23"
+    },
+    {
+     "prompt": "ける",
+     "options": [
+      "1 顔を手で<u>けられて</u>、けがをした。",
+      "2 いたずらが見つかって、父に大声で<u>けられた</u>。",
+      "3 前の席を<u>けらないで</u>ください。",
+      "4 最後まで、ボールをゴールに<u>けられなかった</u>。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "pdfPage": 26,
+     "bookLabel": "実戦 24"
+    },
+    {
+     "prompt": "召し上がる",
+     "options": [
+      "1 ただいまお茶を<u>お召し上がり</u>します。",
+      "2 寒いので家の中へ<u>お召し上がり</u>ください。",
+      "3 これはこれは、遠いところまでようこそ<u>お召し上がり</u>くださいました。",
+      "4 冷めないうちに、どうぞ<u>お召し上がり</u>ください。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 26,
+     "bookLabel": "実戦 25"
+    }
+   ]
+  },
+  "v2d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7日目 実戦問題 実戦 1",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "7日目 実戦問題 実戦 2",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "7日目 実戦問題 実戦 3",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7日目 実戦問題 実戦 4",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "7日目 実戦問題 実戦 5",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7日目 実戦問題 実戦 6",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "7日目 実戦問題 実戦 7",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "7日目 実戦問題 実戦 8",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 8,
+     "bookLabel": "7日目 実戦問題 実戦 9",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 9,
+     "bookLabel": "7日目 実戦問題 実戦 10",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 10,
+     "bookLabel": "7日目 実戦問題 実戦 11",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 11,
+     "bookLabel": "7日目 実戦問題 実戦 12",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 12,
+     "bookLabel": "7日目 実戦問題 実戦 13",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 13,
+     "bookLabel": "7日目 実戦問題 実戦 14",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 14,
+     "bookLabel": "7日目 実戦問題 実戦 15",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 15,
+     "bookLabel": "7日目 実戦問題 実戦 16",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 16,
+     "bookLabel": "7日目 実戦問題 実戦 17",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 17,
+     "bookLabel": "7日目 実戦問題 実戦 18",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 18,
+     "bookLabel": "7日目 実戦問題 実戦 19",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 151,
+     "note": ""
+    },
+    {
+     "index": 19,
+     "bookLabel": "7日目 実戦問題 実戦 20",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 151,
+     "note": ""
+    }
+   ],
+   "notes": "",
+   "addQuestions": [
+    {
+     "prompt": "問題4 次の言葉の使い方として最もよいものを、1・2・3・4から一つ選びなさい。 こなす",
+     "options": [
+      "1 ミーティングを<u>こなして</u>います。",
+      "2 彼は早めに昼食を<u>こなした</u>。",
+      "3 電話の{保留|ほりゅう}を<u>こなした</u>。",
+      "4 スケジュールどおり仕事を<u>こなして</u>いった。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 42,
+     "bookLabel": "実戦 21"
+    },
+    {
+     "prompt": "ゴマをする",
+     "options": [
+      "1 部長は正直に社長に<u>ゴマをすった</u>。",
+      "2 上司に<u>ゴマをすらない</u>ように、{相談|そうだん}にのった。",
+      "3 彼は上司に<u>ゴマをすり</u>ながら出世した。",
+      "4 疲れたのでちょっと<u>ゴマをすって</u>もいいでしょうか。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "pdfPage": 42,
+     "bookLabel": "実戦 22"
+    },
+    {
+     "prompt": "席を外す",
+     "options": [
+      "1 課長の鈴木はあいにく今、<u>席を外して</u>おります。",
+      "2 課長の鈴木が<u>席を外して</u>お{伺|うかが}いいたします。",
+      "3 バスで老人に<u>席を外した</u>。",
+      "4 朝のラッシュ時、電車は<u>席を外して</u>運行している。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "pdfPage": 42,
+     "bookLabel": "実戦 23"
+    },
+    {
+     "prompt": "長引く",
+     "options": [
+      "1 電車に乗り遅れて、待ち合わせに<u>長引いて</u>しまった。",
+      "2 彼のメールは、文章が<u>長引いて</u>読みにくいです。",
+      "3 家から会社まで遠いので、毎日通勤に時間が<u>長引いて</u>います。",
+      "4 打ち合わせが<u>長引いて</u>、次の約束に遅れてしまいました。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 42,
+     "bookLabel": "実戦 24"
+    },
+    {
+     "prompt": "{添付|てんぷ}する",
+     "options": [
+      "1 カーソルを一番右に<u>添付した</u>。",
+      "2 {履歴|りれき}書に写真を<u>添付して</u>送ってください。",
+      "3 余分な{画像|がぞう}をパソコンから<u>添付した</u>。",
+      "4 プリンターのインクが<u>添付した</u>。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "pdfPage": 42,
+     "bookLabel": "実戦 25"
+    }
+   ]
+  },
+  "v3d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7日目 実戦問題 実戦 1",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "7日目 実戦問題 実戦 2",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "7日目 実戦問題 実戦 3",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7日目 実戦問題 実戦 4",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "7日目 実戦問題 実戦 5",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7日目 実戦問題 実戦 6",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "7日目 実戦問題 実戦 7",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "7日目 実戦問題 実戦 8",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 8,
+     "bookLabel": "7日目 実戦問題 実戦 9",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 9,
+     "bookLabel": "7日目 実戦問題 実戦 10",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 10,
+     "bookLabel": "7日目 実戦問題 実戦 11",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 11,
+     "bookLabel": "7日目 実戦問題 実戦 12",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 12,
+     "bookLabel": "7日目 実戦問題 実戦 13",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 13,
+     "bookLabel": "7日目 実戦問題 実戦 14",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 14,
+     "bookLabel": "7日目 実戦問題 実戦 15",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 15,
+     "bookLabel": "7日目 実戦問題 実戦 16",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 16,
+     "bookLabel": "7日目 実戦問題 実戦 17",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 17,
+     "bookLabel": "7日目 実戦問題 実戦 18",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 18,
+     "bookLabel": "7日目 実戦問題 実戦 19",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 19,
+     "bookLabel": "7日目 実戦問題 実戦 20",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 152,
+     "note": ""
+    }
+   ],
+   "notes": "",
+   "addQuestions": [
+    {
+     "prompt": "問題4 次の言葉の使い方として最もよいものを、1・2・3・4から一つ選びなさい。 さわやかな",
+     "options": [
+      "1 何回も試験に落ちて、<u>さわやかな</u>気持ちになりました。",
+      "2 昨日の大雨がうそのように、<u>さわやかな</u>朝を{迎|むか}えています。",
+      "3 お酒をよく飲んで大声を出す<u>さわやかな</u>男性はきらいです。",
+      "4 <u>さわやかな</u>食事ですが、どうぞ召し上がってください。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "pdfPage": 58,
+     "bookLabel": "実戦 21"
+    },
+    {
+     "prompt": "ひきょうな",
+     "options": [
+      "1 彼女はいつも人のアイデアを{盗|ぬす}む<u>ひきょうな</u>人だ。",
+      "2 彼はいつも<u>ひきょうな</u>服を着ているから、目立つ。",
+      "3 遅刻ばかりしていると、みんなに<u>ひきょうな</u>人だと思われますよ。",
+      "4 最近、<u>ひきょうな</u>言葉づかいをしている若い人が多い。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "pdfPage": 58,
+     "bookLabel": "実戦 22"
+    },
+    {
+     "prompt": "頼もしい",
+     "options": [
+      "1 彼はカッコ良くて、{礼儀|れいぎ}<u>頼もしい</u>男性だ。",
+      "2 お金がたまったら、<u>頼もしい</u>車を買おう。",
+      "3 うちの庭に、太くて<u>頼もしい</u>木がある。",
+      "4 小さかった息子が立派に成長して<u>頼もしい</u>青年になった。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 58,
+     "bookLabel": "実戦 23"
+    },
+    {
+     "prompt": "{要領|ようりょう}がいい",
+     "options": [
+      "1 彼女は洋服の<u>要領がいい</u>ですね。",
+      "2 手の<u>要領がいい</u>彼女は、{編|あ}み物が上手です。",
+      "3 彼は<u>要領がいい</u>ので、どんどん{出世|しゅっせ}していった。",
+      "4 この子猫はおとなしくてとても<u>要領がいい</u>ですね。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "pdfPage": 58,
+     "bookLabel": "実戦 24"
+    },
+    {
+     "prompt": "あつかましい",
+     "options": [
+      "1 夏は夜も<u>あつかましい</u>ので、寝苦しい。",
+      "2 この<u>あつかましい</u>百科事典がすべて電子辞書に入っています。",
+      "3 スピーカーの音量が<u>あつかましい</u>のでちょっと下げてくれませんか。",
+      "4 <u>あつかましい</u>お願いで申し訳ありませんが、駅まで車に乗せてくれませんか。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 58,
+     "bookLabel": "実戦 25"
+    }
+   ]
+  },
+  "v4d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7日目 実戦問題 実戦 1",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "7日目 実戦問題 実戦 2",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "7日目 実戦問題 実戦 3",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7日目 実戦問題 実戦 4",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "7日目 実戦問題 実戦 5",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7日目 実戦問題 実戦 6",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "7日目 実戦問題 実戦 7",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "7日目 実戦問題 実戦 8",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 8,
+     "bookLabel": "7日目 実戦問題 実戦 9",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 9,
+     "bookLabel": "7日目 実戦問題 実戦 10",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 10,
+     "bookLabel": "7日目 実戦問題 実戦 11",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 11,
+     "bookLabel": "7日目 実戦問題 実戦 12",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 12,
+     "bookLabel": "7日目 実戦問題 実戦 13",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 13,
+     "bookLabel": "7日目 実戦問題 実戦 14",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 14,
+     "bookLabel": "7日目 実戦問題 実戦 15",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 15,
+     "bookLabel": "7日目 実戦問題 実戦 16",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 16,
+     "bookLabel": "7日目 実戦問題 実戦 17",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 17,
+     "bookLabel": "7日目 実戦問題 実戦 18",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 152,
+     "note": ""
+    },
+    {
+     "index": 18,
+     "bookLabel": "7日目 実戦問題 実戦 19",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 152,
+     "note": "mismatch confirmed on PDF p.73"
+    },
+    {
+     "index": 19,
+     "bookLabel": "7日目 実戦問題 実戦 20",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 152,
+     "note": ""
+    }
+   ],
+   "notes": "",
+   "addQuestions": [
+    {
+     "prompt": "問題4 次の言葉の使い方として最もよいものを、1・2・3・4から一つ選びなさい。 まさか",
+     "options": [
+      "1 この犬は頭がよくて、<u>まさか</u>サルか人間のようだ。",
+      "2 <u>まさか</u>彼女が本当は男だったとは、信じられない。",
+      "3 <u>まさか</u>それが私の言いたかったことです。",
+      "4 今日は、<u>まさか</u>仕事があるので行けません。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "pdfPage": 74,
+     "bookLabel": "実戦 21"
+    },
+    {
+     "prompt": "にわかに",
+     "options": [
+      "1 急に言われても、<u>にわかには</u>決められない。",
+      "2 ショーが7時に<u>にわかに</u>始まった。",
+      "3 <u>にわかに</u>100人は集まっているだろう。",
+      "4 「大変です！ <u>にわかに</u>来てください！」"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "pdfPage": 74,
+     "bookLabel": "実戦 22"
+    },
+    {
+     "prompt": "いっそ",
+     "options": [
+      "1 頼んだピザが<u>いっそ</u>来ていない。",
+      "2 あちこち修理するよりも、<u>いっそ</u>家を新しく建て直してしまおう。",
+      "3 お酒を加えたら、料理が<u>いっそ</u>おいしくなった。",
+      "4 のどがかわいていたので、水を<u>いっそ</u>飲んでしまった。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "pdfPage": 74,
+     "bookLabel": "実戦 23"
+    },
+    {
+     "prompt": "しょっちゅう",
+     "options": [
+      "1 そのチケットは<u>しょっちゅう</u>売り切れてしまった。",
+      "2 練習したのでギターが<u>しょっちゅう</u>うまくなってきた。",
+      "3 母は<u>しょっちゅう</u>{文句|もんく}を言っている。",
+      "4 単語を<u>しょっちゅう</u>覚えたのに英語の成績が悪かった。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "pdfPage": 74,
+     "bookLabel": "実戦 24"
+    },
+    {
+     "prompt": "むしろ",
+     "options": [
+      "1 あのチンパンジーはサルと言うよりも<u>むしろ</u>人間に近いです。",
+      "2 トレーニングのおかげで<u>むしろ</u>体がきたえられた。",
+      "3 あの大会社の社長は<u>むしろ</u>お金をたくさん持っている。",
+      "4 その高層ビルは<u>むしろ</u>完成した。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "pdfPage": 74,
+     "bookLabel": "実戦 25"
+    }
+   ]
+  },
+  "v5d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7日目 実戦問題 実戦 1",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "7日目 実戦問題 実戦 2",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "7日目 実戦問題 実戦 3",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7日目 実戦問題 実戦 4",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "7日目 実戦問題 実戦 5",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7日目 実戦問題 実戦 6",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "7日目 実戦問題 実戦 7",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "7日目 実戦問題 実戦 8",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 8,
+     "bookLabel": "7日目 実戦問題 実戦 9",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 9,
+     "bookLabel": "7日目 実戦問題 実戦 10",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 10,
+     "bookLabel": "7日目 実戦問題 実戦 11",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 11,
+     "bookLabel": "7日目 実戦問題 実戦 12",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 12,
+     "bookLabel": "7日目 実戦問題 実戦 13",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 13,
+     "bookLabel": "7日目 実戦問題 実戦 14",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 14,
+     "bookLabel": "7日目 実戦問題 実戦 15",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 15,
+     "bookLabel": "7日目 実戦問題 実戦 16",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 16,
+     "bookLabel": "7日目 実戦問題 実戦 17",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 153,
+     "note": "mismatch confirmed on PDF p.89"
+    },
+    {
+     "index": 17,
+     "bookLabel": "7日目 実戦問題 実戦 18",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 153,
+     "note": "mismatch confirmed on PDF p.89"
+    },
+    {
+     "index": 18,
+     "bookLabel": "7日目 実戦問題 実戦 19",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 153,
+     "note": "mismatch confirmed on PDF p.89"
+    },
+    {
+     "index": 19,
+     "bookLabel": "7日目 実戦問題 実戦 20",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 153,
+     "note": "mismatch confirmed on PDF p.89"
+    }
+   ],
+   "notes": "",
+   "addQuestions": [
+    {
+     "prompt": "問題4 次の言葉の使い方として最もよいものを、1・2・3・4から一つ選びなさい。 合計",
+     "options": [
+      "1 新しい仕事の<u>合計</u>をした。",
+      "2 勉強の<u>合計</u>におやつを食べた。",
+      "3 他校のチームと<u>合計</u>で練習をした。",
+      "4 お買い物金額は<u>合計</u>で3万円になります。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 90,
+     "bookLabel": "実戦 21"
+    },
+    {
+     "prompt": "名人",
+     "options": [
+      "1 このお話は古典的<u>名人</u>です。",
+      "2 彼はオムレツ作りの<u>名人</u>です。",
+      "3 申込書に<u>名人</u>を書いた。",
+      "4 最近職場での<u>名人</u>関係がうまくいっていない。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "pdfPage": 90,
+     "bookLabel": "実戦 22"
+    },
+    {
+     "prompt": "目下",
+     "options": [
+      "1 彼女は部下など<u>目下</u>の人に対してはとても{厳|きび}しい人です。",
+      "2 彼女は<u>目下</u>に大きなほくろがあります。",
+      "3 高層ビルの最上階から<u>目下</u>を見るとくらくらする。",
+      "4 デパートの<u>目下</u>で買い物をした。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "pdfPage": 90,
+     "bookLabel": "実戦 23"
+    },
+    {
+     "prompt": "地味",
+     "options": [
+      "1 その映画で、彼女の役はとても<u>地味</u>で目立たなかった。",
+      "2 昨日の夜の地震は、とても<u>地味</u>だった。",
+      "3 このスープは、塩が薄くて<u>地味</u>だ。",
+      "4 高い山に登ると空気が<u>地味</u>になってくる。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "pdfPage": 90,
+     "bookLabel": "実戦 24"
+    },
+    {
+     "prompt": "物事",
+     "options": [
+      "1 家が狭くて、<u>物事</u>があふれている。",
+      "2 <u>物事</u>のために、一生{懸命|けんめい}勉強した。",
+      "3 その<u>物事</u>の作者は、いまや人気作家です。",
+      "4 <u>物事</u>には必ず裏と表があります。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 90,
+     "bookLabel": "実戦 25"
+    }
+   ]
+  },
+  "v6d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7日目 実戦問題 実戦 1",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "7日目 実戦問題 実戦 2",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "7日目 実戦問題 実戦 3",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7日目 実戦問題 実戦 4",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "7日目 実戦問題 実戦 5",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7日目 実戦問題 実戦 6",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "7日目 実戦問題 実戦 7",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "7日目 実戦問題 実戦 8",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 8,
+     "bookLabel": "7日目 実戦問題 実戦 9",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 9,
+     "bookLabel": "7日目 実戦問題 実戦 10",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 10,
+     "bookLabel": "7日目 実戦問題 実戦 11",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 11,
+     "bookLabel": "7日目 実戦問題 実戦 12",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 12,
+     "bookLabel": "7日目 実戦問題 実戦 13",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 13,
+     "bookLabel": "7日目 実戦問題 実戦 14",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 14,
+     "bookLabel": "7日目 実戦問題 実戦 15",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 15,
+     "bookLabel": "7日目 実戦問題 実戦 16",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 16,
+     "bookLabel": "7日目 実戦問題 実戦 17",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 17,
+     "bookLabel": "7日目 実戦問題 実戦 18",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 18,
+     "bookLabel": "7日目 実戦問題 実戦 19",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 153,
+     "note": ""
+    },
+    {
+     "index": 19,
+     "bookLabel": "7日目 実戦問題 実戦 20",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 153,
+     "note": ""
+    }
+   ],
+   "notes": "",
+   "addQuestions": [
+    {
+     "prompt": "問題4 次の言葉の使い方として最もよいものを、1・2・3・4から一つ選びなさい。 {特徴|とくちょう}",
+     "options": [
+      "1 最新の冷蔵庫は、省エネの<u>特徴</u>があります。",
+      "2 キリンは首が長いのが<u>特徴</u>です。",
+      "3 東京は人口が<u>特徴</u>に多い。",
+      "4 彼を<u>特徴</u>にあつかってはいけません。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "pdfPage": 106,
+     "bookLabel": "実戦 21"
+    },
+    {
+     "prompt": "改める",
+     "options": [
+      "1 彼は、先生に注意されて、{態度|たいど}を<u>改めた</u>。",
+      "2 テレビ番組がつまらないから、チャンネルを<u>改めよう</u>。",
+      "3 味を<u>改めた</u>ので、おいしくなった。",
+      "4 答えが間違っているかどうか<u>改めた</u>。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "pdfPage": 106,
+     "bookLabel": "実戦 22"
+    },
+    {
+     "prompt": "しゃぶる",
+     "options": [
+      "1 突然雨が<u>しゃぶって</u>きた。",
+      "2 ラーメンを<u>しゃぶって</u>食べました。",
+      "3 別れた彼からの手紙を<u>しゃぶって</u>捨てた。",
+      "4 {風邪|かぜ}でのどが痛いので、あめを<u>しゃぶった</u>。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 106,
+     "bookLabel": "実戦 23"
+    },
+    {
+     "prompt": "うなる",
+     "options": [
+      "1 赤ちゃんが<u>うなって</u>すやすや寝ている。",
+      "2 雷が<u>うなって</u>います。",
+      "3 問題の答えがわからず<u>うなって</u>しまった。",
+      "4 父に大きな声で<u>うなられて</u>しまった。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "pdfPage": 106,
+     "bookLabel": "実戦 24"
+    },
+    {
+     "prompt": "ワクチン",
+     "options": [
+      "1 <u>ワクチン</u>不足で、肌が荒れてしまった。",
+      "2 若いから彼は<u>ワクチン</u>にあふれている。",
+      "3 パソコンが<u>ワクチン</u>に{感染|かんせん}してしまった。",
+      "4 インフルエンザの<u>ワクチン</u>を{注射|ちゅうしゃ}してもらった。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 106,
+     "bookLabel": "実戦 25"
+    }
+   ]
+  },
+  "v7d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7日目 実戦問題 実戦 1",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 1,
+     "bookLabel": "7日目 実戦問題 実戦 2",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 154,
+     "note": "mismatch confirmed on PDF p.120"
+    },
+    {
+     "index": 2,
+     "bookLabel": "7日目 実戦問題 実戦 3",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7日目 実戦問題 実戦 4",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 4,
+     "bookLabel": "7日目 実戦問題 実戦 5",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7日目 実戦問題 実戦 6",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "7日目 実戦問題 実戦 7",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "7日目 実戦問題 実戦 8",
+     "bookAnswer": "3",
+     "answerIndex": null,
+     "pdfPage": 154,
+     "note": "printed key says 3 but p.120 option 3 is 生産; the key's own explanation reads 許可証の再発行 (= option 4 発行, the current data answer). Likely misprint in the book; maintainer decides. Options match PDF p.120."
+    },
+    {
+     "index": 8,
+     "bookLabel": "7日目 実戦問題 実戦 9",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 9,
+     "bookLabel": "7日目 実戦問題 実戦 10",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 10,
+     "bookLabel": "7日目 実戦問題 実戦 11",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 11,
+     "bookLabel": "7日目 実戦問題 実戦 12",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 12,
+     "bookLabel": "7日目 実戦問題 実戦 13",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 13,
+     "bookLabel": "7日目 実戦問題 実戦 14",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 14,
+     "bookLabel": "7日目 実戦問題 実戦 15",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 15,
+     "bookLabel": "7日目 実戦問題 実戦 16",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 16,
+     "bookLabel": "7日目 実戦問題 実戦 17",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 17,
+     "bookLabel": "7日目 実戦問題 実戦 18",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 18,
+     "bookLabel": "7日目 実戦問題 実戦 19",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 19,
+     "bookLabel": "7日目 実戦問題 実戦 20",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 154,
+     "note": "mismatch confirmed on PDF p.121"
+    }
+   ],
+   "notes": "",
+   "addQuestions": [
+    {
+     "prompt": "問題4 次の言葉の使い方として最もよいものを、1・2・3・4から一つ選びなさい。 {超|ちょう}",
+     "options": [
+      "1 あまり<u>超</u>カロリーの食事を取るのは体に良くない。",
+      "2 彼女は世界的な<u>超</u>女優です。",
+      "3 <u>超</u>気圧のせいで今日は天気がとてもよい。",
+      "4 {新幹線|しんかんせん}は以前、「夢の<u>超</u>特急」と呼ばれていたことがあった。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 122,
+     "bookLabel": "実戦 21"
+    },
+    {
+     "prompt": "{賃|ちん}",
+     "options": [
+      "1 アメリカに荷物を送るときの運送<u>賃</u>はとても高い。",
+      "2 車の修理<u>賃</u>はおいくらですか。",
+      "3 地下鉄の乗り<u>賃</u>が値上げされた。",
+      "4 家は広いが、遠くなったので電車<u>賃</u>が前よりかかる。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 122,
+     "bookLabel": "実戦 22"
+    },
+    {
+     "prompt": "{風|ふう}",
+     "options": [
+      "1 この店のうどんは関東<u>風</u>のつゆで色が黒い。",
+      "2 公園で日常<u>風</u>に犬の散歩をさせています。",
+      "3 その{衣装|いしょう}は見た<u>風</u>がちょっと悪いね。",
+      "4 これは立体<u>風</u>があるいい絵だと思います。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "pdfPage": 122,
+     "bookLabel": "実戦 23"
+    },
+    {
+     "prompt": "ごとに",
+     "options": [
+      "1 一日<u>ごとに</u>お{風呂|ふろ}に入ります。",
+      "2 私は、いつもリンゴを皮<u>ごとに</u>食べる。",
+      "3 この機械は、一台売れる<u>ごとに</u>多くの利益が出る。",
+      "4 先生が言った<u>ごとに</u>勉強しています。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "pdfPage": 122,
+     "bookLabel": "実戦 24"
+    },
+    {
+     "prompt": "たて",
+     "options": [
+      "1 彼の話し<u>たて</u>は父親にそっくりだ。",
+      "2 ご飯を食べ<u>たて</u>にして、どこへ行くの。",
+      "3 パソコンを使い<u>たて</u>にするのは難しい。",
+      "4 料理はでき<u>たて</u>がおいしい。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 122,
+     "bookLabel": "実戦 25"
+    }
+   ]
+  },
+  "v8d7": {
+   "questions": [
+    {
+     "index": 0,
+     "bookLabel": "7日目 実戦問題 実戦 1",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 154,
+     "note": "mismatch confirmed on PDF p.136"
+    },
+    {
+     "index": 1,
+     "bookLabel": "7日目 実戦問題 実戦 2",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 2,
+     "bookLabel": "7日目 実戦問題 実戦 3",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 3,
+     "bookLabel": "7日目 実戦問題 実戦 4",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 154,
+     "note": "mismatch confirmed on PDF p.136"
+    },
+    {
+     "index": 4,
+     "bookLabel": "7日目 実戦問題 実戦 5",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 5,
+     "bookLabel": "7日目 実戦問題 実戦 6",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 6,
+     "bookLabel": "7日目 実戦問題 実戦 7",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 7,
+     "bookLabel": "7日目 実戦問題 実戦 8",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 8,
+     "bookLabel": "7日目 実戦問題 実戦 9",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 9,
+     "bookLabel": "7日目 実戦問題 実戦 10",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 10,
+     "bookLabel": "7日目 実戦問題 実戦 11",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 11,
+     "bookLabel": "7日目 実戦問題 実戦 12",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 12,
+     "bookLabel": "7日目 実戦問題 実戦 13",
+     "bookAnswer": "4",
+     "answerIndex": 3,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 13,
+     "bookLabel": "7日目 実戦問題 実戦 14",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 14,
+     "bookLabel": "7日目 実戦問題 実戦 15",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 15,
+     "bookLabel": "7日目 実戦問題 実戦 16",
+     "bookAnswer": "2",
+     "answerIndex": 1,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 16,
+     "bookLabel": "7日目 実戦問題 実戦 17",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 17,
+     "bookLabel": "7日目 実戦問題 実戦 18",
+     "bookAnswer": "3",
+     "answerIndex": 2,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 18,
+     "bookLabel": "7日目 実戦問題 実戦 19",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 154,
+     "note": ""
+    },
+    {
+     "index": 19,
+     "bookLabel": "7日目 実戦問題 実戦 20",
+     "bookAnswer": "1",
+     "answerIndex": 0,
+     "pdfPage": 154,
+     "note": ""
+    }
+   ],
+   "notes": "",
+   "addQuestions": [
+    {
+     "prompt": "問題5 次の言葉の使い方として最もよいものを、1・2・3・4から一つ選びなさい。 腕がいい",
+     "options": [
+      "1 最近年のせいか右の<u>腕がいい</u>。",
+      "2 長{袖|そで}のシャツはちょっと<u>腕がいい</u>ですね。",
+      "3 <u>腕がいい</u>生活は長続きしない。",
+      "4 あそこの歯医者さん<u>腕がいい</u>と{評判|ひょうばん}です。"
+     ],
+     "answerIndex": 3,
+     "bookAnswer": "4",
+     "pdfPage": 138,
+     "bookLabel": "実戦 21"
+    },
+    {
+     "prompt": "目にあう",
+     "options": [
+      "1 ほめられて、かっこいい<u>目にあって</u>いる。",
+      "2 なまけて遊んでばかりいると、今に大変な<u>目にあう</u>よ。",
+      "3 あの子のいたずらは本当に悪い<u>目にあった</u>。",
+      "4 食べたことがなかったのに、食べる<u>目にあった</u>。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "pdfPage": 138,
+     "bookLabel": "実戦 22"
+    },
+    {
+     "prompt": "割り引く",
+     "options": [
+      "1 洋服を<u>割り引いて</u>もらって、着やすくなった。",
+      "2 同じものを2つ買ったら<u>割り引いて</u>くれた。",
+      "3 大きな石を<u>割り引いて</u>運んだ。",
+      "4 わからない漢字を辞書で<u>割り引いて</u>{調|しら}べた。"
+     ],
+     "answerIndex": 1,
+     "bookAnswer": "2",
+     "pdfPage": 138,
+     "bookLabel": "実戦 23"
+    },
+    {
+     "prompt": "立て替える",
+     "options": [
+      "1 会社の体制を<u>立て替えた</u>。",
+      "2 銀行から給料を<u>立て替えた</u>。",
+      "3 電車賃は私が<u>立て替えて</u>払っておきました。",
+      "4 {玄関|げんかん}に人が<u>立て替えて</u>います。"
+     ],
+     "answerIndex": 2,
+     "bookAnswer": "3",
+     "pdfPage": 138,
+     "bookLabel": "実戦 24"
+    },
+    {
+     "prompt": "口が軽い",
+     "options": [
+      "1 彼女は<u>口が軽い</u>ので、ないしょ話はしないほうがいいよ。",
+      "2 <u>口が軽い</u>ので、おやつを食べた。",
+      "3 彼は<u>口が軽く</u>自分のことしか話さなかった。",
+      "4 このお酒は飲んだ後の<u>口が軽い</u>。"
+     ],
+     "answerIndex": 0,
+     "bookAnswer": "1",
+     "pdfPage": 138,
+     "bookLabel": "実戦 25"
+    }
+   ]
+  }
+ },
+ "textCorrections": [
+  {
+   "lessonId": "v1d3",
+   "index": 0,
+   "field": "prompt",
+   "before": "① 大きいソファーがあって、とても（a. 座り心地 b. 舌心地）がいい部屋ですね。",
+   "after": "① 大きいソファーがあって、とても（a. 座り心地 b. 居心地）がいい部屋ですね。",
+   "pdfPage": 17,
+   "note": "OCR error 舌心地 -> 居心地 (printed 居心地, いごこち)"
+  },
+  {
+   "lessonId": "v1d3",
+   "index": 0,
+   "field": "options[1]",
+   "before": "b. 舌心地",
+   "after": "b. 居心地",
+   "pdfPage": 17,
+   "note": "OCR error; the book's answer is b (居心地), which the data had as a"
+  },
+  {
+   "lessonId": "v1d6",
+   "index": 3,
+   "field": "prompt",
+   "before": "④ {今|こん}{月|がつ}{分|ぶん}の{家|や}{賃|ちん}の (a. {支|し}{払|払い} b. {支|し}{出|しゅつ}) を{済|す}ませた。",
+   "after": "④ {今|こん}{月|がつ}{分|ぶん}の{家|や}{賃|ちん}の (a. {支|し}{払|はら}い b. {支|し}{出|しゅつ}) を{済|す}ませた。",
+   "pdfPage": 23,
+   "note": "furigana markup garbled ({払|払い}); printed 支払い with reading しはら(い)"
+  },
+  {
+   "lessonId": "v8d5",
+   "index": 0,
+   "field": "prompt",
+   "before": "赤ちゃんが泣くのは（a.当たり前 b.まし）です。\nあか な あたりまえ まし",
+   "after": "赤ちゃんが泣くのは（a.当たり前 b.まし）です。",
+   "pdfPage": 133,
+   "note": "OCR artifact: loose furigana kana line appended after the sentence"
+  },
+  {
+   "lessonId": "v8d5",
+   "index": 1,
+   "field": "prompt",
+   "before": "まだ座席に少し余裕（a.を持っています b.があります）。\nざせき すこ よゆう も",
+   "after": "まだ座席に少し余裕（a.を持っています b.があります）。",
+   "pdfPage": 133,
+   "note": "OCR artifact: loose furigana kana line appended after the sentence"
+  },
+  {
+   "lessonId": "v8d5",
+   "index": 2,
+   "field": "prompt",
+   "before": "使えるパソコンを買い換えるのは（a.もったいない b.こだわっている）。\nつか か か もったいない こ",
+   "after": "使えるパソコンを買い換えるのは（a.もったいない b.こだわっている）。",
+   "pdfPage": 133,
+   "note": "OCR artifact: loose furigana kana line appended after the sentence"
+  },
+  {
+   "lessonId": "v8d5",
+   "index": 3,
+   "field": "prompt",
+   "before": "利用した（a.余裕 b.覚え）のない請求書が届いた。\nりよう よゆう おぼ せいきゅうしょ とど",
+   "after": "利用した（a.余裕 b.覚え）のない請求書が届いた。",
+   "pdfPage": 133,
+   "note": "OCR artifact: loose furigana kana line appended after the sentence"
+  },
+  {
+   "lessonId": "v8d5",
+   "index": 4,
+   "field": "prompt",
+   "before": "慣れないことをすると、（a.まともな b.ろくな）ことがない。\nな まとも ろく",
+   "after": "慣れないことをすると、（a.まともな b.ろくな）ことがない。",
+   "pdfPage": 133,
+   "note": "OCR artifact: loose furigana kana line appended after the sentence"
+  },
+  {
+   "lessonId": "v8d5",
+   "index": 5,
+   "field": "prompt",
+   "before": "こんな家でもないより（a.まし b.まとも）だ。\nいえ まし まとも",
+   "after": "こんな家でもないより（a.まし b.まとも）だ。",
+   "pdfPage": 133,
+   "note": "OCR artifact: loose furigana kana line appended after the sentence"
+  },
+  {
+   "lessonId": "v8d5",
+   "index": 6,
+   "field": "prompt",
+   "before": "あの店は、開店したと思ったら（ ）つぶれてしまった。\nみせ かいてん おも まとも あれこれや よゆう",
+   "after": "あの店は、開店したと思ったら（ ）つぶれてしまった。",
+   "pdfPage": 133,
+   "note": "OCR artifact: loose furigana kana line appended after the sentence"
+  },
+  {
+   "lessonId": "v8d5",
+   "index": 7,
+   "field": "prompt",
+   "before": "ラッシュなのに座れて、今日は（ ）。\nす きょう ついていく いける ついている まともだ",
+   "after": "ラッシュなのに座れて、今日は（ ）。",
+   "pdfPage": 133,
+   "note": "OCR artifact: loose furigana kana line appended after the sentence"
+  },
+  {
+   "lessonId": "v8d5",
+   "index": 6,
+   "field": "options[0]",
+   "before": "1 ああっという間に",
+   "after": "1 あっというまに",
+   "pdfPage": 133,
+   "note": "OCR typo; printed あっというまに"
+  },
+  {
+   "lessonId": "v8d5",
+   "index": 6,
+   "field": "options[1]",
+   "before": "2 まともにも",
+   "after": "2 まともに",
+   "pdfPage": 133,
+   "note": "OCR typo; printed まともに"
+  }
+ ]
+}
