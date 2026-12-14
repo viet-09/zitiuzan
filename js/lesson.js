@@ -27,12 +27,12 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=44';
-import { openKanjiSheet } from './kanji-sheet.js?v=44';
-import { announceLessonCompleted } from './pet.js?v=44';
+import { openKanjiWritingPad } from './kanji-writing.js?v=45';
+import { openKanjiSheet } from './kanji-sheet.js?v=45';
+import { announceLessonCompleted } from './pet.js?v=45';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent } from './book-content.js?v=44';
+import { ensureLessonContent } from './book-content.js?v=45';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({

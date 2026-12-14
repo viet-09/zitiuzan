@@ -9,7 +9,7 @@ import { examHistoryStore } from './exam-history.js';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { captureDashboardState } from './dashboard.js';
-import { recordPetMemory } from './pet.js?v=44';
+import { recordPetMemory } from './pet.js?v=45';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
