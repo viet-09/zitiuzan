@@ -9,11 +9,19 @@ import sys
 
 
 class RevalidatingHandler(http.server.SimpleHTTPRequestHandler):
+    # Keep-alive: the app loads ~60 ES modules at once, one connection each under HTTP/1.0.
+    protocol_version = "HTTP/1.1"
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
 
+class DevServer(http.server.ThreadingHTTPServer):
+    # The default backlog of 5 makes Windows refuse connections during that burst.
+    request_queue_size = 128
+
+
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-    http.server.ThreadingHTTPServer(("127.0.0.1", port), RevalidatingHandler).serve_forever()
+    DevServer(("127.0.0.1", port), RevalidatingHandler).serve_forever()

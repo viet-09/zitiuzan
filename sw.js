@@ -55,7 +55,13 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(caches.match(request).then((cached) => {
     const fresh = fetch(request).then((response) => {
-      if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
+      // Clone before handing the response on: once the page starts reading the
+      // body a later clone() throws, and the file silently never reaches the
+      // cache — which is what kept runtime-loaded modules from working offline.
+      if (response.ok) {
+        const copy = response.clone();
+        event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {}));
+      }
       return response;
     });
     // Cached content works offline. Ignore background revalidation failures
