@@ -4,7 +4,7 @@
     {
       "name": "n2-web",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8000", "--bind", "127.0.0.1"],
+      "runtimeArgs": ["scripts/dev-server.py", "8000"],
       "port": 8000
     }
   ]

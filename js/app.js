@@ -15,6 +15,7 @@ import { renderExam } from './exam.js';
 import { setExamSessionOwner } from './exam-session.js';
 import { renderProfilePage } from './profile-page.js';
 import { renderReview } from './review.js';
+import { renderPlacement, renderStudySession } from './session-page.js';
 import {
     mountProfile,
     markProfilePromptSeen,
@@ -253,6 +254,8 @@ async function bootstrap() {
             exam: renderExam,
             profile: renderProfilePage,
             review: renderReview,
+            session: renderStudySession,
+            placement: renderPlacement,
         },
         rootEl
     );

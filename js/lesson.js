@@ -18,6 +18,7 @@ import { renderTutor } from './tutor.js';
 import { getQuestionClassification, getLessonImages, getVietnameseExplanation } from './store.js';
 import { questionTypeInfo } from './question-types.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderQuizItem } from './quiz-items.js';
+import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { startLessonTimer } from './study-time.js';
 import { completeLessonOnce, toggleLessonCompletion } from './completion.js';
@@ -415,6 +416,7 @@ function pageHtml(found, lessonId, content) {
         </div>
         ${titleEn ? `<p class="lesson-title-en" lang="en">${escapeHtml(titleEn)}</p>` : ''}
       </header>
+      ${sessionLessonBar(lessonId)}
       <nav class="lesson-local-nav" aria-label="Mục lục bài học">
         <button type="button" data-action="jump-to" data-target="lesson-content">Nội dung</button>
         <button type="button" data-action="jump-to" data-target="lesson-practice" data-lesson-practice-link>Luyện tập</button>
@@ -432,6 +434,7 @@ function pageHtml(found, lessonId, content) {
         </header>
         <p class="lesson-revision-status" data-revision-status role="status" aria-live="polite">Luyện thêm với câu hỏi AI theo yêu cầu. Đáp án AI chỉ dùng tham khảo.</p>
       </section>
+      ${sessionLessonBar(lessonId)}
       <div class="lesson-footer-actions">
         <button type="button" class="tutor-lesson-btn" data-action="ask-tutor">🎓 Hỏi gia sư AI</button>
         <button type="button" class="back-btn back-btn-bottom" data-action="back">← Quay lại tổng quan</button>
@@ -818,6 +821,7 @@ export function renderLesson(root, id) {
     const action = button.dataset.action;
     if (action === 'back') navigate(getLessonReturnRoute());
     else if (action === 'jump-to') jumpToSection(button.closest('.lesson-page'), button.dataset.target);
+    else if (action === 'session-next') advanceSessionFromLesson(id);
     else if (action === 'practice-sheet') {
       const chars = (getBookContent(id)?.kanji || []).map((item) => item?.char || '');
       openKanjiSheet({ characters: chars, title: findLesson(id)?.lesson?.title || '', lessonId: id, trigger: button });

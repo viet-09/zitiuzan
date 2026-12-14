@@ -1,0 +1,108 @@
+// Guided daily session: one start button runs a warm-up, the due reviews (mistakes first),
+// due recall cards, lessons that need their passage or audio, the next lessons of the
+// plan, then a summary. Every step comes from the learner's own records or the
+// curriculum; a step with nothing behind it is left out, never padded.
+import { buildDailyPlan, buildMiniTest, getDueReviews, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
+
+export const SESSION_STORAGE_KEY = 'n2_study_session_v1';
+const WARMUP_SIZE = 3;
+const CONTEXT_LESSONS = 2;
+const PHASE_MINUTES_PER_ITEM = { warmup: 0.5, review: 1, recall: 0.5 };
+
+/** The learner's local calendar day, which is what a "today" session belongs to. */
+export function localDay(now = new Date()) {
+  const date = new Date(now);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+const questionStep = (phase, title, items) => items.length && { kind: 'questions', phase, title, items };
+
+/**
+ * The steps of today's session. `minutes` is the planned length (15/30/60/90); a
+ * step's `minutes` is an estimate for display only.
+ */
+export function buildStudySession({ lessons, progress = {}, reviews = [], minutes = 30, focus = '', startWeeks = {}, now = new Date() }) {
+  const budget = [15, 30, 60, 90].includes(Number(minutes)) ? Number(minutes) : 30;
+  const due = buildMiniTest(reviews, { now, limit: 500, includeRetention: true });
+  const known = due.filter((item) => item.lastResult === 'correct');
+  const mistakes = due.filter((item) => item.lastResult !== 'correct');
+  const reviewCap = Math.max(5, Math.round(budget / 3));
+  const dueRecords = getDueReviews((reviews || []).filter(isRetentionEvidence), now);
+  const cards = dueRecords.filter((review) => review.source === 'flashcard' && review.prompt && review.correctAnswer)
+    .slice(0, Math.max(5, Math.round(budget / 2)))
+    .map((review) => ({ reviewKey: review.key, lessonId: review.lessonId, categoryId: review.categoryId, prompt: review.prompt, correctAnswer: review.correctAnswer }));
+  const contextLessons = [...new Set(dueRecords
+    .filter((review) => review.source === 'lesson-book' && reviewRequiresLesson(review))
+    .map((review) => review.lessonId))].slice(0, CONTEXT_LESSONS);
+  const newLessons = buildDailyPlan({ lessons, progress, reviews, now, minutes: budget, focus, startWeeks, maxItems: 3 })
+    .filter((item) => item.type === 'lesson');
+
+  const steps = [
+    questionStep('warmup', 'Khởi động', known.slice(0, WARMUP_SIZE)),
+    questionStep('review', 'Ôn tập thông minh', [...mistakes, ...known.slice(WARMUP_SIZE)].slice(0, reviewCap)),
+    cards.length && { kind: 'cards', phase: 'recall', title: 'Gợi nhớ chủ động', items: cards },
+    ...contextLessons.map((lessonId) => ({ kind: 'lesson', phase: 'context', title: 'Ôn trong bài gốc', lessonId })),
+    ...newLessons.map((item) => ({ kind: 'lesson', phase: 'new', title: 'Kiến thức mới', lessonId: item.lessonId, categoryId: item.categoryId, lessonTitle: item.title })),
+  ].filter(Boolean);
+  const fixedMinutes = steps.reduce((sum, step) => sum + Math.ceil((step.items?.length || 0) * (PHASE_MINUTES_PER_ITEM[step.phase] || 0)), 0);
+  const lessonSteps = steps.filter((step) => step.kind === 'lesson');
+  const lessonMinutes = lessonSteps.length ? Math.max(5, Math.floor((budget - fixedMinutes) / lessonSteps.length)) : 0;
+  for (const step of steps) step.minutes = step.kind === 'lesson' ? lessonMinutes : Math.max(1, Math.ceil(step.items.length * PHASE_MINUTES_PER_ITEM[step.phase]));
+  return { day: localDay(now), minutes: budget, steps: [...steps, { kind: 'summary', phase: 'summary', title: 'Tổng kết', minutes: 2 }] };
+}
+
+const emptyResults = () => ({ answered: 0, correct: 0, cards: 0, remembered: 0, mistakes: [], lessons: [] });
+
+/** Today's session in progress, kept per account (js/account-storage.js clears it on sign-out). */
+export function createSessionStore(storage = globalThis.localStorage) {
+  const read = () => {
+    try {
+      const value = JSON.parse(storage?.getItem(SESSION_STORAGE_KEY) || 'null');
+      return value && Array.isArray(value.steps) ? value : null;
+    } catch {
+      return null;
+    }
+  };
+  const write = (session) => {
+    try { storage?.setItem(SESSION_STORAGE_KEY, JSON.stringify(session)); } catch { /* storage full or blocked: the session lives for this page only */ }
+    return session;
+  };
+  return {
+    /** The session if it was started today and is not finished, else null. */
+    active(now = new Date()) {
+      const session = read();
+      return session && session.day === localDay(now) && !session.finishedAt ? session : null;
+    },
+    start(plan, now = new Date()) {
+      return write({ ...plan, stepIndex: 0, itemIndex: 0, results: emptyResults(), startedAt: new Date(now).toISOString() });
+    },
+    update(patch) {
+      const session = read();
+      return session ? write({ ...session, ...patch }) : null;
+    },
+    finish(now = new Date()) {
+      const session = read();
+      return session ? write({ ...session, finishedAt: new Date(now).toISOString() }) : null;
+    },
+    last() { return read(); },
+    clear() { try { storage?.removeItem(SESSION_STORAGE_KEY); } catch { /* blocked storage holds nothing to clear */ } },
+  };
+}
+
+/** One answered question or card folded into the session results (returns a new object). */
+export function addResult(results, { kind, correct, prompt = '', correctAnswer = '', lessonId = '' }) {
+  const next = { ...emptyResults(), ...results };
+  if (kind === 'card') return { ...next, cards: next.cards + 1, remembered: next.remembered + (correct ? 1 : 0) };
+  const mistakes = correct ? next.mistakes : [...next.mistakes, { prompt, correctAnswer, lessonId }].slice(-20);
+  return { ...next, answered: next.answered + 1, correct: next.correct + (correct ? 1 : 0), mistakes };
+}
+
+/** How many verified items fall due tomorrow, so the summary can say what comes next. */
+export function dueTomorrow(reviews, now = new Date()) {
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const today = new Set(getDueReviews((reviews || []).filter(isRetentionEvidence), now).map((review) => review.key));
+  return getDueReviews((reviews || []).filter(isRetentionEvidence), tomorrow).filter((review) => !today.has(review.key)).length;
+}
+
+export const sessionStore = createSessionStore();

@@ -1,4 +1,5 @@
 // Derive recall cards from the canonical lesson data without inventing answers.
+import { dueCutoff } from './learning-engine.js';
 function plain(value) {
   return String(value ?? '').replace(/\{([^{}|]+)\|[^{}|]+\}/g, '$1').replace(/<\/?s>/g, '').trim();
 }
@@ -45,7 +46,7 @@ export function buildKnowledgeItems(lessonId, categoryId, content, getVietnamese
 
 export function selectKnowledgeQueue(items, reviews, now = new Date()) {
   const byKey = new Map((reviews || []).map((review) => [review.key, review]));
-  const time = Number(now);
+  const time = dueCutoff(now);
   return items.filter((item) => {
     const review = byKey.get(item.key);
     return !review || Date.parse(review.dueAt) <= time;

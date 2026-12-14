@@ -1,0 +1,353 @@
+// Screens for the guided session (#/session) and the placement check (#/placement),
+// plus the bar a lesson shows while it is a step of today's session.
+import { getBookContent, getLessons, getProgressMap, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
+import { learningState } from './learning-state.js';
+import { ensureLessonContent } from './book-content.js?v=44';
+import { renderFurigana } from './furigana.js';
+import { navigate } from './router.js';
+import { addResult, buildStudySession, dueTomorrow, sessionStore } from './study-session.js';
+import { PLACEMENT_CATEGORIES, PLACEMENT_WEEKS, pickPlacementQuestions, placementStartWeeks } from './placement.js';
+import { summarizeMastery } from './learning-engine.js';
+
+const CATEGORY_NAME = { kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' };
+const LESSON_GUIDE = {
+  new: 'Đọc phần Nội dung, làm Luyện tập (chấm theo đáp án in trong sách), rồi ôn Thẻ nhớ của bài.',
+  context: 'Câu đọc hiểu hoặc nghe hiểu của bài này đến hạn ôn; chúng cần bài đọc hoặc audio nên được làm ngay trong bài.',
+};
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const plain = (text) => String(text ?? '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
+
+/** True when the learner has no graded answer and no finished lesson yet. */
+export function hasNoEvidence() {
+  return summarizeMastery(learningState.getReviews()).assessed === 0 && !Object.values(getProgressMap()).some(Boolean);
+}
+
+function todaysPlan() {
+  const settings = getSettings();
+  return buildStudySession({
+    lessons: getLessons(),
+    progress: getProgressMap(),
+    reviews: learningState.getReviews(),
+    minutes: settings.studyMinutes,
+    focus: settings.studyFocus,
+    startWeeks: settings.startWeeks,
+  });
+}
+
+function lessonName(lessonId) {
+  const found = findLesson(lessonId);
+  return found ? { title: found.lesson.title || lessonId, category: found.category?.id || '' } : { title: lessonId, category: '' };
+}
+
+function stepSummary(step) {
+  if (step.kind === 'questions') return `${step.items.length} câu`;
+  if (step.kind === 'cards') return `${step.items.length} thẻ`;
+  if (step.kind === 'lesson') {
+    const { title, category } = lessonName(step.lessonId);
+    return `${CATEGORY_NAME[category] || ''} · <span lang="ja">${renderFurigana(title)}</span>`;
+  }
+  return 'Kết quả và lịch ôn tiếp theo';
+}
+
+const stepList = (steps, current = -1) => `
+  <ol class="session-steps">
+    ${steps.map((step, index) => `
+      <li class="${index < current ? 'is-done' : index === current ? 'is-current' : ''}">
+        <span class="session-step-num">${String(index + 1).padStart(2, '0')}</span>
+        <span class="session-step-body"><strong>${escapeHtml(step.title)}</strong><small>${stepSummary(step)}</small></span>
+        <span class="session-step-min">${step.minutes} phút</span>
+      </li>`).join('')}
+  </ol>`;
+
+/** The answer buttons for a single-choice question; `selected` is -1 until answered. */
+function choiceMarkup(item, selected) {
+  const answered = selected >= 0;
+  return item.options.map((option, index) => {
+    const state = answered && index === item.correctIndex ? ' is-correct' : answered && index === selected ? ' is-incorrect' : '';
+    return `<button type="button" class="quiz-option${state}" data-session-option="${index}"${answered ? ' disabled' : ''} lang="ja">${renderFurigana(option)}</button>`;
+  }).join('');
+}
+
+function questionMarkup(item, selected, { label, position }) {
+  const answered = selected >= 0;
+  const verdict = selected === item.correctIndex ? 'Chính xác — lịch ôn được giãn ra.' : `Chưa đúng. Đáp án in trong sách: ${escapeHtml(plain(item.correctAnswer))}`;
+  return `
+    <p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · ${escapeHtml(label)} · ${position}</p>
+    <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
+      <div class="quiz-q-text" lang="ja">${renderFurigana(item.prompt)}</div>
+      <div class="quiz-options">${choiceMarkup(item, selected)}</div>
+      ${answered ? `<div class="quiz-explain" role="status">${verdict}</div>` : ''}
+    </article>
+    ${answered ? '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>' : '<p class="review-hint">Chọn một đáp án.</p>'}`;
+}
+
+function cardMarkup(item, revealed, position) {
+  return `
+    <p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · thẻ ghi nhớ · ${position}</p>
+    <article class="session-card">
+      <p class="recall-prompt" lang="ja">${renderFurigana(item.prompt)}</p>
+      ${revealed ? `<div class="recall-answer">${renderFurigana(item.correctAnswer)}</div>` : ''}
+    </article>
+    <div class="recall-actions">
+      ${revealed
+        ? '<button type="button" class="study-btn" data-session-card="wrong">Chưa nhớ</button><button type="button" class="complete-modal-btn" data-session-card="right">Đã nhớ</button>'
+        : '<button type="button" class="complete-modal-btn" data-session-reveal>Hiện đáp án</button>'}
+    </div>`;
+}
+
+function summaryMarkup(session) {
+  const { results } = session;
+  const lessons = results.lessons.map((lessonId) => `<li lang="ja">${renderFurigana(lessonName(lessonId).title)}</li>`).join('');
+  const mistakes = results.mistakes.slice(-6).map((item) => `<li><span lang="ja">${renderFurigana(item.prompt)}</span> → <strong lang="ja">${escapeHtml(plain(item.correctAnswer))}</strong></li>`).join('');
+  const tomorrow = dueTomorrow(learningState.getReviews());
+  return `
+    <p class="eyebrow">今日のまとめ · Tổng kết</p>
+    <h1 class="section-heading" data-route-heading>Phiên học hoàn thành</h1>
+    <div class="session-summary-grid">
+      <div><strong>${results.answered ? `${results.correct}/${results.answered}` : '—'}</strong><span>Câu ôn trả lời đúng</span></div>
+      <div><strong>${results.cards ? `${results.remembered}/${results.cards}` : '—'}</strong><span>Thẻ nhớ được</span></div>
+      <div><strong>${results.lessons.length}</strong><span>Bài đã học</span></div>
+      <div><strong>${tomorrow}</strong><span>Mục đến hạn ngày mai</span></div>
+    </div>
+    ${lessons ? `<section class="session-summary-list"><h2 class="subheading">Kiến thức mới</h2><ul>${lessons}</ul></section>` : ''}
+    ${mistakes ? `<section class="session-summary-list"><h2 class="subheading">Lỗi sai cần nhớ</h2><ul>${mistakes}</ul><p class="readiness-evidence">Các câu này đã được đặt lại để ôn sớm.</p></section>` : ''}
+    <div class="review-result__actions">
+      <button type="button" class="complete-modal-btn" data-session-finish>Kết thúc phiên học</button>
+      ${mistakes ? '<button type="button" class="study-btn" data-session-tutor>Hỏi gia sư về lỗi sai</button>' : ''}
+    </div>`;
+}
+
+function overviewMarkup(plan, finishedToday) {
+  const onlySummary = plan.steps.length === 1;
+  return `
+    <p class="eyebrow">今日の学習 · Phiên học hôm nay</p>
+    <h1 class="section-heading" data-route-heading>${finishedToday ? 'Bạn đã xong phiên học hôm nay' : 'Học theo kế hoạch'}</h1>
+    <p>${onlySummary ? 'Không còn mục đến hạn và đã hết bài mới trong kế hoạch.' : `Khoảng ${plan.minutes} phút, hệ thống dẫn bạn qua từng bước — không cần tự mở từng bài.`}</p>
+    ${onlySummary ? '' : stepList(plan.steps)}
+    <div class="review-result__actions">
+      ${onlySummary ? '' : `<button type="button" class="complete-modal-btn" data-session-start>${finishedToday ? 'Học thêm một phiên' : 'Bắt đầu phiên học'}</button>`}
+      ${hasNoEvidence() ? '<button type="button" class="study-btn" data-session-placement>Kiểm tra đầu vào (12 câu)</button>' : ''}
+      <button type="button" class="tts-btn back-btn" data-session-home>Về trang chính</button>
+    </div>`;
+}
+
+export function renderStudySession(root) {
+  let selected = -1;
+  let revealed = false;
+
+  const paint = () => {
+    const session = sessionStore.active();
+    if (!session) {
+      const last = sessionStore.last();
+      const plan = todaysPlan();
+      root.innerHTML = `<section class="review-session study-session">${overviewMarkup(plan, Boolean(last?.finishedAt) && last.day === plan.day)}</section>`;
+      return;
+    }
+    const step = session.steps[session.stepIndex];
+    const head = `
+      <header class="review-session__head">
+        <button type="button" class="tts-btn back-btn" data-session-home>← Trang chính</button>
+        <span>Bước ${session.stepIndex + 1}/${session.steps.length} · ${escapeHtml(step.title)}</span>
+      </header>
+      <progress class="review-session__progress" max="${session.steps.length}" value="${session.stepIndex}" aria-label="Tiến độ phiên học"></progress>`;
+    let body = '';
+    if (step.kind === 'questions') {
+      body = questionMarkup(step.items[session.itemIndex], selected, { label: step.title, position: `${session.itemIndex + 1}/${step.items.length}` });
+    } else if (step.kind === 'cards') {
+      body = cardMarkup(step.items[session.itemIndex], revealed, `${session.itemIndex + 1}/${step.items.length}`);
+    } else if (step.kind === 'lesson') {
+      const { title, category } = lessonName(step.lessonId);
+      body = `
+        <p class="eyebrow">${escapeHtml(CATEGORY_NAME[category] || '')} · ${escapeHtml(step.title)} · khoảng ${step.minutes} phút</p>
+        <h1 class="section-heading" data-route-heading lang="ja">${renderFurigana(title)}</h1>
+        <p>${escapeHtml(LESSON_GUIDE[step.phase] || '')}</p>
+        <div class="review-result__actions">
+          <button type="button" class="complete-modal-btn" data-session-open="${escapeHtml(step.lessonId)}">Mở bài học</button>
+          <button type="button" class="study-btn" data-session-skip>Bỏ qua bước này</button>
+        </div>`;
+    } else {
+      body = summaryMarkup(session);
+    }
+    root.innerHTML = `<section class="review-session study-session">${head}${body}${step.kind === 'summary' ? '' : stepList(session.steps, session.stepIndex)}</section>`;
+    root.querySelector('[data-session-option], [data-session-next], [data-session-reveal], [data-session-card="right"], [data-session-open]')?.focus({ preventScroll: true });
+  };
+
+  const advance = (session, patch = {}) => {
+    const step = session.steps[session.stepIndex];
+    const nextItem = session.itemIndex + 1;
+    const moreItems = Array.isArray(step.items) && nextItem < step.items.length;
+    sessionStore.update({ ...patch, stepIndex: moreItems ? session.stepIndex : session.stepIndex + 1, itemIndex: moreItems ? nextItem : 0 });
+    selected = -1;
+    revealed = false;
+    paint();
+  };
+
+  root.onclick = (event) => {
+    const target = event.target;
+    const session = sessionStore.active();
+    if (target.closest('[data-session-home]')) return navigate('#/');
+    if (target.closest('[data-session-placement]')) return navigate('#/placement');
+    if (target.closest('[data-session-start]')) {
+      sessionStore.start(todaysPlan());
+      return paint();
+    }
+    if (!session) return undefined;
+    const step = session.steps[session.stepIndex];
+    const option = target.closest('[data-session-option]');
+    if (option && step.kind === 'questions' && selected < 0) {
+      const item = step.items[session.itemIndex];
+      selected = Number(option.dataset.sessionOption);
+      const correct = selected === item.correctIndex;
+      // 'mini-test' keeps the record's own source, so a re-answer stays retention evidence.
+      learningState.recordReview({
+        key: item.reviewKey, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.prompt,
+        options: item.options, correctIndex: item.correctIndex, correctAnswer: item.correctAnswer,
+        selectedAnswer: item.options[selected] || '', correct, source: 'mini-test', now: new Date(),
+      });
+      sessionStore.update({ results: addResult(session.results, { kind: 'question', correct, prompt: item.prompt, correctAnswer: item.correctAnswer, lessonId: item.lessonId }) });
+      return paint();
+    }
+    if (target.closest('[data-session-next]')) return advance(session);
+    if (target.closest('[data-session-reveal]')) {
+      revealed = true;
+      return paint();
+    }
+    const card = target.closest('[data-session-card]');
+    if (card && step.kind === 'cards' && revealed) {
+      const item = step.items[session.itemIndex];
+      const correct = card.dataset.sessionCard === 'right';
+      learningState.recordReview({ key: item.reviewKey, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.prompt, correctAnswer: item.correctAnswer, correct, source: 'flashcard', selectedAnswer: correct ? 'Đã nhớ' : 'Chưa nhớ' });
+      return advance(session, { results: addResult(session.results, { kind: 'card', correct }) });
+    }
+    const open = target.closest('[data-session-open]');
+    if (open) return navigate(`#/lesson/${encodeURIComponent(open.dataset.sessionOpen)}`);
+    if (target.closest('[data-session-skip]')) return advance(session);
+    if (target.closest('[data-session-finish]')) {
+      sessionStore.finish();
+      return navigate('#/');
+    }
+    if (target.closest('[data-session-tutor]')) {
+      clearTutorHistory();
+      setTutorContext({
+        category: 'Phiên học hôm nay',
+        title: 'Lỗi sai trong phiên học',
+        content: session.results.mistakes.map((item) => `- ${plain(item.prompt)} → đáp án in trong sách: ${plain(item.correctAnswer)}`).join('\n'),
+      });
+      return navigate('#/tutor');
+    }
+    return undefined;
+  };
+  paint();
+  return { preserveScroll: false };
+}
+
+/** The bar a lesson shows while it is the current step of today's session ('' otherwise). */
+export function sessionLessonBar(lessonId) {
+  const session = sessionStore.active();
+  const step = session?.steps[session.stepIndex];
+  if (step?.kind !== 'lesson' || step.lessonId !== lessonId) return '';
+  return `
+    <aside class="session-bar" aria-label="Phiên học hôm nay">
+      <div><span class="eyebrow">Phiên học · bước ${session.stepIndex + 1}/${session.steps.length}</span><strong>${escapeHtml(step.title)}</strong><small>${escapeHtml(LESSON_GUIDE[step.phase] || '')}</small></div>
+      <button type="button" class="complete-modal-btn" data-action="session-next">Xong, sang bước tiếp</button>
+    </aside>`;
+}
+
+/** Called from the lesson's session bar: the lesson step is done, back to the session. */
+export function advanceSessionFromLesson(lessonId) {
+  const session = sessionStore.active();
+  const step = session?.steps[session.stepIndex];
+  if (step?.kind === 'lesson' && step.lessonId === lessonId) {
+    const lessons = session.results.lessons.includes(lessonId) || step.phase !== 'new' ? session.results.lessons : [...session.results.lessons, lessonId];
+    sessionStore.update({ stepIndex: session.stepIndex + 1, itemIndex: 0, results: { ...session.results, lessons } });
+  }
+  navigate('#/session');
+}
+
+export function renderPlacement(root) {
+  let questions = [];
+  let index = 0;
+  let selected = -1;
+  const answers = {};
+
+  const paint = () => {
+    if (!questions.length) {
+      root.innerHTML = '<section class="review-session"><p role="status">Đang chuẩn bị câu hỏi…</p></section>';
+      return;
+    }
+    if (index >= questions.length) {
+      const weeks = placementStartWeeks(questions, answers);
+      const rows = Object.keys(PLACEMENT_CATEGORIES).map((categoryId) => {
+        const sampled = questions.filter((question) => question.categoryId === categoryId);
+        const right = sampled.filter((question) => answers[question.reviewKey]).length;
+        return `<li><strong>${CATEGORY_NAME[categoryId]}</strong><span>${right}/${sampled.length} câu đúng</span><span>${weeks[categoryId] > 1 ? `Bắt đầu từ tuần ${weeks[categoryId]}` : 'Bắt đầu từ tuần 1'}</span></li>`;
+      }).join('');
+      root.innerHTML = `
+        <section class="review-session study-session">
+          <p class="eyebrow">Kết quả kiểm tra đầu vào</p>
+          <h1 class="section-heading" data-route-heading>Gợi ý điểm bắt đầu</h1>
+          <ul class="placement-result">${rows}</ul>
+          <p class="readiness-evidence">Ước lượng thô từ 4 câu mỗi kỹ năng (ngày 1 của tuần 2, 4, 6, 8); đọc hiểu và nghe hiểu cần bài đọc hoặc audio nên chưa được kiểm tra. Áp dụng chỉ đổi điểm bắt đầu của kế hoạch — các bài bị bỏ qua không được tính là đã học.</p>
+          <div class="review-result__actions">
+            <button type="button" class="complete-modal-btn" data-placement-apply>Áp dụng và bắt đầu học</button>
+            <button type="button" class="study-btn" data-placement-skip>Học từ tuần 1</button>
+          </div>
+        </section>`;
+      root.onclick = (event) => {
+        if (event.target.closest('[data-placement-apply]')) setSettings({ startWeeks: weeks });
+        else if (event.target.closest('[data-placement-skip]')) setSettings({ startWeeks: {} });
+        else return;
+        navigate('#/session');
+      };
+      return;
+    }
+    root.innerHTML = `
+      <section class="review-session study-session">
+        <header class="review-session__head">
+          <button type="button" class="tts-btn back-btn" data-placement-home>← Trang chính</button>
+          <span>Câu ${index + 1}/${questions.length}</span>
+        </header>
+        <progress class="review-session__progress" max="${questions.length}" value="${index}" aria-label="Tiến độ kiểm tra đầu vào"></progress>
+        ${questionMarkup(questions[index], selected, { label: `kiểm tra đầu vào · tuần ${questions[index].week}`, position: `${index + 1}/${questions.length}` })}
+      </section>`;
+    root.querySelector('[data-session-option], [data-session-next]')?.focus({ preventScroll: true });
+  };
+
+  root.onclick = (event) => {
+    if (event.target.closest('[data-placement-home]')) return navigate('#/');
+    const option = event.target.closest('[data-session-option]');
+    if (option && selected < 0 && questions[index]) {
+      const item = questions[index];
+      selected = Number(option.dataset.sessionOption);
+      const correct = selected === item.correctIndex;
+      answers[item.reviewKey] = correct;
+      // A placement answer is a real answer to a printed-key question, so it is retention evidence.
+      learningState.recordReview({
+        key: item.reviewKey, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.prompt,
+        options: item.options, correctIndex: item.correctIndex, correctAnswer: item.correctAnswer,
+        selectedAnswer: item.options[selected] || '', correct, source: 'lesson-book', now: new Date(),
+      });
+      return paint();
+    }
+    if (event.target.closest('[data-session-next]')) {
+      index += 1;
+      selected = -1;
+      return paint();
+    }
+    return undefined;
+  };
+
+  paint();
+  const lessonIds = Object.values(PLACEMENT_CATEGORIES).flatMap((prefix) => PLACEMENT_WEEKS.map((week) => `${prefix}${week}d1`));
+  Promise.all(lessonIds.map((lessonId) => ensureLessonContent(lessonId).catch(() => null)))
+    .then(() => {
+      questions = pickPlacementQuestions(getBookContent);
+      if (!questions.length) {
+        root.innerHTML = '<section class="review-session"><p role="alert">Không tải được câu hỏi kiểm tra. Hãy kiểm tra kết nối rồi thử lại.</p><button type="button" class="study-btn" data-placement-home>Về trang chính</button></section>';
+        return;
+      }
+      paint();
+    });
+  return { preserveScroll: false };
+}

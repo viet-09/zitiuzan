@@ -207,7 +207,19 @@ test('mini-test uses answerable weaknesses and keeps the correct option index', 
     options: ['ために', 'に違いない'],
     correctIndex: 1,
     correctAnswer: 'に違いない',
+    lastResult: 'wrong',
   });
+});
+
+test('reviews are due by local day, and an item due later today advances when answered', () => {
+  const now = new Date(2026, 11, 14, 8, 0);
+  const evening = new Date(2026, 11, 14, 21, 0).toISOString();
+  const tomorrow = new Date(2026, 11, 15, 0, 30).toISOString();
+  const review = { key: 'g1d1:q0', source: 'lesson-book', attempts: 2, correctAttempts: 2, lastResult: 'correct', intervalDays: 3, dueAt: evening };
+  assert.deepEqual(getDueReviews([review, { ...review, key: 'g1d1:q1', dueAt: tomorrow }], now).map((item) => item.key), ['g1d1:q0']);
+  assert.equal(recordReviewResult(review, { correct: true, now }).intervalDays, 7);
+  // Due tomorrow: answering today is early, so the interval holds.
+  assert.equal(recordReviewResult({ ...review, dueAt: tomorrow }, { correct: true, now }).intervalDays, 3);
 });
 
 test('tutor weakness context names the exact prompt and correction without inventing content', () => {

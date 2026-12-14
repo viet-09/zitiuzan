@@ -32,6 +32,8 @@ import { examHistoryStore } from './exam-history.js';
 import { currentUser } from './supabase.js';
 import { pushProfile } from './sync.js';
 import { ensureAllBookContent } from './book-content.js?v=44';
+import { buildStudySession, sessionStore } from './study-session.js';
+import { hasNoEvidence } from './session-page.js';
 
 const dashboardState = {
   activeCategory: 'all',
@@ -180,7 +182,10 @@ function renderLearningHub(data) {
   const readiness = calculateReadiness({ lessons: data, progress, reviews, examHistory: examHistoryStore.get() });
   const mastery = summarizeMastery(reviews);
   const focus = settings.studyFocus || (readiness.confidence !== 'low' ? readiness.weakestCategory : '');
-  const plan = buildDailyPlan({ lessons: data, progress, reviews, maxItems: 3, minutes: settings.studyMinutes, focus });
+  const plan = buildDailyPlan({ lessons: data, progress, reviews, maxItems: 3, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
+  const activeSession = sessionStore.active();
+  const session = activeSession || buildStudySession({ lessons: data, progress, reviews, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
+  const sessionSteps = session.steps.filter((step) => step.kind !== 'summary');
   const weaknessProfile = buildWeaknessProfile(reviews, { limit: 3 });
   const miniTest = buildMiniTest(reviews, { limit: 5, includeRetention: true });
   const nextAction = buildNextBestAction({ plan, weaknessProfile, miniTest });
@@ -201,9 +206,18 @@ function renderLearningHub(data) {
       <div><p class="eyebrow">Lộ trình thích ứng</p><h2 id="learning-hub-title">Hôm nay học gì?</h2></div>
       <div class="readiness-score" aria-label="Độ chính xác trên kỹ năng đã đo"><strong>${readiness.measuredCategories ? `${readiness.overall}%` : '—'}</strong><span>${readiness.measuredCategories}/5 kỹ năng · Tin cậy ${escapeHtml(CONFIDENCE_LABEL[readiness.confidence])}</span></div>
     </header>
-    <section class="today-primary-action" aria-label="Việc nên làm tiếp theo">
-      <div><p class="eyebrow">Việc nên làm tiếp theo</p><h3 lang="${nextAction.type === 'lesson' ? 'ja' : 'vi'}">${nextAction.type === 'lesson' ? renderFurigana(nextAction.title) : escapeHtml(nextAction.title)}</h3><p>${escapeHtml(nextAction.reason)}</p></div>
-      <button type="button" class="complete-modal-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>
+    <section class="today-primary-action session-cta" aria-label="Phiên học hôm nay">
+      <div>
+        <p class="eyebrow">今日の学習 · ${activeSession ? `Đang học · bước ${activeSession.stepIndex + 1}/${activeSession.steps.length}` : `Phiên học ${session.minutes} phút`}</p>
+        <h3>${sessionSteps.length ? (activeSession ? 'Tiếp tục phiên học' : 'Sẵn sàng cho hôm nay') : 'Đã hết việc cho hôm nay'}</h3>
+        ${sessionSteps.length ? `<ol class="session-preview">${sessionSteps.map((step, index) => `<li class="${activeSession && index < activeSession.stepIndex ? 'is-done' : ''}">${step.kind === 'lesson'
+          ? `<strong>${escapeHtml(CATEGORY_SHORT[findLesson(step.lessonId)?.category?.id] || step.title)}</strong><span lang="ja">${renderFurigana(findLesson(step.lessonId)?.lesson?.title || '')}</span>`
+          : `<strong>${escapeHtml(step.title)}</strong><span>${step.items.length} ${step.kind === 'cards' ? 'thẻ' : 'câu'}</span>`}</li>`).join('')}</ol>` : `<p>${escapeHtml(nextAction.reason)}</p>`}
+      </div>
+      <div class="session-cta-actions">
+        ${sessionSteps.length ? `<button type="button" class="complete-modal-btn" data-learning-route="#/session">${activeSession ? 'Tiếp tục phiên học' : 'Bắt đầu phiên học'}</button>` : `<button type="button" class="complete-modal-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>`}
+        ${hasNoEvidence() ? '<button type="button" class="study-btn" data-learning-route="#/placement">Kiểm tra đầu vào</button>' : ''}
+      </div>
     </section>
     <section class="mastery-strip" aria-label="Khả năng ghi nhớ đã kiểm tra">
       <div><strong>${mastery.assessed}</strong><span>Mục đã kiểm tra</span></div>

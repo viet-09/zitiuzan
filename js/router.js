@@ -7,6 +7,8 @@
 //   `#/leaderboard`    -> routes.leaderboard(rootEl)
 //   `#/exam`           -> routes.exam(rootEl)
 //   `#/review`         -> routes.review(rootEl)
+//   `#/session`        -> routes.session(rootEl)   guided daily session
+//   `#/placement`      -> routes.placement(rootEl) placement check
 // Renderers may return `{ cleanup, preserveScroll }`. Cleanup runs before the next
 // route so microphone/audio and event resources cannot outlive their page.
 
@@ -35,6 +37,8 @@ function parseHash(hash) {
   if (parts[0] === 'exam') return { name: 'exam', params: [] };
   if (parts[0] === 'profile') return { name: 'profile', params: [] };
   if (parts[0] === 'review') return { name: 'review', params: [] };
+  if (parts[0] === 'session') return { name: 'session', params: [] };
+  if (parts[0] === 'placement') return { name: 'placement', params: [] };
   if (parts[0] === 'curriculum') return { name: 'curriculum', params: [parts[1] || ''] };
   return { name: 'dashboard', params: [] };
 }
@@ -86,6 +90,8 @@ function updateRouteMetadata(routeName) {
     exam: 'Thi thử',
     profile: 'Hồ sơ cá nhân',
     review: 'Ôn tập',
+    session: 'Phiên học',
+    placement: 'Kiểm tra đầu vào',
   };
   const label = labels[routeName] || labels.dashboard;
   document.title = `${label} – 日本語総まとめ N2`;
@@ -126,6 +132,8 @@ function render() {
       result = _routes.review(_rootEl);
     } else if (name === 'curriculum' && typeof _routes.curriculum === 'function') {
       result = _routes.curriculum(_rootEl, params[0]);
+    } else if ((name === 'session' || name === 'placement') && typeof _routes[name] === 'function') {
+      result = _routes[name](_rootEl);
     } else if (typeof _routes.dashboard === 'function') {
       result = _routes.dashboard(_rootEl);
     }

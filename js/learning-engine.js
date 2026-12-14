@@ -72,6 +72,14 @@ export function searchCurriculum(index, query, limit = 30) {
     .map(({ item }) => item);
 }
 
+/** Reviews are scheduled in whole days: anything due before the end of the learner's local day is due now. */
+export function dueCutoff(now = new Date()) {
+  const day = new Date(now instanceof Date ? now.getTime() : now);
+  if (Number.isNaN(day.getTime())) return Date.now();
+  day.setHours(23, 59, 59, 999);
+  return day.getTime();
+}
+
 export function recordReviewResult(previous, input) {
   const now = input.now instanceof Date ? input.now : new Date(input.now || Date.now());
   const prior = input.source === 'lesson-book' && previous?.source !== 'lesson-book' ? {} : previous || {};
@@ -80,7 +88,7 @@ export function recordReviewResult(previous, input) {
   const lapses = Math.max(0, Number(prior.lapses) || 0) + (input.correct ? 0 : 1);
   const priorInterval = Math.max(0, Number(prior.intervalDays) || 0);
   const priorDue = Date.parse(prior.dueAt);
-  const isEarly = input.correct && prior.lastResult === 'correct' && priorInterval > 0 && priorDue > now.getTime();
+  const isEarly = input.correct && prior.lastResult === 'correct' && priorInterval > 0 && priorDue > dueCutoff(now);
   const intervalDays = input.correct ? (isEarly ? priorInterval : priorInterval <= 0 ? 1 : Math.min(60, Math.ceil(priorInterval * 2.2))) : 0;
   const dueAt = new Date(isEarly ? priorDue : now.getTime() + intervalDays * 86_400_000);
   const incomingOptions = Array.isArray(input.options)
@@ -176,7 +184,7 @@ export function applyAnswerKeyMigration(reviews, table = {}, now = new Date()) {
 }
 
 export function getDueReviews(reviews, now = new Date()) {
-  const timestamp = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  const timestamp = dueCutoff(now);
   return (reviews || [])
     .filter((item) => Number.isFinite(Date.parse(item?.dueAt)) && Date.parse(item.dueAt) <= timestamp)
     .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
@@ -192,7 +200,7 @@ export function reviewMastery(review, now = new Date()) {
   const interval = Math.max(0, Number(review?.intervalDays) || 0);
   if (!attempts) return 'unassessed';
   if (review?.lastResult !== 'correct') return 'learning';
-  if (Date.parse(review.dueAt) <= Number(now)) return 'due';
+  if (Date.parse(review.dueAt) <= dueCutoff(now)) return 'due';
   if (correct >= 4 && interval >= 14) return 'retained';
   if (correct >= 3 && interval >= 3) return 'consolidating';
   return 'learning';
@@ -225,7 +233,7 @@ function reviewPriority(review, nowTimestamp) {
   const attempts = Math.max(0, Number(review?.attempts) || 0);
   const correct = Math.max(0, Number(review?.correctAttempts) || 0);
   const errorRate = attempts ? 1 - Math.min(1, correct / attempts) : 1;
-  const due = safeDate(review?.dueAt) <= nowTimestamp;
+  const due = safeDate(review?.dueAt) <= dueCutoff(nowTimestamp);
   return (due ? 40 : 0)
     + (review?.lastResult === 'wrong' ? 30 : 0)
     + Math.min(5, Math.max(0, Number(review?.lapses) || 0)) * 8
@@ -325,13 +333,14 @@ export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId =
         options,
         correctIndex,
         correctAnswer: String(review.correctAnswer || options[correctIndex] || ''),
+        lastResult: review.lastResult === 'correct' ? 'correct' : 'wrong',
       };
     })
     .filter(Boolean)
     .slice(0, Math.max(1, Number(limit) || 5));
 }
 
-export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new Date(), maxItems = 3, minutes = 30, focus = '' }) {
+export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new Date(), maxItems = 3, minutes = 30, focus = '', startWeeks = {} }) {
   const budget = [15, 30, 60, 90].includes(Number(minutes)) ? Number(minutes) : 30;
   const due = getDueReviews(reviews.filter(isRetentionEvidence), now).sort((a, b) => reviewPriority(b, Number(now)) - reviewPriority(a, Number(now)));
   const plan = due.slice(0, 1).map((review) => ({
@@ -348,6 +357,8 @@ export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new
   const nextByCategory = new Map();
   for (const row of flattenLessons(lessons)) {
     if (progress[row.lesson.id] || usedLessons.has(row.lesson.id) || nextByCategory.has(row.category.id)) continue;
+    // A placement result moves where a category starts; the skipped lessons stay unfinished.
+    if (Number(row.week.week) < (Number(startWeeks?.[row.category.id]) || 1)) continue;
     nextByCategory.set(row.category.id, row);
   }
   const ordered = [...nextByCategory.values()].sort((a, b) => Number(b.category.id === focus) - Number(a.category.id === focus));
