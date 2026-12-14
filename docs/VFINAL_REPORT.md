@@ -1,13 +1,20 @@
 # 日本語総まとめ N2 — Báo cáo VFinal
 
-Ngày kiểm tra: 14/12/2026 (JST). Nhánh `vfinal`, cache PWA `n2-journal-v45`. Đã commit cục bộ; **chưa push, chưa deploy** (Vercel và Supabase).
+Ngày kiểm tra: 14/12/2026 (JST). Nhánh `vfinal`, cache PWA `n2-journal-v45`.
+
+- Nhánh `vfinal` đã push lên GitHub nhưng chưa merge vào `main`, nên trang production chưa đổi.
+- Ngày 14/12/2026 đã deploy 3 Edge Function có hạn mức AI: `mint-live-token` v35, `exam-review-explain` v27, `lesson-review-quiz` v12.
 
 ## 0. Quyết định phát hành
 
 **Chưa phát hành production.** Mã nguồn đã sẵn sàng để thử trên staging. Phần còn chặn đều nằm ngoài phạm vi có thể tự làm trong repo:
 
 1. Thu hồi và thay khóa Gemini từng bị lộ trong lịch sử git công khai (mục 6, C1). Việc này chủ tài khoản phải làm trên Google AI Studio.
-2. Deploy 3 Edge Function đã sửa để áp hạn mức AI theo ngày. Cần chủ dự án cho phép, và nên làm sau bước 1.
+2. Deploy `exam-review` và `gemini-proxy`. Hai hàm này vẫn chạy bản 25/8, chưa có bản sửa bảo mật tháng 10:
+   - `exam-review` trả khóa đáp án của mọi câu cho bất kỳ ai nộp một bài;
+   - `gemini-proxy` chỉ giới hạn lượt gọi trong bộ nhớ.
+
+   3 hàm có hạn mức AI đã được deploy.
 3. Thử trên staging bằng tài khoản test: Google OAuth thật, hai tài khoản trên một máy, hai thiết bị, gia sư AI và luyện nói trực tuyến, thi thử.
 4. Có tập đáp án 別冊 của sách Ngữ pháp để xác minh 160 câu 7日目 còn lại.
 
@@ -136,7 +143,7 @@ Giữ nguyên bản sắc: nền giấy kem, chữ đen/đỏ, phong cách sổ 
 | Vấn đề | Cách sửa |
 |---|---|
 | Dữ liệu người học trước có thể chuyển sang tài khoản sau trên cùng máy, kể cả qua lần chuyển hướng đăng nhập Google (H1) | `claimUserScopedStorage` ghi chủ sở hữu dữ liệu; tài khoản khác đăng nhập thì dữ liệu cũ bị xóa (`js/account-storage.js`, `js/app.js`) |
-| 3 hàm gọi Gemini không trừ hạn mức ngày (H2) | `exam-review-explain`, `lesson-review-quiz`, `mint-live-token` trừ lượt qua `consume_ai_calls` trước khi gọi Gemini và từ chối khi lỗi. **Chưa deploy** |
+| 3 hàm gọi Gemini không trừ hạn mức ngày (H2) | `exam-review-explain`, `lesson-review-quiz`, `mint-live-token` trừ lượt qua `consume_ai_calls` trước khi gọi Gemini và từ chối khi lỗi. Đã deploy 14/12/2026; mỗi hàm khởi động đúng và trả 401 khi không có phiên đăng nhập |
 | Service worker không lưu được module tải lúc chạy, nên mở lại khi offline bị hỏng | Clone response trước khi trả về; cache lên 67 mục; E2E mở lại offline trên iPhone đạt |
 | Máy chủ dev từ chối kết nối khi tải nhiều module cùng lúc | Backlog 128, HTTP/1.1 |
 | Không có kiểm tra cú pháp cho module chỉ chạy trên trình duyệt | `npm run check:syntax` (91 tệp), nằm trong `npm run check` |
@@ -157,6 +164,7 @@ Giữ nguyên bản sắc: nền giấy kem, chữ đen/đỏ, phong cách sổ 
   - INSERT `user_profiles` cho phép đặt các trường do server quản lý.
   - Sổ hạn mức trong `gemini-proxy` cho qua khi lỗi.
   - `.vercel/project.json` và `.claude/settings.json` được commit.
+- **Cấu hình production:** `LESSON_CORPUS_BASE_URL` chưa được đặt. Bộ câu ôn AI mới vì vậy chỉ trả cho người yêu cầu, không lưu vào bảng dùng chung; các bộ đã lưu trước đó vẫn dùng được.
 - **Rủi ro còn lại đã chấp nhận:**
   - Máy cài bản cũ chưa có chủ sở hữu, nên tài khoản đầu tiên đăng nhập sau cập nhật nhận dữ liệu cục bộ. Xóa đi thì mọi người dùng sẽ mất lịch sử gia sư chỉ lưu cục bộ.
   - Sau chuyển hướng OAuth, dữ liệu cũ có thể hiện thoáng qua trước khi bị xóa.
@@ -195,7 +203,9 @@ Giữ nguyên bản sắc: nền giấy kem, chữ đen/đỏ, phong cách sổ 
 | Đồng bộ và khôi phục offline | PASS cục bộ | E2E mở lại offline, test hàng đợi |
 | Chấm điểm JLPT (điểm thô, điểm chuẩn hóa, ngưỡng N2) | PASS về logic | Unit test |
 | Bí mật / khóa API | FAIL | Khóa cũ trong lịch sử git chưa được thu hồi (người dùng xác nhận) |
-| Hạn mức AI trên production | FAIL cho đến khi deploy | Đã sửa trong mã |
+| Hạn mức AI trên production, 3 hàm | PASS | Đã deploy và khởi động đúng; chưa thử với phiên đăng nhập thật |
+| Hạn mức AI trên production, `gemini-proxy` | FAIL | Bản 25/8 chưa dùng sổ hạn mức |
+| Bản sửa bảo mật tháng 10 trên production | FAIL | `exam-review` (lộ khóa đáp án) và `gemini-proxy` chưa deploy |
 | Hiệu năng | PASS cục bộ / BLOCKED staging | Core Web Vitals cần staging |
 | Truy cập (a11y) | PASS ở phần đã kiểm tra | axe trên dashboard mobile; chưa audit toàn bộ |
 | Chống hồi quy | PASS | 245 unit, 20 E2E, kiểm tra cú pháp, version, dữ liệu |
