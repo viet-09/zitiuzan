@@ -15,9 +15,10 @@
     "validate:data": "node scripts/validate-book-data.mjs",
     "audit:content": "node scripts/audit-book-content.mjs",
     "check:version": "node scripts/bump-version.mjs --check",
-    "check": "npm test && npm run validate:data && npm run check:version",
+    "check": "npm test && npm run check:syntax && npm run validate:data && npm run check:version",
     "verify:schema": "node scripts/verify-schema.mjs",
-    "deploy:supabase": "node scripts/link-and-deploy.mjs"
+    "deploy:supabase": "node scripts/link-and-deploy.mjs",
+    "check:syntax": "node scripts/check-syntax.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.112.3",
