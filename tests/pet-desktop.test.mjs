@@ -117,6 +117,19 @@ test('the travel area covers the screen and keeps the whole pet visible', () => 
   assert.ok(bounds.maxY - bounds.minY > VIEWPORT.height * 0.5);
 });
 
+test('the travel area starts right of a left nav rail', () => {
+  const bounds = getPetBounds(VIEWPORT, PET, { ...AREA, leftInset: 196 });
+  assert.equal(bounds.minX, 204);
+  assert.deepEqual(clampPetPosition({ x: 14, y: 300 }, VIEWPORT, PET, { ...AREA, leftInset: 196 }), { x: 204, y: 300 });
+});
+
+test('a docked pet has one spot, tucked past the edge', () => {
+  const bounds = getPetBounds({ width: 390, height: 844 }, PET, { ...AREA, dockX: -22 });
+  assert.equal(bounds.minX, -22);
+  assert.equal(bounds.maxX, -22);
+  assert.equal(clampPetPosition({ x: 200, y: 600 }, { width: 390, height: 844 }, PET, { ...AREA, dockX: -22 }).x, -22);
+});
+
 test('drag position stays on screen and leaves room for an open coach panel', () => {
   assert.deepEqual(clampPetPosition({ x: 900, y: -200 }, VIEWPORT, PET, {
     ...AREA, rightPanelWidth: 300,

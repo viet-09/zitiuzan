@@ -3210,10 +3210,11 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 @media (min-width: 1000px) {
     .exam-tracker {
         position: fixed;
-        top: 90px;
+        /* Clears the compact masthead (~115px) so the sheet never sits on its buttons. */
+        top: 128px;
         right: var(--container-pad);
         width: var(--exam-tracker-width);
-        max-height: calc(100vh - 110px);
+        max-height: calc(100vh - 148px);
         overflow-y: auto;
         margin-bottom: 0;
         z-index: 20;
@@ -4463,3 +4464,147 @@ body.modal-open { overflow: hidden; }
   .placement-result li { grid-template-columns: 1fr; gap: 4px; }
   .session-cta-actions { width: 100%; }
 }
+/* ==========================================================================
+   VFinal layout: compact masthead, desktop rail, session-first dashboard.
+   Kept last so it settles the earlier per-route masthead overrides.
+   ========================================================================== */
+.masthead,
+:root[data-route='dashboard'] .masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 20px;
+  padding: 14px 20px 12px;
+  margin-bottom: 22px;
+}
+.masthead-bar,
+:root[data-route='dashboard'] .masthead-bar { grid-column: 1 / -1; padding: 0 56px 8px 0; margin-bottom: 10px; }
+.masthead-title,
+:root[data-route='dashboard'] .masthead-title { font-size: clamp(1.75rem, 3.4vw, 2.6rem); line-height: 1; margin: 0; }
+.masthead-sub,
+:root[data-route='dashboard'] .masthead-sub { display: none; }
+.masthead-tools,
+:root[data-route='dashboard'] .masthead-tools { margin: 0; }
+
+/* Secondary text was 9–11px under 3rem headings; nothing a learner reads stays below 12px. */
+.readiness-row { grid-template-columns: 84px minmax(0, 1fr) 44px; font-size: .8rem; }
+.readiness-row small { font-size: .74rem; text-transform: none; letter-spacing: 0; }
+.readiness-row.is-unmeasured span,
+.readiness-row.is-unmeasured strong { color: var(--text-muted); }
+.readiness-evidence { font-size: .78rem; font-weight: 500; line-height: 1.5; }
+.plan-heading,
+.learning-loop-details > summary,
+.exam-target-field,
+.readiness-trends { font-size: .76rem; }
+.mastery-strip span { font-size: .78rem; }
+.review-session__head { font-size: .78rem; }
+
+/* Fewer rules: the hub sits on the page, the session is the one framed card. */
+.learning-hub,
+:root[data-route='dashboard'] .learning-hub { padding: 0; border: 0; background: none; }
+.learning-hub-head { margin-bottom: 16px; padding-bottom: 12px; border-bottom: 3px solid var(--border-dark); }
+.hub-columns .session-cta { padding: 18px 20px; border: 1px solid var(--border-dark); border-top-width: 3px; background: var(--bg-card); }
+.hub-columns .mastery-strip { border-block: 0; padding: 12px 0 0; border-top: 1px solid var(--border-color); }
+.session-preview { flex-direction: column; gap: 6px; }
+.session-preview li { min-width: 0; max-width: 100%; }
+.session-preview li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-preview li strong { white-space: nowrap; }
+.session-cta > div:first-child { flex: 1 1 auto; min-width: 0; }
+/* Inline captions inherited the 18px body line box, so two short lines sat 30px apart. */
+.readiness-score span { display: block; margin-top: 4px; }
+.hub-columns { display: grid; gap: 22px; align-items: start; margin-bottom: 18px; }
+.hub-main { min-width: 0; }
+.hub-columns .session-cta { margin-bottom: 14px; }
+.hub-columns .study-preferences { margin-bottom: 4px; }
+.hub-columns .readiness-card { padding: 16px 18px; }
+.hub-columns .mastery-strip { margin: 14px 0 0; }
+.hub-onboarding { margin: 0 0 14px; padding: 12px 14px; border-left: 3px solid var(--accent-red); background: var(--accent-red-bg); font-size: .95rem; line-height: 1.55; }
+.plan-alternatives > summary { min-height: 44px; display: flex; align-items: center; color: var(--text-muted); font: 700 .76rem/1 var(--font-sans); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; }
+.plan-alternatives .daily-plan { margin-top: 6px; }
+@media (min-width: 900px) {
+  .hub-columns { grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); }
+  .hub-columns .readiness-card { position: sticky; top: 16px; }
+}
+
+/* Desktop: the five destinations become a left rail instead of a phone tab bar. */
+@media (min-width: 1100px) {
+  :root { --rail-width: 196px; --container-max: 1080px; }
+  body { padding-left: var(--rail-width); padding-bottom: 0; }
+  /* The rail moves the column's centre right by half its width, so the answer
+     sheet's strip grows by that much; while the column fills the space beside
+     the rail (up to 1276px) the strip is simply sheet + gaps. */
+  :root[data-route='exam'] #app {
+    padding-right: max(
+      var(--container-pad),
+      min(
+        calc(var(--exam-tracker-width) + (2 * var(--container-pad))),
+        calc((var(--container-max) / 2) + (var(--rail-width) / 2) + var(--exam-tracker-width) + (2 * var(--container-pad)) - 50vw)
+      )
+    );
+  }
+  .bottom-nav {
+    top: 0;
+    right: auto;
+    width: var(--rail-width);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    min-height: 0;
+    padding: 22px 12px;
+    border-top: 0;
+    border-right: 1px solid var(--border-color);
+  }
+  .bottom-nav::before {
+    content: "目次 · Mục lục";
+    display: block;
+    padding: 0 12px 14px;
+    margin-bottom: 8px;
+    border-bottom: 3px solid var(--border-dark);
+    color: var(--text-muted);
+    font: 700 .72rem/1 var(--font-sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .nav-btn {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 10px;
+    min-height: 46px;
+    padding: 10px 12px;
+    border-top: 0;
+    border-left: 3px solid transparent;
+    text-align: left;
+  }
+  .nav-btn .nav-btn-jp { min-width: 3.4em; font-size: 1rem; }
+  .nav-btn .nav-btn-vi { font-size: .78rem; letter-spacing: .03em; }
+  .nav-btn:hover { color: var(--text-primary); }
+  .nav-btn.active { border-left-color: var(--accent-red); background: var(--accent-red-bg); }
+}
+
+@media (max-width: 600px) {
+  .masthead,
+  :root[data-route='dashboard'] .masthead { padding: 10px 14px; margin-bottom: 14px; column-gap: 10px; }
+  .masthead-bar,
+  :root[data-route='dashboard'] .masthead-bar { font-size: 9px; padding: 0 46px 6px 0; margin-bottom: 8px; }
+  .masthead-title,
+  :root[data-route='dashboard'] .masthead-title { font-size: clamp(1.45rem, 7vw, 1.9rem); }
+  /* One toolbar row on phones: chat height is the scarce resource there. */
+  .chat-toolbar { flex-wrap: nowrap; gap: 6px; padding: 8px; }
+  .chat-toolbar > * { flex: 1 1 0; min-width: 0; padding: 6px 8px; font-size: 11px; letter-spacing: .02em; line-height: 1.2; text-align: center; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  /* The corner avatar already opens the profile, where the same edit dialog lives. */
+  .masthead-tools .profile-mount { display: none; }
+  .masthead-tools .settings-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* Tab-bar layouts (TAB_BAR_LAYOUT in pet-companion.js): the fox peeks from the
+   left edge above the tab bar, so pages keep room to scroll their last lines clear of it.
+   Chat routes pin the composer to that strip and already have the tutor. */
+@media (max-width: 1099px) {
+  :root:not([data-route='tutor']):not([data-route='voice']) #app { padding-bottom: 76px; }
+  :root[data-route='tutor'] #pet-widget-mount,
+  :root[data-route='voice'] #pet-widget-mount { display: none; }
+}
+.stats-bar[hidden] { display: none; }
+.profile-page__actions .study-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

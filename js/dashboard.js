@@ -193,38 +193,71 @@ function renderLearningHub(data) {
     const found = findLesson(lessonId);
     return found ? { type: 'bookmark', lessonId, categoryId: found.category.id, title: found.lesson.title } : null;
   }).filter(Boolean);
-  const categoryMeters = Object.entries(readiness.byCategory).map(([categoryId, value]) => `
-    <div class="readiness-row">
-      <span>${escapeHtml(CATEGORY_SHORT[categoryId] || categoryId)}</span>
-      <progress max="100" ${readiness.evidenceByCategory[categoryId].reviewAttempts || readiness.evidenceByCategory[categoryId].examQuestions ? `value="${value}"` : 'value="0"'} aria-label="${escapeHtml(CATEGORY_SHORT[categoryId] || categoryId)}: ${readiness.evidenceByCategory[categoryId].reviewAttempts || readiness.evidenceByCategory[categoryId].examQuestions ? `${value}%` : 'chưa đủ dữ liệu'}"></progress>
-      <strong>${readiness.evidenceByCategory[categoryId].reviewAttempts || readiness.evidenceByCategory[categoryId].examQuestions ? `${value}%` : '—'}</strong>
-      <small>Tin cậy ${escapeHtml(CONFIDENCE_LABEL[readiness.evidenceByCategory?.[categoryId]?.confidence] || 'thấp')}${readiness.evidenceByCategory[categoryId].combinedExam ? ' · Phần thi chung' : ''}</small>
-    </div>`).join('');
+  const isNewLearner = hasNoEvidence();
+  const skillRows = Object.entries(readiness.byCategory).map(([categoryId, value]) => {
+    const evidence = readiness.evidenceByCategory[categoryId] || {};
+    const measured = Boolean(evidence.reviewAttempts || evidence.examQuestions);
+    const name = CATEGORY_SHORT[categoryId] || categoryId;
+    const counts = [evidence.reviewAttempts ? `${evidence.reviewAttempts} lượt ôn` : '', evidence.examQuestions ? `${evidence.examQuestions} câu thi thử` : ''].filter(Boolean).join(' · ');
+    return `
+    <div class="readiness-row${measured ? '' : ' is-unmeasured'}">
+      <span>${escapeHtml(name)}</span>
+      <progress max="100" value="${measured ? value : 0}" aria-label="${escapeHtml(name)}: ${measured ? `${value}%` : 'chưa đủ dữ liệu'}"></progress>
+      <strong>${measured ? `${value}%` : '—'}</strong>
+      <small>${measured ? `${escapeHtml(counts)} · tin cậy ${escapeHtml(CONFIDENCE_LABEL[evidence.confidence] || 'thấp')}` : 'Chưa có câu trả lời'}${evidence.combinedExam ? ' · Phần thi chung' : ''}</small>
+    </div>`;
+  }).join('');
+  const stepLabel = (step) => (step.kind === 'lesson'
+    ? `<strong>${escapeHtml(CATEGORY_SHORT[findLesson(step.lessonId)?.category?.id] || step.title)}</strong><span lang="ja">${renderFurigana(findLesson(step.lessonId)?.lesson?.title || '')}</span>`
+    : `<strong>${escapeHtml(step.title)}</strong><span>${step.items.length} ${step.kind === 'cards' ? 'thẻ' : 'câu'}</span>`);
 
   hub.innerHTML = `
     <header class="learning-hub-head">
       <div><p class="eyebrow">Lộ trình thích ứng</p><h2 id="learning-hub-title">Hôm nay học gì?</h2></div>
-      <div class="readiness-score" aria-label="Độ chính xác trên kỹ năng đã đo"><strong>${readiness.measuredCategories ? `${readiness.overall}%` : '—'}</strong><span>${readiness.measuredCategories}/5 kỹ năng · Tin cậy ${escapeHtml(CONFIDENCE_LABEL[readiness.confidence])}</span></div>
+      ${isNewLearner ? '' : `<div class="readiness-score" aria-label="Độ chính xác trên kỹ năng đã đo"><strong>${readiness.measuredCategories ? `${readiness.overall}%` : '—'}</strong><span>${readiness.measuredCategories}/5 kỹ năng · Tin cậy ${escapeHtml(CONFIDENCE_LABEL[readiness.confidence])}</span></div>`}
     </header>
-    <section class="today-primary-action session-cta" aria-label="Phiên học hôm nay">
-      <div>
-        <p class="eyebrow">今日の学習 · ${activeSession ? `Đang học · bước ${activeSession.stepIndex + 1}/${activeSession.steps.length}` : `Phiên học ${session.minutes} phút`}</p>
-        <h3>${sessionSteps.length ? (activeSession ? 'Tiếp tục phiên học' : 'Sẵn sàng cho hôm nay') : 'Đã hết việc cho hôm nay'}</h3>
-        ${sessionSteps.length ? `<ol class="session-preview">${sessionSteps.map((step, index) => `<li class="${activeSession && index < activeSession.stepIndex ? 'is-done' : ''}">${step.kind === 'lesson'
-          ? `<strong>${escapeHtml(CATEGORY_SHORT[findLesson(step.lessonId)?.category?.id] || step.title)}</strong><span lang="ja">${renderFurigana(findLesson(step.lessonId)?.lesson?.title || '')}</span>`
-          : `<strong>${escapeHtml(step.title)}</strong><span>${step.items.length} ${step.kind === 'cards' ? 'thẻ' : 'câu'}</span>`}</li>`).join('')}</ol>` : `<p>${escapeHtml(nextAction.reason)}</p>`}
+    <div class="hub-columns">
+      <div class="hub-main">
+        <section class="today-primary-action session-cta" aria-label="Phiên học hôm nay">
+          <div>
+            <p class="eyebrow">今日の学習 · ${activeSession ? `Đang học · bước ${activeSession.stepIndex + 1}/${activeSession.steps.length}` : `Phiên học ${session.minutes} phút`}</p>
+            <h3>${sessionSteps.length ? (activeSession ? 'Tiếp tục phiên học' : 'Sẵn sàng cho hôm nay') : 'Đã hết việc cho hôm nay'}</h3>
+            ${sessionSteps.length ? `<ol class="session-preview">${sessionSteps.map((step, index) => `<li class="${activeSession && index < activeSession.stepIndex ? 'is-done' : ''}">${stepLabel(step)}</li>`).join('')}</ol>` : `<p>${escapeHtml(nextAction.reason)}</p>`}
+          </div>
+          <div class="session-cta-actions">
+            ${sessionSteps.length ? `<button type="button" class="complete-modal-btn" data-learning-route="#/session">${activeSession ? 'Tiếp tục phiên học' : 'Bắt đầu phiên học'}</button>` : `<button type="button" class="complete-modal-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>`}
+            ${sessionSteps.length && nextAction.type === 'review' ? `<button type="button" class="study-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>` : ''}
+            ${isNewLearner ? '<button type="button" class="study-btn" data-learning-route="#/placement">Kiểm tra đầu vào</button>' : ''}
+          </div>
+        </section>
+        ${isNewLearner ? '<p class="hub-onboarding">Mới bắt đầu? <strong>Kiểm tra đầu vào</strong> (12 câu, khoảng 5 phút) gợi ý tuần bắt đầu cho từng kỹ năng, hoặc bắt đầu ngay từ tuần 1. Chỉ số năng lực chỉ hiện khi bạn đã trả lời câu có đáp án in trong sách.</p>' : ''}
+        <div class="study-preferences">
+          <label>Thời lượng<select data-study-minutes>${[15, 30, 60, 90].map((minutes) => `<option value="${minutes}"${Number(settings.studyMinutes) === minutes ? ' selected' : ''}>${minutes} phút</option>`).join('')}</select></label>
+          <label>Ưu tiên<select data-study-focus><option value="">Tự động</option>${Object.entries(CATEGORY_SHORT).map(([id, name]) => `<option value="${id}"${settings.studyFocus === id ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
+        </div>
+        <details class="plan-alternatives">
+          <summary>Hoặc chọn từng bài trong kế hoạch</summary>
+          <div class="daily-plan" aria-label="Kế hoạch học hôm nay">
+            ${plan.length ? plan.map((item) => lessonButton(item)).join('') : '<p class="dash-empty-state">Bạn đã hoàn thành kế hoạch hôm nay 🎉</p>'}
+          </div>
+        </details>
       </div>
-      <div class="session-cta-actions">
-        ${sessionSteps.length ? `<button type="button" class="complete-modal-btn" data-learning-route="#/session">${activeSession ? 'Tiếp tục phiên học' : 'Bắt đầu phiên học'}</button>` : `<button type="button" class="complete-modal-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>`}
-        ${hasNoEvidence() ? '<button type="button" class="study-btn" data-learning-route="#/placement">Kiểm tra đầu vào</button>' : ''}
-      </div>
-    </section>
-    <section class="mastery-strip" aria-label="Khả năng ghi nhớ đã kiểm tra">
-      <div><strong>${mastery.assessed}</strong><span>Mục đã kiểm tra</span></div>
-      <div><strong>${mastery.consolidating + mastery.retained}</strong><span>Đang củng cố / nhớ lâu</span></div>
-      <div><strong>${dueReviews.length}</strong><span>Đến hạn ôn</span></div>
-    </section>
-    <details class="learning-loop-details">
+      <aside class="hub-side readiness-card" aria-label="Năng lực hiện tại">
+        <p class="plan-heading">Năng lực hiện tại</p>
+        ${skillRows}
+        ${isNewLearner ? '' : `<div class="mastery-strip" aria-label="Khả năng ghi nhớ đã kiểm tra">
+          <div><strong>${mastery.assessed}</strong><span>Mục đã kiểm tra</span></div>
+          <div><strong>${mastery.consolidating + mastery.retained}</strong><span>Đang củng cố / nhớ lâu</span></div>
+          <div><strong>${dueReviews.length}</strong><span>Đến hạn ôn</span></div>
+        </div>
+        <div class="readiness-trends"><span>7 ngày: <strong>${trendLabel(readiness.trend.days7)}</strong></span><span>30 ngày: <strong>${trendLabel(readiness.trend.days30)}</strong></span></div>`}
+        <label class="exam-target-field">Ngày thi mục tiêu
+          <input type="date" data-exam-target value="${escapeHtml(settings.examTargetDate || '')}">
+          <small>${escapeHtml(targetDateSummary(settings.examTargetDate))}</small>
+        </label>
+      </aside>
+    </div>
+    ${isNewLearner ? '' : `<details class="learning-loop-details">
       <summary>Vì sao đây là bước phù hợp?</summary>
       <ol class="learning-loop" aria-label="Vòng lặp học thích ứng">
         <li><span>01</span><strong>Học bài</strong><small>${readiness.evidence.completedLessons} bài xong</small></li>
@@ -234,30 +267,14 @@ function renderLearningHub(data) {
         <li><span>05</span><strong>Mini-test</strong><small>${miniTest.length ? `${miniTest.length} câu sẵn sàng` : 'Chờ dữ liệu lỗi'}</small></li>
         <li><span>06</span><strong>Mức sẵn sàng</strong><small>${readiness.measuredCategories ? readiness.overall + '%' : 'Chưa đủ dữ liệu'}</small></li>
       </ol>
-    </details>
-    <div class="learning-hub-grid">
-      <div><p class="plan-heading">Kế hoạch hôm nay · ${Number(settings.studyMinutes) || 30} phút</p><div class="study-preferences">
-        <label>Thời lượng<select data-study-minutes>${[15, 30, 60, 90].map((minutes) => `<option value="${minutes}"${Number(settings.studyMinutes) === minutes ? ' selected' : ''}>${minutes} phút</option>`).join('')}</select></label>
-        <label>Ưu tiên<select data-study-focus><option value="">Tự động</option>${Object.entries(CATEGORY_SHORT).map(([id, name]) => `<option value="${id}"${settings.studyFocus === id ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
-      </div><div class="daily-plan" aria-label="Kế hoạch học hôm nay">
-        ${plan.length ? plan.map((item) => lessonButton(item)).join('') : '<p class="dash-empty-state">Bạn đã hoàn thành kế hoạch hôm nay 🎉</p>'}
-      </div></div>
-      <aside class="readiness-card" aria-label="Mức sẵn sàng theo kỹ năng">
-        ${categoryMeters}
-        <div class="readiness-trends"><span>7 ngày: <strong>${trendLabel(readiness.trend.days7)}</strong></span><span>30 ngày: <strong>${trendLabel(readiness.trend.days30)}</strong></span></div>
-        <label class="exam-target-field">Ngày thi mục tiêu
-          <input type="date" data-exam-target value="${escapeHtml(settings.examTargetDate || '')}">
-          <small>${escapeHtml(targetDateSummary(settings.examTargetDate))}</small>
-        </label>
-      </aside>
-    </div>
-    <p class="readiness-evidence">Ước tính từ ${readiness.evidence.completedLessons}/${readiness.evidence.totalLessons} bài · ${readiness.evidence.reviewAttempts} lượt trả lời có nguồn · ${readiness.evidence.examAttempts} đề thi thử · ${readiness.measuredCategories}/${Object.keys(readiness.byCategory).length} kỹ năng có dữ liệu. Đây là chỉ báo học tập, không phải điểm JLPT chuẩn hóa. Thời lượng kế hoạch là dự kiến.</p>
+    </details>`}
     <div class="learning-tools">
       <label class="curriculum-search"><span class="sr-only">Tìm trong toàn bộ nội dung N2</span><input type="search" data-learning-search placeholder="Tìm kanji, từ vựng, ngữ pháp…" autocomplete="off"><span aria-hidden="true">⌕</span></label>
       <span class="learning-tool-count">${dueReviews.length} mục đến hạn ôn · ${bookmarks.length} bài đã lưu</span>
     </div>
     <div class="learning-search-results" data-learning-results aria-live="polite"></div>
     ${bookmarks.length ? `<details class="saved-lessons"><summary>Bài đã lưu (${bookmarks.length})</summary><div>${bookmarks.slice(0, 8).map((item) => lessonButton(item, 'Mở')).join('')}</div></details>` : ''}
+    <p class="readiness-evidence">Ước tính từ ${readiness.evidence.completedLessons}/${readiness.evidence.totalLessons} bài · ${readiness.evidence.reviewAttempts} lượt trả lời có nguồn · ${readiness.evidence.examAttempts} đề thi thử · ${readiness.measuredCategories}/${Object.keys(readiness.byCategory).length} kỹ năng có dữ liệu. Đây là chỉ báo học tập, không phải điểm JLPT chuẩn hóa. Thời lượng là dự kiến.</p>
   `;
   window.dispatchEvent(new CustomEvent(PET_CONTEXT_EVENT, {
     detail: { dailyPlan: plan, weaknessProfile, miniTest, readiness, reviews },
@@ -347,6 +364,8 @@ function renderStats() {
   const done = Number(progress.done) || 0;
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
   const streak = Number((getStreak() || {}).streak) || 0;
+  // A row of zeros tells a new learner nothing; it appears with the first finished lesson or study day.
+  statsEl.hidden = !done && !streak;
 
   statsEl.innerHTML = `
     <div class="stat-item">

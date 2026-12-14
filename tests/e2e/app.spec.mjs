@@ -400,7 +400,11 @@ test('the tutor conversation fills one viewport instead of scrolling the page', 
     viewportHeight: window.innerHeight,
     wrapBottom: document.querySelector('.chat-wrap').getBoundingClientRect().bottom,
     messages: document.querySelector('.chat-messages').getBoundingClientRect().height,
-    navTop: document.querySelector('.bottom-nav').getBoundingClientRect().top,
+    // At this width the nav is a left rail, so the viewport bottom is the limit.
+    navTop: (() => {
+      const nav = document.querySelector('.bottom-nav').getBoundingClientRect();
+      return nav.top > window.innerHeight / 2 ? nav.top : window.innerHeight;
+    })(),
   }));
   expect(geometry.documentHeight).toBeLessThanOrEqual(geometry.viewportHeight + 1);
   expect(geometry.wrapBottom).toBeLessThanOrEqual(geometry.navTop + 1);
@@ -588,4 +592,35 @@ test('legacy review remains accessible without contaminating the daily schedule'
   await page.getByRole('button', { name: '以前の練習' }).click();
   await expect(page).toHaveURL(/#\/lesson\/g1d1$/);
   await expect(page.getByRole('button', { name: 'Thẻ nhớ', exact: true })).toBeVisible();
+});
+
+test('beside the desktop rail the exam sheet and the fox stay clear of it', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  const sitting = JSON.parse(fs.readFileSync('data/exams/n2-2010-07.json', 'utf8'));
+  // exam-fetch needs a signed-in session; this check is about layout, so serve local data.
+  await page.route('**/functions/v1/exam-fetch', (route) => {
+    const body = route.request().postDataJSON() || {};
+    return route.fulfill({ json: body.sitting ? sitting : { exams: [{ level: 'N2', sitting: '2010-07' }] } });
+  });
+  await page.goto('/#/exam');
+  await dismissAuthGateForComponentChecks(page);
+  await page.locator('[data-action="pick-exam"]').first().click();
+  await expect(page.locator('.exam-tracker')).toBeVisible();
+
+  const layout = await page.evaluate(() => {
+    const app = document.querySelector('#app');
+    const sheet = document.querySelector('.exam-tracker').getBoundingClientRect();
+    const fox = document.querySelector('#pet-widget-mount > *')?.getBoundingClientRect();
+    return {
+      columnRight: app.getBoundingClientRect().right - parseFloat(getComputedStyle(app).paddingRight),
+      sheetLeft: sheet.left,
+      sheetTop: sheet.top,
+      mastheadBottom: document.querySelector('.masthead').getBoundingClientRect().bottom,
+      railRight: document.querySelector('.bottom-nav').getBoundingClientRect().right,
+      foxLeft: fox?.left ?? null,
+    };
+  });
+  expect(layout.columnRight).toBeLessThanOrEqual(layout.sheetLeft);
+  expect(layout.sheetTop).toBeGreaterThanOrEqual(layout.mastheadBottom);
+  expect(layout.foxLeft).toBeGreaterThanOrEqual(layout.railRight);
 });

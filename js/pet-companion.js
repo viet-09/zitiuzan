@@ -18,6 +18,12 @@ const POSITION_STORAGE_KEY = 'n2_pet_position_v1';
 const BOTTOM_INSET = 74;
 const PANEL_WIDTH = 300;
 const TOP_INSET = 56;
+const EDGE_GAP = 8;
+// Below the desktop rail breakpoint (css: min-width 1100px) the bottom tab bar is
+// shown and pages have no spare margin, so the fox keeps to the strip above it.
+const TAB_BAR_LAYOUT = '(max-width: 1099px)';
+// Share of the fox tucked past the left edge while it rests on a tab-bar layout.
+const PEEK_HIDDEN = 0.4;
 
 // How long a looping action runs before the scheduler picks the next one.
 // One-shot clips (look, play, cheer, settle, wake) end themselves.
@@ -75,10 +81,19 @@ export function mountPetCompanion(host, options = {}) {
   }
 
   function travelOptions() {
+    const isPhone = window.matchMedia?.(TAB_BAR_LAYOUT).matches;
+    const nav = document.querySelector('.bottom-nav')?.getBoundingClientRect();
+    const tabBar = isPhone ? nav?.height : 0;
+    const bottomInset = isPhone ? Math.max(BOTTOM_INSET, (tabBar || 0) + EDGE_GAP / 2) : BOTTOM_INSET;
     return {
-      bottomInset: BOTTOM_INSET,
-      topInset: TOP_INSET,
+      bottomInset,
+      topInset: isPhone ? Math.max(TOP_INSET, window.innerHeight - petSize().height - bottomInset - EDGE_GAP) : TOP_INSET,
       rightPanelWidth: panelOpen ? PANEL_WIDTH : 0,
+      // Wide screens turn the nav into a left rail drawn over the fox: walk right of it.
+      leftInset: isPhone ? 0 : nav?.right || 0,
+      // A small screen has no free margin: the fox peeks from the edge instead of
+      // strolling over the page, and comes out when its panel opens.
+      dockX: isPhone && !panelOpen ? -Math.round(petSize().width * PEEK_HIDDEN) : undefined,
     };
   }
 
@@ -107,7 +122,9 @@ export function mountPetCompanion(host, options = {}) {
   }
 
   function applyPosition(duration = 0) {
-    position = boundedPosition(position);
+    const travel = travelOptions();
+    position = clampPetPosition(position, viewport(), petSize(), travel);
+    if (travel.dockX !== undefined) setFacing('right'); // face the page, not the screen edge
     owner.style.setProperty('--pet-travel-duration', `${Math.max(0, duration)}ms`);
     owner.style.transform = `translate3d(${position.x}px, ${position.y}px, 0)`;
   }
@@ -294,6 +311,9 @@ export function mountPetCompanion(host, options = {}) {
     },
     shouldSuppressClick() {
       return Date.now() < suppressClickUntil;
+    },
+    isDocked() {
+      return travelOptions().dockX !== undefined;
     },
     destroy() {
       destroyed = true;

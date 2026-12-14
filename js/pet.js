@@ -5,6 +5,7 @@
 import { getSettings, setSettings } from './store.js';
 import { buildNextBestAction, isRetentionEvidence } from './learning-engine.js?v=44';
 import { renderPetArt } from './pet-art.js?v=44';
+import { renderFurigana } from './furigana.js';
 
 export const PET_UPDATED_EVENT = 'n2:pet-updated';
 export const PET_COMPLETION_EVENT = 'n2:lesson-complete';
@@ -318,7 +319,7 @@ export function mountPet(target, options = {}) {
         <p id="${statusId}" class="pet-widget__bubble" role="status" aria-live="polite"></p>
         <section id="${panelId}" class="pet-coach-panel" role="region" aria-label="Nhiệm vụ của bạn đồng hành"${panelOpen ? '' : ' hidden'}>
           <p class="pet-coach-panel__eyebrow">${escapeHtml(coach.moodLabel)} · ${escapeHtml(coach.evolution.label)}</p>
-          <h2>${escapeHtml(coach.quest.title)}</h2>
+          <h2>${renderFurigana(coach.quest.title)}</h2>
           <p>${escapeHtml(coach.quest.reason)}</p>
           <button type="button" class="complete-modal-btn" data-pet-quest="${escapeHtml(coach.quest.route)}">${escapeHtml(coach.quest.label)}</button>
         </section>
@@ -417,6 +418,11 @@ export function mountPet(target, options = {}) {
   function onClick(event) {
     if (petCompanionController?.shouldSuppressClick()) return;
     const directInteraction = event.target.closest('[data-pet-direct-interaction]');
+    if (directInteraction && petCompanionController?.isDocked?.()) {
+      // A fox peeking from the screen edge comes out with its panel rather than reacting.
+      setPanelOpen(true);
+      return;
+    }
     if (directInteraction) {
       const rect = directInteraction.getBoundingClientRect();
       const x = rect.width ? (event.clientX - rect.left) / rect.width : 0.5;

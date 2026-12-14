@@ -216,12 +216,15 @@ export function getPetBounds(viewport, petSize, options = {}) {
   const rightPanelWidth = Math.max(0, Number(options.rightPanelWidth) || 0);
   const bottomInset = Math.max(0, Number(options.bottomInset) || 0);
   const topInset = Math.max(0, Number(options.topInset) || 0);
-  const minX = EDGE_INSET;
+  const leftInset = Math.max(0, Number(options.leftInset) || 0);
+  // A docked pet (phones) has a single spot; dockX may be negative to tuck it past the edge.
+  const dockX = Number.isFinite(options.dockX) ? options.dockX : null;
+  const minX = dockX ?? leftInset + EDGE_INSET;
   const minY = topInset + EDGE_INSET;
   return {
     minX,
     minY,
-    maxX: Math.max(minX, width - petWidth - rightPanelWidth - EDGE_INSET),
+    maxX: dockX ?? Math.max(minX, width - petWidth - rightPanelWidth - EDGE_INSET),
     maxY: Math.max(minY, height - petHeight - bottomInset),
   };
 }

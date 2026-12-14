@@ -15,6 +15,8 @@ function readBottomNavHeight(root) {
   // On installed iPhones the fixed navigation includes the Home Indicator
   // safe-area padding, which is taller than the CSS token alone.
   const nav = document.querySelector('.bottom-nav');
+  // Wide screens turn the nav into a full-height left rail: no height to give back.
+  if (nav && nav.getBoundingClientRect().top < window.innerHeight / 2) return 0;
   const measured = nav?.getBoundingClientRect().height;
   if (Number.isFinite(measured) && measured > 0) return measured;
   const raw = getComputedStyle(root).getPropertyValue('--bottom-nav-height');
