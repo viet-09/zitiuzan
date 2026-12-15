@@ -1,5 +1,7 @@
 // Derive recall cards from the canonical lesson data without inventing answers.
 import { dueCutoff } from './learning-engine.js';
+import { formatKanjiReading, splitKanjiReadings } from './kanji-readings.js';
+
 function plain(value) {
   return String(value ?? '').replace(/\{([^{}|]+)\|[^{}|]+\}/g, '$1').replace(/<\/?s>/g, '').trim();
 }
@@ -22,7 +24,7 @@ export function buildKnowledgeItems(lessonId, categoryId, content, getVietnamese
   };
   if (categoryId === 'kanji') {
     for (const [index, card] of (content?.kanji || []).entries()) {
-      const readings = [card.on, card.kun].filter(Boolean).join(' / ');
+      const readings = [card.on, card.kun].flatMap((value) => splitKanjiReadings(value).map(formatKanjiReading)).join(' · ');
       add('kanji', card.char, [readings, getVietnamese(index)].filter(Boolean).join(' · '));
       for (const word of card.words || []) {
         add('word', word.jp, [word.reading, word.en].filter(Boolean).join(' · '), `${word.jp}|${word.reading || ''}`);

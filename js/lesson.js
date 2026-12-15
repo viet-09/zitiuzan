@@ -33,6 +33,7 @@ import { announceLessonCompleted } from './pet.js?v=45';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
 import { ensureLessonContent } from './book-content.js?v=45';
+import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -80,8 +81,11 @@ function ttsButton(text) {
 }
 
 function wordButton(word, reading = '', label = null) {
-  const display = label || buildFuriganaMarkup(word, reading);
-  return `<button type="button" class="explain-word-btn" data-action="explain-word" data-word="${escapeHtml(word)}" data-reading="${escapeHtml(reading)}" lang="ja">${renderFurigana(display)}</button>`;
+  // A supplied label is already trusted markup (the kanji headword passes a
+  // bare character span); it must never go through renderFurigana, which
+  // escapes every tag and would print the span markup as visible text.
+  const inner = label ?? renderFurigana(buildFuriganaMarkup(word, reading));
+  return `<button type="button" class="explain-word-btn" data-action="explain-word" data-word="${escapeHtml(word)}" data-reading="${escapeHtml(reading)}" lang="ja">${inner}</button>`;
 }
 
 function renderJapaneseLine(text, className = 'jp-sentence', { tts = true } = {}) {
@@ -183,15 +187,34 @@ function renderKanji(lessonId, content) {
   // that consist only of reviewKanji (k1d7, k4d7, k5d7) therefore legitimately
   // have no entries in the vietnamese file.
   const kanjiList = Array.isArray(content.kanji) ? content.kanji : [];
+  // Each on/kun reading is its own chip item: the source strings separate
+  // alternatives with 、・commas and spaces, and printing them raw (or worse,
+  // stacked as one furigana over the big character) reads as one long word.
+  const readingChip = (label, value, className) => {
+    const readings = splitKanjiReadings(value);
+    if (!readings.length) return '';
+    const items = readings
+      .map((reading) => `<span class="kanji-reading-value">${escapeHtml(formatKanjiReading(reading))}</span>`)
+      .join('<span class="kanji-reading-dot" aria-hidden="true"></span>');
+    return `<span class="kanji-reading ${className}"><span class="kanji-reading-label">${label}:</span>${items}</span>`;
+  };
+  const readingLine = (values) => {
+    const readings = values.flatMap((value) => splitKanjiReadings(value));
+    if (!readings.length) return '';
+    const items = readings
+      .map((reading) => `<span>${escapeHtml(formatKanjiReading(reading))}</span>`)
+      .join('<span class="kanji-reading-dot" aria-hidden="true"></span>');
+    return `<span class="review-kanji-readings" lang="ja">${items}</span>`;
+  };
   const cards = kanjiList.map((item, index) => `
     <article class="kanji-item">
       <div class="kanji-char-row">
-        <div class="kanji-char">${wordButton(item?.char || '', [item?.on, item?.kun].filter(Boolean).join(' / '))}</div>
+        ${wordButton(item?.char || '', kanjiReadingLabel(item), `<span class="kanji-char">${escapeHtml(item?.char || '')}</span>`)}
         <button type="button" class="kanji-writing-trigger" data-action="practice-kanji" data-kanji="${escapeHtml(item?.char || '')}" aria-label="Luyện viết chữ ${escapeHtml(item?.char || '')}" title="Luyện viết"><span aria-hidden="true">✎</span></button>
       </div>
       <div class="kanji-readings" lang="ja">
-        ${item?.on ? `<span class="kanji-on">音: ${escapeHtml(item.on)}</span>` : ''}
-        ${item?.kun ? `<span class="kanji-kun">訓: ${escapeHtml(item.kun)}</span>` : ''}
+        ${readingChip('音', item?.on, 'kanji-on')}
+        ${readingChip('訓', item?.kun, 'kanji-kun')}
         ${Number.isFinite(Number(item?.strokes)) ? `<span>${escapeHtml(item.strokes)} nét</span>` : ''}
       </div>
       <p class="kanji-hanviet" data-hanviet-for="${escapeHtml(item?.char || '')}" hidden></p>
@@ -207,7 +230,7 @@ function renderKanji(lessonId, content) {
       ${kanjiList.length ? '<div class="kanji-section-actions"><button type="button" class="study-btn" data-action="practice-sheet">✎ Luyện viết cả bài</button></div>' : ''}
       ${renderImagesSection(lessonId)}
       <div class="kanji-grid">${cards || '<p class="text-muted">Không có mục Hán tự trong bài này.</p>'}</div>
-      ${review.length ? `<section class="review-kanji"><h3 class="subheading" lang="ja">よめるかな？</h3><div class="review-kanji-list">${review.map((item) => wordButton(item?.char || '', [item?.on, item?.kun].filter(Boolean).join(' / '))).join('')}</div></section>` : ''}
+      ${review.length ? `<section class="review-kanji"><h3 class="subheading" lang="ja">よめるかな？</h3><div class="review-kanji-list">${review.map((item) => `<span class="review-kanji-item"><span lang="ja">${escapeHtml(item?.char || '')}</span>${readingLine([item?.on, item?.kun])}</span>`).join('')}</div></section>` : ''}
       ${renderQuestions(content.practice, lessonId, '練習')}
     </section>`;
 }

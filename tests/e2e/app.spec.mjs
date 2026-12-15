@@ -495,6 +495,55 @@ test('vocabulary ruby, Japanese font and long text stay intact on mobile', async
   expect(overflow).toEqual({ document: 0, broken: 0 });
 });
 
+test('kanji card separates on and kun readings instead of stacking them over the character', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/#/lesson/k2d1');
+  await dismissAuthGateForComponentChecks(page);
+
+  const card = page.locator('.kanji-item').filter({ has: page.locator('[data-kanji="数"]') }).first();
+  await expect(card.locator('.kanji-char')).toHaveText('数');
+  await expect(card.locator('.kanji-char-row ruby')).toHaveCount(0);
+  await expect(card.locator('.kanji-char-row [data-action="explain-word"]')).toHaveAttribute('data-word', '数');
+  // Every headword renders as real markup, never as literal span text.
+  await expect(page.locator('.kanji-item').filter({ hasText: '<span' })).toHaveCount(0);
+  await expect(card.locator('.kanji-on .kanji-reading-value')).toHaveText(['スウ']);
+  await expect(card.locator('.kanji-kun .kanji-reading-value')).toHaveText(['かず', 'かぞ-える']);
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  await card.screenshot({ path: testInfo.outputPath('kanji-readings-375.png') });
+});
+
+test('every kanji lesson separates readings and never prints markup as text', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.goto('/#/curriculum');
+  await dismissAuthGateForComponentChecks(page);
+  const kanjiIds = await page.evaluate(() => [...document.querySelectorAll('[data-lesson]')].map((n) => n.dataset.lesson).filter((id) => id?.startsWith('k')));
+  const ids = [...new Set(kanjiIds.length ? kanjiIds : ['k1d1', 'k2d1', 'k3d3', 'k2d4'])];
+  const problems = [];
+  for (const id of ids) {
+    await page.goto(`/#/lesson/${id}`);
+    await dismissAuthGateForComponentChecks(page);
+    await page.locator('.kanji-item').first().waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {});
+    const found = await page.evaluate(() => {
+      const items = [...document.querySelectorAll('.kanji-item')];
+      return items.map((item) => ({
+        text: item.querySelector('.kanji-char')?.textContent?.trim() || '',
+        on: [...item.querySelectorAll('.kanji-on .kanji-reading-value')].map((n) => n.textContent),
+        kun: [...item.querySelectorAll('.kanji-kun .kanji-reading-value')].map((n) => n.textContent),
+        rubyInHead: item.querySelectorAll('.kanji-char-row ruby').length,
+        literalTag: item.textContent.includes('<span'),
+        dotLeftover: [...item.querySelectorAll('.kanji-reading-value')].some((n) => n.textContent.includes('・')),
+      }));
+    });
+    for (const row of found) {
+      if (row.literalTag || row.rubyInHead || row.dotLeftover) problems.push([id, row]);
+    }
+    if (id === ids[0]) await page.locator('.kanji-item').first().screenshot({ path: testInfo.outputPath(`kanji-${id}-375.png`) }).catch(() => {});
+  }
+  expect(problems).toEqual([]);
+});
+
 test('mobile dashboard has no horizontal overflow and passes serious axe checks', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');

@@ -1003,7 +1003,7 @@ body.furigana-off rt {
     font-family: var(--font-jp);
     font-weight: 900;
     font-size: 44px;
-    line-height: 1;
+    line-height: 1.12;
     margin-bottom: 8px;
 }
 
@@ -1018,22 +1018,59 @@ body.furigana-off rt {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
+    align-items: center;
     margin-bottom: 8px;
 }
 
-.kanji-on,
-.kanji-kun {
+/* The lesson headword stays tappable for its explanation, but carries no
+   furigana: every on/kun reading listed above it would otherwise be crushed
+   into one long ruby over a single character. */
+.kanji-char-row .explain-word-btn {
+    padding: 0;
+    border-bottom: 0;
+    cursor: pointer;
+    font: inherit;
+}
+.kanji-char-row .explain-word-btn:focus-visible {
+    outline: 2px solid var(--cat-kanji);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+.kanji-reading {
     display: inline-block;
-    padding: 3px 10px;
+    padding: 4px 10px;
     font-family: var(--font-sans);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    line-height: 1.35;
+    letter-spacing: 0.02em;
     border: 1px solid var(--border-color);
     border-radius: 999px;
     color: var(--text-muted);
     background: var(--bg-card);
+}
+
+.kanji-reading-label {
+    margin-right: 7px;
+    font-weight: 700;
+    opacity: 0.75;
+}
+
+.kanji-reading-value {
+    white-space: nowrap;
+}
+
+.kanji-reading-dot {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin: 0 7px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.45;
+    vertical-align: middle;
+    flex: none;
 }
 
 .kanji-on {
@@ -2282,6 +2319,28 @@ body.furigana-off rt {
 .kanji-word-list li { border-top: 1px solid var(--border-color); padding-top: 8px; }
 .review-kanji { margin-top: 26px; padding: 18px; border: 1px dashed var(--border-dark); }
 .review-kanji-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.review-kanji-item {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 44px;
+    padding: 6px 2px;
+    font-family: var(--font-jp);
+    font-size: 28px;
+    line-height: 1.1;
+}
+.review-kanji-readings {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-family: var(--font-jp);
+    font-size: 0.72rem;
+    line-height: 1.25;
+    color: var(--text-muted);
+}
+.review-kanji-readings .kanji-reading-dot { margin: 0 5px; }
 .vocab-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; }
 .vocab-book-section + .vocab-book-section { margin-top: 26px; }
 .lesson-audio { width: 100%; margin: 12px 0 22px; }
