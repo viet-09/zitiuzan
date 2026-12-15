@@ -52,7 +52,7 @@ export function firstTutorRequest({ lessonContext = null, hasWeakness = false } 
  * @returns {string}
  */
 export function buildTutorSystemPrompt({ base, memory = '', lessonContext = null, weaknessContext = '' }) {
-  let prompt = base;
+  let prompt = base + '\nGiữ nguyên chính tả và cách ghi từ trong đề. Chỉ thêm furigana cho từ mới, theo cả từ như {禁止|きんし}. Nếu không chắc cách đọc, chỉ viết từ gốc. Không xuất dấu ngoặc dang dở.';
   if (memory) {
     prompt += `\n\nGhi nhớ về người học từ các buổi học trước (thói quen, lỗi thường gặp, chủ đề quan tâm, cách trò chuyện họ thích) — áp dụng một cách tự nhiên khi phù hợp, không đọc lại nguyên văn: ${memory}`;
   }
@@ -63,7 +63,14 @@ export function buildTutorSystemPrompt({ base, memory = '', lessonContext = null
     prompt += `\n\nNgữ cảnh bài học đang mở (nội dung nguồn sách, không được thay thế hoặc bịa thêm):\nDanh mục: ${lessonContext.category || ''}\nTiêu đề: ${lessonContext.title || ''}\nTiêu đề tiếng Anh: ${lessonContext.titleEn || ''}\nDữ liệu: ${lessonContext.content || ''}\nHãy tập trung câu hỏi và giải thích vào đúng bài này.`;
   }
   if (weaknessContext) {
-    prompt += `\n\nHồ sơ điểm yếu được ghi tự động từ các câu người học đã làm (dùng đúng dữ liệu này, không bịa thêm):\n${weaknessContext}\nƯu tiên điểm yếu đang đến hạn và hỏi từng câu ngắn một. Sau mỗi câu, giải thích vì sao đáp án cũ dễ nhầm rồi mới chuyển sang thử thách tiếp theo.`;
+    prompt += `\n\nHồ sơ luyện tập và mức bao phủ từ các hoạt động đã ghi (dùng đúng dữ liệu này, không bịa thêm):\n${weaknessContext}\nƯu tiên điểm yếu đang đến hạn và hỏi từng câu ngắn một. Sau mỗi câu, giải thích vì sao đáp án cũ dễ nhầm rồi mới chuyển sang thử thách tiếp theo.`;
   }
   return prompt;
+}
+
+// Keep the written form if a model starts another ruby before closing the
+// previous one, or truncates its reading. Never infer the missing pronunciation.
+export function normalizeTutorReply(text) {
+  return String(text).replace(/\{([\p{Script=Han}々ぁ-んァ-ヶー]+)\|([ぁ-んァ-ヶー]*)(\}?)/gu,
+    (token, base, reading, closed) => closed && reading ? token : base);
 }

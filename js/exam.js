@@ -5,8 +5,9 @@
 // the retest, like lesson practice quizzes).
 
 import { renderFurigana } from './furigana.js';
+import { validateExam } from './exam-content.js';
 import { getClient, currentUser, SESSION_EXPIRED_MESSAGE } from './supabase.js';
-import { examHistoryStore } from './exam-history.js';
+import { examHistoryStore, fetchExamHistory } from './exam-history.js';
 import { examAudioUrls } from './audio-source.js';
 import {
   toSessionSnapshot,
@@ -34,7 +35,7 @@ let rootEl = null;
 let mountToken = 0;
 let timerInterval = null;
 
-const state = {
+const initialExamState = () => ({
   view: 'picker', // picker | taking | score | review | retest
   examList: [],
   listLoading: false,
@@ -51,13 +52,22 @@ const state = {
   review: null,
   history: [],
   historyLoading: false,
+  historyError: false,
   retest: { answers: new Map() },
   audioUrls: [],     // release URLs for the current sitting, in playback order
   audioPartIndex: 0, // which entry of state.audioUrls is currently loaded
   audioMaxTime: 0,  // furthest point already played — seeking back is blocked
   explainLoading: false,
   explainError: '',
-};
+});
+let state = initialExamState();
+
+export function resetExamAccount() {
+  ++mountToken;
+  clearTimer();
+  state = initialExamState();
+  clearExamSession();
+}
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -128,9 +138,9 @@ function resetForNewExam() {
   state.explainError = '';
 }
 
-async function loadExamList(token) {
+async function loadExamList(token, message = '') {
   state.listLoading = true;
-  state.listError = '';
+  state.listError = message;
   paint();
   try {
     const data = await invokeExamFn('exam-fetch', {});
@@ -149,20 +159,17 @@ async function loadExamList(token) {
 
 async function loadHistory(token) {
   state.historyLoading = true;
+  state.historyError = false;
+  state.history = examHistoryStore.get();
   try {
     const sb = await getClient();
     const user = sb ? await currentUser() : null;
     if (!user) return;
-    const { data } = await sb
-      .from('exam_attempts')
-      .select('id,jlpt_level,source_file,score,created_at')
-      .order('created_at', { ascending: false })
-      .limit(10);
-    if (token !== mountToken) return;
-    state.history = data || [];
-    examHistoryStore.replace(state.history);
+    const data = await fetchExamHistory(sb, user.id);
+    if ((await sb.auth.getSession()).data.session?.user?.id !== user.id || token !== mountToken) return;
+    state.history = examHistoryStore.replace(data);
   } catch {
-    // history is a nice-to-have; ignore failures
+    if (token === mountToken) state.historyError = true;
   } finally {
     if (token === mountToken) {
       state.historyLoading = false;
@@ -179,6 +186,7 @@ async function restoreFromSession(snapshot, token) {
     });
     if (token !== mountToken) return;
 
+    validateExam(data, snapshot.level, snapshot.sitting);
     state.level = snapshot.level;
     state.sitting = snapshot.sitting;
     state.content = data;
@@ -200,13 +208,11 @@ async function restoreFromSession(snapshot, token) {
     if (state.phaseIndex > 0) playFirstListeningPart();
   } catch (err) {
     if (token !== mountToken) return;
-    // Restoring failed (offline, exam removed) — drop the snapshot and fall
-    // back to the picker rather than trapping the learner on a dead screen.
-    clearExamSession();
+    // Preserve the original clock and answers across transient fetch failures.
     state.view = 'picker';
     state.listError = err instanceof Error ? err.message : String(err);
     paint();
-    if (state.examList.length === 0) void loadExamList(token);
+    if (state.examList.length === 0) void loadExamList(token, state.listError);
     void loadHistory(token);
   }
 }
@@ -216,6 +222,8 @@ async function pickExam(level, sitting, token) {
   try {
     const data = await invokeExamFn('exam-fetch', { level, sitting });
     if (token !== mountToken) return;
+    validateExam(data, level, sitting);
+    clearExamSession();
     state.level = level;
     state.sitting = sitting;
     state.content = data;
@@ -243,6 +251,7 @@ function firstSectionIdForPhase(phaseIndex) {
 
 function startPhaseTimer(token) {
   clearTimer();
+  if (!rootEl) return;
   timerInterval = setInterval(() => {
     if (token !== mountToken || state.view !== 'taking') {
       clearTimer();
@@ -380,6 +389,8 @@ async function submitExam(token, auto = false) {
     state.review = review;
     examHistoryStore.add({
       id: review.session_id,
+      detailed_review: review.detailed_review,
+      jlpt_level: state.level,
       score: review.score,
       source_file: state.sitting,
       created_at: new Date().toISOString(),
@@ -427,10 +438,8 @@ async function requestDetailedReview(token) {
 function renderPicker() {
   const listBody = state.listLoading
     ? '<p class="dash-empty-state">Đang tải danh sách đề…</p>'
-    : state.listError
-    ? `<p class="dash-empty-state" role="alert">${esc(state.listError)}</p>`
     : state.examList.length === 0
-    ? '<p class="dash-empty-state">Chưa có đề thi nào được tải lên.</p>'
+    ? (state.listError ? '' : '<p class="dash-empty-state">Chưa có đề thi nào được tải lên.</p>')
     : `<div class="exam-picker-grid">${state.examList.map((e) => `
         <button type="button" class="exam-pick-btn" data-action="pick-exam" data-level="${esc(e.level)}" data-sitting="${esc(e.sitting)}">
           <span class="exam-pick-level">${esc(e.level)}</span>
@@ -446,6 +455,7 @@ function renderPicker() {
             <li class="exam-history-item">
               <span>${esc(a.jlpt_level)} · ${esc(a.source_file)}</span>
               <span class="exam-history-score">${esc(a.score?.total)}/${esc(a.score?.max)} (${esc(a.score?.percentage)})</span>
+              ${a.invalidCredits ? '<small class="exam-history-warning">Điểm gốc có câu bỏ trống được tính đúng. Đã loại các câu này khỏi đánh giá và bỏ lượt thi này khỏi xu hướng.</small>' : ''}
             </li>`).join('')}
         </ul>
       </section>`;
@@ -455,9 +465,11 @@ function renderPicker() {
       <h2 class="sr-only" data-route-heading>Thi thử JLPT</h2>
       <header class="exam-picker-head">
         <h1 class="section-heading">📝 Thi thử JLPT</h1>
-        <p class="exam-picker-sub">Chọn một đề để làm thử — tính thời gian như thi thật (言語知識・読解 105 phút, 聴解 50 phút), chấm điểm và nhận xét chi tiết bằng AI ngay sau khi nộp.</p>
+        <p class="exam-picker-sub">言語知識・読解 105 phút, 聴解 50 phút. Sau khi nộp, bạn nhận điểm ngay và có thể yêu cầu AI giải thích câu sai.</p>
       </header>
+      ${state.listError ? `<p class="dash-empty-state" role="alert">${esc(state.listError)}</p>` : ''}
       ${listBody}
+      ${state.historyError ? '<p role="status">Chưa đồng bộ được lịch sử thi. Dữ liệu đã lưu trên máy vẫn được giữ.</p>' : ''}
       ${historyBody}
     </section>`;
 }
@@ -863,6 +875,14 @@ export function renderExam(root) {
   const onPageHide = () => persistSession();
   window.addEventListener('pagehide', onPageHide);
   window.addEventListener('visibilitychange', onPageHide);
+  const cleanup = () => {
+    clearTimer();
+    // Late history and grading responses must not repaint the next route.
+    rootEl = null;
+    root.removeEventListener('click', onRootClick);
+    window.removeEventListener('pagehide', onPageHide);
+    window.removeEventListener('visibilitychange', onPageHide);
+  };
 
   // Resume path: if a previous sitting was saved and its clock has not run out,
   // re-fetch the same sitting and put the learner back where they left off.
@@ -878,15 +898,7 @@ export function renderExam(root) {
     paint();
 
     void restoreFromSession(saved, token);
-    return {
-      preserveScroll: false,
-      cleanup() {
-        clearTimer();
-        root.removeEventListener('click', onRootClick);
-        window.removeEventListener('pagehide', onPageHide);
-        window.removeEventListener('visibilitychange', onPageHide);
-      },
-    };
+    return { preserveScroll: false, cleanup };
   }
 
   paint();
@@ -896,13 +908,5 @@ export function renderExam(root) {
   } else if (state.view === 'taking') {
     startPhaseTimer(token);
   }
-  return {
-    preserveScroll: false,
-    cleanup() {
-      clearTimer();
-      root.removeEventListener('click', onRootClick);
-      window.removeEventListener('pagehide', onPageHide);
-      window.removeEventListener('visibilitychange', onPageHide);
-    },
-  };
+  return { preserveScroll: false, cleanup };
 }

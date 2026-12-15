@@ -15,7 +15,10 @@ import {
 } from './store.js';
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl } from './profile-avatar.js';
-import { migrateLegacyStorage } from './account-storage.js';
+import { legacyLessonId } from './review-recovery.js';
+import { ensureLessonContent } from './book-content.js?v=45';
+import { examHistoryStore, fetchExamHistory } from './exam-history.js';
+import { migrateLegacyStorage, STORAGE_OWNER_KEY } from './account-storage.js';
 import { learningState, REVIEW_CAPACITY } from './learning-state.js';
 import { mergeReviewCollections, reviewFromRow, reviewToRow } from './review-sync.js';
 import { applyAnswerKeyMigration } from './learning-engine.js';
@@ -219,7 +222,8 @@ export async function flushReviewQueue(userId) {
   const queue = readReviewQueue();
   const succeeded = new Set();
   for (const item of queue.filter((entry) => entry.userId === userId)) {
-    const review = learningState.getReviews().find((row) => row.key === item.review?.key) || item.review;
+    if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return queue.length;
+    const review = learningState.getStoredReviews().find((row) => row.key === item.review?.key) || item.review;
     try {
       await pushReviewRemote(review, userId);
       succeeded.add(JSON.stringify(item));
@@ -258,6 +262,7 @@ export async function flushCompletionQueue(userId) {
   const mine = queue.filter((item) => item.userId === userId);
   const succeeded = new Set();
   for (const item of mine) {
+    if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return mine.length;
     try {
       await setLessonCompletionRemote(item);
       succeeded.add(JSON.stringify(item));
@@ -318,11 +323,18 @@ export async function pullFromCloud(userId) {
   const sb = await getClient();
   if (!sb || !userId) return;
 
-  const [profileRes, progressRes, reviewsRes] = await Promise.all([
+  const [profileRes, progressRes, reviewsRes, history] = await Promise.all([
     sb.from('user_profiles').select('display_name,avatar_type,avatar_data,streak,last_study_date,furigana,exam_target_date').eq('user_id', userId).maybeSingle(),
     sb.from('learning_progress').select('lesson_id').eq('user_id', userId),
     fetchAllReviews(sb, userId),
+    fetchExamHistory(sb, userId).catch(() => {
+      console.warn('[sync] exam history unavailable, retaining last snapshot');
+      return null;
+    }),
   ]);
+
+  if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId || (await sb.auth.getSession()).data.session?.user?.id !== userId) return;
+  if (history) examHistoryStore.replace(history);
 
   if (profileRes.data) {
     writeStreak({
@@ -360,15 +372,25 @@ export async function pullFromCloud(userId) {
     const remote = (reviewsRes.data || []).map(reviewFromRow);
     // Cloud rows written before the answer-key verification are migrated like local ones,
     // and every record the migration changed is pushed back so other devices agree.
-    const { reviews: merged, changed } = applyAnswerKeyMigration(mergeReviewCollections(learningState.getReviews(), remote), REVIEW_KEY_MIGRATIONS);
+    const { reviews: merged, changed } = applyAnswerKeyMigration(mergeReviewCollections(learningState.getStoredReviews(), remote), REVIEW_KEY_MIGRATIONS);
     learningState.replaceReviews(merged);
+    await loadLegacySources();
     const changedKeys = new Set(changed.map((review) => review.key));
     const remoteByKey = new Map(remote.map((review) => [review.key, review.lastReviewedAt]));
     for (const review of merged) {
+      if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return;
       if (!changedKeys.has(review.key) && remoteByKey.get(review.key) === review.lastReviewedAt) continue;
       try { await pushReviewRemote(review, userId); } catch { queueReviewMutation(review, userId); }
     }
+  } else {
+    await loadLegacySources();
   }
+}
+
+async function loadLegacySources() {
+  const ids = learningState.getStoredReviews().map(legacyLessonId).filter(Boolean);
+  const categories = new Map(ids.map(id => [id[0], id]));
+  await Promise.all([...categories.values()].map(ensureLessonContent));
 }
 
 /**

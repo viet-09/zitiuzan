@@ -11,6 +11,44 @@
 export const EXAM_HISTORY_STORAGE_KEY = 'n2_exam_history_cache_v1';
 const MAX_HISTORY = 20;
 
+// Keep the server score for history. Derive practice evidence only from
+// answered items. Never persist answers, keys, or prompts in the score cache.
+export function summarizeAttempt(attempt) {
+  const { detailed_review: details, ...summary } = attempt;
+  if (!Array.isArray(details) || !details.length || details.length !== summary.score?.max) return summary;
+  const seen = new Set();
+  const participation = {};
+  let invalidCredits = 0;
+  let credits = 0;
+  for (const item of details) {
+    const id = item?.question_id;
+    const section = typeof id === 'string' && id.split(':')[0];
+    if (!['vocab_grammar', 'reading', 'listening'].includes(section) || seen.has(id)
+      || typeof item.user_answer !== 'string' || typeof item.is_correct !== 'boolean') return summary;
+    seen.add(id);
+    const bucket = participation[section] ||= { correct: 0, answered: 0, total: 0 };
+    bucket.total++;
+    if (item.is_correct) credits++;
+    const answer = item.user_answer.trim();
+    if (!answer || answer === '(không trả lời)') {
+      if (item.is_correct) invalidCredits++;
+      continue;
+    }
+    bucket.answered++;
+    if (item.is_correct) bucket.correct++;
+  }
+  return credits === summary.score.total ? { ...summary, participation, invalidCredits } : summary;
+}
+
+export async function fetchExamHistory(sb, userId) {
+  const { data, error } = await sb.from('exam_attempts')
+    .select('id,jlpt_level,source_file,score,created_at,detailed_review')
+    .eq('user_id', userId).eq('jlpt_level', 'N2')
+    .order('created_at', { ascending: false }).limit(MAX_HISTORY);
+  if (error) throw error;
+  return (data || []).map(summarizeAttempt);
+}
+
 function read(storage) {
   try {
     const parsed = JSON.parse(storage?.getItem(EXAM_HISTORY_STORAGE_KEY) || '[]');
@@ -31,7 +69,8 @@ function identity(item, index = 0) {
 function isGradedAttempt(item) {
   if (!item?.id && !item?.session_id) return false;
   const pct = item?.score?.percentage;
-  if (pct != null) {
+  if (pct == null || !item.created_at) return false;
+  {
     // The server writes "<n>%". Anything else — a bare number, a forged
     // 250%, a word — is a tampered entry.
     const match = /^(\d{1,3}(?:\.\d)?)%$/.exec(String(pct));
@@ -49,7 +88,7 @@ function normalize(items) {
     if (!item || typeof item !== 'object') return;
     if (!isGradedAttempt(item)) return;
     const key = identity(item, index);
-    if (!byId.has(key)) byId.set(key, { ...item });
+    if (!byId.has(key)) byId.set(key, summarizeAttempt(item));
   });
   return [...byId.values()]
     .sort((a, b) => Date.parse(b?.created_at || 0) - Date.parse(a?.created_at || 0))

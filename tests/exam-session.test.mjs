@@ -170,7 +170,7 @@ test('restoreFromSession reload-populates the exam list on failure', () => {
   const restoreFn = examSource.slice(start, examSource.indexOf('\n}', start) + 2);
   assert.match(
     restoreFn,
-    /loadExamList\(token\)/,
+    /loadExamList\(token, state\.listError\)/,
     'restoreFromSession catch must call loadExamList so the picker is not left empty'
   );
   assert.match(

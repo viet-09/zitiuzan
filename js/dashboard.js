@@ -21,10 +21,10 @@ import {
   buildMiniTest,
   buildSearchIndex,
   buildWeaknessProfile,
-  calculateReadiness,
+  calculateReadiness, examGuidance,
   searchCurriculum,
   summarizeMastery,
-  isRetentionEvidence,
+  isRetentionEvidence, getDueReviews,
 } from './learning-engine.js';
 import { learningState } from './learning-state.js';
 import { initialExpandedWeeks } from './dashboard-state.js';
@@ -176,15 +176,19 @@ function renderLearningHub(data) {
   const hub = document.getElementById('learning-hub');
   if (!hub) return;
   const reviews = learningState.getReviews();
-  const dueReviews = learningState.getDueReviews().filter(isRetentionEvidence);
+  const dueReviews = getDueReviews(reviews.filter(isRetentionEvidence));
   const progress = getProgressMap();
   const settings = getSettings();
-  const readiness = calculateReadiness({ lessons: data, progress, reviews, examHistory: examHistoryStore.get() });
+  const examHistory = examHistoryStore.get();
+  const readiness = calculateReadiness({ lessons: data, progress, reviews, examHistory });
   const mastery = summarizeMastery(reviews);
-  const focus = settings.studyFocus || (readiness.confidence !== 'low' ? readiness.weakestCategory : '');
-  const plan = buildDailyPlan({ lessons: data, progress, reviews, maxItems: 3, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
+  const stored = learningState.getStoredReviews();
+  const recovered = reviews.filter((row, i) => row.source === 'lesson-book' && stored[i]?.source !== row.source);
+  const restored = recovered.filter(row => row.attempts > 0).length;
+  const focus = settings.studyFocus || '';
+  const plan = buildDailyPlan({ lessons: data, progress, reviews, examHistory, maxItems: 3, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
   const activeSession = sessionStore.active();
-  const session = activeSession || buildStudySession({ lessons: data, progress, reviews, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
+  const session = activeSession || buildStudySession({ lessons: data, progress, reviews, examHistory, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
   const sessionSteps = session.steps.filter((step) => step.kind !== 'summary');
   const weaknessProfile = buildWeaknessProfile(reviews, { limit: 3 });
   const miniTest = buildMiniTest(reviews, { limit: 5, includeRetention: true });
@@ -198,13 +202,13 @@ function renderLearningHub(data) {
     const evidence = readiness.evidenceByCategory[categoryId] || {};
     const measured = Boolean(evidence.reviewAttempts || evidence.examQuestions);
     const name = CATEGORY_SHORT[categoryId] || categoryId;
-    const counts = [evidence.reviewAttempts ? `${evidence.reviewAttempts} lượt ôn` : '', evidence.examQuestions ? `${evidence.examQuestions} câu thi thử` : ''].filter(Boolean).join(' · ');
+    const counts = [evidence.reviewItems ? `${evidence.reviewItems} câu trong bài (lần gần nhất)` : '', evidence.examQuestions ? `${evidence.examQuestions} câu thi thử` : ''].filter(Boolean).join(' · ');
     return `
     <div class="readiness-row${measured ? '' : ' is-unmeasured'}">
       <span>${escapeHtml(name)}</span>
       <progress max="100" value="${measured ? value : 0}" aria-label="${escapeHtml(name)}: ${measured ? `${value}%` : 'chưa đủ dữ liệu'}"></progress>
       <strong>${measured ? `${value}%` : '—'}</strong>
-      <small>${measured ? `${escapeHtml(counts)} · tin cậy ${escapeHtml(CONFIDENCE_LABEL[evidence.confidence] || 'thấp')}` : 'Chưa có câu trả lời'}${evidence.combinedExam ? ' · Phần thi chung' : ''}</small>
+      <small>${measured ? `${escapeHtml(counts)} · tin cậy ${escapeHtml(CONFIDENCE_LABEL[evidence.confidence] || 'thấp')}` : 'Chưa có câu trả lời'}</small>
     </div>`;
   }).join('');
   const stepLabel = (step) => (step.kind === 'lesson'
@@ -214,7 +218,7 @@ function renderLearningHub(data) {
   hub.innerHTML = `
     <header class="learning-hub-head">
       <div><p class="eyebrow">Lộ trình thích ứng</p><h2 id="learning-hub-title">Hôm nay học gì?</h2></div>
-      ${isNewLearner ? '' : `<div class="readiness-score" aria-label="Độ chính xác trên kỹ năng đã đo"><strong>${readiness.measuredCategories ? `${readiness.overall}%` : '—'}</strong><span>${readiness.measuredCategories}/5 kỹ năng · Tin cậy ${escapeHtml(CONFIDENCE_LABEL[readiness.confidence])}</span></div>`}
+      ${isNewLearner ? '' : `<div class="readiness-score" aria-label="Độ chính xác trên kỹ năng đã đo"><span>Đúng trên kỹ năng đã đo</span><strong>${readiness.measuredCategories ? `${readiness.overall}%` : '—'}</strong><span>${readiness.measuredCategories}/5 kỹ năng · Tin cậy ${escapeHtml(CONFIDENCE_LABEL[readiness.confidence])}</span></div>`}
     </header>
     <div class="hub-columns">
       <div class="hub-main">
@@ -222,11 +226,13 @@ function renderLearningHub(data) {
           <div>
             <p class="eyebrow">今日の学習 · ${activeSession ? `Đang học · bước ${activeSession.stepIndex + 1}/${activeSession.steps.length}` : `Phiên học ${session.minutes} phút`}</p>
             <h3>${sessionSteps.length ? (activeSession ? 'Tiếp tục phiên học' : 'Sẵn sàng cho hôm nay') : 'Đã hết việc cho hôm nay'}</h3>
+            ${examGuidance(readiness) ? `<p class="learning-guidance">${escapeHtml(examGuidance(readiness))}</p>` : ''}
             ${sessionSteps.length ? `<ol class="session-preview">${sessionSteps.map((step, index) => `<li class="${activeSession && index < activeSession.stepIndex ? 'is-done' : ''}">${stepLabel(step)}</li>`).join('')}</ol>` : `<p>${escapeHtml(nextAction.reason)}</p>`}
           </div>
           <div class="session-cta-actions">
             ${sessionSteps.length ? `<button type="button" class="complete-modal-btn" data-learning-route="#/session">${activeSession ? 'Tiếp tục phiên học' : 'Bắt đầu phiên học'}</button>` : `<button type="button" class="complete-modal-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>`}
             ${sessionSteps.length && nextAction.type === 'review' ? `<button type="button" class="study-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>` : ''}
+            ${!isNewLearner && !mastery.assessed ? '<p class="learning-guidance">Tiến độ bài học được giữ nguyên. Làm bài kiểm tra ngắn để xác định từng kiến thức cần ôn.</p><button type="button" class="study-btn" data-learning-route="#/placement">Kiểm tra kiến thức</button>' : ''}
             ${isNewLearner ? '<button type="button" class="study-btn" data-learning-route="#/placement">Kiểm tra đầu vào</button>' : ''}
           </div>
         </section>
@@ -244,6 +250,8 @@ function renderLearningHub(data) {
       </div>
       <aside class="hub-side readiness-card" aria-label="Năng lực hiện tại">
         <p class="plan-heading">Năng lực hiện tại</p>
+        ${recovered.length ? `<p class="learning-guidance">Đã đối chiếu lịch sử với sách · ${restored} câu khớp.${recovered.length > restored ? ` Cần làm lại ${recovered.length - restored} câu do đổi đáp án.` : ''}</p>` : ''}
+        ${readiness.languageSection.total ? `<p class="learning-guidance">Kiến thức ngôn ngữ · đúng ${readiness.languageSection.correct}/${readiness.languageSection.total} câu thi đã trả lời. Phần chung được thống kê riêng.</p>` : ''}
         ${skillRows}
         ${isNewLearner ? '' : `<div class="mastery-strip" aria-label="Khả năng ghi nhớ đã kiểm tra">
           <div><strong>${mastery.assessed}</strong><span>Mục đã kiểm tra</span></div>
@@ -261,11 +269,11 @@ function renderLearningHub(data) {
       <summary>Vì sao đây là bước phù hợp?</summary>
       <ol class="learning-loop" aria-label="Vòng lặp học thích ứng">
         <li><span>01</span><strong>Học bài</strong><small>${readiness.evidence.completedLessons} bài xong</small></li>
-        <li><span>02</span><strong>Ghi lỗi sai</strong><small>${weaknessProfile.total} điểm yếu</small></li>
+        <li><span>02</span><strong>Ghi lỗi sai</strong><small>${weaknessProfile.total} mục từng sai</small></li>
         <li><span>03</span><strong>Lên lịch ôn</strong><small>${dueReviews.length} đến hạn</small></li>
         <li><span>04</span><strong>Gia sư đúng lỗi</strong><small>Cá nhân hóa</small></li>
         <li><span>05</span><strong>Mini-test</strong><small>${miniTest.length ? `${miniTest.length} câu sẵn sàng` : 'Chờ dữ liệu lỗi'}</small></li>
-        <li><span>06</span><strong>Mức sẵn sàng</strong><small>${readiness.measuredCategories ? readiness.overall + '%' : 'Chưa đủ dữ liệu'}</small></li>
+        <li><span>06</span><strong>Độ chính xác</strong><small>${readiness.measuredCategories ? readiness.overall + '%' : 'Chưa đủ dữ liệu'}</small></li>
       </ol>
     </details>`}
     <div class="learning-tools">

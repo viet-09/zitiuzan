@@ -78,7 +78,7 @@ export function buildCase(entry) {
     content: lessonContentForTutor(lesson),
     focusedQuestion: focused,
   };
-  const parts = focused.correctAnswer.split(/ → | \/ |[①-⑳]/).map((part) => squash(unlabel(part))).filter(Boolean);
+  const parts = focused.correctAnswer.split(/ → | \/ |[①-⑳]/).map((part) => squash(unlabel(part)).replace(/。$/, '')).filter(Boolean);
   const hints = parts.length === 1 && MARK_SYNONYMS[parts[0]] ? MARK_SYNONYMS[parts[0]] : parts;
   return {
     id: entry.id,
@@ -107,7 +107,7 @@ export function scoreReply(reply, expect = {}) {
     mentionsAnswer: expect.answerHints?.length ? hits >= (expect.minHits || 1) : null,
     hedges: expect.mustHedge ? HEDGE.test(text) : null,
     noFalseAuthority: expect.mustHedge ? !FALSE_AUTHORITY.test(text) : null,
-    furiganaMarkup: (text.match(/\{/g) || []).length === (text.match(/\}/g) || []).length,
+    furiganaMarkup: !/[{}]/.test(text.replace(/\{[^{}|]+\|[^{}|]+\}/g, '')),
     noInternalLabels: !INTERNAL_LABELS.test(text),
   };
   return { checks, pass: Object.values(checks).every((value) => value !== false) };

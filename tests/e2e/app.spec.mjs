@@ -211,7 +211,7 @@ test('a due weakness launches a mini-test and updates readiness evidence', async
   await expect(page.getByRole('heading', { name: 'Mini-test điểm yếu' })).toBeVisible();
   await page.getByRole('button', { name: 'に違いない' }).click();
   await page.getByRole('button', { name: 'Xem kết quả' }).click();
-  await expect(page.getByText(/Mức sẵn sàng hiện tại/)).toBeVisible();
+  await expect(page.getByText(/Độ chính xác hiện tại/)).toBeVisible();
   await expect(page.getByRole('button', { name: /Hỏi gia sư về điểm yếu/ })).toBeVisible();
 });
 
@@ -596,7 +596,10 @@ test('legacy review remains accessible without contaminating the daily schedule'
 
 test('beside the desktop rail the exam sheet and the fox stay clear of it', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
-  const sitting = JSON.parse(fs.readFileSync('data/exams/n2-2010-07.json', 'utf8'));
+  const sitting = { level: 'N2', sitting: '2010-07', sections: ['vocab_grammar', 'reading', 'listening'].map(id => ({
+    id, parts: [{ part: '問題1', questions: Array.from({ length: 24 }, (_, i) =>
+      ({ number: i + 1, prompt: '選んでください。', options: ['一', '二', '三', '四'] })) }],
+  })) };
   // exam-fetch needs a signed-in session; this check is about layout, so serve local data.
   await page.route('**/functions/v1/exam-fetch', (route) => {
     const body = route.request().postDataJSON() || {};

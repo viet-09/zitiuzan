@@ -22,8 +22,8 @@ const EDGE_GAP = 8;
 // Below the desktop rail breakpoint (css: min-width 1100px) the bottom tab bar is
 // shown and pages have no spare margin, so the fox keeps to the strip above it.
 const TAB_BAR_LAYOUT = '(max-width: 1099px)';
-// Share of the fox tucked past the left edge while it rests on a tab-bar layout.
-const PEEK_HIDDEN = 0.4;
+// Keep the resting sprite inside the page gutter, clear of options and labels.
+const PEEK_WIDTH = 12;
 
 // How long a looping action runs before the scheduler picks the next one.
 // One-shot clips (look, play, cheer, settle, wake) end themselves.
@@ -93,7 +93,7 @@ export function mountPetCompanion(host, options = {}) {
       leftInset: isPhone ? 0 : nav?.right || 0,
       // A small screen has no free margin: the fox peeks from the edge instead of
       // strolling over the page, and comes out when its panel opens.
-      dockX: isPhone && !panelOpen ? -Math.round(petSize().width * PEEK_HIDDEN) : undefined,
+      dockX: isPhone && !panelOpen ? PEEK_WIDTH - Math.ceil(petSize().width) : undefined,
     };
   }
 

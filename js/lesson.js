@@ -470,20 +470,24 @@ function handleQuiz(action, button, lessonId, categoryId) {
   const selected = result.kind === 'choice' ? result.selected : -1;
   const wasCorrect = result.isCorrect === true;
   const reviewKey = container.dataset.reviewKey || `${lessonId}:quiz`;
-  // Only single-choice answers read from the printed key enter spaced repetition: the
-  // review flow replays that snapshot, and an AI or unverified key is no evidence.
-  const isRecorded = result.kind === 'choice' && correct >= 0 && container.dataset.answerSource === 'book' && container.dataset.revision === undefined;
+  // Ordering and multi-select are assessed only in the original exercise.
+  // A negative index keeps them out of single-choice mini-tests.
+  const isRecorded = result.isCorrect !== null && container.dataset.answerSource === 'book'
+    && container.dataset.revision === undefined;
   if (isRecorded) {
     const originalOptions = JSON.parse(container.dataset.reviewOptions || '[]');
+    const ordered = result.kind === 'order';
+    const join = indices => indices.map(i => originalOptions[i]).join(ordered ? ' → ' : ' / ');
+    const answer = ordered ? container.dataset.answerOrder : container.dataset.answerSet;
     learningState.recordReview({
       key: reviewKey,
       lessonId,
       categoryId,
       prompt: container.dataset.reviewPrompt || 'Câu hỏi ôn tập',
-      correctAnswer: originalOptions[correct] || '',
+      correctAnswer: correct >= 0 ? originalOptions[correct] : join(answer.split(',')),
       options: originalOptions,
       correctIndex: correct,
-      selectedAnswer: originalOptions[selected] || '',
+      selectedAnswer: selected >= 0 ? originalOptions[selected] : join(result.selected),
       source: 'lesson-book',
       correct: wasCorrect,
       now: new Date(),
@@ -884,7 +888,7 @@ export function renderLesson(root, id) {
     clearTutorHistory();
     const context = lessonContext(found, getBookContent(id));
     const question = trigger.closest('.quiz-question');
-    const review = question && learningState.getReviews().find((entry) => entry.key === question.dataset.reviewKey);
+    const review = question && learningState.getReviews().find((entry) => entry.key === question.dataset.reviewKey && entry.source === 'lesson-book' && question.dataset.answerSource === 'book');
     if (question) {
       const options = JSON.parse(question.dataset.reviewOptions || '[]');
       const selected = Number(question.dataset.selectedIdx);

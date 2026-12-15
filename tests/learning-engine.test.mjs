@@ -71,7 +71,7 @@ test('daily plan prioritizes due reviews then the next unfinished lessons across
   });
 
   assert.equal(plan[0].type, 'review');
-  assert.deepEqual(plan.slice(1).map((item) => item.lessonId), ['k1d2', 'g1d1']);
+  assert.deepEqual(plan.slice(1).map((item) => item.lessonId), ['g1d1', 'k1d2'], 'less-covered grammar precedes the half-completed kanji course');
 });
 
 test('readiness combines completion, review accuracy and mock-exam evidence', () => {
@@ -129,7 +129,7 @@ test('readiness uses section evidence, reports confidence and 7/30 day trends', 
   });
 
   assert.ok(readiness.byCategory.kanji > readiness.byCategory.grammar);
-  assert.equal(readiness.evidenceByCategory.kanji.examQuestions, 60);
+  assert.equal(readiness.evidenceByCategory.kanji.examQuestions, 0, 'a raw combined section is not kanji evidence');
   assert.equal(readiness.evidenceByCategory.kanji.confidence, 'medium');
   assert.equal(readiness.confidence, 'low');
   assert.ok(readiness.trend.days7.delta > 0);

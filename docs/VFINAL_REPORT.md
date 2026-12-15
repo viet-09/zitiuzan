@@ -1,5 +1,49 @@
 # 日本語総まとめ N2 — Báo cáo VFinal
 
+## Kết luận ngày 15/12/2026 (JST)
+
+**Đủ điều kiện tích hợp mã trên main. Chưa đủ căn cứ duyệt toàn bộ hệ thống cho production.** Giữ v45. Mốc đối chiếu là [1c0b3dc](https://github.com/viet-09/zitiuzan/commit/1c0b3dc4249b050b075651b359adeadf2327cdad). Git, website, Edge Function và kho đề là bốn trạng thái riêng. Push mã không áp dụng bản sửa khóa đề riêng hoặc triển khai Edge Function.
+
+### Người học quay lại
+
+Kiểm tra trên [ứng dụng thật](https://zitiuzan.vercel.app) với phiên đã đăng nhập cho thấy tiến độ bài học và lịch sử thi vẫn còn, nhưng các lượt ôn cũ bị lưu trữ riêng. Kế hoạch có thể bỏ qua Đọc và Nghe. Một lượt thi cũ có 42 câu bỏ trống từng được tính đúng. Đây là quan sát trên mẫu đã kiểm tra, không phải thống kê toàn bộ người dùng.
+
+| Dữ liệu rà soát ở chế độ chỉ đọc | Cách xử lý |
+|---|---|
+| 45/71 bản ghi khớp | Đối chiếu bài, câu hỏi, lựa chọn theo thứ tự, đáp án in, lần trả lời cuối, bộ đếm và thời điểm. Dùng để tính lịch ôn và độ chính xác trên máy. |
+| 5/71 bản ghi đổi khóa | Đưa vào lịch làm lại, chưa ghi nhận lượt đúng hay sai. |
+| 21/71 bản ghi thiếu căn cứ | Giữ trong lịch sử. Không tự cấp kiến thức đã đạt. |
+
+Quá trình nhận diện chạy khi đọc dữ liệu. Chỉ khi người học trả lời lại mới lưu kết quả mới cho mục khôi phục. Không chấm lại bài thi đã nộp. Bộ thử [lịch sử](../tests/historical-learning.test.mjs) và [phiên học](../tests/e2e/returning.spec.mjs) dùng dữ liệu giả để tái hiện. Không đưa hồ sơ thật vào Git. Các tổng số trên đòi hỏi quyền đọc bản dữ liệu gốc để đếm lại.
+
+- Độ chính xác lấy câu trả lời gần nhất trên từng mục đã xác minh và câu thi đã trả lời. Phần ngôn ngữ gộp được thống kê riêng. Thẻ tự đánh giá vẫn đến hạn ôn nhưng không làm tăng số mục đã kiểm tra. Bỏ lượt thi có điểm sai do câu bỏ trống khỏi xu hướng. Giữ điểm gốc và hiển thị cảnh báo.
+- Đọc và Nghe ít mẫu được ưu tiên trong kế hoạch và phiên học, có xét ưu tiên thủ công và thời lượng. Mở lại bài có đoạn đọc, âm thanh, sắp xếp và chọn nhiều. Độ tin cậy là quy tắc thực hành dựa trên độ phủ, chưa hiệu chuẩn theo điểm JLPT.
+- Gia sư nhận tình trạng thiếu mẫu và lỗi đã ghi nhận. Tránh gợi ý sai khi thiếu đáp án và xử lý chú âm bị cắt. Đồng bộ chậm không được khởi động lại bài đang làm. Đề trùng mã bị chặn trước khi làm, lỗi tải lại vẫn giữ thời hạn và lựa chọn đã lưu.
+
+### Phạm vi đã kiểm tra
+
+| Phép kiểm tra | Kết quả và giới hạn |
+|---|---|
+| `npm run check` và `npm audit` | 257 kiểm thử đạt, không bỏ qua. 94/94 tệp qua kiểm tra cú pháp. 233 bài, 1.971 câu, 0 cảnh báo cấu trúc. npm không báo lỗ hổng phụ thuộc. |
+| `npm run audit:content` | 1.811 câu có nguồn khóa sách. 160 câu Ngữ pháp 7日目 thiếu tập 別冊 đúng ấn bản. Phản hồi trung tính và không cộng vào năng lực. |
+| [Rà đề thi và SHA-256](EXAM_SOURCE_AUDIT.md) | 2.225/3.199 câu đã đối chiếu. 94 chỉ số đáp án đã sửa trong 12 bản riêng. Còn 974 câu chưa đối chiếu, một mâu thuẫn nguồn, bốn đề thiếu lựa chọn và 16 câu có lựa chọn trùng. SQL chạy thành công trên bản sao PostgreSQL, thử chạy lại và hoàn tác khi dữ liệu khác. Chưa ghi vào Supabase. |
+| `npm run test:e2e` | Chrome cục bộ một worker đạt 23/23. Chạy lại với CI=1 và Chromium Headless Shell 1234 trên Windows, ba worker đạt 23/23. Có bài học, viết tay, ôn, phiên học, thi, gia sư, giao diện thoại, trợ năng và mở lại ngoại tuyến sau khi đã tải. SDK Supabase thật với phản hồi mô phỏng cho tài khoản quay lại. Không dựa vào JSON đề riêng trong CI. |
+| Kiểm tra trực quan | [1440 px](vfinal-qa/returning-1440.png), [768 px](vfinal-qa/returning-768.png), [375 px](vfinal-qa/returning-375.png). Đã chỉnh tiêu đề, vị trí linh vật, tên bài dài và dấu mở rộng. Không thấy tràn ngang trong các khung đã thử. |
+| Tốc độ cục bộ | Trong một lượt Chrome, tiêu đề hiện sau 978/1.004/1.462 ms ở 1440/768/390 px. Dòng `VFINAL_LOCAL_METRICS` trong bài thử responsive ghi thời gian, tài nguyên và kích thước. Đây là mẫu trên máy phát triển, chưa đo Core Web Vitals thực địa. |
+| [Đánh giá AI](../data/ai-eval/last-run.json) | Gọi trực tiếp Gemini, 11 ca, trung vị 2.819 ms. Ban đầu 10/11 qua quy tắc. Chấm lại riêng câu đọc trên phản hồi đầy đủ sau khi bỏ yêu cầu dấu 。 cuối đáp án, đạt 11/11. Các ca khác giữ kết quả cũ vì chỉ lưu trích đoạn. Có một ca 79.525 ms trước khi bổ sung giới hạn 30 giây mỗi lần gọi cho công cụ đánh giá. Chưa đánh giá chuyên môn toàn bộ phản hồi. |
+| Âm thanh và thoại | Yêu cầu lấy một phần dữ liệu thành công trên 116 URL bài học và 31 URL đề. Đã kết nối Gemini Live trực tiếp và nhận PCM. Chưa nghe kiểm tra từng tệp, chưa xác nhận micro thật hoặc luồng cấp token từ ứng dụng. |
+| Máy chủ | Ngày 15/12, truy vấn chỉ đọc xác nhận RLS bật trên learning_progress, learning_reviews, user_profiles, exam_attempts và exam_content. Bảng đề có 0 chính sách phía client. Bốn hàm exam-fetch v30, exam-review v32, gemini-proxy v36 và mint-live-token v35 ở trạng thái ACTIVE, bật verify_jwt. Chưa kiểm thử quyền chéo hai tài khoản thật. |
+
+### Các điều kiện còn mở
+
+1. Xác nhận thu hồi khóa Gemini từng lộ trong lịch sử Git. Khóa hiện hành khác khóa cũ, chưa có bằng chứng khóa cũ đã bị vô hiệu hóa.
+2. Hoàn tất đối chiếu với nguồn được phép. Triển khai riêng thay đổi `exam-review` và áp dụng bản sửa đề đã kiểm tra sau khi xác nhận dữ liệu máy chủ còn khớp. Không ghi đè toàn bộ bảng.
+3. Kiểm tra OAuth mới, đồng bộ hai thiết bị, AI qua proxy, micro và cài PWA trên điện thoại thật. Kiểm tra chấm bài sau cập nhật máy chủ. Trình duyệt giả lập và mock chưa xác nhận các luồng này.
+4. Đã rà soát thay đổi, kiểm thử hồi quy và đối chiếu ứng dụng trực tiếp. Phiên phản biện độc lập cuối bị ngắt trước khi trả kết luận, chưa có phê duyệt độc lập.
+
+<details>
+<summary>Báo cáo lịch sử của bản đã triển khai ngày 14/12/2026. Các số liệu và quyết định dưới đây thuộc đợt trước.</summary>
+
 Ngày kiểm tra: 14/12/2026 (JST). Nhánh `main`, cache PWA `n2-journal-v45`.
 
 - Ngày 14/12/2026 đã phát hành lên production theo yêu cầu của chủ dự án, gồm web app (`main`, cache v45) và 5 Edge Function:
@@ -218,3 +262,5 @@ Giữ nguyên bản sắc: nền giấy kem, chữ đen/đỏ, phong cách sổ 
 - Chạy cục bộ: `python scripts/dev-server.py 4173`, rồi mở http://127.0.0.1:4173.
 - Thay nội dung hoặc mã phía client thì tăng version bằng `node scripts/bump-version.mjs <n>`.
 - Lần deploy sau: theo [OPERATIONS.md](OPERATIONS.md). Chỉ deploy riêng các Edge Function đã thay đổi; `npm run deploy:supabase` còn ghi đè secret `GEMINI_API_KEY` bằng giá trị trong `.env.local`.
+
+</details>

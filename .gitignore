@@ -36,6 +36,7 @@ data/book/*.tmp
 # so anyone could read every sitting's correct answers straight from git
 # history. Only the DB (loaded via scripts/load-exam.mjs) is canonical now.
 data/exams/*.json
+data/exams/*.private.sql
 data/exams/*.draft.json
 data/exams/*.tmp
 

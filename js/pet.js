@@ -115,7 +115,8 @@ export function buildPetCoachState({ dailyPlan = [], weaknessProfile = {}, miniT
   const evolution = getPetEvolution(reviews);
   const due = Math.max(0, Number(weaknessProfile?.due) || 0);
   const weakest = weaknessProfile?.top?.[0]?.categoryId || readiness?.weakestCategory || '';
-  const skill = CATEGORY_LABELS[weakest] || 'N2';
+  const skills = new Set(miniTest.map(item => item.categoryId).filter(Boolean));
+  const skill = skills.size > 1 ? 'thuộc nhiều kỹ năng' : CATEGORY_LABELS[miniTest[0]?.categoryId || weakest] || 'N2';
   const action = buildNextBestAction({ plan: dailyPlan, weaknessProfile, miniTest });
   if (action.label === 'Ôn trong bài gốc') return { mood: 'focused', moodLabel: 'Sẵn sàng ôn bài', evolution, quest: action };
   if (action.type === 'review') {

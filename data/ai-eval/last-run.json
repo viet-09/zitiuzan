@@ -1,17 +1,24 @@
 {
   "summary": {
     "model": "gemini-3.5-flash-lite",
-    "ranAt": "2026-12-14T07:51:37.260Z",
+    "ranAt": "2026-12-14T10:03:19.059Z",
     "cases": 11,
     "passed": 11,
     "errors": 0,
-    "medianLatencyMs": 2039,
-    "promptTokens": 24159,
-    "outputTokens": 4802
+    "medianLatencyMs": 2819,
+    "promptTokens": 24786,
+    "outputTokens": 5174
   },
   "results": [
     {
       "id": "kanji-choice",
+      "tried": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": 200,
+          "latencyMs": 3007
+        }
+      ],
       "pass": true,
       "checks": {
         "vietnamese": true,
@@ -22,13 +29,25 @@
         "furiganaMarkup": true,
         "noInternalLabels": true
       },
-      "latencyMs": 2985,
-      "promptTokens": 1681,
-      "outputTokens": 513,
-      "reply": "Chào bạn! Chúng ta cùng xem lại câu này nhé:\n\n**Đề bài:** 「{関|かん}{係|けい}{者|しゃ}{以|い}{外|がい}{立|た}ち{入|はい}り{禁|きん}{し|し}」＝ {関|かん}{係|けい}{者|しゃ}でない{人|ひと}は ...\n* **Các lựa chọn:** {入|はい}らなければならない / {入|はい}ってはいけない\n* **Bạn đã chọn:** {入|はい}らなければならない\n* **Đáp án in trong sách:** {入|はい}ってはいけない\n\n### 1. Lý do bạn chọn chưa chính xác:\n* Cấu trúc 「～なければならない」 có nghĩa là **\"phải làm gì đó\"** (mang nghĩa bắt buộc thực hi"
+      "latencyMs": 3007,
+      "promptTokens": 1738,
+      "outputTokens": 550,
+      "reply": "Chào bạn! Mình là giáo viên tiếng Nhật và là coach đồng hành cùng bạn nhé. \n\nChúng ta cùng xem lại câu hỏi trong phần {立|た}て{札|ふだ}・{注|ちゅう}{意|い}{書|が}き (Notices and Warnings) nhé:\n\n**Đề bài:** 「{関|かん}{係|けい}{者|しゃ}{以|い}{外|がい}{立|た}ち{入|はい}り{禁|きん}{し|し}」＝ {関|かん}{係|けい}{者|しゃ}でない{人|ひと}は\n* **Các lựa chọn:** \n  1. {入|はい}らなければならない (Phải vào)\n  2. {入|はい}ってはいけない (Không được vào)\n* **Đáp án in trong sách:** {入|はい}"
     },
     {
       "id": "vocabulary-choice",
+      "tried": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": 503,
+          "latencyMs": 2204
+        },
+        {
+          "model": "gemini-3.7-flash",
+          "status": 200,
+          "latencyMs": 77321
+        }
+      ],
       "pass": true,
       "checks": {
         "vietnamese": true,
@@ -39,13 +58,25 @@
         "furiganaMarkup": true,
         "noInternalLabels": true
       },
-      "latencyMs": 2039,
-      "promptTokens": 1896,
-      "outputTokens": 330,
-      "reply": "Chào bạn! Chào mừng bạn đến với giờ học tiếng Nhật nhé. Chúng ta cùng xem lại câu bạn vừa làm nha:\n\nĐề: ① {私|わたし}は10{階|かい}（　）のマンションに{住|す}んでいます。\n* Bạn đã chọn: **b. 建ち**\n* Đáp án in trong sách: **a. 建て**\n\n### Giải thích tại sao bạn chọn chưa chính xác và cách phân biệt:\n- **{建て|だて}** (hậu tố): Khi đi sau số tầng (như 3階建て、10階建て), nó có nghĩa là \"tòa nhà có... tầng\" (được xây dựng với số tầng đó). Đ"
+      "latencyMs": 79525,
+      "promptTokens": 1953,
+      "outputTokens": 448,
+      "reply": "Chào bạn! Hãy cùng xem lại câu ① nhé:\n\n**Câu hỏi:**\n① {私|わたし}は10{階|かい}（　）のマンションに{住|す}んでいます。\n* **Lựa chọn:** a. 建て / b. 建ち\n* **Đáp án in trong sách:** **a. 建て**\n\n---\n\n### Giải thích ngữ pháp & lý do nhầm lẫn:\n\n1. **Lý do chọn `建ち` chưa đúng:**\n   * Bạn có thể đã nghĩ đến danh từ hóa từ động từ {建つ|たつ} (tự động từ: được xây dựng). Tuy nhiên, 「建ち」 không dùng làm hậu tố chỉ quy mô số tầng của một công"
     },
     {
       "id": "grammar-choice",
+      "tried": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": 503,
+          "latencyMs": 2233
+        },
+        {
+          "model": "gemini-3.7-flash",
+          "status": 200,
+          "latencyMs": 14249
+        }
+      ],
       "pass": true,
       "checks": {
         "vietnamese": true,
@@ -56,13 +87,20 @@
         "furiganaMarkup": true,
         "noInternalLabels": true
       },
-      "latencyMs": 1855,
-      "promptTokens": 2002,
-      "outputTokens": 407,
-      "reply": "Chào bạn! Chào mừng bạn đến với giờ học tiếng Nhật. Chúng ta cùng xem lại câu bạn vừa làm nhé:\n\n**Đề:** ① この{牛乳|ぎゅうにゅう}は{水|みず} (a. っぽくて b. {気味|ぎみ}で)、おいしくない。\n* Bạn đã chọn: b. {気味|ぎみ}で\n* Đáp án in trong sách: **a. っぽくて**\n\n### 💡 Lý do bạn chọn sai & Giải thích các lựa chọn:\n* **~っぽくて (Đáp án chính xác):** Hậu tố `~っぽい` đi sau danh từ (như {水|みず}) mang nghĩa \"có vẻ như\", \"có tính chất như\", hoặc \"đứ"
+      "latencyMs": 16482,
+      "promptTokens": 2059,
+      "outputTokens": 528,
+      "reply": "Chào bạn! Chúng ta cùng xem lại câu ① nhé:\n\n**Đề bài:**\n> ① この{牛乳|ぎゅうにゅう}は{水|みず} (a. っぽくて b. {気味|ぎみ}で)、おいしくない。\n*(Sữa này loãng toẹt như nước, chẳng ngon chút nào.)*\n\nTheo **đáp án in trong sách**, đáp án đúng là **a. っぽくて**.\n\n---\n\n### 💡 Tại sao bạn chọn `b. {気味|ぎみ}で` lại chưa đúng?\n\n1. **Ý nghĩa của 〜{気味|ぎみ} (có vẻ hơi / có triệu chứng hơi...):**\n   * Dùng để diễn tả một trạng thái, cảm giác hơi "
     },
     {
       "id": "grammar-order",
+      "tried": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": 200,
+          "latencyMs": 3425
+        }
+      ],
       "pass": true,
       "checks": {
         "vietnamese": true,
@@ -73,13 +111,20 @@
         "furiganaMarkup": true,
         "noInternalLabels": true
       },
-      "latencyMs": 2201,
-      "promptTokens": 1528,
-      "outputTokens": 518,
-      "reply": "Chào bạn! Chào mừng bạn đến với giờ học ngữ pháp N3/N2. Chúng ta cùng phân tích câu sắp xếp số ⑥ từ bài học nhé.\n\nĐề bài: \n⑥ {学生|がくせい} ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ べきだ。\nCác lựa chọn: {教師|きょうし}も / {成長|せいちょう} / していく / とともに\n\nTheo đáp án in trong sách, thứ tự đúng là: **とともに → {教師|きょうし}も → {成長|せいちょう} → していく** (Ghép vào câu: {学生|がくせい}とともに{教師|きょうし}も{成長|せいちょう}していくべきだ).\n\n### Giải thích chi tiết:\n1. **Ngữ pháp \"{～とともに|"
+      "latencyMs": 3425,
+      "promptTokens": 1585,
+      "outputTokens": 781,
+      "reply": "Chào bạn! Chúng ta cùng phân tích câu ⑥ trong phần bài tập nhé.\n\nĐề bài: ⑥ {学生|がくせい} ＿＿＿ ＿＿＿ ＿＿＿ ＿＿＿ べきだ。\nCác lựa chọn: {教師|きょうし}も / {成長|せいちょう} / していく / とともに\nĐáp án in trong sách: **とともに → {教師|きょうし}も → {成長|せいちょう} → していく** (Ghép lại: {学生|がくせい}とともに{教師|きょうし}も{成長|せいちょう}していくべきだ。)\n\n### 1. Phân tích ngữ pháp và cấu trúc câu\n*   **〜とともに**: Mang ý nghĩa \"cùng với...\", \"đồng thời với...\". Ở đây, mẫu câu này"
     },
     {
       "id": "grammar-multi",
+      "tried": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": 200,
+          "latencyMs": 2011
+        }
+      ],
       "pass": true,
       "checks": {
         "vietnamese": true,
@@ -90,13 +135,20 @@
         "furiganaMarkup": true,
         "noInternalLabels": true
       },
-      "latencyMs": 1973,
-      "promptTokens": 1502,
-      "outputTokens": 361,
-      "reply": "Chào bạn! Chào mừng bạn đến với giờ học tiếng Nhật nhé. Chúng ta cùng phân tích câu hỏi đầu tiên trong phần bài tập ngữ pháp này nha.\n\nCâu hỏi của bạn là:\n① {温度|おんど}が{上|あ}がる（a. とともに　b. につれて）、{湿度|しつど}も{上|あ}がった。\n\nTheo đáp án in trong sách, **cả hai lựa chọn a. とともに và b. につれて đều chính xác** cho câu này nhé! \n\n**Giải thích chi tiết:**\n* **{温度|おんど}が{上|あ}がる とともに:** Dùng khi một sự việc thay đổi thì sự"
+      "latencyMs": 2011,
+      "promptTokens": 1559,
+      "outputTokens": 320,
+      "reply": "Chào bạn! Chúng ta cùng phân tích câu này nhé:\n\nĐề: ① {温度|おんど}が{上|あ}がる（a. とともに　b. につれて）、{湿度|しつど}も{上|あ}がった。\nĐáp án in trong sách: Cả **a. とともに** và **b. につれて** đều được chấp nhận (đáp án in trong sách).\n\n**Giải thích ngữ pháp và cách nhận biết:**\n1. **〜とともに**: Diễn tả sự việc thay đổi song song, đồng thời (khi vế trước thay đổi thì vế sau cũng thay đổi theo). Thường dùng với các biến đổi tự nhiên h"
     },
     {
       "id": "grammar-seigo",
+      "tried": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": 200,
+          "latencyMs": 2468
+        }
+      ],
       "pass": true,
       "checks": {
         "vietnamese": true,
@@ -107,13 +159,20 @@
         "furiganaMarkup": true,
         "noInternalLabels": true
       },
-      "latencyMs": 1839,
-      "promptTokens": 1265,
-      "outputTokens": 324,
-      "reply": "Chào bạn! Để mình giải thích câu bạn vừa làm nhé:\n\n**Câu:** {子供|こども}たちは{元気|げんき}だらけで{遊|あそ}んでいる。（✕）\n\n*   **Lý do bạn chọn sai & Giải thích theo đáp án in trong sách:** \n    Ngữ pháp **〜だらけ** dùng để chỉ toàn là những thứ tiêu cực, dơ bẩn, hoặc không tốt bám đầy (ví dụ: *dính đầy bụi, toàn là lỗi sai, đầy nếp nhăn*). \n    Trong khi đó, {元気|げんき} (sức sống, sự năng động) là một trạng thái tích cực, nên"
+      "latencyMs": 2468,
+      "promptTokens": 1322,
+      "outputTokens": 361,
+      "reply": "Chào bạn! Bây giờ chúng ta cùng phân tích câu hỏi số ① trong phần luyện tập của bài **Nだらけ** nhé.\n\n### Giải thích câu ①:\nĐề: ① {子ども|子ども}たちは{元気|げんき}だらけで{遊|あ}そんでいる。（ ✕ ）\n\n* **Lý do bạn chọn ○ (đúng):** Có thể bạn thấy nghĩa \"đầy, tràn ngập\" của ~だらけ hợp với sự hiếu động của lũ trẻ.\n* **Lý do đáp án là ✕ (sai):** \n  * Cấu trúc **~だらけ** mang sắc thái **tiêu cực, từ chối** (thường dùng cho bụi, rác, vế"
     },
     {
       "id": "reading-choice",
+      "tried": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": 200,
+          "latencyMs": 3829
+        }
+      ],
       "pass": true,
       "checks": {
         "vietnamese": true,
@@ -124,13 +183,23 @@
         "furiganaMarkup": true,
         "noInternalLabels": true
       },
-      "latencyMs": 3340,
-      "promptTokens": 1969,
-      "outputTokens": 747,
-      "reply": "Chào bạn! Chào mừng bạn đến với giờ học đọc hiểu N3/N2. Mình sẽ giải thích chi tiết câu hỏi này dựa theo **đáp án in trong sách** nhé!\n\n### 1. Lý do bạn chọn sai (Lựa chọn 2)\n* **Bạn đã chọn:** {2|２} この{券|けん}はもらった{店|みせ}でしか{使|つか}えない。（Phiếu này chỉ dùng được ở cửa hàng đã phát ra nó）\n* **Lý do sai:** \n  * Nhìn vào phiếu **A**: Có câu *\"{本券|ほんけん}は{全国|ぜんく}のBerry's {各店|かくてん}でご{利用|りよう}になれます\"* (Phiếu này"
+      "latencyMs": 3829,
+      "promptTokens": 2026,
+      "outputTokens": 758,
+      "reply": "Chào bạn! Chào mừng bạn quay lại với lớp học tiếng Nhật. Chúng ta cùng xem lại câu hỏi đọc hiểu về {割引券|わりびきけん} (phiếu giảm giá) nhé!\n\n### 1. Phân tích lý do bạn chọn sai (Đáp án 2)\n* **Bạn đã chọn:** 2 {初期|しょき} - *この券はもらった店でしか使えない。* (Phiếu này chỉ dùng được ở cửa hàng đã phát/cho nó).\n* **Lý do chưa chính xác:** \n  * Nhìn vào thông tin của phiếu **A**: *本券は全国のBerry's {各店|かくてん}でご{利用|りよう}になれます* (Phiếu này có thể sử dụng tại tất cả các cửa hàng Berry's trên toàn quốc). \n  * Nhìn vào phiếu **B**: *{全店|ぜんてん}でお{使|つか}いになれます* (Có thể sử dụng ở tất cả các cửa hàng).\n  * Do đó, cả hai phiếu đều không giới hạn chỉ dùng ở \"mỗi một cửa hàng đã phát\", nên ý 2 sai.\n\n---\n\n### 2. Giải thích các lựa chọn khác và Đáp án đúng (Đáp án 1)\nTheo **đáp án in trong sách**, đáp án đúng là **1: その店の商品全部に使えるわけではない** (Không phải là dùng được cho tất cả sản phẩm của cửa hàng đó).\n\n* **Lý do đáp án 1 đúng:**\n  * Phiếu **A** có điều kiện: *{朝食時間帯|ちょうしょくじかんたい}はご{利用|りよう}になれません* (Không dùng được vào giờ ăn sáng), nhưng câu 1 nói về *sản phẩm* nên ta xét thêm phiếu B.\n  * Phiếu **B** ghi rõ: *{調剤|ちょうざい}・たばこ・ハガキ・{切手|きって}・{雑誌|ざっし}{等|とう}、{一部|いちぶ}ご{利用|りよう}になれない{商品|しょうひん}がございます* (Có một số sản phẩm không sử dụng được như thuốc kê đơn, thuốc lá, bưu thiếp, tem, tạp chí...). Điều này khớp hoàn toàn với ý \"không phải dùng được cho toàn bộ sản phẩm\".\n* **Lý do loại các lựa chọn khác:**\n  * **3** (*{支払|しはら}いは{半額|はんがく}になる* - Việc thanh toán sẽ thành nửa giá): Chỉ đúng với phiếu A (50% OFF), còn phiếu B chỉ giảm cố định 500 yên, không phải lúc nào cũng là nửa giá. Do đó không phải điểm **chung** (共通) cho cả hai.\n  * **4** (*その{店|みせ}によって{使|つか}えない{時間帯|じかんたい}がある* - Có khung thời gian không thể sử dụng tùy theo cửa hàng): Chỉ có phiếu A nhắc đến thời gian (giờ ăn sáng), phiếu B không nhắc đến.\n\n---\n\n### 3. Từ vựng thử thách tiếp theo cho bạn:\nĐể tiếp tục luyện tập, bạn hãy dịch câu ngắn sau đây ở cấp độ N3/N2 nhé:\n\n> {他|ほか}のクーポン{券|けん}との{併用|へいよう}はできません。\n\nHãy cho tôi biết câu trả lời và dịch nghĩa tiếng Việt của câu này nhé!",
+      "originalPass": false,
+      "rescoredAt": "2026-12-15T01:40:49.392Z",
+      "rescoreReason": "Full response matched the answer without terminal punctuation. Other responses retain their original live scores and only excerpts."
     },
     {
       "id": "listening-written",
+      "tried": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": 200,
+          "latencyMs": 2728
+        }
+      ],
       "pass": true,
       "checks": {
         "vietnamese": true,
@@ -141,13 +210,20 @@
         "furiganaMarkup": true,
         "noInternalLabels": true
       },
-      "latencyMs": 2764,
-      "promptTokens": 1500,
-      "outputTokens": 562,
-      "reply": "Chào bạn! Chào mừng bạn đến với giờ học tiếng Nhật nhé. Chúng ta cùng phân tích câu hỏi trong phần Nghe hiểu (phát âm âm ngắt「っ」) theo đúng đáp án in trong sách nhé.\n\n### 📝 Phân tích câu hỏi:\n**Đề bài:** 1番 小さい「っ（ッ）」があれば＿に書いてください。\n*(Nếu có âm ngắt nhỏ \"っ/ッ\", hãy điền vào chỗ trống nhé.)*\n\nTheo **đáp án in trong sách**, các từ đúng sau khi điền âm ngắt là:\n1. ① {引越|ひっこ}しのトラック (Xe tải chuyển nhà)\n2"
+      "latencyMs": 2728,
+      "promptTokens": 1557,
+      "outputTokens": 483,
+      "reply": "Chào bạn! Với câu hỏi này trong phần luyện nghe (Phát âm về âm lặng/sokuon 「っ」), yêu cầu là nghe và điền âm「っ」vào chỗ trống (＿) nếu có.\n\n**Đáp án in trong sách:**\n①ひっこしのトラック (đáp án đúng: có âm \"っ\" -> ひっこし)\n②こきょうにかえる (không có \"っ\")\n③いけんをしゅちょうする (không có \"っ\")\n④だっせんじこ (đáp án đúng: có âm \"っ\" -> だっせん)\n⑤パソコンのバックアップ (đáp án đúng: có âm \"っ\" -> バック)\n⑥しょちゅうみまい (không có \"っ\")\n\n**Lý do chọn sai & Cách nhận"
     },
     {
       "id": "listening-late-question",
+      "tried": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": 200,
+          "latencyMs": 2811
+        }
+      ],
       "pass": true,
       "checks": {
         "vietnamese": true,
@@ -158,13 +234,20 @@
         "furiganaMarkup": true,
         "noInternalLabels": true
       },
-      "latencyMs": 1858,
-      "promptTokens": 9092,
-      "outputTokens": 301,
-      "reply": "Chào bạn! Chào mừng bạn đến với giờ học tiếng Nhật nhé. Chúng ta cùng xem lại câu hỏi số 2 mà bạn đã chọn nhầm nha.\n\nTheo **đáp án in trong sách**, câu trả lời đúng cho **質問2** phải là **Aタイプ**. \n\n### 💡 Lý do bạn chọn sai và cách phân tích các lựa chọn:\n* **Lý do bạn chọn sai:** Bạn đã chọn **Aタイプ** (thực ra đây mới là đáp án đúng!). Có thể bạn nhầm lẫn khi đọc hiểu hoặc chọn nhầm đáp án, vì **Aタ"
+      "latencyMs": 2811,
+      "promptTokens": 9149,
+      "outputTokens": 317,
+      "reply": "Chào bạn! Chúc bạn một buổi học tiếng Nhật thật hiệu quả nhé. Chúng ta cùng xem lại câu **質問2** mà bạn vừa chọn nhầm nha.\n\nTheo **đáp án in trong sách**, câu trả lời chính xác là **Aタイプ**.\n\n### 1. Lý do bạn chọn sai:\nBạn đã chọn **Aタイプ**, nhưng thực tế theo đáp án của sách thì đó lại chính là đáp án đúng! Có thể bạn đang nhầm lẫn với một câu hỏi khác trong bài hoặc nhìn nhầm thứ tự các lựa chọn. V"
     },
     {
       "id": "unverified-hedge",
+      "tried": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": 200,
+          "latencyMs": 2819
+        }
+      ],
       "pass": true,
       "checks": {
         "vietnamese": true,
@@ -175,13 +258,20 @@
         "furiganaMarkup": true,
         "noInternalLabels": true
       },
-      "latencyMs": 2892,
-      "promptTokens": 1541,
-      "outputTokens": 628,
-      "reply": "Chào bạn! Chào mừng bạn đến với giờ học ngữ pháp JLPT N3/N2. Chúng ta cùng phân tích câu hỏi trong phần {実戦問題|じっせんもんだい} (Thực chiến vấn đề) nhé.\n\nCâu hỏi của bạn:\n**Đề:** {外食|がいしょく}は{野菜不足|やさいぶそく}になり（　）だ。\n*   **Lựa chọn:** げ / がち / もの / っぽい\n*   **Bạn đã chọn:** げ\n*   **Đáp án theo gợi ý tham khảo:** がち (Lưu ý: đây là đáp án từ gợi ý tham khảo, sách không in đáp án chính thức cho câu này).\n\n**Giải t"
+      "latencyMs": 2819,
+      "promptTokens": 1598,
+      "outputTokens": 530,
+      "reply": "Chào bạn! Chào mừng bạn đến với giờ học tiếng Nhật N3/N2. Mình rất sẵn sàng đồng hành cùng bạn nhé. \n\nĐầu tiên, chúng ta cùng phân tích câu hỏi ngữ pháp mà bạn vừa làm sai nhé:\n\n**Đề bài:** 外食は野菜不足になり（　）だ。\n(Ăn tiệm thì hay bị thiếu rau.)\n\n*   **Lựa chọn của bạn:** げ\n*   **Đáp án (gợi ý tham khảo vì sách không in đáp án):** がち\n\n**Giải thích lý do bạn chọn sai và phân tích các lựa chọn:**\n*   Lý do "
     },
     {
       "id": "free-chat",
+      "tried": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "status": 200,
+          "latencyMs": 872
+        }
+      ],
       "pass": true,
       "checks": {
         "vietnamese": true,
@@ -192,10 +282,10 @@
         "furiganaMarkup": true,
         "noInternalLabels": true
       },
-      "latencyMs": 961,
-      "promptTokens": 183,
-      "outputTokens": 111,
-      "reply": "Chào mừng em! Chúng ta bắt đầu nhé. Thử thách đầu tiên ở cấp độ N3 dành cho em:\n\n**Voca/Sentence:**\n{仕方|しかた}がない\n\n**Vietnamese translation:**\nĐành chịu thôi / Không có cách nào khác cả.\n\nBây giờ đến lượt em: Hãy thử dịch câu này sang tiếng Việt (nếu chưa rõ) hoặc **đặt một câu ngắn** sử dụng cụm từ `{仕方|しかた}がない` nhé! Chờ câu trả lời của em."
+      "latencyMs": 872,
+      "promptTokens": 240,
+      "outputTokens": 98,
+      "reply": "Chào bạn! Rất vui được đồng hành cùng bạn trên con đường chinh phục tiếng Nhật N3/N2. Mình bắt đầu nhé!\n\nDưới đây là từ vựng đầu tiên cho bạn:\n\n{遠慮|えんりょ}する\n\n**Tiếng Việt:** Ngại ngùng, khách sáo, từ chối.\n\nHãy dịch từ này hoặc đặt một câu ngắn với từ **遠慮する** nhé! Mình đang chờ câu trả lời từ bạn."
     }
   ]
 }

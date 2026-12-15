@@ -32,7 +32,7 @@ export function renderReview(root) {
     const items = contextLessons();
     const legacy = [...new Map(getLegacyReviews(learningState.getReviews()).map((review) => [review.lessonId, review])).values()];
     const buttons = (rows) => rows.map((item) => `<button type="button" class="study-btn" data-review-lesson="${escapeHtml(item.lessonId)}">${renderFurigana(item.prompt || item.lessonId)}</button>`).join('');
-    const due = items.length ? `<section class="context-review-list"><h2 class="subheading">Ôn trong bài gốc</h2><p>Đọc, nghe và thẻ ghi nhớ cần nội dung đầy đủ của bài học.</p>${buttons(items)}</section>` : '';
+    const due = items.length ? `<section class="context-review-list"><h2 class="subheading">Ôn trong bài gốc</h2><p>Luyện đọc, nghe, sắp xếp câu, chọn nhiều đáp án và ôn thẻ trong bài gốc.</p>${buttons(items)}</section>` : '';
     const archive = legacy.length ? `<details class="context-review-list"><summary>Lịch sử ôn cũ (${legacy.length} bài)</summary><p>Đáp án cũ chưa rõ nguồn. Mở bài gốc để tạo kết quả mới có thể dùng cho lịch ôn.</p>${buttons(legacy)}</details>` : '';
     return due + archive;
   };
@@ -41,6 +41,7 @@ export function renderReview(root) {
   let index = 0;
   let selectedIndex = -1;
   let score = 0;
+  const mistakes = [];
   let finished = false;
   let memoryRecorded = false;
 
@@ -64,17 +65,17 @@ export function renderReview(root) {
       recordPetMemory({
         type: 'mini-test',
         title: `Hoàn thành mini-test ${score}/${questions.length}`,
-        detail: `${deltaLabel} điểm mức sẵn sàng JLPT`,
+        detail: `${deltaLabel} điểm phần trăm độ chính xác`,
       });
     }
     root.innerHTML = `
       <section class="review-session review-result">
         <p class="eyebrow">Vòng lặp đã cập nhật</p>
         <h1 class="section-heading" data-route-heading>${score}/${questions.length} câu đúng</h1>
-        <div class="review-result__readiness" aria-label="Mức sẵn sàng hiện tại ${current.overall}%">
-          <span>Mức sẵn sàng hiện tại</span><strong>${current.measuredCategories ? current.overall + '%' : '—'}</strong><small>${deltaLabel} điểm sau mini-test · độ tin cậy ${current.confidence === 'high' ? 'cao' : current.confidence === 'medium' ? 'vừa' : 'thấp'}</small>
+        <div class="review-result__readiness" aria-label="Độ chính xác hiện tại ${current.overall}%">
+          <span>Độ chính xác hiện tại</span><strong>${current.measuredCategories ? current.overall + '%' : '—'}</strong><small>${deltaLabel} điểm phần trăm sau mini-test · độ tin cậy ${current.confidence === 'high' ? 'cao' : current.confidence === 'medium' ? 'vừa' : 'thấp'}</small>
         </div>
-        <p>Kết quả vừa được ghi lại vào lịch ôn. Gia sư cũng đã nhận hồ sơ điểm yếu mới nhất.</p>
+        <p>Kết quả vừa được ghi lại vào lịch ôn. Khi bạn mở gia sư, hồ sơ luyện tập mới nhất sẽ được dùng để gợi ý bài ôn.</p>
         <div class="review-result__actions">
           <button type="button" class="study-btn" data-review-restart>Ôn tiếp</button>
           <button type="button" class="complete-modal-btn" data-review-tutor>Hỏi gia sư về điểm yếu</button>
@@ -106,8 +107,9 @@ export function renderReview(root) {
         <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
           <div class="quiz-q-text" lang="ja">${renderFurigana(question.prompt)}</div>
           <div class="quiz-options">${options}</div>
-          ${answered ? `<div class="quiz-explain" role="status">${selectedIndex === question.correctIndex ? 'Chính xác — lịch ôn đã được giãn ra.' : `Đáp án đúng: ${escapeHtml(question.correctAnswer)}`}</div>` : ''}
+          ${answered ? `<div class="quiz-explain" role="status">${selectedIndex === question.correctIndex ? 'Chính xác — lịch ôn đã được giãn ra.' : `Đáp án đúng: ${renderFurigana(question.correctAnswer)}`}</div>` : ''}
         </article>
+        ${index === 0 && !answered ? contextMarkup() : ''}
         ${answered ? `<button type="button" class="complete-modal-btn review-next" data-review-next>${nextLabel}</button>` : '<p class="review-hint">Chọn một đáp án để cập nhật lịch ôn.</p>'}
       </section>`;
   };
@@ -140,6 +142,7 @@ export function renderReview(root) {
         category: 'Ôn tập thích ứng',
         title: 'Mini-test điểm yếu',
         content: formatWeaknessContext(profile),
+        ...(mistakes.length ? { focusedQuestion: mistakes[0] } : {}),
       });
       navigate('#/tutor');
       return;
@@ -150,6 +153,8 @@ export function renderReview(root) {
       selectedIndex = Number(option.dataset.reviewOption);
       const correct = selectedIndex === question.correctIndex;
       if (correct) score += 1;
+      else mistakes.push({ prompt: question.prompt, options: question.options, correctAnswer: question.correctAnswer,
+        selectedAnswer: question.options[selectedIndex], source: 'book-key' });
       learningState.recordReview({
         key: question.reviewKey,
         lessonId: question.lessonId,

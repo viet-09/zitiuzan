@@ -26,6 +26,7 @@ const TARGET_FILES = [
   'js/profile-page.js',
   'js/review.js',
   'js/session-page.js',
+  'js/sync.js',
 ];
 
 const swPath = join(ROOT, 'sw.js');

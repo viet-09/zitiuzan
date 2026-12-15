@@ -18,7 +18,7 @@ export function quizItemKind(question) {
 }
 
 function validIndexList(list, size) {
-  return Array.isArray(list) && list.length > 0
+  return Array.isArray(list) && list.length > 0 && new Set(list).size === list.length
     && list.every((index) => Number.isInteger(index) && index >= 0 && index < size);
 }
 
@@ -174,11 +174,16 @@ function finish(container, message) {
 function gradeChoice(container, button) {
   const correct = Number(container.dataset.correctIdx);
   const selected = Number(button.dataset.idx);
+  const referenceOnly = container.dataset.answerSource === 'unverified';
   const targets = container.classList.contains('quiz-question-price')
     ? [...container.querySelectorAll('.price-tag')]
     : [...container.querySelectorAll('.quiz-option')];
   targets.forEach((option) => {
     const index = Number(option.dataset.idx);
+    if (referenceOnly) {
+      if (index === selected) option.classList.add('is-unverified');
+      return;
+    }
     if (correct >= 0 && index === correct) option.classList.add('is-correct');
     else if (index === selected) option.classList.add(correct < 0 ? 'is-unverified' : 'is-incorrect');
   });
@@ -187,7 +192,7 @@ function gradeChoice(container, button) {
     : 'Đáp án của câu này chưa được xác minh.';
   container.dataset.selectedIdx = String(selected);
   finish(container, answer);
-  return { kind: 'choice', selected, correctIndex: correct, isCorrect: correct >= 0 ? selected === correct : null };
+  return { kind: 'choice', selected, correctIndex: correct, isCorrect: !referenceOnly && correct >= 0 ? selected === correct : null };
 }
 
 /** The option's printed label ("a." → a, "3 …" → 3), else its position. */
@@ -197,6 +202,11 @@ function gradeMulti(container) {
   const answer = numbersOf(container.dataset.answerSet);
   const options = [...container.querySelectorAll('.quiz-option')];
   const chosen = options.filter((option) => option.getAttribute('aria-pressed') === 'true').map((option) => Number(option.dataset.idx));
+  if (!chosen.length) {
+    const status = container.querySelector('.quiz-explain');
+    if (status) { status.hidden = false; status.textContent = 'Chọn ít nhất một phương án trước khi kiểm tra.'; }
+    return null;
+  }
   const hasKey = answer.length > 0;
   options.forEach((option) => {
     const index = Number(option.dataset.idx);
@@ -296,7 +306,10 @@ export function handleQuizAction(action, button) {
   if (action === 'quiz-toggle' && kind === 'multi') toggleMulti(container, button);
   else if (action === 'order-place' && kind === 'order') placeChip(container, button);
   else if (action === 'order-unplace' && kind === 'order') unplaceSlot(container, button);
-  else if (action === 'quiz-check' && kind === 'multi') return { container, ...gradeMulti(container) };
+  else if (action === 'quiz-check' && kind === 'multi') {
+    const result = gradeMulti(container);
+    return result && { container, ...result };
+  }
   else if (action === 'quiz-check' && kind === 'order' && !placedOrder(container).includes(null)) return { container, ...gradeOrder(container) };
   else if (action === 'quiz-reveal' && kind === 'written') {
     finish(container, `${answerLabel(container.dataset.answerSource)}: ${plain(container.dataset.answerText || '')}`);

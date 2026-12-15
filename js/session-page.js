@@ -7,12 +7,13 @@ import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { addResult, buildStudySession, dueTomorrow, sessionStore } from './study-session.js';
 import { PLACEMENT_CATEGORIES, PLACEMENT_WEEKS, pickPlacementQuestions, placementStartWeeks } from './placement.js';
+import { examHistoryStore } from './exam-history.js';
 import { summarizeMastery } from './learning-engine.js';
 
 const CATEGORY_NAME = { kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' };
 const LESSON_GUIDE = {
   new: 'Đọc phần Nội dung, làm Luyện tập (chấm theo đáp án in trong sách), rồi ôn Thẻ nhớ của bài.',
-  context: 'Câu đọc hiểu hoặc nghe hiểu của bài này đến hạn ôn; chúng cần bài đọc hoặc audio nên được làm ngay trong bài.',
+  context: 'Làm lại câu đến hạn trong phần Luyện tập của bài gốc để có đủ ngữ cảnh, âm thanh và lựa chọn.',
 };
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -20,7 +21,7 @@ const plain = (text) => String(text ?? '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1')
 
 /** True when the learner has no graded answer and no finished lesson yet. */
 export function hasNoEvidence() {
-  return summarizeMastery(learningState.getReviews()).assessed === 0 && !Object.values(getProgressMap()).some(Boolean);
+  return !examHistoryStore.get().length && summarizeMastery(learningState.getReviews()).assessed === 0 && !Object.values(getProgressMap()).some(Boolean);
 }
 
 function todaysPlan() {
@@ -31,6 +32,7 @@ function todaysPlan() {
     reviews: learningState.getReviews(),
     minutes: settings.studyMinutes,
     focus: settings.studyFocus,
+    examHistory: examHistoryStore.get(),
     startWeeks: settings.startWeeks,
   });
 }
@@ -267,6 +269,7 @@ export function advanceSessionFromLesson(lessonId) {
 
 export function renderPlacement(root) {
   let questions = [];
+  let disposed = false;
   let index = 0;
   let selected = -1;
   const answers = {};
@@ -342,12 +345,13 @@ export function renderPlacement(root) {
   const lessonIds = Object.values(PLACEMENT_CATEGORIES).flatMap((prefix) => PLACEMENT_WEEKS.map((week) => `${prefix}${week}d1`));
   Promise.all(lessonIds.map((lessonId) => ensureLessonContent(lessonId).catch(() => null)))
     .then(() => {
+      if (disposed) return;
       questions = pickPlacementQuestions(getBookContent);
-      if (!questions.length) {
-        root.innerHTML = '<section class="review-session"><p role="alert">Không tải được câu hỏi kiểm tra. Hãy kiểm tra kết nối rồi thử lại.</p><button type="button" class="study-btn" data-placement-home>Về trang chính</button></section>';
+      if (questions.length !== lessonIds.length) {
+        root.innerHTML = '<section class="review-session"><p role="alert">Không tải đủ câu hỏi kiểm tra. Hãy kiểm tra kết nối rồi thử lại.</p><button type="button" class="study-btn" data-placement-home>Về trang chính</button></section>';
         return;
       }
       paint();
     });
-  return { preserveScroll: false };
+  return { preserveScroll: false, cleanup() { disposed = true; root.onclick = null; } };
 }

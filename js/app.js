@@ -11,8 +11,8 @@ import { renderLesson } from './lesson.js';
 import { renderTutor } from './tutor.js';
 import { renderVoice } from './voice.js';
 import { renderLeaderboard } from './leaderboard.js';
-import { renderExam } from './exam.js';
-import { setExamSessionOwner } from './exam-session.js';
+import { renderExam, resetExamAccount } from './exam.js';
+import { isSessionResumable, readExamSession, setExamSessionOwner } from './exam-session.js';
 import { renderProfilePage } from './profile-page.js';
 import { renderReview } from './review.js';
 import { renderPlacement, renderStudySession } from './session-page.js';
@@ -24,7 +24,7 @@ import {
     PROFILE_UPDATED_EVENT,
 } from './profile.js';
 import { openSignInGate } from './auth.js';
-import { claimUserScopedStorage, clearUserScopedStorage } from './account-storage.js';
+import { claimUserScopedStorage, clearUserScopedStorage, STORAGE_OWNER_KEY } from './account-storage.js';
 import { onAuthChange, ready as supabaseReady, currentUser } from './supabase.js';
 import { flushCompletionQueue, flushReviewQueue, maybeMigrateLocalData, maybeSeedProfileFromGoogle, pullFromCloud, pushProfile, syncReviewRemote } from './sync.js';
 import { REVIEW_RECORDED_EVENT, learningState } from './learning-state.js';
@@ -102,9 +102,10 @@ function wirePetWidget() {
 function wireReviewSync() {
     window.addEventListener(REVIEW_RECORDED_EVENT, async (event) => {
         const review = event.detail?.review;
-        if (!review) return;
+        const owner = localStorage.getItem(STORAGE_OWNER_KEY);
+        if (!review || !owner) return;
         const user = await currentUser();
-        if (!user?.id) return;
+        if (user?.id !== owner || localStorage.getItem(STORAGE_OWNER_KEY) !== owner) return;
         try {
             await syncReviewRemote(review, user.id);
         } catch (error) {
@@ -159,8 +160,12 @@ async function bootstrap() {
             // redirect, so a session that expired while the app was closed
             // would hand the previous learner's local data (and its sync) to
             // whoever signs in next. The stored owner catches that case.
-            if (claimUserScopedStorage(user.id)) navigate(location.hash || '#/');
+            const switched = claimUserScopedStorage(user.id);
+            if (switched) resetExamAccount();
             setExamSessionOwner(user.id);
+            // A cold exam route can mount before the SDK identifies its owner.
+            if (switched || (location.hash === '#/exam' && isSessionResumable(readExamSession())
+                && document.querySelector('.exam-picker-head'))) navigate(location.hash || '#/');
             markProfilePromptSeen();
         } else {
             setExamSessionOwner('');
@@ -187,6 +192,8 @@ async function bootstrap() {
                 // the previous learner's local reviews into the new account.
                 clearUserScopedStorage();
                 syncedUserId = null;
+                resetExamAccount();
+                navigate('#/');
                 openSignInGate();
                 // A signed-out tab must not offer the previous account's
                 // in-progress exam to whoever signs in next.
@@ -196,27 +203,39 @@ async function bootstrap() {
             if (syncedUserId === authedUser.id) return;
             // A different account than the one this tab was showing. The
             // previous account's local data must not follow them over.
-            claimUserScopedStorage(authedUser.id);
+            const switchedAccount = claimUserScopedStorage(authedUser.id);
             syncedUserId = authedUser.id;
+            if (switchedAccount) resetExamAccount();
             setExamSessionOwner(authedUser.id);
+            if (switchedAccount) navigate(location.hash || '#/');
             markProfilePromptSeen();
             try {
                 const migrated = await maybeMigrateLocalData();
                 if (migrated) console.info('[sync] localStorage migrated to Supabase');
+                if (syncedUserId !== authedUser.id) return;
                 await maybeSeedProfileFromGoogle(authedUser);
                 // Flush queued offline mutations FIRST. pullFromCloud rewrites
                 // the local progress projection, so pushing the queue after
                 // the pull meant a lesson completed while offline was
                 // dropped from the dashboard until the next sign-in.
+                if (syncedUserId !== authedUser.id) return;
                 await flushCompletionQueue(authedUser.id);
                 await flushReviewQueue(authedUser.id);
+                if (syncedUserId !== authedUser.id) return;
                 await pullFromCloud(authedUser.id);
+                if (syncedUserId !== authedUser.id) return;
                 petController?.update({ streak: Number((getStreak() || {}).streak) || 0 });
             } catch (err) {
                 console.warn('[sync] bootstrap sync failed:', err);
             }
-            // Refresh the current route so streak / leaderboard update.
-            navigate(location.hash || '#/');
+            // Keep a lesson, exam, chat or in-progress session intact on a slow pull.
+            if (syncedUserId !== authedUser.id) return;
+            const route = location.hash || '#/';
+            if (['#/', '#/curriculum'].includes(route)
+                || (route === '#/review' && document.querySelector('.review-session--empty'))
+                || (route === '#/session' && document.querySelector('[data-session-start]'))) {
+                navigate(route);
+            }
         });
 
         // Keep the leaderboard's display name/avatar current whenever the

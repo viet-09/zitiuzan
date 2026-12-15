@@ -106,7 +106,19 @@ export async function onAuthChange(handler) {
     handler(null);
     return { data: { subscription: { unsubscribe: () => {} } } };
   }
-  return sb.auth.onAuthStateChange((_event, session) => handler(session?.user ?? null));
+  // The SDK holds its auth lock during callbacks. Do not await protected
+  // queries from inside that lock. Supersede callbacks from a previous session.
+  let pending;
+  return sb.auth.onAuthStateChange((_event, session) => {
+    clearTimeout(pending);
+    const notify = () => Promise.resolve(handler(session?.user ?? null))
+      .catch(() => console.warn('[auth] session refresh failed'));
+    if (!session?.user) {
+      notify(); // Never coalesce a sign-out with the next account's sign-in.
+      return;
+    }
+    pending = setTimeout(notify, 0);
+  });
 }
 
 /** Look up the sanitized, authenticated leaderboard projection. */

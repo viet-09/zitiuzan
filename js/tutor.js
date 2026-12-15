@@ -4,6 +4,7 @@
 
 import { TUTOR_SYSTEM_PROMPT } from './config.js';
 import {
+  getLessons, getProgressMap,
   getTutorHistory,
   setTutorHistory,
   clearTutorHistory,
@@ -15,8 +16,9 @@ import {
 import { renderFurigana } from './furigana.js';
 import { askText, openSettings } from './gemini.js';
 import { learningState } from './learning-state.js';
-import { buildWeaknessProfile, formatWeaknessContext } from './learning-engine.js';
-import { buildTutorSystemPrompt, firstTutorRequest } from './tutor-prompt.js';
+import { examHistoryStore } from './exam-history.js';
+import { buildWeaknessProfile, formatWeaknessContext, calculateReadiness, examGuidance } from './learning-engine.js';
+import { buildTutorSystemPrompt, firstTutorRequest, normalizeTutorReply } from './tutor-prompt.js';
 
 // How many new chat turns (user+model) pass between background memory refreshes.
 const MEMORY_REFRESH_EVERY = 6;
@@ -33,11 +35,16 @@ let mountToken = 0;
 
 function systemPrompt() {
   // The learner's display name is deliberately not an input — see buildTutorSystemPrompt.
+  const exam = examGuidance(calculateReadiness({
+    lessons: getLessons(), progress: getProgressMap(), reviews: learningState.getReviews(), examHistory: examHistoryStore.get(),
+  }));
   return buildTutorSystemPrompt({
     base: TUTOR_SYSTEM_PROMPT,
     memory: getTutorMemory().trim(),
     lessonContext,
-    weaknessContext: formatWeaknessContext(weaknessProfile),
+    weaknessContext: [formatWeaknessContext(weaknessProfile),
+      exam && `Khi người học muốn gợi ý luyện tập: ${exam} Không coi câu bỏ trống là lỗi. Không suy ra năng lực nghe từ văn bản. Ưu tiên câu hỏi hiện tại của người học.`,
+    ].filter(Boolean).join('\n'),
   });
 }
 
@@ -233,7 +240,7 @@ async function fetchFirstChallenge(token = mountToken) {
     const prompt = firstTutorRequest({ lessonContext, hasWeakness: Boolean(weaknessProfile?.total) });
     const reply = await askText({ system: systemPrompt(), history: [], user: prompt });
     if (token !== mountToken) return;
-    history = [{ role: 'model', text: reply }];
+    history = [{ role: 'model', text: normalizeTutorReply(reply) }];
     setTutorHistory(history);
     isLoading = false;
   } catch (err) {
@@ -264,7 +271,7 @@ async function handleSend(rawText) {
   try {
     const reply = await askText({ system: systemPrompt(), history: priorHistory, user: text });
     if (token !== mountToken) return;
-    history = [...history, { role: 'model', text: reply }];
+    history = [...history, { role: 'model', text: normalizeTutorReply(reply) }];
     setTutorHistory(history);
     isLoading = false;
     maybeRefreshMemory();

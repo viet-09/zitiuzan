@@ -45,6 +45,10 @@ test('the tutor prompt takes no learner name and opens with the right request', 
 });
 
 test('reply scoring rewards the printed key, Vietnamese and honest hedging', () => {
+  const reading = cases.find((entry) => entry.id === 'reading-choice');
+  assert.equal(scoreReply('Đáp án đúng là その店の商品全部に使えるわけではない', reading.expect).pass, true);
+  assert.equal(scoreReply('Đáp án đúng là その店の商品全部に使える', reading.expect).pass, false);
+  assert.equal(scoreReply('Đây là {関|{係|けい}}').checks.furiganaMarkup, false);
   const choice = cases.find((entry) => entry.id === 'grammar-choice');
   assert.equal(scoreReply('Đáp án đúng là {っぽくて|っぽくて}, vì mẫu này diễn tả khuynh hướng.', choice.expect).pass, true);
   assert.equal(scoreReply('The answer is っぽくて.', choice.expect).checks.vietnamese, false);

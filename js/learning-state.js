@@ -1,3 +1,5 @@
+import { recoverReview } from './review-recovery.js';
+import { getBookContent } from './store.js';
 import { applyAnswerKeyMigration, getDueReviews, recordReviewResult } from './learning-engine.js';
 
 export const REVIEW_STORAGE_KEY = 'n2_reviews_v1';
@@ -19,10 +21,12 @@ function writeJSON(storage, key, value) {
 }
 
 export function createLearningState(storage = globalThis.localStorage) {
-  const getReviews = () => {
+  const getStoredReviews = () => {
     const value = readJSON(storage, REVIEW_STORAGE_KEY, []);
     return Array.isArray(value) ? value.filter((item) => item && typeof item === 'object') : [];
   };
+  // Keep original rows intact until a learner submits a fresh answer.
+  const getReviews = () => getStoredReviews().map(row => recoverReview(row, getBookContent));
   const getBookmarks = () => {
     const value = readJSON(storage, BOOKMARK_STORAGE_KEY, []);
     return Array.isArray(value)
@@ -40,11 +44,11 @@ export function createLearningState(storage = globalThis.localStorage) {
   };
 
   return {
-    getReviews,
+    getReviews, getStoredReviews,
     replaceReviews,
     /** Applies the answer-key migration table to stored records; returns the records it changed. */
     migrateAnswerKeys(table, now = new Date()) {
-      const { reviews, changed } = applyAnswerKeyMigration(getReviews(), table, now);
+      const { reviews, changed } = applyAnswerKeyMigration(getStoredReviews(), table, now);
       if (changed.length) replaceReviews(reviews);
       return changed;
     },
@@ -52,9 +56,9 @@ export function createLearningState(storage = globalThis.localStorage) {
       return getDueReviews(getReviews(), now);
     },
     recordReview(input) {
-      const reviews = getReviews();
+      const reviews = getStoredReviews();
       const index = reviews.findIndex((item) => item.key === String(input?.key || ''));
-      const next = recordReviewResult(index >= 0 ? reviews[index] : null, input || {});
+      const next = recordReviewResult(index >= 0 ? recoverReview(reviews[index], getBookContent) : null, input || {});
       if (index >= 0) reviews[index] = next;
       else reviews.push(next);
       writeJSON(storage, REVIEW_STORAGE_KEY, reviews.sort((a, b) => (Date.parse(b.lastReviewedAt) || 0) - (Date.parse(a.lastReviewedAt) || 0)).slice(0, REVIEW_CAPACITY));

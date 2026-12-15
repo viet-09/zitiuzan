@@ -21,12 +21,12 @@ const questionStep = (phase, title, items) => items.length && { kind: 'questions
  * The steps of today's session. `minutes` is the planned length (15/30/60/90); a
  * step's `minutes` is an estimate for display only.
  */
-export function buildStudySession({ lessons, progress = {}, reviews = [], minutes = 30, focus = '', startWeeks = {}, now = new Date() }) {
+export function buildStudySession({ lessons, progress = {}, reviews = [], minutes = 30, focus = '', startWeeks = {}, examHistory = [], now = new Date() }) {
   const budget = [15, 30, 60, 90].includes(Number(minutes)) ? Number(minutes) : 30;
   const due = buildMiniTest(reviews, { now, limit: 500, includeRetention: true });
   const known = due.filter((item) => item.lastResult === 'correct');
   const mistakes = due.filter((item) => item.lastResult !== 'correct');
-  const reviewCap = Math.max(5, Math.round(budget / 3));
+  const reviewCap = Math.max(3, Math.floor(budget / 3));
   const dueRecords = getDueReviews((reviews || []).filter(isRetentionEvidence), now);
   const cards = dueRecords.filter((review) => review.source === 'flashcard' && review.prompt && review.correctAnswer)
     .slice(0, Math.max(5, Math.round(budget / 2)))
@@ -34,21 +34,35 @@ export function buildStudySession({ lessons, progress = {}, reviews = [], minute
   const contextLessons = [...new Set(dueRecords
     .filter((review) => review.source === 'lesson-book' && reviewRequiresLesson(review))
     .map((review) => review.lessonId))].slice(0, CONTEXT_LESSONS);
-  const newLessons = buildDailyPlan({ lessons, progress, reviews, now, minutes: budget, focus, startWeeks, maxItems: 3 })
-    .filter((item) => item.type === 'lesson');
+  const newLessons = buildDailyPlan({ lessons, progress, reviews, now, minutes: budget, focus, startWeeks, examHistory, maxItems: 3 })
+    .filter((item) => item.type === 'lesson' && !contextLessons.includes(item.lessonId));
+
+  // Reserve time for new work and the summary even after a long absence.
+  const summaryMinutes = 2;
+  const lessonCount = Math.min(contextLessons.length + newLessons.length, Math.floor((budget - summaryMinutes - 3) / 4));
+  let practiceMinutes = budget - summaryMinutes - lessonCount * 4;
+  const allocate = (items, cost, limit) => {
+    const slice = items.slice(0, Math.min(limit, Math.floor(practiceMinutes / cost)));
+    practiceMinutes -= Math.ceil(slice.length * cost);
+    return slice;
+  };
+  const missed = allocate(mistakes, 1, reviewCap);
+  const warmup = allocate(known, 0.5, WARMUP_SIZE);
+  const recall = allocate(cards, 0.5, cards.length);
+  const other = allocate(known.slice(warmup.length), 1, reviewCap - missed.length);
 
   const steps = [
-    questionStep('warmup', 'Khởi động', known.slice(0, WARMUP_SIZE)),
-    questionStep('review', 'Ôn tập thông minh', [...mistakes, ...known.slice(WARMUP_SIZE)].slice(0, reviewCap)),
-    cards.length && { kind: 'cards', phase: 'recall', title: 'Gợi nhớ chủ động', items: cards },
-    ...contextLessons.map((lessonId) => ({ kind: 'lesson', phase: 'context', title: 'Ôn trong bài gốc', lessonId })),
-    ...newLessons.map((item) => ({ kind: 'lesson', phase: 'new', title: 'Kiến thức mới', lessonId: item.lessonId, categoryId: item.categoryId, lessonTitle: item.title })),
+    questionStep('warmup', 'Khởi động', warmup),
+    questionStep('review', 'Ôn tập thông minh', [...missed, ...other]),
+    recall.length && { kind: 'cards', phase: 'recall', title: 'Gợi nhớ chủ động', items: recall },
+    ...contextLessons.slice(0, lessonCount).map((lessonId) => ({ kind: 'lesson', phase: 'context', title: 'Ôn trong bài gốc', lessonId })),
+    ...newLessons.slice(0, Math.max(0, lessonCount - contextLessons.length)).map((item) => ({ kind: 'lesson', phase: 'new', title: 'Kiến thức mới', lessonId: item.lessonId, categoryId: item.categoryId, lessonTitle: item.title })),
   ].filter(Boolean);
   const fixedMinutes = steps.reduce((sum, step) => sum + Math.ceil((step.items?.length || 0) * (PHASE_MINUTES_PER_ITEM[step.phase] || 0)), 0);
   const lessonSteps = steps.filter((step) => step.kind === 'lesson');
-  const lessonMinutes = lessonSteps.length ? Math.max(5, Math.floor((budget - fixedMinutes) / lessonSteps.length)) : 0;
+  const lessonMinutes = lessonSteps.length ? Math.floor((budget - fixedMinutes - summaryMinutes) / lessonSteps.length) : 0;
   for (const step of steps) step.minutes = step.kind === 'lesson' ? lessonMinutes : Math.max(1, Math.ceil(step.items.length * PHASE_MINUTES_PER_ITEM[step.phase]));
-  return { day: localDay(now), minutes: budget, steps: [...steps, { kind: 'summary', phase: 'summary', title: 'Tổng kết', minutes: 2 }] };
+  return { day: localDay(now), minutes: budget, steps: [...steps, { kind: 'summary', phase: 'summary', title: 'Tổng kết', minutes: summaryMinutes }] };
 }
 
 const emptyResults = () => ({ answered: 0, correct: 0, cards: 0, remembered: 0, mistakes: [], lessons: [] });

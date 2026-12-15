@@ -67,7 +67,7 @@ function flattenQuestions(content: Record<string, unknown>): Question[] {
           part: partLabel,
           number: Number(q.number),
           options: Array.isArray(q.options) ? q.options.map(String) : [],
-          answerIndex: Number(q.answerIndex),
+          answerIndex: typeof q.answerIndex === 'number' ? q.answerIndex : -1,
         });
       }
     }
@@ -129,6 +129,9 @@ Deno.serve(async (req) => {
 
   const questions = flattenQuestions(examRow.content as Record<string, unknown>);
   const byId = new Map(questions.map((q) => [questionId(q), q]));
+  if (!questions.length || byId.size !== questions.length) {
+    return jsonResponse({ error: 'Đề thiếu câu hỏi hoặc có số câu trùng. Vui lòng chọn đề khác.' }, 422);
+  }
 
   // Grade server-side. Unknown/duplicate question ids in the submission are
   // ignored; missing questions count as unanswered (wrong).
@@ -140,7 +143,10 @@ Deno.serve(async (req) => {
     const number = Number(entry.number);
     const selectedIndex = Number.isInteger(entry.selectedIndex) ? Number(entry.selectedIndex) : -1;
     const id = questionId({ section, part, number });
-    if (byId.has(id)) answered.set(id, selectedIndex);
+    const question = byId.get(id);
+    if (question && !answered.has(id) && selectedIndex >= 0 && selectedIndex < question.options.length) {
+      answered.set(id, selectedIndex);
+    }
   }
 
   const detailedReview: Array<Record<string, unknown>> = [];
@@ -153,7 +159,7 @@ Deno.serve(async (req) => {
     // unanswered submission (selectedIndex also -1) score as "correct" by
     // pure coincidence, and there's no fair way to judge it either way since
     // the true answer is unknown. Excluded from numerator and denominator.
-    if (q.answerIndex < 0 || q.answerIndex >= q.options.length) continue;
+    if (!Number.isInteger(q.answerIndex) || q.answerIndex < 0 || q.answerIndex >= q.options.length) continue;
 
     const id = questionId(q);
     const selectedIndex = answered.has(id) ? answered.get(id)! : -1;

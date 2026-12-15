@@ -160,7 +160,8 @@ export function applyAnswerKeyMigration(reviews, table = {}, now = new Date()) {
   for (const review of Array.isArray(reviews) ? reviews : []) {
     if (!review?.key) continue;
     before.set(review.key, review);
-    const entry = review.source === 'lesson-book' ? table[review.key] : null;
+    // The migration fingerprints describe single-choice items only.
+    const entry = review.source === 'lesson-book' && review.correctIndex !== -1 ? table[review.key] : null;
     const fingerprint = entry ? reviewFingerprint(review) : '';
     if (!entry || (entry.now && fingerprint === entry.now)) {
       keep(review);
@@ -194,7 +195,7 @@ export function getDueReviews(reviews, now = new Date()) {
  *  A repeated correct answer before its due date cannot advance the interval.
  *  This is a conservative heuristic, not a calibrated proficiency estimate. */
 export function reviewMastery(review, now = new Date()) {
-  if (!['lesson-book', 'flashcard'].includes(review?.source) || !isRetentionEvidence(review)) return 'unassessed';
+  if (!isAssessmentEvidence(review)) return 'unassessed';
   const attempts = Math.max(0, Number(review?.attempts) || 0);
   const correct = Math.min(attempts, Math.max(0, Number(review?.correctAttempts) || 0));
   const interval = Math.max(0, Number(review?.intervalDays) || 0);
@@ -241,7 +242,7 @@ function reviewPriority(review, nowTimestamp) {
 }
 
 export function reviewRequiresLesson(review) {
-  return ['reading', 'listening'].includes(review?.categoryId) || review?.source !== 'lesson-book';
+  return ['reading', 'listening'].includes(review?.categoryId) || review?.source !== 'lesson-book' || review.correctIndex === -1;
 }
 
 export function isRetentionEvidence(review) {
@@ -249,7 +250,7 @@ export function isRetentionEvidence(review) {
 }
 
 export function isAssessmentEvidence(review) {
-  return isRetentionEvidence(review) && review.source === 'lesson-book';
+  return isRetentionEvidence(review) && review.source === 'lesson-book' && Number(review.attempts) > 0;
 }
 
 export function getLegacyReviews(reviews) {
@@ -261,7 +262,7 @@ export function getContextReviews(reviews, now = new Date()) {
 }
 
 export function buildWeaknessProfile(reviews, { now = new Date(), limit = 5, lessonId = '' } = {}) {
-  const nowTimestamp = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  const nowTimestamp = dueCutoff(now);
   const weaknesses = (Array.isArray(reviews) ? reviews : [])
     .filter((review) => isRetentionEvidence(review) && (!lessonId || review.lessonId === lessonId))
     .filter((review) => (Number(review.lapses) || 0) > 0 || review.lastResult === 'wrong')
@@ -302,9 +303,10 @@ export function formatWeaknessContext(profile) {
   const items = Array.isArray(profile?.top) ? profile.top : [];
   if (!items.length) return '';
   return items.map((review, index) => {
+    if (review.source === 'flashcard') return `${index + 1}. Thẻ tự đánh giá cần ôn: ${review.prompt}. Không suy ra lỗi thi.`;
     const mistakes = Math.max(1, Number(review?.lapses) || 0);
     const dueLabel = review?.due ? 'đang đến hạn ôn' : 'đang theo dõi';
-    return `${index + 1}. [${review?.categoryId || 'N2'}] ${review?.prompt || 'Câu hỏi'} → đáp án đúng: ${review?.correctAnswer || '(chưa có)'}; ${mistakes} lần sai; ${dueLabel}.`;
+    return `${index + 1}. [${review?.categoryId || 'N2'}] ${review?.prompt || 'Câu hỏi'} → đáp án đúng: ${review?.correctAnswer || '(chưa có)'}; ${mistakes} lần sai; ${review.lastResult === 'correct' ? 'lần gần nhất đã đúng' : 'lần gần nhất sai'}; ${dueLabel}.`;
   }).join('\n');
 }
 
@@ -340,7 +342,7 @@ export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId =
     .slice(0, Math.max(1, Number(limit) || 5));
 }
 
-export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new Date(), maxItems = 3, minutes = 30, focus = '', startWeeks = {} }) {
+export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new Date(), maxItems = 3, minutes = 30, focus = '', startWeeks = {}, examHistory = [] }) {
   const budget = [15, 30, 60, 90].includes(Number(minutes)) ? Number(minutes) : 30;
   const due = getDueReviews(reviews.filter(isRetentionEvidence), now).sort((a, b) => reviewPriority(b, Number(now)) - reviewPriority(a, Number(now)));
   const plan = due.slice(0, 1).map((review) => ({
@@ -361,9 +363,11 @@ export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new
     if (Number(row.week.week) < (Number(startWeeks?.[row.category.id]) || 1)) continue;
     nextByCategory.set(row.category.id, row);
   }
-  const ordered = [...nextByCategory.values()].sort((a, b) => Number(b.category.id === focus) - Number(a.category.id === focus));
+  const priorities = studyPriorities({ lessons, progress, reviews, examHistory, focus, now });
+  const rank = id => priorities.indexOf(id);
+  const ordered = [...nextByCategory.values()].sort((a, b) => rank(a.category.id) - rank(b.category.id));
   const remaining = budget - (plan[0]?.minutes || 0);
-  const lessonCount = Math.min(ordered.length, Math.max(0, maxItems - plan.length), Math.max(1, Math.floor(remaining / 5)));
+  const lessonCount = Math.min(ordered.length, Math.max(0, maxItems - plan.length), Math.max(1, Math.floor(remaining / 4)));
   for (const row of ordered.slice(0, lessonCount)) {
     if (plan.length >= maxItems) break;
     plan.push({
@@ -416,36 +420,65 @@ export function buildNextBestAction({ plan = [], weaknessProfile = {}, miniTest 
   };
 }
 
-const EXAM_SECTION_BY_CATEGORY = Object.freeze({
-  kanji: 'vocab_grammar',
-  vocabulary: 'vocab_grammar',
-  grammar: 'vocab_grammar',
-  reading: 'reading',
-  listening: 'listening',
-});
-
 function percentage(value) {
-  const number = typeof value === 'string' ? Number.parseFloat(value) : Number(value);
-  return Number.isFinite(number) ? Math.min(100, Math.max(0, number)) : null;
+  if (value == null || !/^\d+(?:\.\d+)?%?$/.test(String(value))) return null;
+  const number = Number.parseFloat(value);
+  return number >= 0 && number <= 100 ? number : null;
 }
 
-function examSectionEvidence(history, categoryId) {
-  const sectionId = EXAM_SECTION_BY_CATEGORY[categoryId];
+// A combined language section cannot identify individual kanji, vocabulary
+// and grammar skills. Absence of an answer is coverage information only.
+function examSectionEvidence(history, sectionId) {
   let correct = 0;
   let total = 0;
+  let available = 0;
   for (const attempt of history) {
-    const section = attempt?.score?.bySection?.[sectionId];
-    const sectionTotal = Math.max(0, Number(section?.total) || 0);
-    const sectionCorrect = Math.min(sectionTotal, Math.max(0, Number(section?.correct) || 0));
-    correct += sectionCorrect;
-    total += sectionTotal;
+    const section = attempt?.participation?.[sectionId];
+    if (!section || ![section.correct, section.answered, section.total].every(Number.isSafeInteger)
+      || section.correct < 0 || section.correct > section.answered || section.answered > section.total) continue;
+    correct += section.correct;
+    total += section.answered;
+    available += section.total;
   }
-  return { correct, total, score: total ? (correct / total) * 100 : null };
+  return { correct, total, available, score: total ? (correct / total) * 100 : null };
+}
+
+// Explicit preference first. Among automatic choices, prioritize missing
+// exam coverage and actual mistakes. Rotate equally supported categories
+// by progress so the curriculum's first three columns do not monopolize time.
+export function studyPriorities({ lessons, progress = {}, reviews = [], examHistory = [], focus = '', now = new Date() }) {
+  const readiness = calculateReadiness({ lessons, progress, reviews, examHistory, now });
+  const evidence = readiness.evidenceByCategory;
+  const priority = id => {
+    if (id === focus) return -1;
+    const e = evidence[id];
+    const observed = e.reviewItems + e.examQuestions;
+    if (e.examAvailable > 0 && observed < 3) return 0;
+    if (observed && readiness.byCategory[id] < 70) return 1;
+    return 2;
+  };
+  return Object.keys(evidence).sort((a,b) => priority(a) - priority(b)
+    || (priority(a) === 1 ? readiness.byCategory[a] - readiness.byCategory[b] : 0)
+    || evidence[a].completedLessons / Math.max(1, evidence[a].totalLessons)
+      - evidence[b].completedLessons / Math.max(1, evidence[b].totalLessons));
+}
+
+export function examGuidance(readiness) {
+  const labels = { reading: 'Đọc', listening: 'Nghe' };
+  return Object.entries(labels).flatMap(([id, label]) => {
+    const e = readiness.evidenceByCategory[id];
+    if (!e?.examAvailable) return [];
+    if (!e.examQuestions) return [label + ' chưa có câu thi nào được trả lời. Hãy thử một bài có ngữ cảnh.'];
+    const sample = label + ' đúng ' + e.examCorrect + '/' + e.examQuestions + ' câu đã trả lời.';
+    return [sample + (e.examQuestions < 3 ? ' Cần thêm mẫu.' : '')];
+  }).join(' ');
 }
 
 function evidenceConfidence({ completedLessons, totalLessons, reviewAttempts, examQuestions }) {
   const completionThreshold = Math.max(8, Math.ceil(Math.max(0, totalLessons) * 0.25));
-  if (completedLessons >= completionThreshold && reviewAttempts >= 10 && examQuestions >= 20) return 'high';
+  // Combined language-section marks cannot supply per-skill samples.
+  // Distinct book questions can provide the same breadth of evidence.
+  if (completedLessons >= completionThreshold && reviewAttempts >= 10 && reviewAttempts + examQuestions >= 30) return 'high';
   if (completedLessons >= Math.min(3, Math.max(1, totalLessons)) && (reviewAttempts >= 5 || examQuestions >= 10)) return 'medium';
   return 'low';
 }
@@ -455,6 +488,7 @@ function trendWindow(history, nowTimestamp, days) {
   const recent = [];
   const previous = [];
   for (const attempt of history) {
+    if (attempt?.invalidCredits) continue;
     const timestamp = Date.parse(attempt?.created_at || attempt?.timestamp);
     const score = percentage(attempt?.score?.percentage);
     if (!Number.isFinite(timestamp) || score == null) continue;
@@ -474,7 +508,7 @@ function trendWindow(history, nowTimestamp, days) {
 export function calculateReadiness({ lessons, progress = {}, reviews = [], examHistory = [], now = new Date() }) {
   const rows = flattenLessons(lessons);
   const categories = [...new Set(rows.map((row) => row.category.id))];
-  const history = Array.isArray(examHistory) ? examHistory : [];
+  const history = (Array.isArray(examHistory) ? examHistory : []).filter(row => row && (!row.jlpt_level || row.jlpt_level === 'N2'));
   const examScores = history.map((entry) => percentage(entry?.score?.percentage)).filter((value) => value != null);
   const byCategory = {};
   const evidenceByCategory = {};
@@ -488,20 +522,21 @@ export function calculateReadiness({ lessons, progress = {}, reviews = [], examH
       ? [...unique.values()].filter((review) => review.lastResult === 'correct').length / unique.size
       : attempts ? correct / attempts : 0;
     const section = examSectionEvidence(history, categoryId);
-    const assessmentWeight = attempts ? 1 : 0;
-    const examWeight = section.score == null ? 0 : 1;
-    const measured = (reviewAccuracy * 100 * assessmentWeight + (section.score || 0) * examWeight) / (assessmentWeight + examWeight || 1);
+    const reviewItems = unique.size || attempts;
+    const measured = 100 * (reviewAccuracy * reviewItems + section.correct) / (reviewItems + section.total || 1);
     byCategory[categoryId] = Math.round(measured);
     const categoryEvidence = {
       completedLessons: categoryRows.filter((row) => progress[row.lesson.id]).length,
       totalLessons: categoryRows.length,
       reviewAttempts: attempts,
       examQuestions: section.total,
-      combinedExam: section.total > 0 && EXAM_SECTION_BY_CATEGORY[categoryId] === 'vocab_grammar',
+      examAvailable: section.available,
+      examCorrect: section.correct,
+      reviewItems,
     };
     evidenceByCategory[categoryId] = {
       ...categoryEvidence,
-      confidence: categoryEvidence.combinedExam && !attempts ? 'low' : evidenceConfidence({ ...categoryEvidence, reviewAttempts: unique.size || attempts }),
+      confidence: evidenceConfidence({ ...categoryEvidence, reviewAttempts: unique.size || attempts }),
     };
   }
   const measuredCategories = Object.keys(byCategory).filter((id) => evidenceByCategory[id].reviewAttempts || evidenceByCategory[id].examQuestions);
@@ -519,6 +554,7 @@ export function calculateReadiness({ lessons, progress = {}, reviews = [], examH
     overall: values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : 0,
     byCategory,
     measuredCategories: measuredCategories.length,
+    languageSection: examSectionEvidence(history, 'vocab_grammar'),
     weakestCategory,
     confidence,
     evidenceByCategory,

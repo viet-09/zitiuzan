@@ -4608,3 +4608,34 @@ body.modal-open { overflow: hidden; }
 }
 .stats-bar[hidden] { display: none; }
 .profile-page__actions .study-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+.learning-guidance, .exam-history-warning {
+    font: 500 .85rem/1.55 var(--font-sans);
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+    margin: 8px 0 12px;
+}
+.exam-history-item:has(.exam-history-warning) { flex-wrap: wrap; }
+.exam-history-warning { flex: 1 0 100%; border-inline-start: 3px solid var(--accent-red); padding-inline-start: 12px; }
+.session-cta-actions .learning-guidance { max-width: 27ch; }
+@media (max-width: 720px) {
+    .session-cta-actions .learning-guidance { max-width: none; }
+    .learning-hub-head { flex-wrap: wrap; gap: 10px; }
+    .learning-hub-head .readiness-score {
+        width: 100%; display: flex; align-items: center; flex-wrap: wrap;
+        gap: 4px 8px; text-align: left;
+    }
+    .learning-hub-head .readiness-score span { margin: 0; }
+    .learning-hub-head .readiness-score strong { font-size: 1.35rem; }
+    .learning-hub-head .readiness-score span:last-child { margin-left: auto; }
+    .session-preview li span { white-space: normal; overflow-wrap: anywhere; }
+}
+.plan-alternatives > summary, .learning-loop-details > summary {
+    min-height: 44px; justify-content: space-between; gap: 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+:is(.plan-alternatives, .learning-loop-details) > summary::after {
+    content: ''; width: 7px; height: 7px; flex: none; margin-right: 5px;
+    border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+:is(.plan-alternatives, .learning-loop-details)[open] > summary::after { transform: rotate(225deg); }

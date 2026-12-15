@@ -9,6 +9,8 @@ const APP_SHELL = [
   './icons/apple-touch-icon.png',
   './css/styles.css?v=45',
   './js/app.js?v=45',
+  './js/exam-content.js',
+  './js/review-recovery.js',
   './js/pet.js?v=45',
   './js/pet-art.js?v=45',
   './js/pet-companion.js?v=45',
@@ -37,7 +39,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('n2-journal-v') && key !== CACHE_NAME).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -66,6 +68,11 @@ self.addEventListener('fetch', (event) => {
     });
     // Cached content works offline. Ignore background revalidation failures
     // rather than producing unhandled promise rejections when the phone is offline.
+    // A stale module can import symbols that changed in another deployment.
+    // Keep offline fallback while checking the code graph together online.
+    if (cached && ['script', 'style'].includes(request.destination)) {
+      return fresh.then(response => response.ok ? response : cached).catch(() => cached);
+    }
     if (cached) {
       event.waitUntil(fresh.catch(() => {}));
       return cached;

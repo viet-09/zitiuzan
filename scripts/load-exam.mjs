@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validateExamImport } from './lib/exam-import.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const env = Object.fromEntries(fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8')
@@ -27,9 +28,7 @@ if (!file) throw new Error('usage: node scripts/load-exam.mjs data/exams/<level>
 
 const filePath = path.isAbsolute(file) ? file : path.join(ROOT, file);
 const exam = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-if (!exam.level || !exam.sitting || !Array.isArray(exam.sections)) {
-  throw new Error('exam JSON must have {level, sitting, sections[]}');
-}
+validateExamImport(exam);
 
 const url = `https://${ref}.supabase.co/rest/v1/exam_content`;
 const res = await fetch(url, {
