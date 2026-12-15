@@ -112,6 +112,7 @@ export function resetBookContent() {
   _classificationById.clear();
   _imagesById.clear();
   _vietnameseById.clear();
+  _kanjiWordViById.clear();
 }
 
 // ---------------------------------------------------------------------------
@@ -122,6 +123,7 @@ export function resetBookContent() {
 const _classificationById = new Map();
 const _imagesById = new Map();
 const _vietnameseById = new Map();
+const _kanjiWordViById = new Map();
 
 export function setQuestionClassification(lessonId, entries) {
   if (typeof lessonId !== 'string' || !lessonId) return;
@@ -161,6 +163,19 @@ export function setVietnameseExplanations(lessonId, entries) {
  * (in the same flattened order used when the enrichment file was generated). */
 export function getVietnameseExplanation(lessonId, index) {
   const list = _vietnameseById.get(String(lessonId || ''));
+  const value = Array.isArray(list) ? list[index] : null;
+  return typeof value === 'string' && value ? value : null;
+}
+
+/** entries: string[], one Vietnamese gloss per example word inside the
+ * kanji cards, in the order renderKanji flattens kanji[].words[]. */
+export function setKanjiWordVietnamese(lessonId, entries) {
+  if (typeof lessonId !== 'string' || !lessonId) return;
+  if (Array.isArray(entries)) _kanjiWordViById.set(lessonId, entries);
+}
+
+export function getKanjiWordVietnamese(lessonId, index) {
+  const list = _kanjiWordViById.get(String(lessonId || ''));
   const value = Array.isArray(list) ? list[index] : null;
   return typeof value === 'string' && value ? value : null;
 }

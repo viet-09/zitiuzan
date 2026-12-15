@@ -616,6 +616,12 @@ function expectedVietnameseItems(category, lesson) {
   return 0;
 }
 
+function expectedKanjiWordItems(lesson) {
+  if (!isRecord(lesson)) return 0;
+  return (Array.isArray(lesson.kanji) ? lesson.kanji : [])
+    .reduce((total, card) => total + (Array.isArray(card?.words) ? card.words.length : 0), 0);
+}
+
 function validateVietnameseFile(category, content, lessonIds, fileLabel) {
   if (!isRecord(content)) {
     fail('TYPE_OBJECT', fileLabel, 'Expected an object keyed by lesson ID.');
@@ -638,6 +644,39 @@ function validateVietnameseFile(category, content, lessonIds, fileLabel) {
       const itemLocation = `${location}[${index}]`;
       if (!requireString(entry, itemLocation, { nonEmpty: true })) return;
       if (entry.length > 500) fail('VI_TEXT_LENGTH', itemLocation, 'Vietnamese explanation must be at most 500 characters.');
+      if (!vietnameseSignal.test(entry)) {
+        fail('VI_DIACRITICS', itemLocation, 'Vietnamese copy must include normal diacritics; unaccented generated prose is not release-ready.');
+      }
+    });
+  }
+}
+
+// One Vietnamese gloss per example word inside the kanji cards, in the exact
+// order renderKanji flattens kanji[].words[]. Lessons still being generated
+// are simply absent; a lesson that is present must be complete and accented.
+function validateKanjiWordVietnameseFile(category, content, lessonIds, fileLabel) {
+  if (!isRecord(content)) {
+    fail('TYPE_OBJECT', fileLabel, 'Expected an object keyed by lesson ID.');
+    return;
+  }
+  const canonical = canonicalContentByCategory.get(category) || {};
+  const vietnameseSignal = /[ăâđêôơơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/iu;
+  for (const [id, entries] of Object.entries(content)) {
+    const location = `${fileLabel}.${id}`;
+    if (!lessonIds.has(id)) {
+      fail('VI_UNKNOWN_LESSON', location, 'Lesson ID not in canonical book.');
+      continue;
+    }
+    if (!requireArray(entries, location)) continue;
+    const expected = expectedKanjiWordItems(canonical[id]);
+    if (entries.length !== expected) {
+      fail('VI_ITEM_COUNT', location, `Expected ${expected} word gloss(es) in canonical display order; found ${entries.length}.`);
+    }
+    entries.forEach((entry, index) => {
+      const itemLocation = `${location}[${index}]`;
+      if (entry === null || entry === '') return;
+      if (!requireString(entry, itemLocation, { nonEmpty: true })) return;
+      if (entry.length > 200) fail('VI_TEXT_LENGTH', itemLocation, 'Kanji word gloss must be at most 200 characters.');
       if (!vietnameseSignal.test(entry)) {
         fail('VI_DIACRITICS', itemLocation, 'Vietnamese copy must include normal diacritics; unaccented generated prose is not release-ready.');
       }
@@ -855,6 +894,7 @@ const enrichmentFiles = [
   { suffix: 'classification.json', fn: validateEnrichmentFile },
   { suffix: 'images.json', fn: validateImagesFile },
   { suffix: 'vietnamese.json', fn: validateVietnameseFile },
+  { suffix: 'kanji-words.vietnamese.json', fn: validateKanjiWordVietnameseFile },
 ];
 for (const [category, entry] of Object.entries(manifest?.categories || {})) {
   if (!isRecord(entry)) continue;

@@ -52,6 +52,23 @@ test('a lesson visit fetches only its own category', async () => {
   assert.deepEqual(fetched.sort(), ['data/book/kanji.classification.json', 'data/book/kanji.json']);
 });
 
+test('kanji word Vietnamese glosses load with the kanji category', async () => {
+  reset({
+    version: 1,
+    categories: {
+      kanji: { file: 'kanji.json', lessonIds: ['k1d1'], enrichmentFiles: ['kanji-words.vietnamese.json'] },
+    },
+  });
+  responses.set('data/book/kanji.json', { k1d1: { title: 'Kanji 1' } });
+  responses.set('data/book/kanji-words.vietnamese.json', { k1d1: ['cấm đoán', 'khói'] });
+
+  const status = await book.ensureLessonContent('k1d1');
+  assert.equal(status, 'loaded');
+  assert.equal(store.getKanjiWordVietnamese('k1d1', 0), 'cấm đoán');
+  assert.equal(store.getKanjiWordVietnamese('k1d1', 1), 'khói');
+  assert.equal(store.getKanjiWordVietnamese('k1d1', 9), null);
+});
+
 test('a resident category is not refetched', async () => {
   reset();
   responses.set('data/book/kanji.json', { k1d1: { title: 'Kanji 1' } });

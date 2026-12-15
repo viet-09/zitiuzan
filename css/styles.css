@@ -908,6 +908,15 @@ body.furigana-off rt {
     font-size: 0.92rem;
 }
 
+.vocab-meaning-vi::before,
+.grammar-meaning-vi::before,
+.book-meaning-vi::before {
+    content: 'VN · ';
+    color: var(--accent-red);
+    font: 700 .58rem/1 var(--font-sans);
+    letter-spacing: .06em;
+}
+
 .grammar-formation {
     margin-bottom: 10px;
 }
@@ -2287,6 +2296,15 @@ body.furigana-off rt {
     font-family: var(--font-sans);
     font-size: 0.82rem;
     line-height: 1.45;
+}
+
+.book-meaning-vi {
+    display: block;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    line-height: 1.45;
+    margin-top: 2px;
 }
 
 .lesson-footer-actions {

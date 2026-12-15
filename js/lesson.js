@@ -15,7 +15,7 @@ import { getLessonReturnRoute } from './dashboard.js';
 import { buildFuriganaMarkup, renderFurigana, setFurigana, getFurigana } from './furigana.js';
 import { askText } from './gemini.js';
 import { renderTutor } from './tutor.js';
-import { getQuestionClassification, getLessonImages, getVietnameseExplanation } from './store.js';
+import { getQuestionClassification, getLessonImages, getVietnameseExplanation, getKanjiWordVietnamese } from './store.js';
 import { questionTypeInfo } from './question-types.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderQuizItem } from './quiz-items.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
@@ -187,6 +187,8 @@ function renderKanji(lessonId, content) {
   // that consist only of reviewKanji (k1d7, k4d7, k5d7) therefore legitimately
   // have no entries in the vietnamese file.
   const kanjiList = Array.isArray(content.kanji) ? content.kanji : [];
+  // Flattened sub-word index for kanji-words glosses, in render order.
+  let wordIndex = 0;
   // Each on/kun reading is its own chip item: the source strings separate
   // alternatives with 、・commas and spaces, and printing them raw (or worse,
   // stacked as one furigana over the big character) reads as one long word.
@@ -220,7 +222,7 @@ function renderKanji(lessonId, content) {
       <p class="kanji-hanviet" data-hanviet-for="${escapeHtml(item?.char || '')}" hidden></p>
       ${(() => { const vi = getVietnameseExplanation(lessonId, index); return vi ? `<p class="kanji-vi">${escapeHtml(vi)}</p>` : ''; })()}
       <ul class="kanji-word-list">
-        ${(Array.isArray(item?.words) ? item.words : []).map((word) => `<li>${wordButton(word?.jp || '', word?.reading || '')}${word?.en ? `<span class="book-meaning" lang="en">${escapeHtml(word.en)}</span>` : ''}</li>`).join('')}
+        ${(Array.isArray(item?.words) ? item.words : []).map((word) => { const wordVi = getKanjiWordVietnamese(lessonId, wordIndex++); return `<li>${wordButton(word?.jp || '', word?.reading || '')}${word?.en ? `<span class="book-meaning" lang="en">${escapeHtml(word.en)}</span>` : ''}${wordVi ? `<span class="book-meaning-vi">${escapeHtml(wordVi)}</span>` : ''}</li>`; }).join('')}
       </ul>
     </article>`).join('');
   const review = Array.isArray(content.reviewKanji) ? content.reviewKanji : [];

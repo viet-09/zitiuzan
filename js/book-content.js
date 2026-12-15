@@ -18,6 +18,7 @@ import {
   setQuestionClassification,
   setLessonImages,
   setVietnameseExplanations,
+  setKanjiWordVietnamese,
   resetBookContent,
 } from './store.js';
 
@@ -83,7 +84,12 @@ function loadCategory(category, categories) {
       try {
         // Enrichment is optional per category — a missing file must not fail
         // the load, matching the previous all-at-once behaviour.
-        const res = await fetch(`data/book/${encodeURIComponent(category)}.${encodeURIComponent(suffix)}`);
+        // The kanji-words gloss file is named for its content, not prefixed
+        // with the category, so its suffix already is the full file name.
+        const fileName = suffix === 'kanji-words.vietnamese.json'
+          ? suffix
+          : `${category}.${suffix}`;
+        const res = await fetch(`data/book/${encodeURIComponent(fileName)}`);
         if (!res.ok) continue;
         const data = await res.json();
         if (!data || typeof data !== 'object') continue;
@@ -98,6 +104,10 @@ function loadCategory(category, categories) {
         } else if (suffix === 'vietnamese.json') {
           for (const [lessonId, list] of Object.entries(data)) {
             if (Array.isArray(list)) setVietnameseExplanations(lessonId, list);
+          }
+        } else if (suffix === 'kanji-words.vietnamese.json') {
+          for (const [lessonId, list] of Object.entries(data)) {
+            if (Array.isArray(list)) setKanjiWordVietnamese(lessonId, list);
           }
         }
       } catch {

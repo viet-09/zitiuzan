@@ -67,7 +67,8 @@
       "enrichmentFiles": [
         "classification.json",
         "images.json",
-        "vietnamese.json"
+        "vietnamese.json",
+        "kanji-words.vietnamese.json"
       ]
     },
     "vocabulary": {

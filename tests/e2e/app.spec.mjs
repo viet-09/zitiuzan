@@ -508,6 +508,13 @@ test('kanji card separates on and kun readings instead of stacking them over the
   await expect(page.locator('.kanji-item').filter({ hasText: '<span' })).toHaveCount(0);
   await expect(card.locator('.kanji-on .kanji-reading-value')).toHaveText(['スウ']);
   await expect(card.locator('.kanji-kun .kanji-reading-value')).toHaveText(['かず', 'かぞ-える']);
+  // Every example word shows its Vietnamese gloss beside the English one.
+  await expect(card.locator('.kanji-word-list .book-meaning-vi')).toHaveCount(4);
+  // The VN label itself is a CSS ::before, so it never appears in textContent;
+  // check its computed content instead.
+  const vnLabel = await card.locator('.kanji-word-list .book-meaning-vi').first().evaluate((node) => getComputedStyle(node, '::before').content);
+  expect(vnLabel).toContain('VN');
+  await expect(card.locator('.kanji-word-list')).toContainText('Chữ số, con số');
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
