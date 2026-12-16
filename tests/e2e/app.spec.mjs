@@ -521,6 +521,31 @@ test('kanji card separates on and kun readings instead of stacking them over the
   await card.screenshot({ path: testInfo.outputPath('kanji-readings-375.png') });
 });
 
+test('reading dialogue sits directly above its numbered choices like the book', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/#/lesson/r1d2');
+  await dismissAuthGateForComponentChecks(page);
+
+  const item = page.locator('.quiz-question[data-review-key="r1d2:q0"]');
+  await expect(item).toBeVisible();
+  const passage = item.locator('.quiz-passage');
+  await expect(passage).toBeVisible();
+  await expect(passage.locator('.speaker')).toHaveCount(6);
+  await expect(item.locator('.quiz-q-text')).toContainText('次の会話文を読んで');
+  await expect(item.locator('.quiz-q-text')).not.toContainText('セールのハガキか');
+
+  const passageBox = await passage.boundingBox();
+  const optionsBox = await item.locator('.quiz-options').boundingBox();
+  expect(passageBox).not.toBeNull();
+  expect(optionsBox).not.toBeNull();
+  expect(optionsBox.y).toBeGreaterThanOrEqual(passageBox.y + passageBox.height - 1);
+  expect(optionsBox.y - (passageBox.y + passageBox.height)).toBeLessThan(120);
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  await item.screenshot({ path: testInfo.outputPath('reading-r1d2-375.png') });
+});
+
 test('every kanji lesson separates readings and never prints markup as text', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await page.goto('/#/curriculum');

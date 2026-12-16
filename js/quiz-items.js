@@ -61,6 +61,50 @@ function optionButtons(options, action, extra = '') {
   return options.map((option, index) => `<button type="button" class="quiz-option" data-action="${action}" data-idx="${index}"${extra} lang="ja">${renderFurigana(option)}</button>`).join('');
 }
 
+// A "read the dialogue, then choose" item stores the whole dialogue inside
+// its prompt after one instruction line. The book prints that dialogue as
+// its own passage directly above the numbered choices, so split it back out:
+// the first line stays the question text, the rest becomes a passage block.
+// Only dialogue-shaped lines split; listening options and vocabulary blanks
+// keep their multi-line prompts untouched. The full prompt still goes into
+// data-review-prompt, so grading, tutor context and reviews are unchanged.
+const SPEAKER_LINE = /^[^\s：:]{1,10}[：:]/;
+const STAGE_LINE = /^《[^》]+》$/;
+const NOTE_LINE = /^[（(]注\d*[）)]/;
+
+export function splitQuestionPassage(prompt) {
+  const lines = String(prompt || '').split(/\n+/).filter(Boolean);
+  if (lines.length < 3) return { instruction: String(prompt || ''), passageLines: [] };
+  const body = lines.slice(1);
+  // Footnotes and indented continuations belong to the dialogue as printed,
+  // so they ride along once at least two real speaker or stage lines anchor
+  // the block. Lines before the first speaker line never qualify.
+  const dialogueLines = body.filter((line) => SPEAKER_LINE.test(line) || STAGE_LINE.test(line.trim()));
+  const trailingNotes = body.filter((line) => NOTE_LINE.test(line.trim()));
+  const continuations = body.filter((line) => /^\s+\S/.test(line));
+  const accounted = dialogueLines.length + trailingNotes.length + continuations.length;
+  if (dialogueLines.length < 2 || accounted !== body.length) {
+    return { instruction: String(prompt || ''), passageLines: [] };
+  }
+  return { instruction: lines[0], passageLines: body };
+}
+
+function renderQuestionPassage(lines) {
+  const body = lines.map((line) => {
+    const match = line.match(SPEAKER_LINE);
+    if (match) {
+      const speaker = match[0].replace(/[：:]\s*$/, '');
+      const rest = line.slice(match[0].length);
+      return `<p class="line"><span class="speaker">${escapeHtml(speaker)}</span>${renderFurigana(rest)}</p>`;
+    }
+    if (NOTE_LINE.test(line.trim())) {
+      return `<p class="line"><span class="line-text quiz-passage-note">${renderFurigana(line.trim())}</span></p>`;
+    }
+    return `<p class="line"><span class="line-text">${renderFurigana(line)}</span></p>`;
+  }).join('');
+  return `<div class="quiz-passage script-frame" lang="ja">${body}</div>`;
+}
+
 function renderChoiceBody(options, { categoryId, verified }) {
   // Bare "1 2 3 4": in listening the choices are spoken, and a verified reading item
   // points at figures printed on the page. An unverified reading item lost its choices.
@@ -111,6 +155,7 @@ export function renderQuizItem(question, { reviewKey = '', header = '', category
   const options = Array.isArray(question?.options) ? question.options.map(String) : [];
   const kind = quizItemKind(question);
   const prompt = question?.prompt || question?.q || '';
+  const { instruction, passageLines } = splitQuestionPassage(prompt);
   let provenance = answerProvenance(question);
   let body = '';
   let extraClass = '';
@@ -146,7 +191,8 @@ export function renderQuizItem(question, { reviewKey = '', header = '', category
     <div class="quiz-question${extraClass}"${attrs}>
       ${header}
       ${note}
-      <div class="quiz-q-text" lang="ja">${renderFurigana(prompt)}</div>
+      <div class="quiz-q-text" lang="ja">${renderFurigana(instruction)}</div>
+      ${passageLines.length ? renderQuestionPassage(passageLines) : ''}
       ${body}
       <div class="quiz-explain" role="status" hidden></div>
     </div>`;

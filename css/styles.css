@@ -1140,9 +1140,12 @@ body.furigana-off rt {
     margin-bottom: 0;
 }
 
-/* Dialogue (script-frame) — bordered beige box with numbered lines. */
+/* Dialogue (script-frame) — bordered beige box with numbered lines.
+   The same frame is reused inside a question for the dialogue a
+   "read then choose" item carries in its prompt. */
 .reading-section .script-frame,
-.listening-section .script-frame {
+.listening-section .script-frame,
+.quiz-passage.script-frame {
     background: #efe9da;
     border: 1px solid var(--rule, #c8c1b2);
     border-radius: 6px;
@@ -1152,7 +1155,8 @@ body.furigana-off rt {
 }
 
 .reading-section .script-frame .line,
-.listening-section .script-frame .line {
+.listening-section .script-frame .line,
+.quiz-passage.script-frame .line {
     margin: 0;
     padding: 2px 0;
     display: grid;
@@ -1161,12 +1165,14 @@ body.furigana-off rt {
 }
 
 .reading-section .script-frame .line + .line,
-.listening-section .script-frame .line + .line {
+.listening-section .script-frame .line + .line,
+.quiz-passage.script-frame .line + .line {
     border-top: 1px dotted rgba(0, 0, 0, .07);
 }
 
 .reading-section .script-frame .num,
-.listening-section .script-frame .num {
+.listening-section .script-frame .num,
+.quiz-passage.script-frame .num {
     font-family: var(--font-sans);
     font-weight: 700;
     color: var(--text-muted);
@@ -1174,9 +1180,26 @@ body.furigana-off rt {
 }
 
 .reading-section .script-frame .speaker,
-.listening-section .script-frame .speaker {
+.listening-section .script-frame .speaker,
+.quiz-passage.script-frame .speaker {
     font-weight: 700;
     margin-right: 6px;
+}
+
+.quiz-passage.script-frame {
+    margin-bottom: 14px;
+}
+
+.quiz-passage.script-frame .line-text {
+    grid-column: 2;
+    font-style: italic;
+    color: var(--text-muted);
+}
+
+.quiz-passage.script-frame .quiz-passage-note {
+    font-style: normal;
+    font-size: 12px;
+    line-height: 1.6;
 }
 
 /* Document mock (DM / flyer) — bordered rectangle with heading pills. */
