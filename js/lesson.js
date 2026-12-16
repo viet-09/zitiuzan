@@ -124,6 +124,13 @@ function renderImagesSection(lessonId) {
 function renderQuestions(questions, lessonId, title = '練習') {
   if (!Array.isArray(questions) || !questions.length) return '';
   const groups = groupQuestionsBySection(questions);
+  if (!title) {
+    return groups.map((group) => `
+        <div class="quiz-section">
+          ${group.label ? `<h4 class="quiz-section-title" lang="ja">${escapeHtml(group.label)}</h4>` : ''}
+          ${group.items.map((item) => renderQuestionItem(item, lessonId)).join('')}
+        </div>`).join('');
+  }
   return `
     <section class="quiz-block" aria-labelledby="quiz-heading">
       <h3 class="subheading" id="quiz-heading" lang="ja">${escapeHtml(title)}</h3>
@@ -329,8 +336,94 @@ function renderDocumentPassage(lines) {
   }).join('')}</div>`;
 }
 
+const plainHead = (heading) => String(heading || '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
+// \b never fires after a kanji, so match the heading word itself.
+const PROBLEM_HEADING = /^(問題|実戦問題|問い)/;
+const PRACTICE_HEADING = /^練習/;
+
+/**
+ * Order a reading lesson the way the book prints it: each block of questions
+ * directly under the passage it refers to, instead of every passage first
+ * and every question at the end.
+ *
+ * Most lessons print one Problem passage and then its questions, so the
+ * questions anchor to that passage. Day-7 lessons print several numbered
+ * blocks (r5d7: 問題1, 問題2, 問題3); a question naming its block anchors to
+ * that block's passage. A Practice passage (r3/r4) carries its own questions
+ * when the lesson has no Problem block of its own in front of it; otherwise
+ * the Practice item belongs to the Problem passage it follows. Anything left
+ * over keeps the previous order: passages first, questions last.
+ *
+ * Pure string work over the stored headings and prompts, so it is unit
+ * testable without a DOM.
+ */
+export function interleaveReading(passages, questions) {
+  const list = Array.isArray(passages) ? passages : [];
+  const items = Array.isArray(questions) ? questions : [];
+  if (!list.length || !items.length) {
+    return [
+      ...list.map((passage) => ({ type: 'passage', passage })),
+      ...(items.length ? [{ type: 'questions', questions: items.map((q, i) => ({ ...q, _originalIndex: i })) }] : []),
+    ];
+  }
+  const headings = list.map((passage) => plainHead(passage?.heading).trim());
+  const problemBlocks = new Map();
+  headings.forEach((heading, i) => {
+    const match = /問題\s*(\d+)/.exec(heading);
+    if (match && !problemBlocks.has(Number(match[1]))) problemBlocks.set(Number(match[1]), i);
+  });
+  const firstProblemIndex = headings.findIndex((h) => PROBLEM_HEADING.test(h));
+  const practiceIndex = headings.findIndex((h) => PRACTICE_HEADING.test(h));
+  const anchored = list.map(() => []);
+  const unplaced = [];
+  let mainIndex;
+  if (firstProblemIndex >= 0) {
+    mainIndex = firstProblemIndex;
+  } else if (practiceIndex >= 0) {
+    mainIndex = practiceIndex;
+  } else {
+    mainIndex = list.length - 1;
+  }
+  // r3/r4 print 練習 then 問題 as the only two passages. The 練習 item belongs
+  // under 練習 and the 問 items under 問題, so split by the 練習 marker.
+  // The stored 練習 prompt drops the 練習 prefix and starts with the dialogue
+  // instruction itself, so match that wording as well.
+  const isPracticeItem = (firstLine) => /^練習/.test(firstLine) || /^次の会話文/.test(firstLine);
+  if (practiceIndex >= 0 && firstProblemIndex > practiceIndex && problemBlocks.size === 0) {
+    items.forEach((question, index) => {
+      const firstLine = plainHead(String(question?.prompt || '').split(/\n+/)[0]);
+      const target = isPracticeItem(firstLine) || index === 0 ? practiceIndex : firstProblemIndex;
+      anchored[target].push({ ...question, _originalIndex: index });
+    });
+  } else {
+    items.forEach((question, index) => {
+      const firstLine = plainHead(String(question?.prompt || '').split(/\n+/)[0]);
+      const numbered = /問題\s*(\d+)/.exec(firstLine);
+      let target = mainIndex;
+      if (numbered && problemBlocks.has(Number(numbered[1]))) target = problemBlocks.get(Number(numbered[1]));
+      anchored[target].push({ ...question, _originalIndex: index });
+    });
+  }
+  const chunks = [];
+  for (let i = 0; i < list.length; i += 1) {
+    const passage = list[i];
+    chunks.push({ type: 'passage', passage });
+    // Unheaded trailing passages are footnotes to the passage above them, so
+    // they stay with it instead of dropping below its questions.
+    let cursor = i;
+    while (cursor + 1 < list.length && !headings[cursor + 1].trim()) {
+      cursor += 1;
+      chunks.push({ type: 'passage', passage: list[cursor] });
+    }
+    if (anchored[i].length) chunks.push({ type: 'questions', questions: anchored[i] });
+    i = cursor;
+  }
+  if (unplaced.length) chunks.push({ type: 'questions', questions: unplaced });
+  return chunks;
+}
+
 function renderReading(lessonId, content) {
-  const passages = (Array.isArray(content.passages) ? content.passages : []).map((passage) => {
+  const renderPassage = (passage) => {
     const lines = String(passage?.text || '').split(/\n+/).filter(Boolean);
     const fullText = lines.join('\n');
     const kind = classifyPassage(lines);
@@ -347,14 +440,20 @@ function renderReading(lessonId, content) {
       ${heading}
       ${body}
     </article>`;
-  }).join('');
+  };
+  // The book interleaves passage and questions: each block of questions sits
+  // directly under the passage it refers to. Interleave them back instead of
+  // printing every passage first and every question at the end.
+  const ordered = interleaveReading(content.passages, content.questions);
+  const body = ordered.map((chunk) => chunk.type === 'passage'
+    ? renderPassage(chunk.passage)
+    : renderQuestions(chunk.questions, lessonId, '')).join('');
   return `
     <section class="content-section reading-section">
       <h2 class="section-heading">Đọc hiểu</h2>
       ${content.intro ? `<p class="section-intro" lang="ja">${renderFurigana(content.intro)}</p>` : ''}
       ${renderImagesSection(lessonId)}
-      ${passages}
-      ${renderQuestions(content.questions, lessonId, 'Câu hỏi đọc hiểu')}
+      ${body}
     </section>`;
 }
 

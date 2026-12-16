@@ -10,6 +10,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const reading = JSON.parse(fs.readFileSync(path.join(root, 'data/book/reading.json'), 'utf8'));
 const listening = JSON.parse(fs.readFileSync(path.join(root, 'data/book/listening.json'), 'utf8'));
 
+// interleaveReading lives in js/lesson.js, which touches the DOM at import
+// time, so lift the pure helper the same way other suites do.
+const lessonSource = fs.readFileSync(path.join(root, 'js/lesson.js'), 'utf8');
+const slice = lessonSource.slice(lessonSource.indexOf('const plainHead'), lessonSource.indexOf('function renderReading'));
+const { interleaveReading } = await import(`data:text/javascript,${encodeURIComponent(slice)}`);
+
 const DIALOGUE_PROMPT = '練習 次の会話文を読んで、後の文から正しいものを選ぼう。\n夫：今日も暑いね。\n妻：うん、昨日来てた。\n夫：なんだ、3日間だけか。';
 
 test('a dialogue stored in the prompt splits into instruction plus passage', () => {
@@ -88,5 +94,39 @@ test('no listening question is mistaken for a dialogue prompt', () => {
     for (const question of lesson.questions || []) {
       assert.deepEqual(splitQuestionPassage(question.prompt || '').passageLines, []);
     }
+  }
+});
+
+test('every reading lesson interleaves without losing a passage or question', () => {
+  for (const [lessonId, lesson] of Object.entries(reading)) {
+    const chunks = interleaveReading(lesson.passages, lesson.questions);
+    const placed = chunks.filter((c) => c.type === 'questions').flatMap((c) => c.questions.map((q) => q._originalIndex)).sort((a, b) => a - b);
+    assert.deepEqual(placed, (lesson.questions || []).map((_, i) => i), `${lessonId} questions`);
+    assert.equal(chunks.filter((c) => c.type === 'passage').length, (lesson.passages || []).length, `${lessonId} passages`);
+  }
+});
+
+test('the direct-mail questions follow the direct-mail passage, not the end of the lesson', () => {
+  const lesson = reading.r1d2;
+  const chunks = interleaveReading(lesson.passages, lesson.questions);
+  const sequence = chunks.map((c) => (c.type === 'passage' ? 'P' : `Q${c.questions.map((q) => q._originalIndex).join(',')}`));
+  // Example passage, then the mail passage, its footnote, then its questions.
+  assert.deepEqual(sequence, ['P', 'P', 'P', 'Q0,1,2']);
+  const heading = lesson.passages[1].heading.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
+  assert.match(heading, /次のダイレクトメール/);
+});
+
+test('numbered day-7 blocks keep their questions under their own passage', () => {
+  const chunks = interleaveReading(reading.r5d7.passages, reading.r5d7.questions);
+  const sequence = chunks.map((c) => (c.type === 'passage' ? 'P' : `Q${c.questions.map((q) => q._originalIndex).join(',')}`));
+  assert.deepEqual(sequence, ['P', 'Q0,1', 'P', 'Q2,3', 'P', 'Q4,5']);
+});
+
+test('practice dialogue lessons split practice and problem questions', () => {
+  for (const lessonId of ['r3d1', 'r4d1']) {
+    const lesson = reading[lessonId];
+    const chunks = interleaveReading(lesson.passages, lesson.questions);
+    const sequence = chunks.map((c) => (c.type === 'passage' ? 'P' : `Q${c.questions.map((q) => q._originalIndex).join(',')}`));
+    assert.deepEqual(sequence, ['P', `Q0`, 'P', 'Q1,2'], lessonId);
   }
 });

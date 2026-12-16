@@ -528,6 +528,7 @@ test('reading dialogue sits directly above its numbered choices like the book', 
 
   const item = page.locator('.quiz-question[data-review-key="r1d2:q0"]');
   await expect(item).toBeVisible();
+  await item.scrollIntoViewIfNeeded();
   const passage = item.locator('.quiz-passage');
   await expect(passage).toBeVisible();
   await expect(passage.locator('.speaker')).toHaveCount(6);
@@ -543,7 +544,36 @@ test('reading dialogue sits directly above its numbered choices like the book', 
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
+  await item.scrollIntoViewIfNeeded();
   await item.screenshot({ path: testInfo.outputPath('reading-r1d2-375.png') });
+});
+
+test('reading questions sit directly under the passage they belong to', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/#/lesson/r1d2');
+  await dismissAuthGateForComponentChecks(page);
+
+  // The direct-mail passage is the second block; all three questions,
+  // including the 練習 dialogue item, follow it immediately.
+  const order = await page.evaluate(() => [...document.querySelectorAll('#lesson-content .passage-block, #lesson-content .quiz-question')]
+    .map((node) => node.matches('.passage-block')
+      ? `P:${(node.querySelector('.passage-title')?.textContent || '').slice(0, 12)}`
+      : `Q:${node.dataset.reviewKey || ''}`));
+  const problemAt = order.findIndex((entry) => entry.startsWith('P:問題'));
+  expect(problemAt).toBeGreaterThanOrEqual(0);
+  // Footnote passage first, then 練習, 問1, 問2 in stored order.
+  expect(order.slice(problemAt + 1, problemAt + 5)).toEqual(['P:', 'Q:r1d2:q0', 'Q:r1d2:q1', 'Q:r1d2:q2']);
+
+  const problemTitle = page.locator('.passage-block').nth(1);
+  await problemTitle.scrollIntoViewIfNeeded();
+  await expect(problemTitle).toContainText('ダイレクトメール');
+  const mailBox = await problemTitle.boundingBox();
+  const q2Box = await page.locator('[data-review-key="r1d2:q2"]').boundingBox();
+  expect(mailBox).not.toBeNull();
+  expect(q2Box).not.toBeNull();
+  expect(q2Box.y).toBeGreaterThan(mailBox.y);
+  await problemTitle.scrollIntoViewIfNeeded();
+  await page.locator('.reading-section').screenshot({ path: testInfo.outputPath('reading-r1d2-order-375.png') });
 });
 
 test('every kanji lesson separates readings and never prints markup as text', async ({ page }, testInfo) => {
