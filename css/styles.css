@@ -3575,6 +3575,16 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 .review-question .quiz-q-text { font: 600 clamp(1.15rem, 3vw, 1.65rem)/1.6 var(--font-serif); }
 .review-next { display: block; margin: 18px 0 0 auto; }
 .review-hint { color: var(--text-muted); font: 600 .72rem/1.4 var(--font-sans); }
+@media (hover: none) { .key-hint { display: none; } }
+.mistake-book { margin: 28px 0; padding-top: 14px; border-top: 3px solid var(--border-dark); }
+.mistake-book details { border-bottom: 1px solid var(--border-color); }
+.mistake-book summary { padding: 12px 0; font: 700 .85rem/1.4 var(--font-sans); cursor: pointer; }
+.mistake-book ul { margin: 0; padding: 0; list-style: none; }
+.mistake-book li { padding: 14px 0; border-top: 1px solid var(--border-color); overflow-wrap: anywhere; }
+.mistake-book li p { margin: 0 0 6px; }
+.mistake-prompt { max-height: 12em; overflow-y: auto; white-space: pre-line; }
+.mistake-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; color: var(--text-muted); font: 500 .8rem/1.5 var(--font-sans); }
+.mistake-book > .study-btn { margin-top: 16px; }
 .review-session--empty { padding: clamp(24px, 7vw, 64px) 0; }
 .review-result { padding-top: clamp(18px, 5vw, 44px); }
 .review-result__readiness { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px 20px; margin: 28px 0; padding: 18px 0; border-top: 2px solid var(--border-dark); border-bottom: 1px solid var(--border-dark); }

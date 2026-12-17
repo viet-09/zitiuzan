@@ -91,6 +91,22 @@ function wireAccountButton() {
     paint();
 }
 
+/** Number keys pick an answer (or grade a recall card) on the review, session and placement screens. */
+function wireAnswerKeys() {
+    document.addEventListener('keydown', (event) => {
+        const screen = document.querySelector('#app:not([inert]) .review-session');
+        if (!screen || event.ctrlKey || event.metaKey || event.altKey
+            || event.target.closest?.('input, textarea, select, [contenteditable], [role="dialog"]')) return;
+        // A held Enter would run through the questions, answering each one.
+        if (event.repeat) {
+            if (event.key === 'Enter') event.preventDefault();
+            return;
+        }
+        if (!/^[1-9]$/.test(event.key)) return;
+        screen.querySelectorAll('.review-question .quiz-option, [data-session-card]')[Number(event.key) - 1]?.click();
+    });
+}
+
 /** Mounted once, globally — a small always-on corner companion rather than
  * a per-route dashboard card (js/dashboard.js no longer manages this). */
 let petController = null;
@@ -145,6 +161,7 @@ async function bootstrap() {
     wireAccountButton();
     wirePetWidget();
     wireReviewSync();
+    wireAnswerKeys();
     // Account setup is handled by the mandatory Google sign-in gate below.
     mountProfile('#profile-mount', { promptOnFirstVisit: false });
 

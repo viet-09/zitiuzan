@@ -10,7 +10,7 @@ import { PLACEMENT_CATEGORIES, PLACEMENT_WEEKS, pickPlacementQuestions, placemen
 import { examHistoryStore } from './exam-history.js';
 import { summarizeMastery } from './learning-engine.js';
 
-const CATEGORY_NAME = { kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' };
+export const CATEGORY_NAME = { kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' };
 const LESSON_GUIDE = {
   new: 'Đọc phần Nội dung, làm Luyện tập (chấm theo đáp án in trong sách), rồi ôn Thẻ nhớ của bài.',
   context: 'Làm lại câu đến hạn trong phần Luyện tập của bài gốc để có đủ ngữ cảnh, âm thanh và lựa chọn.',
@@ -81,7 +81,7 @@ function questionMarkup(item, selected, { label, position }) {
       <div class="quiz-options">${choiceMarkup(item, selected)}</div>
       ${answered ? `<div class="quiz-explain" role="status">${verdict}</div>` : ''}
     </article>
-    ${answered ? '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>' : '<p class="review-hint">Chọn một đáp án.</p>'}`;
+    ${answered ? '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>' : '<p class="review-hint">Chọn một đáp án.<span class="key-hint"> Phím 1–9 để chọn, Enter để tiếp tục.</span></p>'}`;
 }
 
 function cardMarkup(item, revealed, position) {
@@ -135,7 +135,8 @@ function overviewMarkup(plan, finishedToday) {
 }
 
 export function renderStudySession(root) {
-  let selected = -1;
+  // Restored after a reload, so an answered question cannot be answered and counted twice.
+  let selected = sessionStore.active()?.selected ?? -1;
   let revealed = false;
 
   const paint = () => {
@@ -172,14 +173,14 @@ export function renderStudySession(root) {
       body = summaryMarkup(session);
     }
     root.innerHTML = `<section class="review-session study-session">${head}${body}${step.kind === 'summary' ? '' : stepList(session.steps, session.stepIndex)}</section>`;
-    root.querySelector('[data-session-option], [data-session-next], [data-session-reveal], [data-session-card="right"], [data-session-open]')?.focus({ preventScroll: true });
+    root.querySelector('[data-session-option]:not(:disabled), [data-session-next], [data-session-reveal], [data-session-card="right"], [data-session-open]')?.focus({ preventScroll: true });
   };
 
   const advance = (session, patch = {}) => {
     const step = session.steps[session.stepIndex];
     const nextItem = session.itemIndex + 1;
     const moreItems = Array.isArray(step.items) && nextItem < step.items.length;
-    sessionStore.update({ ...patch, stepIndex: moreItems ? session.stepIndex : session.stepIndex + 1, itemIndex: moreItems ? nextItem : 0 });
+    sessionStore.update({ ...patch, stepIndex: moreItems ? session.stepIndex : session.stepIndex + 1, itemIndex: moreItems ? nextItem : 0, selected: -1 });
     selected = -1;
     revealed = false;
     paint();
@@ -192,6 +193,8 @@ export function renderStudySession(root) {
     if (target.closest('[data-session-placement]')) return navigate('#/placement');
     if (target.closest('[data-session-start]')) {
       sessionStore.start(todaysPlan());
+      selected = -1;
+      revealed = false;
       return paint();
     }
     if (!session) return undefined;
@@ -207,7 +210,7 @@ export function renderStudySession(root) {
         options: item.options, correctIndex: item.correctIndex, correctAnswer: item.correctAnswer,
         selectedAnswer: item.options[selected] || '', correct, source: 'mini-test', now: new Date(),
       });
-      sessionStore.update({ results: addResult(session.results, { kind: 'question', correct, prompt: item.prompt, correctAnswer: item.correctAnswer, lessonId: item.lessonId }) });
+      sessionStore.update({ selected, results: addResult(session.results, { kind: 'question', correct, prompt: item.prompt, correctAnswer: item.correctAnswer, lessonId: item.lessonId }) });
       return paint();
     }
     if (target.closest('[data-session-next]')) return advance(session);
@@ -314,7 +317,7 @@ export function renderPlacement(root) {
         <progress class="review-session__progress" max="${questions.length}" value="${index}" aria-label="Tiến độ kiểm tra đầu vào"></progress>
         ${questionMarkup(questions[index], selected, { label: `kiểm tra đầu vào · tuần ${questions[index].week}`, position: `${index + 1}/${questions.length}` })}
       </section>`;
-    root.querySelector('[data-session-option], [data-session-next]')?.focus({ preventScroll: true });
+    root.querySelector('[data-session-option]:not(:disabled), [data-session-next]')?.focus({ preventScroll: true });
   };
 
   root.onclick = (event) => {

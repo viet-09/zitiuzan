@@ -2,13 +2,14 @@
 // focused check, records the result back into SRS, and immediately recalculates
 // JLPT readiness from the same evidence model used by the dashboard.
 
-import { getLessons, getProgressMap, setTutorContext, clearTutorHistory } from './store.js';
+import { findLesson, getLessons, getProgressMap, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
 import { buildMiniTest, buildWeaknessProfile, calculateReadiness, formatWeaknessContext, getContextReviews, getLegacyReviews } from './learning-engine.js';
 import { examHistoryStore } from './exam-history.js';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { captureDashboardState } from './dashboard.js';
+import { CATEGORY_NAME } from './session-page.js';
 import { recordPetMemory } from './pet.js?v=45';
 
 function escapeHtml(value) {
@@ -26,6 +27,33 @@ function readiness() {
   });
 }
 
+const PRACTICE_SIZE = 10;
+const practiceQuestions = () => buildMiniTest(learningState.getReviews(), { limit: PRACTICE_SIZE });
+
+/** Every recorded mistake by skill. Shown only outside a running test, since it prints the answers. */
+function mistakeBookMarkup() {
+  const { top } = buildWeaknessProfile(learningState.getReviews(), { limit: Infinity });
+  if (!top.length) return '';
+  const row = (item) => {
+    const isWrong = item.lastResult === 'wrong';
+    const isCard = item.source === 'flashcard';
+    const chosen = isWrong && !isCard && item.selectedAnswer ? `<span>Bạn chọn: <span lang="ja">${renderFurigana(item.selectedAnswer)}</span></span>` : '';
+    return `<li>
+      <p class="mistake-prompt" lang="ja">${renderFurigana(item.prompt)}</p>
+      <p>Đáp án: <strong lang="ja">${renderFurigana(item.correctAnswer)}</strong></p>
+      <p class="mistake-meta">${chosen}<span>${isCard ? 'Quên' : 'Sai'} ${Math.max(1, Number(item.lapses) || 0)} lần · ${isWrong ? 'chưa sửa được' : 'lần gần nhất đã đúng'}</span>
+        <button type="button" class="study-btn" data-review-lesson="${escapeHtml(item.lessonId)}">Mở bài <span lang="ja">${renderFurigana(findLesson(item.lessonId)?.lesson.title || item.lessonId)}</span></button></p>
+    </li>`;
+  };
+  const groups = Object.keys(CATEGORY_NAME).map((categoryId) => {
+    const items = top.filter((item) => item.categoryId === categoryId);
+    return items.length ? `<details><summary>${CATEGORY_NAME[categoryId]} (${items.length})</summary><ul>${items.map(row).join('')}</ul></details>` : '';
+  }).join('');
+  const practice = practiceQuestions().length;
+  return `<section class="mistake-book"><h2 class="subheading">Sổ lỗi sai</h2>${groups}
+    ${practice ? `<button type="button" class="study-btn" data-review-practice>Luyện lại ${practice} câu</button>` : ''}</section>`;
+}
+
 export function renderReview(root) {
   const contextLessons = () => [...new Map(getContextReviews(learningState.getReviews()).map((review) => [review.lessonId, review])).values()];
   const contextMarkup = () => {
@@ -36,13 +64,14 @@ export function renderReview(root) {
     const archive = legacy.length ? `<details class="context-review-list"><summary>Lịch sử ôn cũ (${legacy.length} bài)</summary><p>Đáp án cũ chưa rõ nguồn. Mở bài gốc để tạo kết quả mới có thể dùng cho lịch ôn.</p>${buttons(legacy)}</details>` : '';
     return due + archive;
   };
-  const questions = buildMiniTest(learningState.getReviews(), { limit: 5, includeRetention: true });
-  const initialReadiness = readiness();
+  let questions = buildMiniTest(learningState.getReviews(), { limit: 5, includeRetention: true });
+  let initialReadiness = readiness();
   let index = 0;
   let selectedIndex = -1;
   let score = 0;
-  const mistakes = [];
+  let mistakes = [];
   let finished = false;
+  let isPractice = false;
   let memoryRecorded = false;
 
   const paintEmpty = () => {
@@ -52,6 +81,7 @@ export function renderReview(root) {
         <h1 class="section-heading" data-route-heading>${contextLessons().length ? 'Có bài cần ôn lại' : 'Chưa có câu đến hạn ôn'}</h1>
         <p>Hãy làm phần luyện tập trong một bài học. Các câu có đáp án trong dữ liệu bài học sẽ tự động xuất hiện ở đây đúng lịch ôn.</p>
         ${contextMarkup()}
+        ${mistakeBookMarkup()}
         <button type="button" class="complete-modal-btn" data-review-home>Về lộ trình hôm nay</button>
       </section>`;
   };
@@ -82,6 +112,7 @@ export function renderReview(root) {
           <button type="button" class="tts-btn back-btn" data-review-home>Về lộ trình</button>
         </div>
         ${contextMarkup()}
+        ${mistakeBookMarkup()}
       </section>`;
   };
 
@@ -102,15 +133,15 @@ export function renderReview(root) {
           <span>Câu ${index + 1}/${questions.length}</span>
         </header>
         <progress class="review-session__progress" max="${questions.length}" value="${index + (answered ? 1 : 0)}" aria-label="Tiến độ mini-test"></progress>
-        <p class="eyebrow">${escapeHtml(question.categoryId)} · ôn đến hạn</p>
+        <p class="eyebrow">${escapeHtml(CATEGORY_NAME[question.categoryId] || question.categoryId)} · ${isPractice ? 'luyện lại lỗi sai' : 'ôn đến hạn'}</p>
         <h1 class="section-heading" data-route-heading>Mini-test điểm yếu</h1>
         <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
           <div class="quiz-q-text" lang="ja">${renderFurigana(question.prompt)}</div>
           <div class="quiz-options">${options}</div>
-          ${answered ? `<div class="quiz-explain" role="status">${selectedIndex === question.correctIndex ? 'Chính xác — lịch ôn đã được giãn ra.' : `Đáp án đúng: ${renderFurigana(question.correctAnswer)}`}</div>` : ''}
+          ${answered ? `<div class="quiz-explain" role="status">${selectedIndex === question.correctIndex ? 'Chính xác — đã ghi vào lịch ôn.' : `Đáp án đúng: ${renderFurigana(question.correctAnswer)}`}</div>` : ''}
         </article>
         ${index === 0 && !answered ? contextMarkup() : ''}
-        ${answered ? `<button type="button" class="complete-modal-btn review-next" data-review-next>${nextLabel}</button>` : '<p class="review-hint">Chọn một đáp án để cập nhật lịch ôn.</p>'}
+        ${answered ? `<button type="button" class="complete-modal-btn review-next" data-review-next>${nextLabel}</button>` : '<p class="review-hint">Chọn một đáp án để cập nhật lịch ôn.<span class="key-hint"> Phím 1–9 để chọn, Enter để tiếp tục.</span></p>'}
       </section>`;
   };
 
@@ -119,12 +150,33 @@ export function renderReview(root) {
     else if (finished) paintResult();
     else paintQuestion();
   };
+  // Repainting drops focus, so hand it to the next control for keyboard and screen-reader users.
+  const repaint = () => {
+    paint();
+    const heading = root.querySelector('[data-route-heading]');
+    heading?.setAttribute('tabindex', '-1');
+    (root.querySelector('[data-review-option]:not(:disabled), [data-review-next]') || heading)?.focus({ preventScroll: !finished });
+  };
 
   const onClick = (event) => {
     const lessonId = event.target.closest('[data-review-lesson]')?.dataset.reviewLesson;
     if (lessonId) {
       captureDashboardState();
       navigate(`#/lesson/${encodeURIComponent(lessonId)}`);
+      return;
+    }
+    if (event.target.closest('[data-review-practice]')) {
+      questions = practiceQuestions();
+      initialReadiness = readiness();
+      index = 0;
+      selectedIndex = -1;
+      score = 0;
+      mistakes = [];
+      finished = false;
+      memoryRecorded = false;
+      isPractice = true;
+      repaint();
+      root.querySelector('.review-session')?.scrollIntoView({ block: 'start' });
       return;
     }
     if (event.target.closest('[data-review-restart]')) {
@@ -168,7 +220,7 @@ export function renderReview(root) {
         source: 'mini-test',
         now: new Date(),
       });
-      paint();
+      repaint();
       return;
     }
     if (event.target.closest('[data-review-next]') && selectedIndex >= 0) {
@@ -177,7 +229,7 @@ export function renderReview(root) {
         index += 1;
         selectedIndex = -1;
       }
-      paint();
+      repaint();
     }
   };
 
