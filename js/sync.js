@@ -176,7 +176,8 @@ function readCompletionQueue() {
 }
 
 function writeCompletionQueue(queue) {
-  try { localStorage.setItem(COMPLETION_QUEUE_KEY, JSON.stringify(queue.slice(-100))); } catch { /* best effort */ }
+  // One entry per lesson, so the curriculum bounds it. Never truncate: a dropped entry is a lost completion.
+  try { localStorage.setItem(COMPLETION_QUEUE_KEY, JSON.stringify(queue)); } catch (error) { console.warn('[sync] cannot persist completion queue:', error?.message || error); }
 }
 
 function readReviewQueue() {
