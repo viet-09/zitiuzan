@@ -3,7 +3,7 @@
 
 import { VOICE_TOPICS } from './config.js';
 import { renderFurigana } from './furigana.js';
-import { askJSON, askAudio, openSettings } from './gemini.js';
+import { askJSON, askAudio, openSettings, extractFunctionError } from './gemini.js';
 import {
   getSettings,
   getVoiceTranscript,
@@ -22,12 +22,37 @@ async function mintLiveAccessToken(model) {
   if (!sb) throw new Error('Chưa đăng nhập — vui lòng đăng nhập để dùng luyện nói trực tiếp.');
   const { data, error } = await sb.functions.invoke('mint-live-token', { body: { model } });
   if (error?.context?.status === 401) throw new Error(SESSION_EXPIRED_MESSAGE);
-  if (error) throw new Error(error.message || 'Không thể tạo access token cho Gemini Live.');
+  // A spent daily AI budget (429) or an unavailable budget check (503) comes
+  // with the server's own Vietnamese message; show that, not a generic error.
+  if (error) throw await extractFunctionError(error);
   if (!data || typeof data.accessToken !== 'string' || !data.accessToken) {
     throw new Error((data && data.error) || 'Gemini trả về token rỗng.');
   }
   return data.accessToken;
 }
+
+// A Live token is single-use and its session ends after 15 minutes, so a call
+// is never resumed on the old token: every (re)connection mints a new one
+// (startLiveConversation). When a running call is closed by the server — the
+// 15-minute ceiling, a goAway, a dropped socket — it reconnects with a fresh
+// token and the conversation so far, a few times at most, instead of dropping
+// the learner into record-and-send mode.
+export const MAX_LIVE_RECONNECTS = 3;
+const MIN_LIVE_RUN_BEFORE_RECONNECT_MS = 20_000;
+const RECONNECTABLE_LIVE_CODES = new Set(['server-go-away', 'websocket-closed']);
+
+/** Whether a Live failure should reconnect (fresh token) rather than fall back. */
+export function shouldReconnectLive({ error, wasActive, connectedAt, attempts, now = Date.now() }) {
+  if (!wasActive || !connectedAt) return false;
+  if (attempts >= MAX_LIVE_RECONNECTS) return false;
+  if (!RECONNECTABLE_LIVE_CODES.has(error?.code)) return false;
+  // A session that fails within seconds of opening is not an expiry; looping
+  // on it would only spend the learner's AI budget.
+  return now - connectedAt >= MIN_LIVE_RUN_BEFORE_RECONNECT_MS;
+}
+
+let liveReconnects = 0;
+let liveConnectedAt = 0;
 
 // ---------------------------------------------------------------------------
 // Gemini response schemas
@@ -576,8 +601,9 @@ async function startFallbackOpening(error = null) {
   }
 }
 
-async function startLiveConversation() {
+async function startLiveConversation({ reconnecting = false } = {}) {
   const token = mountToken;
+  liveConnectedAt = 0;
   const support = getLiveSupport();
   if (!support.supported) {
     await startFallbackOpening(new Error('trình duyệt không hỗ trợ WebSocket/Web Audio/microphone'));
@@ -586,7 +612,9 @@ async function startLiveConversation() {
 
   const settings = getSettings();
   state.transport = 'live';
-  state.liveStatus = 'Đang kết nối Gemini Live…';
+  state.liveStatus = reconnecting
+    ? 'Phiên Live đã hết thời lượng — đang mở phiên mới và nối tiếp hội thoại…'
+    : 'Đang kết nối Gemini Live…';
   state.fallbackNotice = '';
   state.pending = true;
   liveCommittedSequence = 0;
@@ -604,6 +632,7 @@ async function startLiveConversation() {
     const accessToken = await mintLiveAccessToken(settings.liveModel);
     if (token !== mountToken) return;
 
+    let thisSession = null;
     const session = createLiveSession({
       accessToken,
       model: settings.liveModel,
@@ -656,11 +685,20 @@ async function startLiveConversation() {
           if (status) status.textContent = state.liveStatus;
         },
         onFallback: ({ error }) => {
-          if (token === mountToken) void startFallbackOpening(error);
+          if (token !== mountToken) return;
+          if (thisSession && liveSession === thisSession && shouldReconnectLive({
+            error, wasActive: state.liveActive, connectedAt: liveConnectedAt, attempts: liveReconnects,
+          })) {
+            liveReconnects += 1;
+            void reconnectLive(token);
+            return;
+          }
+          void startFallbackOpening(error);
         },
       },
     });
     liveSession = session;
+    thisSession = session;
 
     await session.start();
     if (token !== mountToken || state.view !== 'conversation') {
@@ -668,6 +706,7 @@ async function startLiveConversation() {
       return;
     }
     state.liveActive = true;
+    liveConnectedAt = Date.now();
     state.pending = false;
     state.liveStatus = 'Đang nghe liên tục · có thể ngắt lời AI';
     renderView();
@@ -682,6 +721,13 @@ async function startLiveConversation() {
   } catch (error) {
     if (token === mountToken) await startFallbackOpening(error);
   }
+}
+
+/** Replace a Live session the server closed with a new one (new token). */
+async function reconnectLive(token) {
+  await stopLive('reconnect');
+  if (token !== mountToken || state.view !== 'conversation') return;
+  await startLiveConversation({ reconnecting: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -717,6 +763,7 @@ async function startConversation(topicId) {
   liveCurrentLearnerTurn = 0;
   liveTextPending = false;
   liveTextTargetTurn = 0;
+  liveReconnects = 0;
   await startLiveConversation();
 }
 
@@ -734,6 +781,7 @@ async function resumeConversation() {
   state.reviewError = '';
   state.transport = 'live';
   state.fallbackNotice = '';
+  liveReconnects = 0;
   await startLiveConversation();
 }
 

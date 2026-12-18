@@ -9,7 +9,7 @@ import { PET_TYPES, getPetEvolution, getPetMemories, getPetPreferences, getPetSk
 import { mountPetMotion } from './pet-motion.js?v=47';
 import { clearUserScopedStorage } from './account-storage.js';
 import { learningState } from './learning-state.js';
-import { flushCompletionQueue, flushReviewQueue } from './sync.js';
+import { flushBeforeSignOut } from './sync.js';
 import { clearExamSession } from './exam-session.js';
 
 let profilePreviewMotion = null;
@@ -122,36 +122,54 @@ async function paint(el) {
     });
   });
 
+  const finishSignOut = async () => {
+    await signOut();
+    // An explicit sign-out is the one time the offline queues go too: the
+    // learner has just been told what had not synced and chose to leave.
+    clearUserScopedStorage();
+    // A leftover exam snapshot from a previous sitting would otherwise
+    // be offered to the next (possibly different) learner on this browser.
+    try { clearExamSession(); } catch { /* storage may be blocked */ }
+    // Full reload so the mandatory sign-in gate re-runs from a clean state.
+    location.hash = '#/';
+    location.reload();
+  };
+
   el.querySelector('[data-action="sign-out"]')?.addEventListener('click', async (event) => {
     const btn = event.currentTarget;
     btn.disabled = true;
+    btn.parentElement.querySelector('[data-signout-warning]')?.remove();
     try {
       // Push anything still waiting in the offline queues before the session
-      // and its local copies disappear. Signing out used to clear these
-      // outright, so a lesson completed on a flaky connection could be lost
-      // without a word. Preserve this account's local data if a flush fails.
+      // and its local copies disappear — but never hang on a dead connection.
       const user = await currentUser();
-      if (user?.id) {
-        const pendingCompletion = await flushCompletionQueue(user.id);
-        const pendingReviews = await flushReviewQueue(user.id);
-        if (pendingCompletion || pendingReviews) {
-          btn.disabled = false;
-          const status = document.createElement('p');
-          status.setAttribute('role', 'alert');
-          status.textContent = 'Còn tiến độ chưa đồng bộ. Hãy kết nối mạng và thử đăng xuất lại.';
-          btn.parentElement.querySelector('[role="alert"]')?.remove();
-          btn.after(status);
-          return;
-        }
+      const pending = user?.id ? await flushBeforeSignOut(user.id) : 0;
+      if (pending > 0) {
+        btn.disabled = false;
+        const warning = document.createElement('div');
+        warning.className = 'profile-page__signout-warning';
+        warning.dataset.signoutWarning = '';
+        warning.setAttribute('role', 'alertdialog');
+        warning.setAttribute('aria-labelledby', 'signout-warning-text');
+        warning.innerHTML = `
+          <p id="signout-warning-text">Còn ${pending} mục tiến độ chưa đồng bộ lên tài khoản (có thể do mất mạng). Nếu đăng xuất bây giờ, ${pending} mục này sẽ bị mất. Hãy kết nối mạng rồi thử lại, hoặc vẫn đăng xuất.</p>
+          <div class="profile-page__signout-actions">
+            <button type="button" class="study-btn" data-signout-cancel>Hủy, ở lại</button>
+            <button type="button" class="study-btn" data-signout-confirm>Vẫn đăng xuất (mất ${pending} mục)</button>
+          </div>`;
+        btn.after(warning);
+        warning.querySelector('[data-signout-cancel]')?.addEventListener('click', () => {
+          warning.remove();
+          btn.focus();
+        });
+        warning.querySelector('[data-signout-confirm]')?.addEventListener('click', async (confirmEvent) => {
+          confirmEvent.currentTarget.disabled = true;
+          try { await finishSignOut(); } catch (err) { console.warn('[profile] sign-out failed:', err); }
+        });
+        warning.querySelector('[data-signout-cancel]')?.focus();
+        return;
       }
-      await signOut();
-      clearUserScopedStorage();
-      // A leftover sessionStorage snapshot from a previous sitting would otherwise
-      // be offered to the next (possibly different) learner on this browser.
-      try { clearExamSession(); } catch { /* sessionStorage may be blocked */ }
-      // Full reload so the mandatory sign-in gate re-runs from a clean state.
-      location.hash = '#/';
-      location.reload();
+      await finishSignOut();
     } catch (err) {
       console.warn('[profile] sign-out failed:', err);
       btn.disabled = false;

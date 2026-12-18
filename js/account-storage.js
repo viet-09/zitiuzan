@@ -29,15 +29,36 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_study_session_v1',
   // Per-day study activity behind the stats page, the exam plan's pace and the daily goal.
   'n2_activity_log_v1',
+  // An in-progress mock exam (answers and clock), stamped with its owner.
+  'n2_exam_session_v1',
+]);
+
+/**
+ * The offline write queues. Every entry carries the userId it was made by, and
+ * every flush sends only the signed-in learner's own entries, so they are kept
+ * when a session ends on its own (expired, revoked, signed out in another tab)
+ * or another account signs in: the work syncs when its owner signs back in
+ * instead of being lost. Only an explicit Sign Out, after the learner was told
+ * what has not synced yet, deletes them.
+ */
+export const SYNC_QUEUE_KEYS = Object.freeze([
+  'n2_completion_queue_v1',
+  'n2_review_sync_queue_v1',
 ]);
 
 export function shouldRunLegacyMigration(markerValue) {
   return markerValue == null || markerValue === '';
 }
 
-export function clearUserScopedStorage(storage = globalThis.localStorage) {
+/**
+ * Remove the account's local data. `keepQueues` keeps the owner-stamped offline
+ * queues (see SYNC_QUEUE_KEYS) — used whenever the session ends without the
+ * learner choosing to sign out.
+ */
+export function clearUserScopedStorage(storage = globalThis.localStorage, { keepQueues = false } = {}) {
   if (!storage) return;
   for (const key of USER_SCOPED_STORAGE_KEYS) {
+    if (keepQueues && SYNC_QUEUE_KEYS.includes(key)) continue;
     try { storage.removeItem(key); } catch { /* storage may be blocked */ }
   }
 }
@@ -55,7 +76,7 @@ export function claimUserScopedStorage(userId, storage = globalThis.localStorage
   let owner = null;
   try { owner = storage.getItem(STORAGE_OWNER_KEY); } catch { /* storage may be blocked */ }
   const isForeign = Boolean(owner) && owner !== userId;
-  if (isForeign) clearUserScopedStorage(storage);
+  if (isForeign) clearUserScopedStorage(storage, { keepQueues: true });
   try { storage.setItem(STORAGE_OWNER_KEY, userId); } catch { /* storage may be blocked */ }
   return isForeign;
 }
@@ -69,35 +90,59 @@ function readJSON(storage, key) {
   }
 }
 
+/** Per-key record of which legacy keys have already been migrated. */
+export const LEGACY_MIGRATED_KEYS = 'n2_migrated_keys_v1';
+
+function readMigratedKeys(storage) {
+  const value = readJSON(storage, LEGACY_MIGRATED_KEYS);
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
 /**
- * Migrate every present legacy entry as a single logical operation. Local
- * values are removed only after all remote writes succeed.
+ * Carry each present legacy key into the account, one key at a time.
+ *
+ * Every key is its own idempotent step: it is recorded in LEGACY_MIGRATED_KEYS
+ * the moment it succeeds, so a failure (offline, a server limit) retries only
+ * the keys still outstanding on the next sign-in, and one bad key never blocks
+ * the others or the rest of the sign-in sync. The global marker is set once
+ * every key is done. Nothing is deleted here: these keys are still the app's
+ * live local stores, and pullFromCloud reconciles them with the server.
+ *
+ * `definitions[key].migrate(value, userId)` does the work and resolves when it
+ * is safe to record the key as done; it throws to leave the key for next time.
+ *
+ * @returns {Promise<{migrated: boolean, skipped: boolean, done: string[], failed: Array<{key: string, error: unknown}>}>}
  */
-export async function migrateLegacyStorage({ storage, userId, definitions, upsert }) {
-  if (!storage || !userId || !definitions || typeof upsert !== 'function') {
-    return { migrated: false, skipped: true };
+export async function migrateLegacyStorage({ storage, userId, definitions }) {
+  if (!storage || !userId || !definitions) {
+    return { migrated: false, skipped: true, done: [], failed: [] };
   }
   if (!shouldRunLegacyMigration(storage.getItem(LEGACY_MIGRATION_MARKER))) {
-    return { migrated: false, skipped: true };
+    return { migrated: false, skipped: true, done: [], failed: [] };
   }
 
-  const migratedKeys = [];
+  const done = [];
+  const failed = [];
   for (const [key, definition] of Object.entries(definitions)) {
-    const raw = readJSON(storage, key);
-    if (raw == null) continue;
-    const rows = definition.map(raw, userId);
-    if (!rows || (Array.isArray(rows) && rows.length === 0)) continue;
-    const result = await upsert(definition.table, rows);
-    if (result?.error) {
-      const error = result.error instanceof Error
-        ? result.error
-        : new Error(result.error.message || String(result.error));
-      throw error;
+    if (readMigratedKeys(storage)[key]) continue;
+    const value = readJSON(storage, key);
+    try {
+      if (value != null && typeof definition?.migrate === 'function') {
+        await definition.migrate(value, userId);
+        done.push(key);
+      }
+      // An absent key has nothing to carry over; it is done too.
+      const record = readMigratedKeys(storage);
+      record[key] = true;
+      storage.setItem(LEGACY_MIGRATED_KEYS, JSON.stringify(record));
+    } catch (error) {
+      failed.push({ key, error });
     }
-    migratedKeys.push(key);
   }
 
-  for (const key of migratedKeys) storage.removeItem(key);
-  storage.setItem(LEGACY_MIGRATION_MARKER, '1');
-  return { migrated: migratedKeys.length > 0, skipped: false };
+  if (!failed.length) {
+    storage.setItem(LEGACY_MIGRATION_MARKER, '1');
+    try { storage.removeItem(LEGACY_MIGRATED_KEYS); } catch { /* storage may be blocked */ }
+  }
+  return { migrated: done.length > 0, skipped: false, done, failed };
 }

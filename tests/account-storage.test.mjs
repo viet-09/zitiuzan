@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 
 import {
   LEGACY_MIGRATION_MARKER,
+  LEGACY_MIGRATED_KEYS,
   STORAGE_OWNER_KEY,
+  SYNC_QUEUE_KEYS,
   claimUserScopedStorage,
   USER_SCOPED_STORAGE_KEYS,
   clearUserScopedStorage,
@@ -38,49 +40,85 @@ test('sign-out clears user data but preserves device preferences', () => {
   assert.equal(snapshot.n2_pet_v2, '{"petType":"cat"}');
 });
 
-test('migration never deletes local data after a partial cloud failure', async () => {
+test('migration never deletes local data, and one failing key neither blocks the others nor the marker of the ones done', async () => {
   const storage = createFakeStorage({
     n2_progress_v2: '{"k1d1":true}',
-    n2_tutor_v2: '[{"role":"user","text":"keep me"}]',
+    n2_profile_v2: '{"name":"A"}',
   });
-  let calls = 0;
-
-  await assert.rejects(
-    migrateLegacyStorage({
-      storage,
-      userId: 'user-b',
-      definitions: {
-        n2_progress_v2: { table: 'learning_progress', map: () => [{ lesson_id: 'k1d1' }] },
-        n2_tutor_v2: { table: 'tutor_messages', map: () => [{ text: 'keep me' }] },
-      },
-      upsert: async () => {
-        calls += 1;
-        return calls === 2 ? { error: new Error('network down') } : { error: null };
-      },
-    }),
-    /network down/,
-  );
-
-  assert.equal(storage.getItem('n2_progress_v2'), '{"k1d1":true}');
-  assert.equal(storage.getItem('n2_tutor_v2'), '[{"role":"user","text":"keep me"}]');
-  assert.equal(storage.getItem(LEGACY_MIGRATION_MARKER), null);
-});
-
-test('successful migration marks once and removes migrated user keys', async () => {
-  const storage = createFakeStorage({ n2_progress_v2: '{"k1d1":true}' });
+  const ran = [];
 
   const result = await migrateLegacyStorage({
     storage,
-    userId: 'user-a',
+    userId: 'user-b',
     definitions: {
-      n2_progress_v2: { table: 'learning_progress', map: () => [{ lesson_id: 'k1d1' }] },
+      n2_progress_v2: { migrate: async () => { ran.push('progress'); throw new Error('network down'); } },
+      n2_profile_v2: { migrate: async () => { ran.push('profile'); } },
     },
-    upsert: async () => ({ error: null }),
   });
 
+  assert.deepEqual(ran, ['progress', 'profile'], 'a failure on one key does not stop the next');
+  assert.deepEqual(result.done, ['n2_profile_v2']);
+  assert.equal(result.failed.length, 1);
+  assert.match(String(result.failed[0].error.message), /network down/);
+  assert.equal(storage.getItem('n2_progress_v2'), '{"k1d1":true}', 'local data is never deleted');
+  assert.equal(storage.getItem('n2_profile_v2'), '{"name":"A"}');
+  assert.equal(storage.getItem(LEGACY_MIGRATION_MARKER), null, 'not finished: the marker waits');
+  assert.deepEqual(JSON.parse(storage.getItem(LEGACY_MIGRATED_KEYS)), { n2_profile_v2: true }, 'the key that succeeded is recorded');
+});
+
+test('a retried migration runs only the keys still outstanding, then marks the browser done', async () => {
+  const storage = createFakeStorage({
+    n2_progress_v2: '{"k1d1":true}',
+    n2_profile_v2: '{"name":"A"}',
+    [LEGACY_MIGRATED_KEYS]: '{"n2_profile_v2":true}',
+  });
+  const ran = [];
+  const definitions = {
+    n2_progress_v2: { migrate: async (value, userId) => { ran.push(['progress', value, userId]); } },
+    n2_profile_v2: { migrate: async () => { ran.push(['profile']); } },
+    n2_settings_v2: { migrate: async () => { ran.push(['settings']); } },
+  };
+
+  const result = await migrateLegacyStorage({ storage, userId: 'user-a', definitions });
+  assert.deepEqual(ran, [['progress', { k1d1: true }, 'user-a']], 'the done key and the absent key do not run');
   assert.equal(result.migrated, true);
-  assert.equal(storage.getItem('n2_progress_v2'), null);
   assert.equal(storage.getItem(LEGACY_MIGRATION_MARKER), '1');
+  assert.equal(storage.getItem(LEGACY_MIGRATED_KEYS), null, 'the per-key record is dropped once all are done');
+  assert.equal(storage.getItem('n2_progress_v2'), '{"k1d1":true}');
+
+  // Done is done: a later sign-in (any account) runs nothing.
+  const again = await migrateLegacyStorage({ storage, userId: 'user-b', definitions });
+  assert.equal(again.skipped, true);
+  assert.equal(ran.length, 1);
+});
+
+test('an unplanned session end keeps the owner-stamped offline queues; an explicit sign-out does not', () => {
+  const initial = {
+    n2_progress_v2: '{"k1d1":true}',
+    n2_completion_queue_v1: '[{"userId":"user-a","lessonId":"k1d2","done":true}]',
+    n2_review_sync_queue_v1: '[{"userId":"user-a","review":{"key":"k1d1:q0"}}]',
+    n2_tutor_v2: '[{"role":"user","text":"private"}]',
+  };
+  const expired = createFakeStorage(initial);
+  clearUserScopedStorage(expired, { keepQueues: true });
+  assert.equal(expired.getItem('n2_progress_v2'), null);
+  assert.equal(expired.getItem('n2_tutor_v2'), null, 'private data still goes');
+  for (const key of SYNC_QUEUE_KEYS) assert.equal(expired.getItem(key), initial[key], `${key} is kept`);
+
+  const signedOut = createFakeStorage(initial);
+  clearUserScopedStorage(signedOut);
+  for (const key of SYNC_QUEUE_KEYS) assert.equal(signedOut.getItem(key), null);
+});
+
+test('another account signing in keeps the previous learner\'s queued writes for when they return', () => {
+  const storage = createFakeStorage({
+    [STORAGE_OWNER_KEY]: 'user-a',
+    n2_completion_queue_v1: '[{"userId":"user-a","lessonId":"k1d2","done":true}]',
+    n2_reviews_v1: '[{"key":"g1d1:q0"}]',
+  });
+  assert.equal(claimUserScopedStorage('user-b', storage), true);
+  assert.equal(storage.getItem('n2_reviews_v1'), null);
+  assert.match(storage.getItem('n2_completion_queue_v1'), /user-a/, 'only ever flushed for user-a');
 });
 
 test('a different account signing in on this device starts without the previous learner data', () => {

@@ -14,22 +14,63 @@ import { activateModalDialog } from './modal-dialog.js';
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-/** Best-effort extraction of the `{error}` JSON body a non-2xx gemini-proxy
- *  response attaches to `error.context` (a Response). Falls back to the
- *  generic supabase-js message across client versions that shape this
- *  differently. */
-async function extractFunctionError(error) {
-  if (error?.context?.status === 401) return SESSION_EXPIRED_MESSAGE;
+/** The proxy forwards only the last 40 turns to Gemini; sending more is
+ *  bytes on the wire (and a growing body) for nothing. */
+export const MAX_HISTORY_TURNS = 40;
+
+/** At most the last MAX_HISTORY_TURNS turns of a conversation. */
+export function trimHistory(history, max = MAX_HISTORY_TURNS) {
+  return Array.isArray(history) ? history.slice(-max) : [];
+}
+
+/** Shown for a 429 that carries no message of the server's own. */
+export const RATE_LIMIT_MESSAGE = 'Bạn đang gửi yêu cầu quá nhanh. Hãy chờ một chút rồi thử lại.';
+/** Shown when every model the proxy tried failed (502). */
+export const UPSTREAM_FAILED_MESSAGE = 'Trợ lý AI tạm thời chưa trả lời được. Vui lòng thử lại.';
+/** Shown for a 503 that carries no message of the server's own. */
+export const UNAVAILABLE_MESSAGE = 'Máy chủ AI đang tạm bận. Vui lòng thử lại sau ít phút.';
+
+/**
+ * A readable Vietnamese Error for a failed gemini-proxy call, carrying the
+ * HTTP `status` and the server's `reason` ('user' | 'global' | 'unavailable')
+ * when it gave one, so callers can tell "your daily budget is spent" from
+ * "everyone's is" from "the budget could not be checked" — the server's own
+ * message says which, and is passed on verbatim.
+ */
+export class GeminiProxyError extends Error {
+  constructor(message, { status = 0, reason = '' } = {}) {
+    super(message);
+    this.name = 'GeminiProxyError';
+    this.status = status;
+    this.reason = reason;
+  }
+}
+
+/** Best-effort extraction of the `{error, reason}` JSON body a non-2xx
+ *  gemini-proxy response attaches to `error.context` (a Response). */
+export async function extractFunctionError(error) {
+  const status = Number(error?.context?.status) || 0;
+  if (status === 401) return new GeminiProxyError(SESSION_EXPIRED_MESSAGE, { status });
+  let body = null;
   try {
     const ctx = error && error.context;
     if (ctx && typeof ctx.clone === 'function' && typeof ctx.json === 'function') {
-      const body = await ctx.clone().json();
-      if (body && typeof body.error === 'string' && body.error) return body.error;
+      body = await ctx.clone().json();
     }
   } catch {
     // fall through to the generic message below
   }
-  return (error && error.message) || 'Gemini request failed';
+  const reason = typeof body?.reason === 'string' ? body.reason : '';
+  const serverMessage = typeof body?.error === 'string' && body.error ? body.error : '';
+  // The budget refusals (reason user/global/unavailable) always come with a
+  // Vietnamese message meant for the learner. Other 429/503s (the per-isolate
+  // burst brake, an upstream outage) speak English or nothing.
+  let message = serverMessage;
+  if (!reason && status === 429) message = RATE_LIMIT_MESSAGE;
+  else if (!reason && status === 503) message = UNAVAILABLE_MESSAGE;
+  else if (!reason && status === 502 && (!message || /^Gemini request failed$/i.test(message))) message = UPSTREAM_FAILED_MESSAGE;
+  if (!message) message = (error && error.message) || 'Gemini request failed';
+  return new GeminiProxyError(message, { status, reason });
 }
 
 /**
@@ -94,7 +135,7 @@ async function callGeminiProxy(body, feature, { signal } = {}) {
   let error;
   try {
     ({ data, error } = await sb.functions.invoke('gemini-proxy', {
-      body: { ...body, feature },
+      body: { ...body, ...(body.history ? { history: trimHistory(body.history) } : {}), feature },
       // supabase-js aborts the request itself after this many milliseconds and
       // surfaces a FunctionsFetchError, so a hung upstream cannot keep the
       // learner's chat spinning through the server's whole model chain.
@@ -110,7 +151,7 @@ async function callGeminiProxy(body, feature, { signal } = {}) {
 
   if (error) {
     if (isInvokeTimeout(error)) throw new Error(TIMEOUT_MESSAGE);
-    throw new Error(await extractFunctionError(error));
+    throw await extractFunctionError(error);
   }
   if (!data || typeof data.text !== 'string' || !data.text) {
     throw new Error((data && data.error) || 'Gemini trả về nội dung trống.');

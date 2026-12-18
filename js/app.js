@@ -226,16 +226,32 @@ async function bootstrap() {
         // nothing and costs a full route re-render — which is what made pages
         // like the leaderboard blink back to their loading state at random.
         let syncedUserId = null;
+        // Push this learner's offline queues, then refresh from the server.
+        // Queues go FIRST: pullFromCloud rewrites the local progress
+        // projection from the server, so pushing after the pull meant a
+        // lesson completed while offline vanished until the next sign-in.
+        const syncAccount = async (userId) => {
+            await flushCompletionQueue(userId);
+            await flushReviewQueue(userId);
+            if (syncedUserId !== userId) return;
+            await pullFromCloud(userId);
+            if (syncedUserId !== userId) return;
+            petController?.update({ streak: Number((getStreak() || {}).streak) || 0 });
+        };
         onAuthChange(async (authedUser) => {
             if (!authedUser) {
-                // The session ended without the learner clicking Sign Out —
-                // an expired token, a revoked session, a sign-out in another
-                // tab. Whatever was on screen belonged to the account that just
-                // went away, so it is cleared here. Leaving it would let the
-                // next person to sign in on this device read the previous
-                // learner's AI history and voice transcripts, and would push
-                // the previous learner's local reviews into the new account.
-                clearUserScopedStorage();
+                // The session really ended without the learner clicking Sign
+                // Out — a revoked or rejected refresh token, a sign-out in
+                // another tab. (A refresh that failed only because the device
+                // is offline keeps the session: js/supabase.js never reports
+                // that as a sign-out.) Whatever was on screen belonged to the
+                // account that just went away, so it is cleared here: the next
+                // person to sign in on this device must not read the previous
+                // learner's AI history and voice transcripts. The offline
+                // queues stay — every entry names its owner and only syncs for
+                // them — so work not yet synced is not lost when that learner
+                // signs back in.
+                clearUserScopedStorage(localStorage, { keepQueues: true });
                 syncedUserId = null;
                 resetExamAccount();
                 navigate('#/');
@@ -254,22 +270,19 @@ async function bootstrap() {
             setExamSessionOwner(authedUser.id);
             if (switchedAccount) navigate(location.hash || '#/');
             markProfilePromptSeen();
+            // The one-time carry-over of pre-account data is idempotent per
+            // key and must never stand in the way of the sync below.
             try {
-                const migrated = await maybeMigrateLocalData();
-                if (migrated) console.info('[sync] localStorage migrated to Supabase');
+                const migrated = await maybeMigrateLocalData(authedUser.id);
+                if (migrated) console.info('[sync] local data carried over to the account');
+            } catch (err) {
+                console.warn('[sync] legacy migration deferred:', err);
+            }
+            try {
                 if (syncedUserId !== authedUser.id) return;
                 await maybeSeedProfileFromGoogle(authedUser);
-                // Flush queued offline mutations FIRST. pullFromCloud rewrites
-                // the local progress projection, so pushing the queue after
-                // the pull meant a lesson completed while offline was
-                // dropped from the dashboard until the next sign-in.
                 if (syncedUserId !== authedUser.id) return;
-                await flushCompletionQueue(authedUser.id);
-                await flushReviewQueue(authedUser.id);
-                if (syncedUserId !== authedUser.id) return;
-                await pullFromCloud(authedUser.id);
-                if (syncedUserId !== authedUser.id) return;
-                petController?.update({ streak: Number((getStreak() || {}).streak) || 0 });
+                await syncAccount(authedUser.id);
             } catch (err) {
                 console.warn('[sync] bootstrap sync failed:', err);
             }
@@ -281,6 +294,19 @@ async function bootstrap() {
                 || (route === '#/session' && document.querySelector('[data-session-start]'))) {
                 navigate(route);
             }
+        });
+
+        // Back online: send what was queued while offline, then refresh.
+        window.addEventListener('online', async () => {
+            const userId = syncedUserId;
+            if (!userId) return;
+            try {
+                await syncAccount(userId);
+            } catch (err) {
+                console.warn('[sync] reconnect sync failed:', err);
+            }
+            const route = location.hash || '#/';
+            if (syncedUserId === userId && ['#/', '#/curriculum'].includes(route)) navigate(route);
         });
 
         // Keep the leaderboard's display name/avatar current whenever the

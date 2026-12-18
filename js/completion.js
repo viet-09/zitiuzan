@@ -1,6 +1,6 @@
 import { isDone, toggleDone, writeStreak } from './store.js';
 import { currentUser } from './supabase.js';
-import { queueCompletionMutation, setLessonCompletionRemote } from './sync.js';
+import { queueCompletionMutation, syncCompletion } from './sync.js';
 import { createCompletionService } from './completion-service.js';
 import { openSignInGate } from './auth.js';
 import { activityLog } from './activity-log.js';
@@ -8,8 +8,10 @@ import { activityLog } from './activity-log.js';
 const service = createCompletionService({
   // The activity log dates each completion (the progress map stores no date).
   toggleLocal: (lessonId) => activityLog.noteLessonToggle(lessonId, toggleDone(lessonId)),
+  // The locally persisted session: completing a lesson offline still counts,
+  // into this learner's queue, and syncs when the connection is back.
   getCurrentUser: currentUser,
-  syncRemote: setLessonCompletionRemote,
+  syncRemote: syncCompletion,
   queueMutation: queueCompletionMutation,
   writeStreak,
 });

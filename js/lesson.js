@@ -703,7 +703,7 @@ export function renderLesson(root, id) {
     status.textContent = refresh ? 'Đang soạn bộ câu mới…' : 'Đang soạn câu ôn thêm cho bài này…';
     if (refreshBtn) refreshBtn.disabled = true;
 
-    const { questions, error } = await fetchLessonReview({
+    const { questions, error, notice } = await fetchLessonReview({
       lessonId: id,
       lesson: found?.lesson,
       content,
@@ -722,7 +722,9 @@ export function renderLesson(root, id) {
       return;
     }
 
-    status.remove();
+    // A refresh inside the shared set's cooldown returns the same set: say so.
+    if (notice) status.textContent = notice;
+    else status.remove();
     section.insertAdjacentHTML('beforeend', `
       <p class="lesson-revision-lead">${questions.length} câu luyện thêm, soạn riêng từ nội dung bài này — không trùng với phần 練習 ở trên.</p>
       <div class="quiz-section">${questions.map((question, index) => renderRevisionItem(question, id, index)).join('')}</div>`);
