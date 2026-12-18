@@ -229,7 +229,7 @@ export function bindTableScroll(root) {
 /** Says where "右の文章" and the like are on screen; '' when the text points to no other page. */
 export function renderPagePointer(text) {
   const pointer = pagePointer(text);
-  return pointer ? `<p class="quiz-instruction">Trong sách giấy, <span lang="ja">${pointer.term}</span> nằm ở trang kế bên. Trên web, đó là ${pointer.place}.</p>` : '';
+  return pointer ? `<p class="quiz-instruction">Trong sách giấy, <span lang="ja">${pointer.term}</span> ${pointer.paper}. Trên web, đó là ${pointer.place}.</p>` : '';
 }
 
 /** The conversation a question calls 左ページ, reopened beside it; a lost source page is said plainly. */

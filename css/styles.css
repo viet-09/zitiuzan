@@ -5123,3 +5123,63 @@ body.modal-open { overflow: hidden; }
   font-size: 0.9rem;
 }
 .view-book-btn[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+
+/* A passage title that is a whole sentence leads into its examples: body text, not a heading. */
+.passage-title-row .passage-lead {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.9;
+}
+
+/* Worked examples: one numbered card each — headline, its rewording, the English gloss. */
+.passage-examples {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+.passage-example {
+    padding: 12px 14px;
+    background: var(--paper-2);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+}
+.passage-example-label {
+    margin: 0 0 6px;
+    font: 700 .78rem/1.4 var(--font-sans);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.passage-example .passage-line {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+}
+.passage-example .passage-example-headline { font-weight: 700; }
+.passage-example .passage-example-sentence {
+    margin-top: 6px;
+    padding-left: 1.6em;
+    position: relative;
+}
+.passage-example .passage-example-sentence::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--text-muted);
+}
+.passage-example-en {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: .9rem;
+    line-height: 1.5;
+}
+
+/* The book's own Japanese instruction for a CD track, with the Vietnamese gloss under it. */
+.listening-task-ja { margin: 0 0 4px; font-weight: 600; line-height: 1.9; }
+.listening-task-ja + .listening-task { font-weight: 400; color: var(--text-muted); }

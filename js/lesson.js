@@ -21,7 +21,9 @@ import {
   QUIZ_ACTIONS, bindTableScroll, handleQuizAction, handleQuizKeydown, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer,
   renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions,
 } from './quiz-items.js';
-import { listeningBlocks, passageParts, readingBlocks, readingIntro } from './book-layout.js';
+import {
+  exampleGroups, isLeadSentence, listeningBlocks, passageParts, readingBlocks, readingIntro, withoutFigureLines,
+} from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
 import { lessonContentForTutor } from './tutor-prompt.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
@@ -303,16 +305,33 @@ function renderPassageBody(text) {
   return `<div class="passage-body${isDocument ? ' is-document' : ''}">${body}</div>`;
 }
 
+// Worked examples (headline → sentence → English), one numbered card each.
+function renderPassageExamples(examples) {
+  return `<ol class="passage-examples">${examples.map(({ headline, lines, english }, index) => `
+    <li class="passage-example">
+      <p class="passage-example-label">Ví dụ ${index + 1}</p>
+      ${headline.map((line) => renderJapaneseLine(line, 'passage-line passage-example-headline', { tts: false })).join('')}
+      ${lines.map((line) => renderJapaneseLine(line, 'passage-line passage-example-sentence', { tts: false })).join('')}
+      <p class="passage-example-en" lang="en">${escapeHtml(plainJapanese(english))}</p>
+    </li>`).join('')}</ol>`;
+}
+
 function renderReading(lessonId, content) {
   // A passage of nothing but footnotes is not worth reading aloud.
   const isNotes = (text) => /^(?:（注|[＊*])/.test(plainJapanese(text));
-  const renderPassage = ({ title, text, figure }) => `
-    <article class="passage-block">
-      <div class="passage-title-row">${title ? `<h4 class="passage-title" lang="ja">${renderFurigana(title)}</h4>` : ''}${isNotes(text) ? '' : ttsButton(text)}</div>
+  // A title that is a whole sentence introduces the examples: a paragraph, not a heading.
+  const renderPassage = ({ title, text, figure }) => {
+    const lead = title && isLeadSentence(title);
+    const shownText = withoutFigureLines(text, figure);
+    const examples = exampleGroups(shownText);
+    return `
+    <article class="passage-block${lead ? ' has-lead' : ''}">
+      <div class="passage-title-row">${title && !lead ? `<h4 class="passage-title" lang="ja">${renderFurigana(title)}</h4>` : ''}${lead ? `<p class="passage-lead" lang="ja">${renderFurigana(title)}</p>` : ''}${isNotes(text) ? '' : ttsButton(text)}</div>
       ${renderPagePointer(`${title}\n${text}`)}
       ${renderFigure(figure)}
-      ${renderPassageBody(text)}
+      ${examples ? renderPassageExamples(examples) : renderPassageBody(shownText)}
     </article>`;
+  };
   const body = readingBlocks(lessonId, content).map(({ label, instruction, passages, questions }) => [
     label ? `<h3 class="quiz-section-title" lang="ja">${renderFurigana(label)}</h3>` : '',
     instruction ? `<p class="passage-instruction" lang="ja">${renderFurigana(instruction)}</p>${renderPagePointer(instruction)}` : '',
@@ -352,10 +371,12 @@ function renderListening(lessonId, content) {
     : '';
   const body = listeningBlocks(lessonId, content).map((block) => `
     ${block.title ? `<h3 class="quiz-section-title" lang="ja">${escapeHtml(block.title)}</h3>` : ''}
+    ${block.instruction ? `<p class="passage-instruction listening-instruction" lang="ja">${renderFurigana(block.instruction)}</p>` : ''}
     ${block.form ? `<p class="listening-task">${escapeHtml(block.form)}</p>` : ''}
     <section class="listening-block">
       ${renderAudioTrack(block.track, block.label)}
       ${block.questions.length ? '' : '<p class="quiz-instruction">Ví dụ mẫu của sách, không có câu hỏi.</p>'}
+      ${block.taskJa ? `<p class="listening-task-ja" lang="ja">${renderFurigana(block.taskJa)}</p>` : ''}
       ${block.task ? `<p class="listening-task">${escapeHtml(block.task)}</p>` : ''}
       ${block.questions.map((question) => renderQuestionItem(question, lessonId)).join('')}
       ${block.transcript ? renderTranscript(block.transcript, block.scriptPage) : ''}
