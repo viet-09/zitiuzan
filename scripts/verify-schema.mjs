@@ -15,7 +15,12 @@ const client = new pg.Client({
   host: `db.${env.SUPABASE_PROJECT_REF}.supabase.co`,
   port: 5432, database: 'postgres', user: 'postgres',
   password: env.SUPABASE_DB_PASSWORD,
-  ssl: { rejectUnauthorized: false },
+  // With SUPABASE_DB_CA_CERT (the path of the project's CA certificate, from
+  // Dashboard → Database → SSL) the server is verified; without it the
+  // connection is encrypted but unverified, as before.
+  ssl: env.SUPABASE_DB_CA_CERT
+    ? { ca: fs.readFileSync(path.resolve(ROOT, env.SUPABASE_DB_CA_CERT), 'utf8'), rejectUnauthorized: true }
+    : { rejectUnauthorized: false },
 });
 
 // 20261219090000_security_hardening: what must hold for the browser roles.
