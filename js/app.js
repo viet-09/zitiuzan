@@ -13,7 +13,6 @@ import { accountRoute } from './auth-gate.js';
 import { clearExamSession, isSessionResumable, readExamSession, setExamSessionOwner } from './exam-session.js';
 import { installStudyFeatures } from './feature-runtime.js';
 import {
-    mountProfile,
     markProfilePromptSeen,
     getProfile,
     renderAvatar,
@@ -190,8 +189,6 @@ async function bootstrap() {
     wireReviewSync();
     wireAnswerKeys();
     installStudyFeatures();
-    // Account setup is handled by the mandatory Google sign-in gate below.
-    mountProfile('#profile-mount', { promptOnFirstVisit: false });
 
     // Auth sync — pull config, enforce the mandatory sign-in gate, listen
     // for sign-in, migrate legacy localStorage once, then pull cloud state

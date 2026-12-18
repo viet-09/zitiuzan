@@ -5062,7 +5062,7 @@ body.modal-open { overflow: hidden; }
     .passage-table.is-wide th,
     .passage-table.is-wide td { max-width: 12em; }
 }
-.passage-table-scroller.can-scroll-left .passage-table.is-wide tr > :first-child:not([colspan]) { box-shadow: 6px 0 8px -6px rgba(20, 18, 16, .45); }
+.passage-table-scroller.can-scroll-left .passage-table.is-wide tr > :first-child:not([colspan]) { box-shadow: 6px 0 8px -6px var(--table-edge-shadow, rgba(20, 18, 16, .45)); }
 .passage-table-scroller.is-wide::after {
     content: '';
     position: absolute;
@@ -5071,7 +5071,7 @@ body.modal-open { overflow: hidden; }
     bottom: 0;
     width: 28px;
     pointer-events: none;
-    background: linear-gradient(to left, rgba(20, 18, 16, .18), rgba(20, 18, 16, 0));
+    background: linear-gradient(to left, var(--table-edge-fade, rgba(20, 18, 16, .18)), transparent);
     opacity: 0;
     transition: opacity .15s ease;
 }
@@ -5214,3 +5214,42 @@ body.modal-open { overflow: hidden; }
     max-width: calc(100vw - 80px);
 }
 .missing-page-note { margin-bottom: 18px; }
+
+/* === Integration: shared pieces from the client, content and UX work === */
+:root[data-theme='dark'] {
+    --table-edge-shadow: rgba(0, 0, 0, .7);
+    --table-edge-fade: rgba(237, 231, 219, .14);
+}
+
+/* Unfinished exam sitting (js/exam.js renderResumeBanner) */
+.exam-resume-banner {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 18px;
+    padding: 14px 16px;
+    border: 1px solid var(--accent-red);
+    border-left-width: 4px;
+    background: var(--accent-red-bg, var(--paper-2));
+    color: var(--text-primary);
+}
+.exam-resume-banner p { margin: 0; line-height: 1.6; }
+.exam-resume-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.exam-resume-actions > * { min-height: 44px; }
+
+/* Sign-out with unsynced items (js/profile-page.js) */
+.profile-page__signout-warning {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--danger, var(--accent-red));
+    background: var(--accent-red-bg, var(--paper-2));
+    color: var(--text-primary);
+}
+.profile-page__signout-warning p { margin: 0 0 10px; line-height: 1.6; }
+.profile-page__signout-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-page__signout-actions > * { min-height: 44px; }
+.profile-page__signout-actions [data-signout-confirm] { border-color: var(--danger, var(--accent-red)); color: var(--danger, var(--accent-red)); }
+
+/* Leaderboard photos load lazily inside a fixed-size slot so rows never jump */
+.lb-avatar-slot { display: inline-flex; flex: none; line-height: 0; }
+.lb-avatar-slot:not([data-loaded='true']) .lb-avatar { transition: opacity .2s ease; }
+@media (prefers-reduced-motion: reduce) { .lb-avatar-slot .lb-avatar { transition: none; } }

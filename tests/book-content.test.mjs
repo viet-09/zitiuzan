@@ -166,3 +166,51 @@ test('the book viewer waits for content instead of alerting', () => {
   assert.match(source, /await ensureLessonImages\(id\)/);
   assert.match(source, /role', 'status'/);
 });
+
+test('a lesson paints with its glosses without waiting for the page-scan list', async () => {
+  reset({
+    version: 1,
+    categories: {
+      reading: { file: 'reading.json', lessonIds: ['r1d1'], enrichmentFiles: ['images.json', 'vietnamese.json'] },
+    },
+  });
+  responses.set('data/book/reading.json', { r1d1: { title: 'Reading 1' } });
+  responses.set('data/book/reading.vietnamese.json', { r1d1: ['giải thích'] });
+  let releaseImages;
+  const imagesGate = new Promise((resolve) => { releaseImages = resolve; });
+  const plainFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith('reading.images.json')) {
+      await imagesGate;
+      requested.push(String(url));
+      return { ok: true, status: 200, json: async () => ({ r1d1: [{ src: 'images/r1d1_p1.webp', page: 1 }] }) };
+    }
+    return plainFetch(url);
+  };
+  try {
+    const status = await book.ensureLessonContent('r1d1');
+    assert.equal(status, 'loaded', 'the body resolves while the scan list is still in flight');
+    assert.ok(store.getVietnameseExplanation('r1d1', 0), 'the glosses are resident with the body');
+    assert.equal(store.getLessonImages('r1d1'), null, 'the scan list has not landed yet');
+
+    const imagesPromise = book.ensureLessonImages('r1d1');
+    releaseImages();
+    const result = await imagesPromise;
+    assert.equal(result.images.length, 1, 'the viewer waits for the scan list');
+  } finally {
+    globalThis.fetch = plainFetch;
+  }
+});
+
+test('an unreadable page-scan list is fetched again on the next viewer open', async () => {
+  reset({
+    version: 1,
+    categories: { reading: { file: 'reading.json', lessonIds: ['r1d1'], enrichmentFiles: ['images.json'] } },
+  });
+  responses.set('data/book/reading.json', { r1d1: { title: 'Reading 1' } });
+  const first = await book.ensureLessonImages('r1d1');
+  assert.deepEqual(first.images, [], 'offline: no scans yet');
+  responses.set('data/book/reading.images.json', { r1d1: [{ src: 'images/r1d1_p1.webp', page: 1 }] });
+  const second = await book.ensureLessonImages('r1d1');
+  assert.equal(second.images.length, 1, 'back online: the list loads');
+});

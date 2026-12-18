@@ -64,9 +64,55 @@ function categoryFor(lessonId) {
   return lessonCategory.get(String(lessonId || '')) || '';
 }
 
+/** @type {Map<string, Promise<void>>} category id -> page-scan list load (images.json) */
+const imageLoads = new Map();
+
+/** Fetch one optional enrichment file; null when it is missing or unreadable. */
+async function fetchEnrichment(category, suffix) {
+  // The kanji-words gloss file is named for its content, not prefixed with
+  // the category, so its suffix already is the full file name.
+  const fileName = suffix === 'kanji-words.vietnamese.json' ? suffix : `${category}.${suffix}`;
+  try {
+    const res = await fetch(`data/book/${encodeURIComponent(fileName)}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && typeof data === 'object' ? data : null;
+  } catch {
+    return null; // enrichment is optional per category
+  }
+}
+
+function applyEnrichment(suffix, data) {
+  if (!data) return;
+  if (suffix === 'classification.json') {
+    for (const [lessonId, body] of Object.entries(data)) {
+      if (body && Array.isArray(body.questions)) setQuestionClassification(lessonId, body.questions);
+    }
+  } else if (suffix === 'images.json') {
+    for (const [lessonId, list] of Object.entries(data)) {
+      if (Array.isArray(list)) setLessonImages(lessonId, list);
+    }
+  } else if (suffix === 'vietnamese.json') {
+    for (const [lessonId, list] of Object.entries(data)) {
+      if (Array.isArray(list)) setVietnameseExplanations(lessonId, list);
+    }
+  } else if (suffix === 'kanji-words.vietnamese.json') {
+    for (const [lessonId, list] of Object.entries(data)) {
+      if (Array.isArray(list)) setKanjiWordVietnamese(lessonId, list);
+    }
+  }
+}
+
 /**
  * Load one category's main payload plus its enrichment files.
  * Idempotent: a second call for the same category resolves at once.
+ *
+ * Every file is requested at the same time. The category counts as resident
+ * once the body and the text that paints with it (classification and the
+ * Vietnamese glosses) have landed, so a lesson never paints without its
+ * glosses. The page-scan list (images.json) is only needed by the 📖 viewer,
+ * so it loads alongside without holding up the lesson; ensureLessonImages
+ * waits for it.
  * @param {string} category
  * @param {Record<string, CategoryEntry>} categories manifest categories
  */
@@ -77,44 +123,23 @@ function loadCategory(category, categories) {
   const entry = categories[category];
   const task = (async () => {
     if (!entry?.file) return;
+    const suffixes = Array.isArray(entry.enrichmentFiles) ? entry.enrichmentFiles : [];
+    const enrichments = suffixes.map((suffix) => [suffix, fetchEnrichment(category, suffix)]);
     const main = await fetch(`data/book/${encodeURIComponent(entry.file)}`);
     if (!main.ok) throw new Error(`${entry.file} HTTP ${main.status}`);
     mergeBookContent(await main.json());
 
-    for (const suffix of Array.isArray(entry.enrichmentFiles) ? entry.enrichmentFiles : []) {
-      try {
-        // Enrichment is optional per category — a missing file must not fail
-        // the load, matching the previous all-at-once behaviour.
-        // The kanji-words gloss file is named for its content, not prefixed
-        // with the category, so its suffix already is the full file name.
-        const fileName = suffix === 'kanji-words.vietnamese.json'
-          ? suffix
-          : `${category}.${suffix}`;
-        const res = await fetch(`data/book/${encodeURIComponent(fileName)}`);
-        if (!res.ok) continue;
-        const data = await res.json();
-        if (!data || typeof data !== 'object') continue;
-        if (suffix === 'classification.json') {
-          for (const [lessonId, body] of Object.entries(data)) {
-            if (body && Array.isArray(body.questions)) setQuestionClassification(lessonId, body.questions);
-          }
-        } else if (suffix === 'images.json') {
-          for (const [lessonId, list] of Object.entries(data)) {
-            if (Array.isArray(list)) setLessonImages(lessonId, list);
-          }
-        } else if (suffix === 'vietnamese.json') {
-          for (const [lessonId, list] of Object.entries(data)) {
-            if (Array.isArray(list)) setVietnameseExplanations(lessonId, list);
-          }
-        } else if (suffix === 'kanji-words.vietnamese.json') {
-          for (const [lessonId, list] of Object.entries(data)) {
-            if (Array.isArray(list)) setKanjiWordVietnamese(lessonId, list);
-          }
-        }
-      } catch {
-        // enrichment is optional; skip silently
-      }
+    const textParts = enrichments.filter(([suffix]) => suffix !== 'images.json');
+    const imagePart = enrichments.find(([suffix]) => suffix === 'images.json');
+    if (imagePart && !imageLoads.has(category)) {
+      imageLoads.set(category, imagePart[1].then((data) => {
+        applyEnrichment('images.json', data);
+        // A list that could not be read (offline) is fetched again next time.
+        if (!data) imageLoads.delete(category);
+      }));
     }
+    const texts = await Promise.all(textParts.map(([, promise]) => promise));
+    textParts.forEach(([suffix], index) => applyEnrichment(suffix, texts[index]));
     loaded.set(category, true);
   })();
 
@@ -160,6 +185,18 @@ export async function ensureLessonImages(lessonId) {
   const known = getLessonImages(lessonId);
   if (Array.isArray(known) && known.length) return { status: 'loaded', images: known };
   const status = await ensureLessonContent(lessonId);
+  const category = categoryFor(String(lessonId || ''));
+  if (status === 'loaded' && !imageLoads.has(category) && !getLessonImages(lessonId)?.length) {
+    const entry = (await getManifest())[category];
+    if (Array.isArray(entry?.enrichmentFiles) && entry.enrichmentFiles.includes('images.json')) {
+      imageLoads.set(category, fetchEnrichment(category, 'images.json').then((data) => {
+        applyEnrichment('images.json', data);
+        if (!data) imageLoads.delete(category);
+      }));
+    }
+  }
+  const pending = imageLoads.get(category);
+  if (pending) await pending;
   const images = getLessonImages(lessonId);
   return { status, images: Array.isArray(images) ? images : [] };
 }
@@ -190,6 +227,7 @@ export function loadedCategoryCount() {
 export function resetLoadedCategories() {
   loaded.clear();
   inflight.clear();
+  imageLoads.clear();
   lessonCategory.clear();
   manifestPromise = null;
   resetBookContent();
