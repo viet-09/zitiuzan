@@ -1,7 +1,8 @@
 // js/sync.js
-// First-login migration: read every legacy localStorage key, write to Supabase,
-// then clear local. Subsequent loads: pull from DB into in-memory caches.
-// Idempotent via a per-user migration flag in localStorage.
+// Cloud sync: the offline write queues (lesson completions, reviews), the
+// sign-in pull that refreshes the local caches from the server, and a one-time
+// carry-over of pre-account local data (idempotent per key, see
+// migrateLegacyStorage in js/account-storage.js).
 
 import {
   getClient,
@@ -9,9 +10,9 @@ import {
 } from './supabase.js';
 import {
   writeProgressMapExternal,
-  getProgressMap,
   writeStreak,
   setSettings,
+  findLesson,
 } from './store.js';
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl } from './profile-avatar.js';
@@ -25,144 +26,107 @@ import { applyAnswerKeyMigration } from './learning-engine.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
 
 const COMPLETION_QUEUE_KEY = 'n2_completion_queue_v1';
+// Known offline: skip a flush that could only fail item by item.
+const isOffline = () => globalThis.navigator?.onLine === false;
 const REVIEW_QUEUE_KEY = 'n2_review_sync_queue_v1';
 
-// Map each legacy localStorage key → { table, mapper }.
-// `mapper(legacyValue, userId)` returns the rows to upsert (with user_id set).
-// Returning [] / null / undefined skips the table for that key.
+// Category of a lesson id, for the completion RPC. The loaded curriculum is
+// authoritative; before it loads, the id's own prefix (k1d1 → kanji) decides.
+const CATEGORY_BY_PREFIX = { k: 'kanji', v: 'vocabulary', g: 'grammar', r: 'reading', l: 'listening' };
+export function categoryForLesson(lessonId) {
+  const found = findLesson(lessonId);
+  if (found?.category?.id) return found.category.id;
+  return CATEGORY_BY_PREFIX[String(lessonId || '').charAt(0)] || '';
+}
+
+async function fetchServerProgressIds(sb, userId) {
+  const { data, error } = await sb.from('learning_progress').select('lesson_id').eq('user_id', userId);
+  if (error) throw error;
+  return new Set((data || []).map((row) => row.lesson_id));
+}
+
+async function fetchOwnProfileRow(sb, userId, columns) {
+  const { data, error } = await sb.from('user_profiles').select(columns).eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  return data || {};
+}
+
+// Each legacy localStorage key and how it reaches the account. These are still
+// the app's live local stores, so nothing here deletes them (see
+// migrateLegacyStorage in js/account-storage.js); each step only fills in what
+// the server does not have yet, and may run again harmlessly.
+//
+// Not listed, on purpose: n2_reviews_v1 (pullFromCloud merges local reviews and
+// pushes every one the server lacks), n2_streak_v2 (server-owned), and the AI
+// histories and caches (tutor, voice, glosses, lesson content), which no part
+// of the app reads back from the server.
 const LEGACY_KEYS = {
   n2_progress_v2: {
-    table: 'learning_progress',
-    map(value, userId) {
-      if (!value || typeof value !== 'object') return [];
-      const rows = [];
+    // Direct writes to learning_progress are revoked; completions go through
+    // set_lesson_completion. Lessons the server lacks join the offline queue,
+    // whose flush already copes with the 40-a-day cap by leaving the rest
+    // queued for the next day, so nothing is lost and nothing is rushed.
+    async migrate(value, userId) {
+      if (!value || typeof value !== 'object') return;
+      const sb = await getClient();
+      if (!sb) throw new Error('Supabase unavailable');
+      const onServer = await fetchServerProgressIds(sb, userId);
       for (const [lessonId, done] of Object.entries(value)) {
-        if (done) {
-          // category_id is recovered later via lesson lookup; we just leave it
-          // blank and let the dashboard backfill if needed.
-          rows.push({ user_id: userId, lesson_id: lessonId, category_id: '' });
-        }
+        if (!done || onServer.has(lessonId)) continue;
+        const categoryId = categoryForLesson(lessonId);
+        if (!categoryId) continue;
+        const queued = readCompletionQueue().some((item) => item.userId === userId && item.lessonId === lessonId);
+        if (!queued) queueCompletionMutation({ lessonId, categoryId, done: true }, { id: userId });
       }
-      return rows;
-    },
-  },
-  n2_streak_v2: {
-    table: 'user_profiles',
-    map(value, userId) {
-      // Legacy migration used to push streak/last_study_date into
-      // user_profiles, but those columns are now server-owned: the RLS
-      // guard added in 20261021100000_profile_column_guards restores the
-      // old values for browser sessions, so pushing them was a no-op.
-      // touch_user_streak is only meant to be called after the user
-      // actually studies, so a migrated streak cannot be replayed as a
-      // gaming vector. Drop the suggestion and migrate nothing for this key;
-      // the Http-only baseline now starts at zero so the learner re-earns it.
-      return null;
     },
   },
   n2_profile_v2: {
-    table: 'user_profiles',
-    map(value, userId) {
-      // The avatar migrates with the name — a photo picked before this account
-      // existed should not be lost just because it lived in localStorage.
+    // A name and avatar picked before this account existed. Never overwrites a
+    // name the account already has (another device's choice wins).
+    async migrate(value, userId) {
       const profile = normalizeProfile(value);
-      return {
-        user_id: userId,
-        display_name: profile.name,
-        avatar_type: profile.avatarType,
-        avatar_data: profile.avatarData,
-      };
+      if (!profile.name) return;
+      const sb = await getClient();
+      if (!sb) throw new Error('Supabase unavailable');
+      const row = await fetchOwnProfileRow(sb, userId, 'display_name');
+      if (row.display_name) return;
+      await pushProfile(userId, { displayName: profile.name, avatarType: profile.avatarType, avatarData: profile.avatarData }, { throwOnError: true });
     },
   },
   n2_settings_v2: {
-    table: 'user_profiles',
-    map(value, userId) {
-      if (!value || typeof value !== 'object') return null;
-      // API key intentionally NOT migrated — Edge Function owns AI calls now.
-      const patch = { user_id: userId };
-      if (typeof value.furigana === 'boolean') patch.furigana = value.furigana;
-      if (typeof value.examTargetDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.examTargetDate)) {
-        patch.exam_target_date = value.examTargetDate;
-      }
-      return Object.keys(patch).length > 1 ? patch : null;
-    },
-  },
-  n2_reviews_v1: {
-    table: 'learning_reviews',
-    map(value, userId) {
-      return Array.isArray(value) ? value.map((review) => reviewToRow(review, userId)).filter((row) => row.review_key && row.lesson_id) : [];
-    },
-  },
-  n2_content_v2: {
-    table: 'lesson_content_cache',
-    map(value, userId) {
-      if (!value || typeof value !== 'object') return [];
-      return Object.entries(value).map(([lessonId, payload]) => ({
-        user_id: userId,
-        lesson_id: lessonId,
-        payload: payload ?? null,
-      }));
-    },
-  },
-  n2_tutor_v2: {
-    table: 'tutor_messages',
-    map(value, userId) {
-      if (!Array.isArray(value)) return [];
-      return value
-        .filter((m) => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string')
-        .map((m) => ({ user_id: userId, role: m.role, text: m.text.slice(0, 4000) }));
-    },
-  },
-  n2_tutor_memory_v2: {
-    table: 'user_profiles',
-    map(value, userId) {
-      if (typeof value !== 'string' || !value) return null;
-      return { user_id: userId, tutor_memory: value.slice(0, 600) };
-    },
-  },
-  n2_voice_transcript_v2: {
-    table: 'voice_messages',
-    map(value, userId) {
-      if (!Array.isArray(value)) return [];
-      return value
-        .filter((m) => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string')
-        .map((m) => ({
-          user_id: userId,
-          topic: typeof m.topic === 'string' ? m.topic : 'free',
-          role: m.role,
-          text: m.text.slice(0, 4000),
-        }));
-    },
-  },
-  n2_kanji_gloss_v2: {
-    table: 'kanji_gloss_cache',
-    map(value, userId) {
-      if (!value || typeof value !== 'object') return [];
-      return Object.entries(value).map(([key, payload]) => ({
-        user_id: userId,
-        key: String(key),
-        payload: payload ?? null,
-      }));
+    // The exam date, when the account has none. Furigana is a per-device
+    // reading preference that the server copy already overrides on pull.
+    async migrate(value, userId) {
+      const date = value && typeof value === 'object' ? value.examTargetDate : '';
+      if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+      const sb = await getClient();
+      if (!sb) throw new Error('Supabase unavailable');
+      const row = await fetchOwnProfileRow(sb, userId, 'exam_target_date');
+      if (row.exam_target_date) return;
+      await pushProfile(userId, { examTargetDate: date }, { throwOnError: true });
     },
   },
 };
 
 /**
- * One-shot LocalStorage → Supabase migration. Returns true if any data was
- * pushed, false if nothing to do ( no legacy data or already migrated ).
+ * One-time carry-over of this browser's pre-account data. Returns true when
+ * something was migrated. Never throws for a single key: what fails is retried
+ * at the next sign-in, and the sign-in sync goes on regardless.
  */
-export async function maybeMigrateLocalData() {
+export async function maybeMigrateLocalData(userId) {
   const sb = await getClient();
   if (!sb) return false;
-  const user = await currentUser();
-  if (!user) return false;
+  const id = userId || (await currentUser())?.id;
+  if (!id) return false;
 
   const result = await migrateLegacyStorage({
     storage: localStorage,
-    userId: user.id,
+    userId: id,
     definitions: LEGACY_KEYS,
-    upsert: (table, rows) => sb.from(table).upsert(rows),
   });
+  for (const { key, error } of result.failed) {
+    console.warn(`[sync] legacy ${key} kept for the next sign-in:`, error?.message || error);
+  }
   return result.migrated;
 }
 
@@ -203,6 +167,7 @@ export function queueReviewMutation(review, userId) {
 export async function pushReviewRemote(review, userId) {
   const sb = await getClient();
   if (!sb || !userId || !review?.key || !review?.lessonId) throw new Error('Review sync unavailable');
+  if (isOffline()) throw new Error('offline');
   const row = { ...reviewToRow(review, userId), updated_at: new Date().toISOString() };
   const { error } = await sb.from('learning_reviews').upsert(row, { onConflict: 'user_id,review_key' });
   if (error) throw error;
@@ -219,11 +184,13 @@ export async function syncReviewRemote(review, userId) {
 }
 
 export async function flushReviewQueue(userId) {
-  if (!userId) return;
+  if (!userId) return 0;
   const queue = readReviewQueue();
+  const mine = queue.filter((entry) => entry.userId === userId);
+  if (isOffline()) return mine.length;
   const succeeded = new Set();
-  for (const item of queue.filter((entry) => entry.userId === userId)) {
-    if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return queue.length;
+  for (const item of mine) {
+    if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return mine.length;
     const review = learningState.getStoredReviews().find((row) => row.key === item.review?.key) || item.review;
     try {
       await pushReviewRemote(review, userId);
@@ -257,21 +224,106 @@ export async function setLessonCompletionRemote({ lessonId, categoryId, done }) 
   return row ? { streak: Number(row.streak) || 0, lastDate: row.last_date || '' } : null;
 }
 
+/** The server's answer when a learner passes 40 new completions in one Tokyo day. */
+export const DAILY_COMPLETION_LIMIT_ERROR = 'lesson_completion_daily_limit';
+
+export function isDailyCompletionLimit(error) {
+  return String(error?.message || error?.details || error?.hint || error || '').includes(DAILY_COMPLETION_LIMIT_ERROR);
+}
+
+function removeCompletionEntry(userId, lessonId, done) {
+  const queue = readCompletionQueue();
+  const next = queue.filter((item) => !(item.userId === userId && item.lessonId === lessonId && Boolean(item.done) === Boolean(done)));
+  if (next.length !== queue.length) writeCompletionQueue(next);
+}
+
+/**
+ * Send one completion toggle, outbox first: the mutation is queued before the
+ * request and removed only once the server has it. A tab closed mid-request,
+ * or a cloud pull that lands while the request is in flight, therefore still
+ * sees the learner's intent and never rolls the checkbox back.
+ */
+export async function syncCompletion(mutation, user) {
+  queueCompletionMutation(mutation, user);
+  if (isOffline()) throw new Error('offline');
+  const result = await setLessonCompletionRemote(mutation);
+  removeCompletionEntry(user.id, mutation.lessonId, mutation.done);
+  return result;
+}
+
+/**
+ * Push this learner's queued completions. Returns how many of theirs are still
+ * pending. Over the daily cap the remaining new completions stay queued for a
+ * later day (un-checks still go through); nothing is dropped.
+ */
 export async function flushCompletionQueue(userId) {
-  if (!userId) return;
+  if (!userId) return 0;
   const queue = readCompletionQueue();
   const mine = queue.filter((item) => item.userId === userId);
+  if (isOffline()) return mine.length;
   const succeeded = new Set();
+  let capped = false;
   for (const item of mine) {
     if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return mine.length;
+    if (capped && item.done) continue;
     try {
       await setLessonCompletionRemote(item);
       succeeded.add(JSON.stringify(item));
-    } catch (error) { console.warn('[sync] pending completion:', error?.message || error); }
+    } catch (error) {
+      if (isDailyCompletionLimit(error)) capped = true;
+      else console.warn('[sync] pending completion:', error?.message || error);
+    }
   }
+  if (capped) console.info('[sync] daily completion limit reached; the rest stay queued for tomorrow');
   const pending = readCompletionQueue().filter((item) => !succeeded.has(JSON.stringify(item)));
   writeCompletionQueue(pending);
   return pending.filter((item) => item.userId === userId).length;
+}
+
+/**
+ * Last push before an explicit sign-out. Gives the queues `timeoutMs` to
+ * drain and resolves with how many of this learner's writes are still not on
+ * the server (0 = safe to sign out). Never throws.
+ */
+export async function flushBeforeSignOut(userId, { timeoutMs = 8000 } = {}) {
+  if (!userId) return 0;
+  let timer;
+  const flushed = (async () => {
+    await flushCompletionQueue(userId);
+    await flushReviewQueue(userId);
+  })().catch(() => {});
+  await Promise.race([flushed, new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); })]);
+  clearTimeout(timer);
+  return pendingSyncCount(userId);
+}
+
+/** How many queued writes of this learner have not reached the server yet. */
+export function pendingSyncCount(userId) {
+  if (!userId) return 0;
+  return readCompletionQueue().filter((item) => item.userId === userId).length
+    + readReviewQueue().filter((item) => item.userId === userId).length;
+}
+
+/**
+ * The learner's completed lessons after a pull: the server's set, with this
+ * learner's own not-yet-synced toggles laid over it. The server is the source
+ * of truth — an un-check made on another device removes the lesson here too —
+ * and the overlay keeps offline work visible until its queued write lands.
+ *
+ * @param {Iterable<string>} serverLessonIds
+ * @param {Array<{userId:string, lessonId:string, done:boolean}>} queue
+ * @param {string} userId
+ * @returns {Record<string, true>}
+ */
+export function mergeServerProgress(serverLessonIds, queue, userId) {
+  const map = {};
+  for (const id of serverLessonIds || []) if (id) map[id] = true;
+  for (const item of Array.isArray(queue) ? queue : []) {
+    if (!item || item.userId !== userId || !item.lessonId) continue;
+    if (item.done) map[item.lessonId] = true;
+    else delete map[item.lessonId];
+  }
+  return map;
 }
 
 /** Ceiling for a stored avatar, matched by a CHECK constraint on the row. */
@@ -352,22 +404,12 @@ export async function pullFromCloud(userId) {
       saveProfile(mergeProfileFromCloud(profileRes.data, getProfile()));
     }
   }
-  if (progressRes.data) {
-    // Union, not replace. The local map can hold lessons completed while
-    // offline whose queued mutation has not reached the server yet; replacing
-    // it with the server view silently dropped those completions from the
-    // dashboard until the next push.
-    //
-    // `learning_progress` is server-authoritative for "done": an un-check
-    // sends `set_lesson_completion(..., done=false)`, which deletes the row
-    // (`supabase/schema.sql` ~507). So a queued un-check that has not landed
-    // leaves no server row, and the union merge simply does NOT add that lesson
-    // back — the offline intent is preserved by omission, without resurrecting
-    // a counter or clobbering progress other accounts earned on the same
-    // device. The union only ever adds progress.
-    const map = getProgressMap();
-    for (const row of progressRes.data) map[row.lesson_id] = true;
-    writeProgressMapExternal(map);
+  if (progressRes.data && !progressRes.error) {
+    // Server truth plus this learner's pending queue (see mergeServerProgress).
+    // The queue is read now, after the fetch, so a toggle made while the
+    // request was in flight is part of the overlay.
+    const ids = progressRes.data.map((row) => row.lesson_id);
+    writeProgressMapExternal(mergeServerProgress(ids, readCompletionQueue(), userId));
   }
   if (!reviewsRes.error) {
     const remote = (reviewsRes.data || []).map(reviewFromRow);
@@ -418,39 +460,6 @@ export async function maybeSeedProfileFromGoogle(user) {
 }
 
 /**
- * Push a single done-flag toggle to the server. Fire-and-forget.
- */
-export async function pushProgressToggle(userId, lessonId, categoryId, isDone) {
-  const sb = await getClient();
-  if (!sb) return;
-  if (isDone) {
-    const { error } = await sb
-      .from('learning_progress')
-      .upsert({ user_id: userId, lesson_id: lessonId, category_id: categoryId });
-    if (error) console.warn('[sync] pushProgressToggle failed:', error.message);
-  } else {
-    const { error } = await sb
-      .from('learning_progress')
-      .delete()
-      .eq('user_id', userId)
-      .eq('lesson_id', lessonId);
-    if (error) console.warn('[sync] pushProgressToggle delete failed:', error.message);
-  }
-}
-
-/**
- * Increment streak via the DB-side function. Returns the new {streak, lastDate}
- * or null on failure / no auth.
- */
-export async function pushTouchStreak(userId) {
-  const sb = await getClient();
-  if (!sb) return null;
-  const { data, error } = await sb.rpc('touch_user_streak', { p_user_id: userId });
-  if (error || !Array.isArray(data) || !data[0]) return null;
-  return { streak: data[0].streak, lastDate: data[0].last_date };
-}
-
-/**
  * Push the user's profile (display_name + avatar) to Supabase.
  * `user_id` is always derived from the authed session — never trusted
  * from the caller. The trigger + RLS WITH CHECK still guards writes.
@@ -461,7 +470,7 @@ export async function pushTouchStreak(userId) {
  * and re-encoded it, so what goes up is tens of KB — the length guard here and
  * the matching CHECK constraint keep it that way.
  */
-export async function pushProfile(userId, { displayName, avatarType, avatarData, examTargetDate }) {
+export async function pushProfile(userId, { displayName, avatarType, avatarData, examTargetDate }, { throwOnError = false } = {}) {
   const sb = await getClient();
   if (!sb) return;
   if (typeof userId !== 'string' || !userId) return;
@@ -482,5 +491,8 @@ export async function pushProfile(userId, { displayName, avatarType, avatarData,
     .from('user_profiles')
     .update(patch)
     .eq('user_id', userId);
-  if (error) console.warn('[sync] pushProfile failed:', error.message);
+  if (error) {
+    if (throwOnError) throw error;
+    console.warn('[sync] pushProfile failed:', error.message);
+  }
 }

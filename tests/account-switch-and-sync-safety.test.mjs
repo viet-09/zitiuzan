@@ -37,55 +37,28 @@ test('app bootstrap flushes completion and review queues before pulling from clo
   );
 });
 
-test('profile sign-out attempts to flush offline queues before destroying session', () => {
+test('profile sign-out flushes the offline queues first and warns before losing what is left', () => {
   const profilePageSource = read('js/profile-page.js');
-  const signoutBlock = profilePageSource.slice(
-    profilePageSource.indexOf('[data-action="sign-out"]')
-  );
+  const signoutBlock = profilePageSource.slice(profilePageSource.indexOf('const finishSignOut'));
 
-  assert.match(
-    signoutBlock,
-    /flushCompletionQueue/,
-    'sign-out must flush pending completions before clearing local storage'
+  assert.match(signoutBlock, /flushBeforeSignOut\(user\.id\)/, 'sign-out must push the queues before clearing local storage');
+  assert.ok(
+    signoutBlock.indexOf('flushBeforeSignOut(user.id)') > signoutBlock.indexOf('[data-action="sign-out"]'),
+    'the flush runs on the sign-out click'
   );
-  assert.match(
-    signoutBlock,
-    /flushReviewQueue/,
-    'sign-out must flush pending reviews before clearing local storage'
-  );
-  assert.match(
-    signoutBlock,
-    /signOut\(\)/,
-    'sign-out must still call supabase signOut()'
-  );
+  assert.match(signoutBlock, /data-signout-cancel/, 'the learner can cancel when items are still unsynced');
+  assert.match(signoutBlock, /Vẫn đăng xuất \(mất \$\{pending\} mục\)/, 'the warning says how many items would be lost');
+  assert.match(signoutBlock, /signOut\(\)/, 'sign-out must still call supabase signOut()');
 });
 
-test('pullFromCloud merges remote progress into local map rather than replacing it', () => {
+test('pullFromCloud takes completed lessons from the server, overlaid with this learner\'s pending queue', () => {
   const syncSource = read('js/sync.js');
-  assert.match(
-    syncSource,
-    /const map = getProgressMap\(\);/,
-    'pullFromCloud must start from getProgressMap() so offline-completed lessons are preserved'
-  );
-});
-
-test('pullFromCloud unions remote progress and never deletes a local completion', () => {
-  const syncSource = read('js/sync.js');
-  assert.match(
-    syncSource,
-    /const map = getProgressMap\(\);/,
-    'pullFromCloud must start from getProgressMap() so offline-completed lessons are preserved'
-  );
-  // A proactive "pending un-check" filter used to delete local progress, which
-  // could destroy a completion made on another device (the server row for an
-  // un-checked lesson is deleted, so the filter had no way to tell a failed
-  // un-check from a slow multi-device progression). The union must only add.
   const pull = syncSource.slice(
     syncSource.indexOf('export async function pullFromCloud'),
     syncSource.indexOf('\n}', syncSource.indexOf('export async function pullFromCloud')) + 2
   );
-  assert.doesNotMatch(pull, /delete map\[/, 'pullFromCloud must not delete local progress entries');
-  assert.doesNotMatch(pull, /pendingUndone/, 'pullFromCloud must not filter remote rows by a pending un-check set');
+  assert.match(pull, /mergeServerProgress\(ids, readCompletionQueue\(\), userId\)/);
+  assert.doesNotMatch(pull, /getProgressMap\(\)/, 'the local map is not unioned in: an un-check made elsewhere must arrive');
 });
 
 test('the exam resume snapshot is scoped to the account that created it', () => {
@@ -113,7 +86,7 @@ test('the exam resume snapshot is scoped to the account that created it', () => 
   assert.match(appSource, /setExamSessionOwner\(''\)/);
 });
 
-test('a session that ends without a sign-out clears the previous account data', () => {
+test('a session that ends without a sign-out clears the previous account data but keeps its queued writes', () => {
   // An expired token fires onAuthChange(null). Without a wipe, the next person
   // to sign in on this device reads the previous learner's AI history and
   // voice transcripts, and pullFromCloud pushes the previous learner's local
@@ -122,8 +95,8 @@ test('a session that ends without a sign-out clears the previous account data', 
   const authBlock = appSource.slice(appSource.indexOf('onAuthChange(async (authedUser)'));
 
   assert.match(
-    authBlock.slice(0, 900),
-    /clearUserScopedStorage\(\);[\s\S]{0,200}syncedUserId = null;/,
+    authBlock.slice(0, 1600),
+    /clearUserScopedStorage\(localStorage, \{ keepQueues: true \}\);[\s\S]{0,200}syncedUserId = null;/,
     'a signed-out event must wipe the previous account data before the sign-in gate opens'
   );
   assert.match(
@@ -165,13 +138,11 @@ test('the account wipe covers every user-scoped storage key', () => {
 
 test('sign-out clears the exam resume snapshot so it is not offered to the next account', () => {
   const profilePageSource = read('js/profile-page.js');
-  const signoutBlock = profilePageSource.slice(
-    profilePageSource.indexOf('[data-action="sign-out"]')
-  );
+  const signoutBlock = profilePageSource.slice(profilePageSource.indexOf('const finishSignOut'));
   assert.match(
     signoutBlock,
     /clearExamSession\(\)/,
-    'sign-out must clear the sessionStorage exam snapshot'
+    'sign-out must clear the exam snapshot'
   );
 });
 

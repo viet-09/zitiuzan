@@ -1,0 +1,293 @@
+// Offline-first sync through the real supabase-js client against a scripted
+// server (tests/helpers/fake-supabase.mjs): who is signed in comes from the
+// stored session, queued work survives offline spells, daily limits and the
+// legacy carry-over, and the server is the truth for completed lessons.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createFakeStorage } from './helpers/fake-storage.mjs';
+import { createFakeSupabase, sessionFor, setOnline } from './helpers/fake-supabase.mjs';
+
+const USER = { id: 'learner-a', email: 'a@example.test', user_metadata: {}, app_metadata: {} };
+const storage = createFakeStorage({
+  n2_sb_session: JSON.stringify(sessionFor(USER)),
+  n2_storage_owner_v1: USER.id,
+});
+Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+Object.defineProperty(globalThis, 'sessionStorage', { value: createFakeStorage(), configurable: true });
+const server = createFakeSupabase();
+globalThis.fetch = server.fetch;
+setOnline(true);
+
+const supabase = await import('../js/supabase.js');
+const sync = await import('../js/sync.js');
+const { LEGACY_MIGRATION_MARKER } = await import('../js/account-storage.js');
+
+const queue = () => JSON.parse(storage.getItem('n2_completion_queue_v1') || '[]');
+const progress = () => JSON.parse(storage.getItem('n2_progress_v2') || '{}');
+const rpcCalls = () => server.calls.filter((call) => call.path.endsWith('/rpc/set_lesson_completion'));
+
+/** set_lesson_completion as the server runs it: 40 new completions per day. */
+function completionServer({ onServer = new Set(), dailyLimit = 40, completedToday = 0 } = {}) {
+  const state = { onServer, completedToday, dailyLimit };
+  server.rpc.set_lesson_completion = ({ body }, json) => {
+    if (body.p_done) {
+      if (!state.onServer.has(body.p_lesson_id)) {
+        if (state.completedToday >= state.dailyLimit) {
+          return json({ code: 'P0001', message: 'lesson_completion_daily_limit', hint: 'At most 40 lesson completions per day' }, 400);
+        }
+        state.completedToday += 1;
+        state.onServer.add(body.p_lesson_id);
+      }
+    } else {
+      state.onServer.delete(body.p_lesson_id);
+    }
+    return json([{ done: body.p_done, streak: 3, last_date: '2026-12-18' }]);
+  };
+  server.tables.learning_progress = (_call, json) => json([...state.onServer].map((lesson_id) => ({ lesson_id })));
+  return state;
+}
+
+function reset() {
+  server.calls.length = 0;
+  server.offline = false;
+  setOnline(true);
+  storage.removeItem('n2_completion_queue_v1');
+  storage.removeItem('n2_review_sync_queue_v1');
+  storage.removeItem('n2_progress_v2');
+  storage.setItem('n2_storage_owner_v1', USER.id);
+}
+
+test('the config is remembered, so an installed app opened offline can still build its client', async () => {
+  const cache = createFakeStorage();
+  const online = await supabase.loadConfig({ fetchImpl: server.fetch, storage: cache });
+  assert.deepEqual(online, server.config);
+  assert.deepEqual(JSON.parse(cache.getItem(supabase.CONFIG_CACHE_KEY)), server.config);
+
+  const offline = await supabase.loadConfig({ fetchImpl: async () => { throw new TypeError('Failed to fetch'); }, storage: cache });
+  assert.deepEqual(offline, server.config, 'offline: the last good config');
+
+  assert.equal(await supabase.loadConfig({ fetchImpl: async () => { throw new TypeError('offline'); }, storage: createFakeStorage() }), null,
+    'never configured: offline-only mode, as before');
+  const junk = createFakeStorage();
+  await supabase.loadConfig({ fetchImpl: async () => new Response('{"url":5}'), storage: junk });
+  assert.equal(junk.getItem(supabase.CONFIG_CACHE_KEY), null, 'an invalid config is not remembered');
+});
+
+test('the stored session says who is signed in; only a real sign-out says nobody', () => {
+  assert.equal(supabase.storedSessionUser(storage).id, USER.id);
+  assert.equal(supabase.storedSessionUser(createFakeStorage()), null);
+  assert.equal(supabase.storedSessionUser(createFakeStorage({ n2_sb_session: '{not json' })), null);
+
+  // Offline with an expired access token the SDK reports INITIAL_SESSION with
+  // no session but keeps the stored one: that is the same learner, offline.
+  assert.equal(supabase.userForAuthEvent('INITIAL_SESSION', null, storage).id, USER.id);
+  assert.equal(supabase.userForAuthEvent('TOKEN_REFRESHED', { user: USER }, storage).id, USER.id);
+  // A sign-out (this tab, another tab, a rejected refresh token) removes it.
+  assert.equal(supabase.userForAuthEvent('SIGNED_OUT', null, storage), null);
+  assert.equal(supabase.userForAuthEvent('INITIAL_SESSION', null, createFakeStorage()), null);
+});
+
+test('currentUser answers from the stored session, offline and with an expired token, without the network', async () => {
+  reset();
+  assert.equal((await supabase.currentUser()).id, USER.id, 'online: the SDK session');
+  assert.equal(server.calls.filter((call) => call.path.startsWith('/auth/')).length, 0, 'no getUser() round trip');
+
+  const fresh = storage.getItem('n2_sb_session');
+  storage.setItem('n2_sb_session', JSON.stringify(sessionFor(USER, { expiresInSeconds: -600 })));
+  server.offline = true;
+  setOnline(false);
+  const started = Date.now();
+  assert.equal((await supabase.currentUser()).id, USER.id, 'offline: still the signed-in learner');
+  assert.ok(Date.now() - started < 1000, 'no wait on a refresh that cannot succeed');
+  storage.setItem('n2_sb_session', fresh);
+  reset();
+});
+
+test('a lesson completed offline is queued, kept, and sent when the connection is back', async () => {
+  reset();
+  const remote = completionServer();
+  setOnline(false);
+  server.offline = true;
+  await assert.rejects(sync.syncCompletion({ lessonId: 'k1d1', categoryId: 'kanji', done: true }, USER), /offline/);
+  assert.deepEqual(queue().map((item) => [item.userId, item.lessonId, item.done]), [[USER.id, 'k1d1', true]]);
+  assert.equal(await sync.flushCompletionQueue(USER.id), 1, 'offline: nothing sent, nothing dropped');
+  assert.equal(rpcCalls().length, 0);
+
+  setOnline(true);
+  server.offline = false;
+  assert.equal(await sync.flushCompletionQueue(USER.id), 0);
+  assert.ok(remote.onServer.has('k1d1'));
+  assert.deepEqual(queue(), []);
+});
+
+test('an online completion leaves nothing queued; a failed one stays queued (outbox first)', async () => {
+  reset();
+  completionServer();
+  await sync.syncCompletion({ lessonId: 'k1d2', categoryId: 'kanji', done: true }, USER);
+  assert.deepEqual(queue(), []);
+
+  server.rpc.set_lesson_completion = (_call, json) => json({ message: 'boom' }, 500);
+  await assert.rejects(sync.syncCompletion({ lessonId: 'k1d3', categoryId: 'kanji', done: true }, USER));
+  assert.deepEqual(queue().map((item) => item.lessonId), ['k1d3']);
+});
+
+test('a flush sends only the signed-in learner\'s own entries', async () => {
+  reset();
+  completionServer();
+  sync.queueCompletionMutation({ lessonId: 'k1d1', categoryId: 'kanji', done: true }, { id: 'learner-b' });
+  sync.queueCompletionMutation({ lessonId: 'k1d2', categoryId: 'kanji', done: true }, USER);
+  assert.equal(await sync.flushCompletionQueue(USER.id), 0);
+  assert.deepEqual(rpcCalls().map((call) => call.body.p_lesson_id), ['k1d2']);
+  assert.deepEqual(queue().map((item) => item.userId), ['learner-b'], 'kept for learner-b, never sent as learner-a');
+});
+
+test('over the 40-a-day cap the rest stay queued for tomorrow; un-checks still go; nothing is lost', async () => {
+  reset();
+  const remote = completionServer({ onServer: new Set(['g1d1']), completedToday: 38 });
+  for (const id of ['k1d1', 'k1d2', 'k1d3', 'k1d4']) sync.queueCompletionMutation({ lessonId: id, categoryId: 'kanji', done: true }, USER);
+  sync.queueCompletionMutation({ lessonId: 'g1d1', categoryId: 'grammar', done: false }, USER);
+
+  assert.equal(await sync.flushCompletionQueue(USER.id), 2);
+  assert.deepEqual(queue().map((item) => item.lessonId), ['k1d3', 'k1d4']);
+  assert.equal(remote.onServer.has('g1d1'), false, 'the un-check was not held back by the cap');
+  assert.deepEqual(rpcCalls().map((call) => call.body.p_lesson_id), ['k1d1', 'k1d2', 'k1d3', 'g1d1'],
+    'after the first refusal the other new completions are not even tried today');
+
+  remote.completedToday = 0; // a new Tokyo day
+  assert.equal(await sync.flushCompletionQueue(USER.id), 0);
+  assert.ok(remote.onServer.has('k1d3') && remote.onServer.has('k1d4'));
+});
+
+test('the server is the truth for completed lessons, overlaid with this learner\'s pending toggles', () => {
+  const pending = [
+    { userId: USER.id, lessonId: 'k1d5', done: true },  // completed offline here
+    { userId: USER.id, lessonId: 'k1d2', done: false }, // un-checked offline here
+    { userId: 'learner-b', lessonId: 'k1d9', done: true }, // someone else's
+  ];
+  assert.deepEqual(
+    sync.mergeServerProgress(['k1d1', 'k1d2'], pending, USER.id),
+    { k1d1: true, k1d5: true },
+  );
+  assert.deepEqual(sync.mergeServerProgress([], [], USER.id), {});
+});
+
+test('pullFromCloud brings an un-check made on another device, and keeps work not yet synced', async () => {
+  reset();
+  completionServer({ onServer: new Set(['k1d1']) });
+  server.tables.user_profiles = (_call, json) => json([{ display_name: 'A', avatar_type: 'preset', avatar_data: 'fox', streak: 3, last_study_date: '2026-12-18' }]);
+  // k1d2 was un-checked on the phone; k1d3 was completed here offline.
+  storage.setItem('n2_progress_v2', JSON.stringify({ k1d1: true, k1d2: true, k1d3: true }));
+  sync.queueCompletionMutation({ lessonId: 'k1d3', categoryId: 'kanji', done: true }, USER);
+
+  await sync.pullFromCloud(USER.id);
+  assert.deepEqual(progress(), { k1d1: true, k1d3: true });
+  delete server.tables.user_profiles;
+});
+
+test('legacy progress is carried over through the completion RPC, idempotently and within the daily cap', async () => {
+  reset();
+  storage.removeItem(LEGACY_MIGRATION_MARKER);
+  const remote = completionServer({ onServer: new Set(['k1d1']), completedToday: 39 });
+  storage.setItem('n2_progress_v2', JSON.stringify({ k1d1: true, k1d2: true, g1d3: true, r2d1: false }));
+
+  assert.equal(await sync.maybeMigrateLocalData(USER.id), true);
+  assert.equal(server.calls.some((call) => call.method === 'POST' && call.path.endsWith('/learning_progress')), false,
+    'no direct insert into learning_progress (revoked for browsers)');
+  assert.deepEqual(queue().map((item) => [item.lessonId, item.categoryId, item.done]), [['k1d2', 'kanji', true], ['g1d3', 'grammar', true]],
+    'only lessons the server lacks, each with its category');
+  assert.equal(storage.getItem(LEGACY_MIGRATION_MARKER), '1');
+  assert.ok(storage.getItem('n2_progress_v2'), 'the live local store is never deleted');
+
+  // A second run (another sign-in) does nothing and duplicates nothing.
+  assert.equal(await sync.maybeMigrateLocalData(USER.id), false);
+  assert.equal(queue().length, 2);
+
+  // The flush meets the cap after one: the other waits for tomorrow.
+  assert.equal(await sync.flushCompletionQueue(USER.id), 1);
+  assert.deepEqual(queue().map((item) => item.lessonId), ['g1d3']);
+  remote.completedToday = 0;
+  assert.equal(await sync.flushCompletionQueue(USER.id), 0);
+  assert.ok(remote.onServer.has('g1d3'));
+});
+
+test('a legacy key that fails is retried next time and never blocks the others or the sign-in', async () => {
+  reset();
+  storage.removeItem(LEGACY_MIGRATION_MARKER);
+  storage.removeItem('n2_migrated_keys_v1');
+  storage.setItem('n2_progress_v2', JSON.stringify({ k1d2: true }));
+  storage.setItem('n2_profile_v2', JSON.stringify({ name: 'Bạn A', avatarType: 'preset', avatarData: 'rabbit' }));
+  storage.setItem('n2_settings_v2', JSON.stringify({ examTargetDate: '2027-07-04' }));
+  server.tables.learning_progress = (_call, json) => json({ message: 'temporarily unavailable' }, 500);
+  const patches = [];
+  server.tables.user_profiles = (call, json) => {
+    if (call.method === 'PATCH') { patches.push(call.body); return json([]); }
+    return json([{ display_name: '', exam_target_date: null }]);
+  };
+
+  assert.equal(await sync.maybeMigrateLocalData(USER.id), true, 'does not throw');
+  assert.deepEqual(patches, [
+    { display_name: 'Bạn A', avatar_type: 'preset', avatar_data: 'rabbit' },
+    { exam_target_date: '2027-07-04' },
+  ]);
+  assert.equal(storage.getItem(LEGACY_MIGRATION_MARKER), null, 'progress is still outstanding');
+  assert.deepEqual(queue(), []);
+
+  completionServer();
+  assert.equal(await sync.maybeMigrateLocalData(USER.id), true);
+  assert.equal(patches.length, 2, 'profile and settings are not pushed twice');
+  assert.deepEqual(queue().map((item) => item.lessonId), ['k1d2']);
+  assert.equal(storage.getItem(LEGACY_MIGRATION_MARKER), '1');
+  delete server.tables.user_profiles;
+});
+
+test('a legacy name never overwrites the one the account already has', async () => {
+  reset();
+  storage.removeItem(LEGACY_MIGRATION_MARKER);
+  storage.removeItem('n2_migrated_keys_v1');
+  storage.setItem('n2_profile_v2', JSON.stringify({ name: 'Old local name' }));
+  storage.removeItem('n2_settings_v2');
+  completionServer();
+  const patches = [];
+  server.tables.user_profiles = (call, json) => {
+    if (call.method === 'PATCH') { patches.push(call.body); return json([]); }
+    return json([{ display_name: 'Name from my phone' }]);
+  };
+  await sync.maybeMigrateLocalData(USER.id);
+  assert.deepEqual(patches, []);
+  delete server.tables.user_profiles;
+});
+
+test('sign-out gives the queues a bounded chance to drain and reports what is left', async () => {
+  reset();
+  sync.queueCompletionMutation({ lessonId: 'k1d1', categoryId: 'kanji', done: true }, USER);
+  sync.queueReviewMutation({ key: 'k1d1:q0', lessonId: 'k1d1' }, USER.id);
+  server.rpc.set_lesson_completion = () => new Promise(() => {}); // a hung connection
+  const started = Date.now();
+  assert.equal(await sync.flushBeforeSignOut(USER.id, { timeoutMs: 50 }), 2);
+  assert.ok(Date.now() - started < 2000);
+  assert.equal(sync.pendingSyncCount('learner-b'), 0);
+
+  completionServer();
+  server.tables.learning_reviews = (_call, json) => json([]);
+  storage.removeItem('n2_completion_queue_v1');
+  storage.removeItem('n2_review_sync_queue_v1');
+  sync.queueCompletionMutation({ lessonId: 'k1d1', categoryId: 'kanji', done: true }, USER);
+  assert.equal(await sync.flushBeforeSignOut(USER.id, { timeoutMs: 2000 }), 0);
+  delete server.tables.learning_reviews;
+});
+
+test('a review answered offline is queued with its owner and sent on reconnect', async () => {
+  reset();
+  const rows = [];
+  server.tables.learning_reviews = (call, json) => { if (call.method === 'POST') rows.push(call.body); return json([]); };
+  setOnline(false);
+  const review = { key: 'k1d1:q0', lessonId: 'k1d1', categoryId: 'kanji', prompt: 'p', attempts: 1, lastReviewedAt: '2026-12-18T00:00:00Z', dueAt: '2026-12-19T00:00:00Z' };
+  await assert.rejects(sync.syncReviewRemote(review, USER.id), /offline/);
+  const queued = JSON.parse(storage.getItem('n2_review_sync_queue_v1'));
+  assert.deepEqual(queued.map((item) => [item.userId, item.review.key]), [[USER.id, 'k1d1:q0']]);
+  setOnline(true);
+  assert.equal(await sync.flushReviewQueue(USER.id), 0);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].review_key, 'k1d1:q0');
+  delete server.tables.learning_reviews;
+});
