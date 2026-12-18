@@ -5001,3 +5001,65 @@ body.modal-open { overflow: hidden; }
     .goal-ring.is-celebrating .goal-ring__stamp, .goal-ring.is-celebrating .goal-ring__value, .goal-toast { animation: none; }
     .goal-ring__value { transition: none; }
 }
+
+/* === Lesson content rendering === */
+/* Printed tables (js/quiz-items.js renderPassageTable). A table of four or more columns does not
+   fit a phone: it scrolls inside its own focusable region, keeps its first column in view, shades
+   the edge that still hides columns, and shows a hint until the learner has scrolled it once. */
+.passage-table-scroller { position: relative; margin: 10px 0 16px; }
+.passage-table-scroller .passage-table-wrap {
+    margin: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--text-muted) transparent;
+}
+.passage-table-scroller .passage-table-wrap:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.passage-table-scroller .passage-table-wrap::-webkit-scrollbar { height: 8px; }
+.passage-table-scroller .passage-table-wrap::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
+.passage-table-scroller .passage-table { border-collapse: separate; border-spacing: 0; }
+.passage-table-scroller .passage-table th,
+.passage-table-scroller .passage-table td { border-width: 0 1px 1px 0; }
+.passage-table-scroller .passage-table tr > :first-child { border-left-width: 1px; }
+.passage-table-scroller .passage-table tr:first-child > * { border-top-width: 1px; }
+.passage-table-scroller .passage-table th[scope='row'] { background: var(--bg-card); font-weight: 700; }
+.passage-table-scroller .passage-table td.passage-table-blank { background: var(--bg-card); }
+.passage-table-scroller .passage-table td:first-child:not([colspan]) { white-space: normal; }
+.passage-table.is-wide { width: max-content; min-width: 100%; }
+.passage-table.is-wide th,
+.passage-table.is-wide td { min-width: 6em; max-width: 15em; }
+.passage-table.is-wide tr > :first-child:not([colspan]) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 0;
+    max-width: 9em;
+    background: var(--bg-card);
+}
+.passage-table.is-wide tr:first-child > th:first-child { background: var(--paper-2); }
+.passage-table-scroller.can-scroll-left .passage-table.is-wide tr > :first-child:not([colspan]) { box-shadow: 6px 0 8px -6px rgba(20, 18, 16, .45); }
+.passage-table-scroller.is-wide::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    pointer-events: none;
+    background: linear-gradient(to left, rgba(20, 18, 16, .18), rgba(20, 18, 16, 0));
+    opacity: 0;
+    transition: opacity .15s ease;
+}
+.passage-table-scroller.is-wide.can-scroll-right::after { opacity: 1; }
+.passage-table-scroller.is-wide:has(.table-scroll-hint:not([hidden]))::after { top: 26px; }
+.table-scroll-hint {
+    margin: 0 0 6px;
+    text-align: right;
+    color: var(--text-muted);
+    font: 600 .74rem/1.4 var(--font-sans);
+    letter-spacing: .01em;
+}
+@media (prefers-reduced-motion: reduce) {
+    .passage-table-scroller.is-wide::after { transition: none; }
+}

@@ -18,7 +18,8 @@ import { renderTutor } from './tutor.js';
 import { getQuestionClassification, getLessonImages, getVietnameseExplanation, getKanjiWordVietnamese } from './store.js';
 import { questionTypeInfo } from './question-types.js';
 import {
-  QUIZ_ACTIONS, handleQuizAction, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer, renderQuizItem, reviewEntry,
+  QUIZ_ACTIONS, bindTableScroll, handleQuizAction, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer,
+  renderPassageTable, renderQuizItem, reviewEntry,
 } from './quiz-items.js';
 import { listeningBlocks, passageParts, readingBlocks, readingIntro } from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
@@ -290,16 +291,6 @@ function renderGrammar(lessonId, content) {
 const DOCUMENT_HINT = /(?:円|％|%|OFF|年会費|月会費|有効期限|開催期間|特典|20XX|年.{0,3}月.{0,3}日)/;
 // Headings inside such a document become black pills.
 const DOC_HEADING_WORDS = /^(開催期間|特典[12]|店名|期間|対象商品|条件|料金|サービス内容|ご注意|有効期限)$/;
-
-/** A printed table. Two columns are label and value; a wider table starts with its header row. */
-function renderPassageTable(rows) {
-  const width = Math.max(...rows.map((row) => row.length));
-  const body = rows.map((row, index) => {
-    if (row.length === 1) return `<tr><td colspan="${width}">${renderFurigana(row[0])}</td></tr>`;
-    return `<tr>${row.map((text) => (index === 0 && width > 2 && text ? `<th scope="col">${renderFurigana(text)}</th>` : `<td>${renderFurigana(text)}</td>`)).join('')}</tr>`;
-  }).join('');
-  return `<div class="passage-table-wrap" role="region" aria-label="Bảng trong bài đọc" tabindex="0"><table class="passage-table" lang="ja"><tbody>${body}</tbody></table></div>`;
-}
 
 function renderPassageBody(text) {
   const parts = passageParts(text);
@@ -636,6 +627,7 @@ export function renderLesson(root, id) {
     const bookContent = getBookContent(id);
     root.innerHTML = pageHtml(found, id, bookContent);
     updateLessonProgress(root.querySelector('.lesson-page'));
+    bindTableScroll(root);
     hydrateLessonAudio(root);
     void hydrateHanViet(root);
     if (bookContent) {
@@ -841,6 +833,7 @@ export function renderLesson(root, id) {
     }
     else if (action === 'toggle-furigana') {
       setFurigana(!getFurigana());
+      bindTableScroll(root);
       button.setAttribute('aria-pressed', String(getFurigana()));
       button.innerHTML = `${getFurigana() ? 'あ' : 'ア'}<span class="sr-only">Furigana</span>`;
     }
