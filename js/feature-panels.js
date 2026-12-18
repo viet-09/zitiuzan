@@ -101,7 +101,9 @@ function guidance(plan) {
     case 'on-track':
       return `Nhịp ${paceText(recent.perDay)} trong ${recent.measuredDays} ngày qua sẽ đưa bạn học xong khoảng ${longDate(plan.projectedFinish)} — trước mốc ${shortDate(plan.finishBy)}${reserve}.`;
     default: {
-      const gap = Math.max(1, Math.ceil((plan.perDay - (recent.perDay || 0)) * 7 - 1e-9));
+      // Count the gap against the weekly target and the recent pace as shown, so the numbers add up.
+      const shownWeek = (recent.perDay || 0) >= 1 ? Math.round(recent.perDay * 7) : Math.ceil((recent.perDay || 0) * 7 - 1e-9);
+      const gap = Math.max(1, plan.weekly.target - shownWeek);
       return `${recent.measuredDays} ngày qua bạn học ${paceText(recent.perDay)}, cần khoảng ${paceText(plan.perDay)}. Thêm ${gap} bài mỗi tuần là kịp — chia đều, không cần học dồn.`;
     }
   }
