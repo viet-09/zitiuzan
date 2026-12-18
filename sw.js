@@ -19,8 +19,8 @@ const APP_SHELL = [
   './js/kanji-writing.js?v=47',
   './js/viewport-fit.js?v=47',
   './js/profile-avatar.js',
-  './assets/pets/fox-motion-atlas.png',
-  './assets/pets/rabbit-motion-atlas.png',
+  './assets/pets/fox-motion-atlas.webp',
+  './assets/pets/rabbit-motion-atlas.webp',
   // The cosmetic skin atlases are deliberately NOT precached. They total
   // ~13.6 MB and a learner typically equips one, so precaching them all
   // made the very first app load download a dozen unused megabytes over

@@ -2533,9 +2533,9 @@ body.furigana-off rt {
     image-rendering: pixelated;
 }
 .profile-avatar--fox .profile-avatar__pet,
-.profile-preset--fox { background-image: url('../assets/pets/fox-motion-atlas.png'); }
+.profile-preset--fox { background-image: url('../assets/pets/fox-motion-atlas.webp'); }
 .profile-avatar--rabbit .profile-avatar__pet,
-.profile-preset--rabbit { background-image: url('../assets/pets/rabbit-motion-atlas.png'); }
+.profile-preset--rabbit { background-image: url('../assets/pets/rabbit-motion-atlas.webp'); }
 .profile-button__copy { display: grid; text-align: left; line-height: 1.15; }
 .profile-button__label,
 .profile-modal__eyebrow {
@@ -4172,52 +4172,52 @@ body.modal-open { overflow: hidden; }
 }
 .pixel-pet--fox .pixel-pet__sprite {
     width: calc(121px * var(--pet-scale, 1));
-    background-image: url('../assets/pets/fox-motion-atlas.png');
+    background-image: url('../assets/pets/fox-motion-atlas.webp');
 }
 .pixel-pet--rabbit .pixel-pet__sprite {
     width: calc(111px * var(--pet-scale, 1));
-    background-image: url('../assets/pets/rabbit-motion-atlas.png');
+    background-image: url('../assets/pets/rabbit-motion-atlas.webp');
 }
-.pet--skin-peacemaker-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-peacemaker-high-noon.png'); }
-.pet--skin-prestige-heartsteel .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-prestige-heartsteel.png'); }
-.pet--skin-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-high-noon.png'); }
-.pet--skin-dawnbringer .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-dawnbringer.png'); }
-[data-pet-sheet='dawnbringer-recall-act-1'] .pet--skin-dawnbringer .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-dawnbringer-recall-act-1.png'); }
-[data-pet-sheet='dawnbringer-recall-act-2'] .pet--skin-dawnbringer .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-dawnbringer-recall-act-2.png'); }
-[data-pet-sheet='dawnbringer-recall-act-3'] .pet--skin-dawnbringer .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-dawnbringer-recall-act-3.png'); }
-[data-pet-sheet='dawnbringer-recall-act-4'] .pet--skin-dawnbringer .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-dawnbringer-recall-act-4.png'); }
-.pet--skin-elementalist .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-elementalist.png'); }
-.pet--skin-prestige-spirit-blossom .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-prestige-spirit-blossom.png'); }
-.pet--skin-dark-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-dark-cosmic.png'); }
-.pet--skin-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-cosmic.png'); }
-[data-pet-sheet='peacemaker-high-noon-recall-act-1'] .pet--skin-peacemaker-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-peacemaker-high-noon-recall-act-1.png'); }
-[data-pet-sheet='peacemaker-high-noon-recall-act-2'] .pet--skin-peacemaker-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-peacemaker-high-noon-recall-act-2.png'); }
-[data-pet-sheet='peacemaker-high-noon-recall-act-3'] .pet--skin-peacemaker-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-peacemaker-high-noon-recall-act-3.png'); }
-[data-pet-sheet='peacemaker-high-noon-recall-act-4'] .pet--skin-peacemaker-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-peacemaker-high-noon-recall-act-4.png'); }
-[data-pet-sheet='prestige-heartsteel-recall-act-1'] .pet--skin-prestige-heartsteel .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-prestige-heartsteel-recall-act-1.png'); }
-[data-pet-sheet='prestige-heartsteel-recall-act-2'] .pet--skin-prestige-heartsteel .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-prestige-heartsteel-recall-act-2.png'); }
-[data-pet-sheet='prestige-heartsteel-recall-act-3'] .pet--skin-prestige-heartsteel .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-prestige-heartsteel-recall-act-3.png'); }
-[data-pet-sheet='prestige-heartsteel-recall-act-4'] .pet--skin-prestige-heartsteel .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-prestige-heartsteel-recall-act-4.png'); }
-[data-pet-sheet='high-noon-recall-act-1'] .pet--skin-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-high-noon-recall-act-1.png'); }
-[data-pet-sheet='high-noon-recall-act-2'] .pet--skin-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-high-noon-recall-act-2.png'); }
-[data-pet-sheet='high-noon-recall-act-3'] .pet--skin-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-high-noon-recall-act-3.png'); }
-[data-pet-sheet='high-noon-recall-act-4'] .pet--skin-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-high-noon-recall-act-4.png'); }
-[data-pet-sheet='elementalist-recall-act-1'] .pet--skin-elementalist .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-elementalist-recall-act-1.png'); }
-[data-pet-sheet='elementalist-recall-act-2'] .pet--skin-elementalist .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-elementalist-recall-act-2.png'); }
-[data-pet-sheet='elementalist-recall-act-3'] .pet--skin-elementalist .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-elementalist-recall-act-3.png'); }
-[data-pet-sheet='elementalist-recall-act-4'] .pet--skin-elementalist .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-elementalist-recall-act-4.png'); }
-[data-pet-sheet='prestige-spirit-blossom-recall-act-1'] .pet--skin-prestige-spirit-blossom .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-prestige-spirit-blossom-recall-act-1.png'); }
-[data-pet-sheet='prestige-spirit-blossom-recall-act-2'] .pet--skin-prestige-spirit-blossom .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-prestige-spirit-blossom-recall-act-2.png'); }
-[data-pet-sheet='prestige-spirit-blossom-recall-act-3'] .pet--skin-prestige-spirit-blossom .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-prestige-spirit-blossom-recall-act-3.png'); }
-[data-pet-sheet='prestige-spirit-blossom-recall-act-4'] .pet--skin-prestige-spirit-blossom .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-prestige-spirit-blossom-recall-act-4.png'); }
-[data-pet-sheet='dark-cosmic-recall-act-1'] .pet--skin-dark-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-dark-cosmic-recall-act-1.png'); }
-[data-pet-sheet='dark-cosmic-recall-act-2'] .pet--skin-dark-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-dark-cosmic-recall-act-2.png'); }
-[data-pet-sheet='dark-cosmic-recall-act-3'] .pet--skin-dark-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-dark-cosmic-recall-act-3.png'); }
-[data-pet-sheet='dark-cosmic-recall-act-4'] .pet--skin-dark-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-dark-cosmic-recall-act-4.png'); }
-[data-pet-sheet='cosmic-recall-act-1'] .pet--skin-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-cosmic-recall-act-1.png'); }
-[data-pet-sheet='cosmic-recall-act-2'] .pet--skin-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-cosmic-recall-act-2.png'); }
-[data-pet-sheet='cosmic-recall-act-3'] .pet--skin-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-cosmic-recall-act-3.png'); }
-[data-pet-sheet='cosmic-recall-act-4'] .pet--skin-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-cosmic-recall-act-4.png'); }
+.pet--skin-peacemaker-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-peacemaker-high-noon.webp'); }
+.pet--skin-prestige-heartsteel .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-prestige-heartsteel.webp'); }
+.pet--skin-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-high-noon.webp'); }
+.pet--skin-dawnbringer .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-dawnbringer.webp'); }
+[data-pet-sheet='dawnbringer-recall-act-1'] .pet--skin-dawnbringer .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-dawnbringer-recall-act-1.webp'); }
+[data-pet-sheet='dawnbringer-recall-act-2'] .pet--skin-dawnbringer .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-dawnbringer-recall-act-2.webp'); }
+[data-pet-sheet='dawnbringer-recall-act-3'] .pet--skin-dawnbringer .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-dawnbringer-recall-act-3.webp'); }
+[data-pet-sheet='dawnbringer-recall-act-4'] .pet--skin-dawnbringer .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-dawnbringer-recall-act-4.webp'); }
+.pet--skin-elementalist .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-elementalist.webp'); }
+.pet--skin-prestige-spirit-blossom .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-prestige-spirit-blossom.webp'); }
+.pet--skin-dark-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-dark-cosmic.webp'); }
+.pet--skin-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-cosmic.webp'); }
+[data-pet-sheet='peacemaker-high-noon-recall-act-1'] .pet--skin-peacemaker-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-peacemaker-high-noon-recall-act-1.webp'); }
+[data-pet-sheet='peacemaker-high-noon-recall-act-2'] .pet--skin-peacemaker-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-peacemaker-high-noon-recall-act-2.webp'); }
+[data-pet-sheet='peacemaker-high-noon-recall-act-3'] .pet--skin-peacemaker-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-peacemaker-high-noon-recall-act-3.webp'); }
+[data-pet-sheet='peacemaker-high-noon-recall-act-4'] .pet--skin-peacemaker-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-peacemaker-high-noon-recall-act-4.webp'); }
+[data-pet-sheet='prestige-heartsteel-recall-act-1'] .pet--skin-prestige-heartsteel .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-prestige-heartsteel-recall-act-1.webp'); }
+[data-pet-sheet='prestige-heartsteel-recall-act-2'] .pet--skin-prestige-heartsteel .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-prestige-heartsteel-recall-act-2.webp'); }
+[data-pet-sheet='prestige-heartsteel-recall-act-3'] .pet--skin-prestige-heartsteel .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-prestige-heartsteel-recall-act-3.webp'); }
+[data-pet-sheet='prestige-heartsteel-recall-act-4'] .pet--skin-prestige-heartsteel .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-prestige-heartsteel-recall-act-4.webp'); }
+[data-pet-sheet='high-noon-recall-act-1'] .pet--skin-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-high-noon-recall-act-1.webp'); }
+[data-pet-sheet='high-noon-recall-act-2'] .pet--skin-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-high-noon-recall-act-2.webp'); }
+[data-pet-sheet='high-noon-recall-act-3'] .pet--skin-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-high-noon-recall-act-3.webp'); }
+[data-pet-sheet='high-noon-recall-act-4'] .pet--skin-high-noon .pixel-pet__sprite { background-image: url('../assets/pets/skins/fox-high-noon-recall-act-4.webp'); }
+[data-pet-sheet='elementalist-recall-act-1'] .pet--skin-elementalist .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-elementalist-recall-act-1.webp'); }
+[data-pet-sheet='elementalist-recall-act-2'] .pet--skin-elementalist .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-elementalist-recall-act-2.webp'); }
+[data-pet-sheet='elementalist-recall-act-3'] .pet--skin-elementalist .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-elementalist-recall-act-3.webp'); }
+[data-pet-sheet='elementalist-recall-act-4'] .pet--skin-elementalist .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-elementalist-recall-act-4.webp'); }
+[data-pet-sheet='prestige-spirit-blossom-recall-act-1'] .pet--skin-prestige-spirit-blossom .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-prestige-spirit-blossom-recall-act-1.webp'); }
+[data-pet-sheet='prestige-spirit-blossom-recall-act-2'] .pet--skin-prestige-spirit-blossom .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-prestige-spirit-blossom-recall-act-2.webp'); }
+[data-pet-sheet='prestige-spirit-blossom-recall-act-3'] .pet--skin-prestige-spirit-blossom .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-prestige-spirit-blossom-recall-act-3.webp'); }
+[data-pet-sheet='prestige-spirit-blossom-recall-act-4'] .pet--skin-prestige-spirit-blossom .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-prestige-spirit-blossom-recall-act-4.webp'); }
+[data-pet-sheet='dark-cosmic-recall-act-1'] .pet--skin-dark-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-dark-cosmic-recall-act-1.webp'); }
+[data-pet-sheet='dark-cosmic-recall-act-2'] .pet--skin-dark-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-dark-cosmic-recall-act-2.webp'); }
+[data-pet-sheet='dark-cosmic-recall-act-3'] .pet--skin-dark-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-dark-cosmic-recall-act-3.webp'); }
+[data-pet-sheet='dark-cosmic-recall-act-4'] .pet--skin-dark-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-dark-cosmic-recall-act-4.webp'); }
+[data-pet-sheet='cosmic-recall-act-1'] .pet--skin-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-cosmic-recall-act-1.webp'); }
+[data-pet-sheet='cosmic-recall-act-2'] .pet--skin-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-cosmic-recall-act-2.webp'); }
+[data-pet-sheet='cosmic-recall-act-3'] .pet--skin-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-cosmic-recall-act-3.webp'); }
+[data-pet-sheet='cosmic-recall-act-4'] .pet--skin-cosmic .pixel-pet__sprite { background-image: url('../assets/pets/skins/rabbit-cosmic-recall-act-4.webp'); }
 .pixel-pet-host[data-facing='left'] .pixel-pet__sprite { --pet-facing: -1; }
 
 .pet-figure::after {

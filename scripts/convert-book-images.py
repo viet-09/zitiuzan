@@ -36,6 +36,9 @@ from pathlib import Path
 
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from webp_images import convert_file, is_up_to_date  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 BOOK_DIR = ROOT / "data" / "book"
 DEFAULT_INPUT = BOOK_DIR / "images"
@@ -43,45 +46,15 @@ DEFAULT_QUALITY = 85
 DEFAULT_METHOD = 6
 
 
-def encode_webp(image: Image.Image, target: Path, quality: int, lossless: bool, method: int) -> None:
-    """Shared encoder settings, also used by scripts/extract_lesson_images.py."""
-    if image.mode not in ("RGB", "RGBA", "L", "LA"):
-        image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(target.suffix + ".tmp")
-    if lossless:
-        image.save(tmp, "WEBP", lossless=True, quality=100, method=method)
-    else:
-        image.save(tmp, "WEBP", quality=quality, method=method)
-    os.replace(tmp, target)
-
-
 def output_for(source: Path, input_dir: Path, output_dir: Path) -> Path:
     return (output_dir / source.relative_to(input_dir)).with_suffix(".webp")
-
-
-def is_up_to_date(source: Path, target: Path) -> bool:
-    if not target.exists() or target.stat().st_mtime < source.stat().st_mtime:
-        return False
-    with Image.open(source) as a, Image.open(target) as b:
-        return a.size == b.size
 
 
 def convert_one(job: tuple[str, str, int, bool, int, bool]) -> tuple[str, str, int, int]:
     source_s, target_s, quality, lossless, method, force = job
     source, target = Path(source_s), Path(target_s)
-    if not force and is_up_to_date(source, target):
-        return ("skip", target_s, source.stat().st_size, target.stat().st_size)
-    with Image.open(source) as image:
-        image.load()
-        size = image.size
-        encode_webp(image, target, quality, lossless, method)
-    with Image.open(target) as written:
-        written.load()  # full decode: a truncated file fails here
-        if written.size != size:
-            target.unlink(missing_ok=True)
-            raise RuntimeError(f"{target}: wrote {written.size}, source is {size}")
-    return ("done", target_s, source.stat().st_size, target.stat().st_size)
+    status = convert_file(source, target, quality, lossless, method, force)
+    return (status, target_s, source.stat().st_size, target.stat().st_size)
 
 
 def stale(input_dir: Path, output_dir: Path) -> list[Path]:
