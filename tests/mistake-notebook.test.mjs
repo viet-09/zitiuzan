@@ -232,3 +232,20 @@ test('a store without storage still answers', () => {
   assert.deepEqual(store.read(), emptyNotebook());
   assert.equal(store.record(question({ lastResult: 'wrong', lapses: 1 })), false);
 });
+
+test('across local midnight: the scheduler spaces the next answer, and both counts agree', () => {
+  // Asia/Ho_Chi_Minh (set above): 23:50, 23:55, then 00:05 the next calendar day.
+  const notebook = emptyNotebook();
+  let review = null;
+  for (const [at, correct] of [['2026-12-01T23:50:00+07:00', false], ['2026-12-01T23:55:00+07:00', true], ['2026-12-02T00:05:00+07:00', true]]) {
+    const now = new Date(at);
+    review = recordReviewResult(review, { ...question(), correct, now });
+    applyAnswer(notebook, review, now);
+  }
+  // The 00:05 answer falls on the day the review was due, so the interval grows 1 → 3.
+  assert.equal(review.intervalDays, 3);
+  assert.equal(notebook.items['g1d1:q0'].s, 2);
+  assert.equal(streakFromInterval(review.intervalDays), 2);
+  const [entry] = buildNotebook([review], notebook, new Date('2026-12-02T00:06:00+07:00'));
+  assert.deepEqual([entry.streak, entry.learned, entry.due], [2, false, false]);
+});
