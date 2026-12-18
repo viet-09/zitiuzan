@@ -274,10 +274,12 @@ export function announceLessonCompleted(detail = {}) {
   }));
 }
 
-// The corner companion is decoration. Its sprite sheet (~130 KB) and motion
-// code wait until the first screen has loaded and the browser is idle, so on a
-// slow phone they do not compete with the app's own modules and lesson index.
-/** Resolves once `win` has loaded and then gone idle (or 1.5 s past load at most). */
+/**
+ * Resolves once `win` has loaded and then gone idle (at most 1.5 s past load).
+ * The corner companion is decoration: its sprite sheet (~130 KB) and motion
+ * code wait for this, so on a slow phone they do not compete with the app's
+ * own modules and lesson index for the first screen.
+ */
 export function waitForFirstScreen(win) {
   return new Promise((resolve) => {
     if (!win?.document) { resolve(); return; }
