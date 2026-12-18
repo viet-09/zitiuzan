@@ -34,6 +34,16 @@ alter table public.user_profiles drop constraint if exists user_profiles_avatar_
 alter table public.user_profiles add constraint user_profiles_avatar_data_len
   check (char_length(avatar_data) <= 200000);
 
+-- The client caps a display name at 40 characters (js/profile-avatar.js); the
+-- row now agrees, so a hand-rolled client cannot pad the leaderboard either.
+-- Over-long legacy names are trimmed first so the constraint can be added.
+update public.user_profiles
+  set display_name = left(display_name, 40)
+  where char_length(display_name) > 40;
+alter table public.user_profiles drop constraint if exists user_profiles_display_name_len;
+alter table public.user_profiles add constraint user_profiles_display_name_len
+  check (char_length(display_name) <= 40);
+
 -- Retired columns. The app teaches a single JLPT level (N2), so a per-learner
 -- level is noise; ai_level/ai_level_updated_at were only ever written by an
 -- Edge Function no client called. study_session_count fed a per-session
@@ -203,6 +213,58 @@ create policy "lesson review quiz read"
   on public.lesson_review_quiz for select to authenticated using (true);
 revoke insert, update, delete on public.lesson_review_quiz from anon, authenticated;
 
+-- Per-lesson cooldown before the shared set may be replaced by a refresh; the
+-- lesson-review-quiz Edge Function claims it with the service role.
+create table if not exists public.lesson_review_refresh (
+  lesson_id   text primary key references public.curriculum_lessons(lesson_id) on delete cascade,
+  claimed_at  timestamptz not null default now()
+);
+alter table public.lesson_review_refresh enable row level security;
+revoke all on public.lesson_review_refresh from anon, authenticated;
+
+-- True when the lesson's shared set may be replaced now. Without p_dry_run the
+-- call also claims the slot, atomically, so of two concurrent refreshes only
+-- one wins. The window is never shorter than a minute.
+create or replace function public.claim_lesson_review_refresh(
+  p_lesson_id text,
+  p_cooldown_seconds integer,
+  p_dry_run boolean default false
+)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  v_window  interval := make_interval(secs => greatest(coalesce(p_cooldown_seconds, 0), 60));
+  v_claimed boolean;
+begin
+  if exists (
+    select 1 from public.lesson_review_quiz
+    where lesson_id = p_lesson_id and created_at > now() - v_window
+  ) then
+    return false;
+  end if;
+  if exists (
+    select 1 from public.lesson_review_refresh
+    where lesson_id = p_lesson_id and claimed_at > now() - v_window
+  ) then
+    return false;
+  end if;
+  if p_dry_run then
+    return true;
+  end if;
+
+  insert into public.lesson_review_refresh (lesson_id, claimed_at)
+  values (p_lesson_id, now())
+  on conflict (lesson_id)
+    do update set claimed_at = now()
+    where public.lesson_review_refresh.claimed_at <= now() - v_window
+  returning true into v_claimed;
+  return coalesce(v_claimed, false);
+end;
+$$;
+
+revoke all on function public.claim_lesson_review_refresh(text, integer, boolean) from public, anon, authenticated;
+grant execute on function public.claim_lesson_review_refresh(text, integer, boolean) to service_role;
+
 -- ---------------------------------------------------------------------------
 -- 4. tutor_messages — chat history with AI tutor
 -- ---------------------------------------------------------------------------
@@ -308,14 +370,36 @@ begin
 end;
 $$;
 
+-- Credits at most once per 50 s per learner, never more than the wall-clock
+-- time since their last credit on any session, and at most 12 h per Tokyo day.
+-- One row per learner: when any of their sessions last earned credit, and how
+-- much they have earned on the current Tokyo day. Server bookkeeping only.
+create table if not exists public.study_time_guard (
+  user_id         uuid primary key references auth.users(id) on delete cascade,
+  last_credit_at  timestamptz,
+  day             date not null,
+  day_ms          bigint not null default 0 check (day_ms >= 0)
+);
+alter table public.study_time_guard enable row level security;
+revoke all on public.study_time_guard from anon, authenticated;
+
 create or replace function public.heartbeat_study_session(p_session_id uuid, p_close boolean default false)
 returns bigint
 language plpgsql security definer set search_path = public as $$
 declare
-  v_user uuid := auth.uid();
-  v_now timestamptz := clock_timestamp();
-  v_last timestamptz;
-  v_delta bigint;
+  v_user     uuid := auth.uid();
+  v_now      timestamptz := clock_timestamp();
+  v_today    date := (clock_timestamp() at time zone 'Asia/Tokyo')::date;
+  v_last     timestamptz;
+  v_from     timestamptz;
+  v_credit   timestamptz;
+  v_day      date;
+  v_day_ms   bigint;
+  v_delta    bigint;
+  -- The client beats every 30 s, so every other beat earns credit.
+  c_min_gap    constant interval := interval '50 seconds';
+  c_max_credit constant bigint := 90000;
+  c_daily_cap  constant bigint := 12 * 60 * 60 * 1000;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
   select last_heartbeat into v_last
@@ -324,7 +408,28 @@ begin
     for update;
   if not found then return 0; end if;
 
-  v_delta := greatest(0, least(60000, floor(extract(epoch from (v_now - v_last)) * 1000)::bigint));
+  insert into public.study_time_guard (user_id, day)
+    values (v_user, v_today)
+    on conflict (user_id) do nothing;
+  select guard.last_credit_at, guard.day, guard.day_ms
+    into v_credit, v_day, v_day_ms
+    from public.study_time_guard as guard
+    where guard.user_id = v_user
+    for update;
+  if v_day is distinct from v_today then v_day_ms := 0; end if;
+
+  -- Too soon after this learner's last credit: leave the session's clock
+  -- where it was, so the elapsed time is credited by the next beat, not lost.
+  if not p_close and v_credit is not null and v_now - v_credit < c_min_gap then
+    return 0;
+  end if;
+
+  -- Measure from the later of this session's last beat and the learner's last
+  -- credit on ANY session: one wall-clock minute is billed once.
+  v_from := greatest(v_last, coalesce(v_credit, v_last));
+  v_delta := greatest(0, least(c_max_credit, floor(extract(epoch from (v_now - v_from)) * 1000)::bigint));
+  v_delta := least(v_delta, greatest(0, c_daily_cap - v_day_ms));
+
   update public.study_sessions
     set last_heartbeat = v_now,
         credited_ms = credited_ms + v_delta,
@@ -336,8 +441,16 @@ begin
       set total_study_ms = total_study_ms + v_delta,
           updated_at = now()
       where user_id = v_user;
+    update public.study_time_guard
+      set last_credit_at = v_now, day = v_today, day_ms = v_day_ms + v_delta
+      where user_id = v_user;
+    return v_delta;
   end if;
-  return case when v_delta >= 1000 then v_delta else 0 end;
+
+  update public.study_time_guard
+    set day = v_today, day_ms = v_day_ms
+    where user_id = v_user;
+  return 0;
 end;
 $$;
 
@@ -368,22 +481,27 @@ returns table (
   completed_count bigint,
   completion_percent integer,
   total_study_ms bigint,
-  today_study_ms bigint
+  today_study_ms bigint,
+  has_avatar_photo boolean
 )
 language sql stable security definer set search_path = public as $$
   select ranked.rank, ranked.user_id, ranked.display_name, ranked.avatar_type,
     ranked.avatar_data, ranked.streak, ranked.completed_count,
-    ranked.completion_percent, ranked.total_study_ms, ranked.today_study_ms
+    ranked.completion_percent, ranked.total_study_ms, ranked.today_study_ms,
+    ranked.has_avatar_photo
   from (
     select
       row_number() over (order by coalesce(lp.completed_count, 0) desc, up.streak desc, up.created_at asc) as rank,
       up.user_id,
       up.display_name,
       up.avatar_type,
-      -- Avatars are shared on purpose: the board shows every learner the same
-      -- picture their account shows. Photos used to be nulled out here because
-      -- they never left the device that chose them.
-      up.avatar_data,
+      -- A preset pet id is a few bytes and still ships inline. An uploaded
+      -- photo (up to 200 KB) does not: 100 of them made one board load tens of
+      -- megabytes. The client asks get_leaderboard_avatar() for each photo it
+      -- shows; an older client simply renders the default pet instead.
+      case when up.avatar_type = 'preset' and char_length(up.avatar_data) <= 64
+        then up.avatar_data else null end as avatar_data,
+      (up.avatar_type = 'upload' and up.avatar_data like 'data:image/%') as has_avatar_photo,
       up.streak,
       coalesce(lp.completed_count, 0) as completed_count,
       least(100, round(
@@ -418,6 +536,25 @@ $$;
 revoke all on function public.get_leaderboard(integer) from public, anon;
 grant execute on function public.get_leaderboard(integer) to authenticated;
 
+-- One learner's avatar, for a row the board says has a photo. Only learners
+-- who appear on the board are served, which is exactly who the photo was
+-- shared with before.
+create or replace function public.get_leaderboard_avatar(p_user_id uuid)
+returns table (user_id uuid, avatar_type text, avatar_data text)
+language sql stable security definer set search_path = public as $$
+  select up.user_id, up.avatar_type, up.avatar_data
+  from public.user_profiles up
+  where auth.uid() is not null
+    and up.user_id = p_user_id
+    and (
+      up.streak > 0
+      or exists (select 1 from public.learning_progress lp where lp.user_id = up.user_id)
+    );
+$$;
+
+revoke all on function public.get_leaderboard_avatar(uuid) from public, anon;
+grant execute on function public.get_leaderboard_avatar(uuid) to authenticated;
+
 -- ---------------------------------------------------------------------------
 -- 9. touch_user_streak — atomic day-bump streak (Asia/Tokyo timezone).
 -- Always operates on auth.uid(); the parameter is kept for backwards
@@ -431,6 +568,7 @@ declare
   v_target     uuid := coalesce(p_user_id, auth.uid());
   v_today      date := (now() at time zone 'Asia/Tokyo')::date;
   v_yesterday  date := v_today - 1;
+  v_day_start  timestamptz := date_trunc('day', now() at time zone 'Asia/Tokyo') at time zone 'Asia/Tokyo';
   v_cur_streak int;
   v_cur_last   date;
 begin
@@ -446,14 +584,27 @@ begin
     where up.user_id = v_target
     for update;
 
-  if v_cur_last is null then
-    update public.user_profiles
-      set streak = 1, last_study_date = v_today, updated_at = now()
-      where user_id = v_target;
-    return query select 1, v_today;
-  elsif v_cur_last = v_today then
+  if v_cur_last = v_today then
     return query select v_cur_streak, v_cur_last;
-  elsif v_cur_last = v_yesterday then
+    return;
+  end if;
+
+  -- A browser can call this directly; without evidence of study today it
+  -- reports the streak unchanged instead of advancing it. A lesson completed
+  -- today (set_lesson_completion inserts that row before calling here) or a
+  -- minute of server-credited study time both count.
+  if not exists (
+    select 1 from public.learning_progress
+    where user_id = v_target and completed_at >= v_day_start
+  ) and coalesce((
+    select sum(sessions.credited_ms) from public.study_sessions as sessions
+    where sessions.user_id = v_target and sessions.started_at >= v_day_start
+  ), 0) < 60000 then
+    return query select coalesce(v_cur_streak, 0), v_cur_last;
+    return;
+  end if;
+
+  if v_cur_last = v_yesterday then
     update public.user_profiles
       set streak = v_cur_streak + 1, last_study_date = v_today, updated_at = now()
       where user_id = v_target;
@@ -472,7 +623,8 @@ grant execute on function public.touch_user_streak(uuid) to authenticated;
 
 -- Atomic, idempotent completion mutation. Direct progress writes are revoked
 -- below so streak and progress cannot diverge and unknown lesson ids cannot
--- be used to game the leaderboard.
+-- be used to game the leaderboard. At most 40 new completions per Tokyo day;
+-- over the cap it raises, so the client keeps the mutation queued for later.
 create or replace function public.set_lesson_completion(
   p_lesson_id text,
   p_category_id text,
@@ -485,6 +637,7 @@ declare
   v_changed text;
   v_streak integer;
   v_last date;
+  v_today_count integer;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
   if not exists (
@@ -495,6 +648,20 @@ begin
   end if;
 
   if p_done then
+    if not exists (
+      select 1 from public.learning_progress
+      where user_id = v_user and lesson_id = p_lesson_id
+    ) then
+      perform pg_advisory_xact_lock(hashtextextended('lesson_completion:' || v_user::text, 0));
+      select count(*) into v_today_count
+        from public.learning_progress
+        where user_id = v_user
+          and completed_at >= date_trunc('day', now() at time zone 'Asia/Tokyo') at time zone 'Asia/Tokyo';
+      if v_today_count >= 40 then
+        raise exception 'lesson_completion_daily_limit'
+          using hint = 'At most 40 lesson completions per day';
+      end if;
+    end if;
     insert into public.learning_progress (user_id, lesson_id, category_id)
       values (v_user, p_lesson_id, p_category_id)
       on conflict (user_id, lesson_id) do nothing
@@ -709,6 +876,34 @@ create table if not exists public.exam_attempts (
 create index if not exists exam_attempts_user_created_idx
   on public.exam_attempts (user_id, created_at desc);
 
+-- At most 20 graded attempts per learner per rolling 24 hours.
+create or replace function public.limit_exam_attempts()
+returns trigger
+language plpgsql set search_path = public as $$
+declare
+  v_recent integer;
+begin
+  -- Serialise one learner's inserts so two concurrent submits cannot both
+  -- read 19 and both pass.
+  perform pg_advisory_xact_lock(hashtextextended('exam_attempts:' || new.user_id::text, 0));
+  select count(*) into v_recent
+    from public.exam_attempts
+    where user_id = new.user_id
+      and created_at > now() - interval '24 hours';
+  if v_recent >= 20 then
+    raise exception 'exam_attempt_rate_limited'
+      using hint = 'At most 20 exam attempts per 24 hours';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists exam_attempts_rate_limit on public.exam_attempts;
+create trigger exam_attempts_rate_limit
+  before insert on public.exam_attempts
+  for each row execute function public.limit_exam_attempts();
+revoke all on function public.limit_exam_attempts() from public, anon, authenticated;
+
 alter table public.exam_attempts enable row level security;
 
 drop policy if exists "exam attempts read self" on public.exam_attempts;
@@ -774,3 +969,72 @@ $$;
 
 revoke all on function public.consume_ai_calls(integer) from public, anon;
 grant execute on function public.consume_ai_calls(integer) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 14. ai_global_ledger — one daily AI budget shared by every learner, on top of
+-- the per-learner ledger above. consume_ai_budget() spends from both at once
+-- and is service-role only: a browser calling it could burn the shared cap.
+-- See supabase/migrations/20261218090000_abuse_limits.sql.
+-- ---------------------------------------------------------------------------
+create table if not exists public.ai_global_ledger (
+  day         date primary key,
+  call_count  integer not null default 0 check (call_count >= 0),
+  updated_at  timestamptz not null default now()
+);
+alter table public.ai_global_ledger enable row level security;
+revoke all on public.ai_global_ledger from anon, authenticated;
+
+-- Spends one call from the learner's daily budget AND from the budget every
+-- learner shares, atomically. Returns the learner's count after the call,
+-- -1 when the learner's own ceiling refused it, -2 when the shared one did
+-- (the learner's slot is handed back in that case).
+create or replace function public.consume_ai_budget(
+  p_user_id uuid,
+  p_user_max integer,
+  p_global_max integer
+)
+returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  v_day        date := (now() at time zone 'Asia/Tokyo')::date;
+  v_user_new   integer;
+  v_global_new integer;
+begin
+  if p_user_id is null then
+    raise exception 'consume_ai_budget: user id required';
+  end if;
+  if p_user_max is null or p_user_max < 1 or p_global_max is null or p_global_max < 1 then
+    raise exception 'consume_ai_budget: limits must be at least 1';
+  end if;
+
+  insert into public.ai_call_ledger (user_id, day, call_count)
+  values (p_user_id, v_day, 1)
+  on conflict (user_id, day)
+    do update set call_count = public.ai_call_ledger.call_count + 1,
+                  updated_at = now()
+    where public.ai_call_ledger.call_count < p_user_max
+  returning call_count into v_user_new;
+  if v_user_new is null then
+    return -1;
+  end if;
+
+  insert into public.ai_global_ledger (day, call_count)
+  values (v_day, 1)
+  on conflict (day)
+    do update set call_count = public.ai_global_ledger.call_count + 1,
+                  updated_at = now()
+    where public.ai_global_ledger.call_count < p_global_max
+  returning call_count into v_global_new;
+  if v_global_new is null then
+    update public.ai_call_ledger
+      set call_count = greatest(0, call_count - 1), updated_at = now()
+      where user_id = p_user_id and day = v_day;
+    return -2;
+  end if;
+
+  return v_user_new;
+end;
+$$;
+
+revoke all on function public.consume_ai_budget(uuid, integer, integer) from public, anon, authenticated;
+grant execute on function public.consume_ai_budget(uuid, integer, integer) to service_role;
