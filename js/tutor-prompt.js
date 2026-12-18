@@ -3,7 +3,7 @@
 // so the evaluation set (data/ai-eval, scripts/eval-tutor.mjs) and its
 // regression test build exactly the prompts the app sends.
 
-/** Cap on the lesson JSON handed to the tutor. The largest book lesson is ~13.3k characters. */
+/** Cap on the lesson JSON handed to the tutor. The largest book lesson (l5d1, with furigana) is ~14.6k characters. */
 export const TUTOR_CONTEXT_MAX_CHARS = 16000;
 
 const FIRST_CHALLENGE_PROMPT = '始めましょう。最初の課題をください。';

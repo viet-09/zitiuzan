@@ -1367,7 +1367,7 @@
               "id": "r1d5",
               "day": 5,
               "type": "lesson",
-              "title": "{利用案内|りようあんない}",
+              "title": "{利用|りよう}{案内|あんない}",
               "titleEn": "User Guides"
             },
             {
@@ -1381,7 +1381,7 @@
               "id": "r1d7",
               "day": 7,
               "type": "practice",
-              "title": "{実戦問題|じっせんもんだい}",
+              "title": "{実戦|じっせん}{問題|もんだい}",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -1435,7 +1435,7 @@
               "id": "r2d7",
               "day": 7,
               "type": "practice",
-              "title": "{実戦問題|じっせんもんだい}",
+              "title": "{実戦|じっせん}{問題|もんだい}",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -1489,7 +1489,7 @@
               "id": "r3d7",
               "day": 7,
               "type": "practice",
-              "title": "{実戦問題|じっせんもんだい}",
+              "title": "{実戦|じっせん}{問題|もんだい}",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -1543,7 +1543,7 @@
               "id": "r4d7",
               "day": 7,
               "type": "practice",
-              "title": "{実戦問題|じっせんもんだい}",
+              "title": "{実戦|じっせん}{問題|もんだい}",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -1555,21 +1555,21 @@
               "id": "r5d1",
               "day": 1,
               "type": "lesson",
-              "title": "見出し①",
+              "title": "{見出|みだ}し①",
               "titleEn": "Headlines ①"
             },
             {
               "id": "r5d2",
               "day": 2,
               "type": "lesson",
-              "title": "見出し②",
+              "title": "{見出|みだ}し②",
               "titleEn": "Headlines ②"
             },
             {
               "id": "r5d3",
               "day": 3,
               "type": "lesson",
-              "title": "記事",
+              "title": "{記事|きじ}",
               "titleEn": "Articles"
             },
             {
@@ -1590,14 +1590,14 @@
               "id": "r5d6",
               "day": 6,
               "type": "lesson",
-              "title": "書評",
+              "title": "{書評|しょひょう}",
               "titleEn": "Critiques"
             },
             {
               "id": "r5d7",
               "day": 7,
               "type": "practice",
-              "title": "実戦問題",
+              "title": "{実戦|じっせん}{問題|もんだい}",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -1609,49 +1609,49 @@
               "id": "r6d1",
               "day": 1,
               "type": "lesson",
-              "title": "言語に関する文章",
+              "title": "{言語|げんご}に{関|かん}する{文章|ぶんしょう}",
               "titleEn": "Articles on Linguistics"
             },
             {
               "id": "r6d2",
               "day": 2,
               "type": "lesson",
-              "title": "化学に関する文章",
+              "title": "{化学|かがく}に{関|かん}する{文章|ぶんしょう}",
               "titleEn": "Article on Chemistry"
             },
             {
               "id": "r6d3",
               "day": 3,
               "type": "lesson",
-              "title": "生物に関する文章",
+              "title": "{生物|せいぶつ}に{関|かん}する{文章|ぶんしょう}",
               "titleEn": "Article on Biology"
             },
             {
               "id": "r6d4",
               "day": 4,
               "type": "lesson",
-              "title": "物理に関する文章",
+              "title": "{物理|ぶつり}に{関|かん}する{文章|ぶんしょう}",
               "titleEn": "Article on Physics"
             },
             {
               "id": "r6d5",
               "day": 5,
               "type": "lesson",
-              "title": "医学に関する文章",
+              "title": "{医学|いがく}に{関|かん}する{文章|ぶんしょう}",
               "titleEn": "Article on Medicine"
             },
             {
               "id": "r6d6",
               "day": 6,
               "type": "lesson",
-              "title": "数学に関する文章",
+              "title": "{数学|すうがく}に{関|かん}する{文章|ぶんしょう}",
               "titleEn": "Articles on Mathematics"
             },
             {
               "id": "r6d7",
               "day": 7,
               "type": "practice",
-              "title": "実戦問題",
+              "title": "{実戦|じっせん}{問題|もんだい}",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -1671,35 +1671,35 @@
               "id": "l1d1",
               "day": 1,
               "type": "lesson",
-              "title": "第1章 準備しよう 1 発音に関する聞き取り",
+              "title": "{第|だい}1{章|しょう} {準備|じゅんび}しよう 1 {発音|はつおん}に{関|かん}する{聞|き}き{取|と}り",
               "titleEn": "Chapter 1: Mastering the Basics 1 Correctly Understanding Pronunciation"
             },
             {
               "id": "l1d2",
               "day": 2,
               "type": "lesson",
-              "title": "文法に関する聞き取り①",
+              "title": "{文法|ぶんぽう}に{関|かん}する{聞|き}き{取|と}り①",
               "titleEn": "Correctly Understanding Grammar ①"
             },
             {
               "id": "l1d3",
               "day": 3,
               "type": "lesson",
-              "title": "文法に関する聞き取り②",
+              "title": "{文法|ぶんぽう}に{関|かん}する{聞|き}き{取|と}り②",
               "titleEn": "Correctly Understanding Grammar ②"
             },
             {
               "id": "l1d4",
               "day": 4,
               "type": "lesson",
-              "title": "会話表現",
+              "title": "{会話|かいわ}{表現|ひょうげん}",
               "titleEn": "Conversational Phrases"
             },
             {
               "id": "l1d5",
               "day": 5,
               "type": "lesson",
-              "title": "まとめ問題",
+              "title": "まとめ{問題|もんだい}",
               "titleEn": "Mastering the Basics"
             }
           ]
@@ -1711,49 +1711,49 @@
               "id": "l2d1",
               "day": 1,
               "type": "lesson",
-              "title": "どんな返事をしますか―即時応答―",
+              "title": "どんな{返事|へんじ}をしますか－{即時|そくじ}{応答|おうとう}－",
               "titleEn": "Pick out the expressions and forms of intonation regularly used in conversation!"
             },
             {
               "id": "l2d2",
               "day": 2,
               "type": "lesson",
-              "title": "これから何をしますか-課題理解-",
+              "title": "これから{何|なに}をしますか－{課題|かだい}{理解|りかい}－",
               "titleEn": ""
             },
             {
               "id": "l2d3",
               "day": 3,
               "type": "lesson",
-              "title": "どうしてですか-ポイント理解-",
+              "title": "どうしてですか－ポイント{理解|りかい}－",
               "titleEn": "Use the information given in the question and answer selections and try to anticipate what the speakers will discuss!"
             },
             {
               "id": "l2d4",
               "day": 4,
               "type": "lesson",
-              "title": "どんな内容ですかー概要理解ー",
+              "title": "どんな{内容|ないよう}ですか－{概要|がいよう}{理解|りかい}－",
               "titleEn": ""
             },
             {
               "id": "l2d5",
               "day": 5,
               "type": "lesson",
-              "title": "どうすることにしますかー統合理解①ー",
+              "title": "どうすることにしますか－{統合|とうごう}{理解|りかい}①－",
               "titleEn": ""
             },
             {
               "id": "l2d6",
               "day": 6,
               "type": "lesson",
-              "title": "どれにしますか－統合理解(2)－",
+              "title": "どれにしますか－{統合|とうごう}{理解|りかい}②－",
               "titleEn": ""
             },
             {
               "id": "l2d7",
               "day": 7,
               "type": "lesson",
-              "title": "まとめ問題",
+              "title": "まとめ{問題|もんだい}",
               "titleEn": "Chapter 2: Recognizing the Question Patterns"
             }
           ]
@@ -1765,35 +1765,35 @@
               "id": "l3d1",
               "day": 1,
               "type": "lesson",
-              "title": "指示や説明を聞こう",
+              "title": "{指示|しじ}や{説明|せつめい}を{聞|き}こう",
               "titleEn": "Following Instructions and Explanations"
             },
             {
               "id": "l3d2",
               "day": 2,
               "type": "lesson",
-              "title": "会話を聞こう",
+              "title": "{会話|かいわ}を{聞|き}こう",
               "titleEn": "Understanding Conversations"
             },
             {
               "id": "l3d3",
               "day": 3,
               "type": "lesson",
-              "title": "電話の会話やメッセージを聞こう",
+              "title": "{電話|でんわ}の{会話|かいわ}やメッセージを{聞|き}こう",
               "titleEn": "Understanding Phone Conversations and Messages"
             },
             {
               "id": "l3d4",
               "day": 4,
               "type": "lesson",
-              "title": "意見や感想を聞こう",
+              "title": "{意見|いけん}や{感想|かんそう}を{聞|き}こう",
               "titleEn": "Catching People's Opinions and Thoughts"
             },
             {
               "id": "l3d5",
               "day": 5,
               "type": "lesson",
-              "title": "まとめ問題",
+              "title": "まとめ{問題|もんだい}",
               "titleEn": "Chapter 3: Understanding Different Types of Conversation"
             }
           ]
@@ -1805,14 +1805,14 @@
               "id": "l4d1",
               "day": 1,
               "type": "lesson",
-              "title": "町で",
+              "title": "{町|まち}で",
               "titleEn": "Around Town"
             },
             {
               "id": "l4d2",
               "day": 2,
               "type": "lesson",
-              "title": "気象情報・交通情報",
+              "title": "{気象|きしょう}{情報|じょうほう}・{交通|こうつう}{情報|じょうほう}",
               "titleEn": "Weather and Traffic Reports"
             },
             {
@@ -1826,14 +1826,14 @@
               "id": "l4d4",
               "day": 4,
               "type": "lesson",
-              "title": "いろいろな場面で",
+              "title": "いろいろな{場面|ばめん}で",
               "titleEn": "Different Situations"
             },
             {
               "id": "l4d5",
               "day": 5,
               "type": "lesson",
-              "title": "まとめ問題",
+              "title": "まとめ{問題|もんだい}",
               "titleEn": "Chapter 4: Understanding the Language Around You"
             }
           ]
@@ -1845,7 +1845,7 @@
               "id": "l5d1",
               "day": 1,
               "type": "lesson",
-              "title": "総まとめ問題",
+              "title": "{総|そう}まとめ{問題|もんだい}",
               "titleEn": "Comprehensive Review"
             }
           ]

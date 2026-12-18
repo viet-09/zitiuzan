@@ -76,7 +76,10 @@ test('a new multi-answer or ordering review survives the older choice-only migra
   const migration = { [row.key]: { from: 'legacy-choice' } };
   assert.deepEqual(applyAnswerKeyMigration([row], migration).changed, []);
   assert.equal(buildMiniTest([row], { now, includeRetention:true }).length, 0);
-  assert.equal(buildStudySession({ lessons, reviews:[row], now }).steps[0].phase,'context');
+  // The daily session asks it in its printed form instead of sending the learner to the lesson.
+  const [first] = buildStudySession({ lessons, reviews:[row], now }).steps;
+  assert.equal(first.phase,'review');
+  assert.equal(first.items[0].isForm, true);
 });
 test('self-rated recall stays scheduled without counting as assessed knowledge', () => {
   const card = { ...recover(original), source: 'flashcard' };

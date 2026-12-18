@@ -24,7 +24,7 @@ Quá trình nhận diện chạy khi đọc dữ liệu. Chỉ khi người họ
 
 | Phép kiểm tra | Kết quả và giới hạn |
 |---|---|
-| `npm run check` và `npm audit` | 257 kiểm thử đạt, không bỏ qua. 94/94 tệp qua kiểm tra cú pháp. 233 bài, 1.971 câu, 0 cảnh báo cấu trúc. npm không báo lỗ hổng phụ thuộc. |
+| `npm run check` và `npm audit` | 285 kiểm thử đạt, không bỏ qua. 97/97 tệp qua kiểm tra cú pháp. 233 bài, 1.974 câu, 0 cảnh báo cấu trúc. npm không báo lỗ hổng phụ thuộc (không đổi phụ thuộc từ lần chạy audit trước). |
 | `npm run audit:content` | 1.811 câu có nguồn khóa sách. 160 câu Ngữ pháp 7日目 thiếu tập 別冊 đúng ấn bản. Phản hồi trung tính và không cộng vào năng lực. |
 | [Rà đề thi và SHA-256](EXAM_SOURCE_AUDIT.md) | 2.225/3.199 câu đã đối chiếu. 94 chỉ số đáp án đã sửa trong 12 bản riêng. Còn 974 câu chưa đối chiếu, một mâu thuẫn nguồn, bốn đề thiếu lựa chọn và 16 câu có lựa chọn trùng. SQL chạy thành công trên bản sao PostgreSQL, thử chạy lại và hoàn tác khi dữ liệu khác. Chưa ghi vào Supabase. |
 | `npm run test:e2e` | Chrome cục bộ một worker đạt 23/23. Chạy lại với CI=1 và Chromium Headless Shell 1234 trên Windows, ba worker đạt 23/23. Có bài học, viết tay, ôn, phiên học, thi, gia sư, giao diện thoại, trợ năng và mở lại ngoại tuyến sau khi đã tải. SDK Supabase thật với phản hồi mô phỏng cho tài khoản quay lại. Không dựa vào JSON đề riêng trong CI. |
@@ -68,7 +68,7 @@ Ngày kiểm tra: 14/12/2026 (JST). Nhánh `main`, cache PWA `n2-journal-v45`.
 
 | Hạng mục | v44 | VFinal |
 |---|---|---|
-| Đáp án lấy từ sách in | 1.899 câu, trong đó 478 đáp án do AI suy luận và 122 câu không chấm được (hai nhóm có thể giao nhau) | 1.811/1.971 câu có khóa in trong sách và số trang PDF; 0 đáp án AI; 160 câu chưa có khóa (thiếu 別冊) |
+| Đáp án lấy từ sách in | 1.899 câu, trong đó 478 đáp án do AI suy luận và 122 câu không chấm được (hai nhóm có thể giao nhau) | 1.814/1.974 câu có khóa in trong sách và số trang PDF; 0 đáp án AI; 160 câu chưa có khóa (thiếu 別冊) |
 | Dạng câu hỏi | Chỉ chọn một | Thêm 並べ替え (sắp xếp), chọn nhiều đáp án, câu viết (hiện đáp án, không tự chấm), ○/× kèm câu sửa in trong sách |
 | Bài đọc | 16 bài lệch ngày, 7 câu bị cách ly | Dựng lại theo thứ tự sách; 0 lệch ngày, 0 câu chỉ có lựa chọn số |
 | Học hằng ngày | Nút chỉ mở một bài | Một nút chạy cả phiên: khởi động → ôn đến hạn (lỗi sai trước) → thẻ nhớ → bài mới → tổng kết |
@@ -89,10 +89,10 @@ Ngày kiểm tra: 14/12/2026 (JST). Nhánh `main`, cache PWA `n2-journal-v45`.
 | Từ vựng | 56 | 581 | 581 | 0 | 0 |
 | Ngữ pháp | 56 | 526 | 366 | 160 | 72 |
 | Đọc hiểu | 42 | 138 | 138 | 0 | 34 |
-| Nghe hiểu | 23 | 152 | 152 | 0 | 3 |
-| **Tổng** | **233** | **1.971** | **1.811** | **160** | **109** |
+| Nghe hiểu | 23 | 155 | 155 | 0 | 3 |
+| **Tổng** | **233** | **1.974** | **1.814** | **160** | **109** |
 
-- Số câu tăng từ 1.899 lên 1.971 vì hai lý do. Câu có nhiều chỗ trống được tách thành một câu cho mỗi chỗ trống, như sách in. Các câu nghe bị thiếu được bổ sung từ sách. ID 233 bài giữ nguyên.
+- Số câu tăng từ 1.899 lên 1.974 vì hai lý do. Câu có nhiều chỗ trống được tách thành một câu cho mỗi chỗ trống, như sách in. Các câu nghe bị thiếu được bổ sung từ sách. ID 233 bài giữ nguyên.
 - `npm run audit:content` hiện gắn cờ 160 bản ghi (v44: 643). Đó đúng là 160 câu 7日目 実戦 của sách Ngữ pháp. Sách ghi 答えは別冊, và tập 別冊 không có trong bản scan. Các câu này giữ nhãn `unverified`: ứng dụng chỉ hiện đáp án lưu sẵn như gợi ý tham khảo, và không tính vào chỉ số năng lực.
 - **Bảo toàn tiến độ.** `js/review-migrations.js` ánh xạ 432 khóa ôn tập. Lệnh này chạy khi khởi động và sau mỗi lần kéo dữ liệu từ cloud.
   - 136 bản ghi chuyển sang câu đã sửa. Nếu bản ghi được chấm theo khóa cũ sai, nó được đặt lại thành "đến hạn ngay".
@@ -109,7 +109,7 @@ Ngày kiểm tra: 14/12/2026 (JST). Nhánh `main`, cache PWA `n2-journal-v45`.
 
 - **Bắt đầu phiên học:** một luồng liên tục, gồm các bước sau.
   - Khởi động bằng mục đã biết.
-  - Ôn mục đến hạn, lỗi sai trước.
+  - Ôn mục đến hạn, lỗi sai trước. Câu sắp xếp, chọn nhiều và câu viết (109 câu) hiện đúng dạng như trong bài, kèm hội thoại hoặc audio của câu.
   - Thẻ nhớ đến hạn.
   - Bài đọc/nghe có mục đến hạn.
   - Bài mới theo kế hoạch: nội dung, luyện tập có khóa từ sách, thẻ nhớ.
@@ -125,7 +125,6 @@ Ngày kiểm tra: 14/12/2026 (JST). Nhánh `main`, cache PWA `n2-journal-v45`.
 
   Đây là thuật toán khoảng cách đơn giản, **không phải FSRS**, và chưa được hiệu chỉnh bằng dữ liệu học thật.
 - **Giới hạn đã biết:**
-  - Chỉ câu chọn một có khóa in trong sách được đưa vào lịch ôn. 109 câu sắp xếp/chọn nhiều/viết được luyện trong bài nhưng chưa có lịch ôn riêng.
   - Kết quả kiểm tra đầu vào lưu trên thiết bị, chưa đồng bộ giữa thiết bị.
   - Kiểm tra đầu vào chỉ ước lượng thô cho 3 kỹ năng; Đọc và Nghe chưa được đánh giá.
 
@@ -220,11 +219,11 @@ Giữ nguyên bản sắc: nền giấy kem, chữ đen/đỏ, phong cách sổ 
 
 | Kiểm tra | Kết quả |
 |---|---|
-| `npm test` | 245/245 |
-| `npm run check:syntax` | 91/91 tệp |
-| `npm run validate:data` | PASS: 20 JSON, 233 bài, 1.971 câu, 0 cảnh báo |
-| `npm run check:version` | PASS: v45 |
-| Playwright `--workers=1` | 20/20 (chạy cục bộ, sau mọi thay đổi) |
+| `npm test` | 285/285 |
+| `npm run check:syntax` | 97/97 tệp |
+| `npm run validate:data` | PASS: 20 JSON, 233 bài, 1.974 câu, 0 cảnh báo |
+| `npm run check:version` | PASS: v46 |
+| Playwright `--workers=1` | 32/32 (chạy cục bộ, sau mọi thay đổi) |
 | Audit giáo trình | 160 cờ, đều là câu thiếu 別冊 |
 | Audio | 147/147 HTTP 200 |
 | Đánh giá gia sư AI | 11/11 (`gemini-3.5-flash-lite`) |

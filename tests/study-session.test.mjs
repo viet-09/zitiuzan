@@ -45,6 +45,24 @@ test('due reviews become a warm-up of known items and a review that puts mistake
   assert.ok(!JSON.stringify(steps).includes('g1d2:q1'), 'an item due next week waits');
 });
 
+test('ordering, choose-all and written questions are asked in the review step, not left to the lesson', () => {
+  const form = (key, categoryId, lastResult) => question(key, lastResult, due, { categoryId, options: ['x', 'y', 'z'], correctIndex: -1, correctAnswer: 'x → y → z' });
+  const reviews = [
+    question('g1d1:q0', 'correct'),
+    form('g1d4:q5', 'grammar', 'correct'),
+    form('r1d1:q0', 'reading', 'wrong'),
+    form('l1d1:q2', 'listening', 'correct'),
+    question('r1d2:q1', 'wrong', due, { categoryId: 'reading' }),
+  ];
+  const steps = buildStudySession({ lessons, reviews, now: NOW, minutes: 30 }).steps;
+  const byPhase = Object.fromEntries(steps.map((step) => [step.phase, step]));
+  assert.deepEqual(byPhase.warmup.items.map((item) => item.reviewKey), ['g1d1:q0'], 'the warm-up keeps to quick single choices');
+  assert.deepEqual(byPhase.review.items.map((item) => [item.reviewKey, Boolean(item.isForm)]), [['r1d1:q0', true], ['g1d4:q5', true], ['l1d1:q2', true]]);
+  assert.equal(byPhase.review.items[0].correctAnswer, 'x → y → z');
+  // A single-choice reading question still needs its passage, so its lesson is opened.
+  assert.deepEqual(steps.filter((step) => step.phase === 'context').map((step) => step.lessonId), ['r1d2']);
+});
+
 test('a placement start week moves where a category plan begins', () => {
   const steps = buildStudySession({ lessons, now: NOW, startWeeks: { kanji: 3 } }).steps;
   assert.deepEqual(steps.filter((step) => step.kind === 'lesson').map((step) => step.lessonId), ['k3d1', 'g1d1']);

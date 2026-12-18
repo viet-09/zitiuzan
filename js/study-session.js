@@ -1,8 +1,8 @@
-// Guided daily session: one start button runs a warm-up, the due reviews (mistakes first),
-// due recall cards, lessons that need their passage or audio, the next lessons of the
-// plan, then a summary. Every step comes from the learner's own records or the
+// Guided daily session: one start button runs a warm-up, the due reviews (mistakes first,
+// ordering, choose-all and written questions in their printed form), due recall cards,
+// lessons that need their passage or audio, the next lessons of the plan, then a summary. Every step comes from the learner's own records or the
 // curriculum; a step with nothing behind it is left out, never padded.
-import { buildDailyPlan, buildMiniTest, getDueReviews, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
+import { buildDailyPlan, buildMiniTest, getDueReviews, isPracticeForm, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 
 export const SESSION_STORAGE_KEY = 'n2_study_session_v1';
 const WARMUP_SIZE = 3;
@@ -23,7 +23,7 @@ const questionStep = (phase, title, items) => items.length && { kind: 'questions
  */
 export function buildStudySession({ lessons, progress = {}, reviews = [], minutes = 30, focus = '', startWeeks = {}, examHistory = [], now = new Date() }) {
   const budget = [15, 30, 60, 90].includes(Number(minutes)) ? Number(minutes) : 30;
-  const due = buildMiniTest(reviews, { now, limit: 500, includeRetention: true });
+  const due = buildMiniTest(reviews, { now, limit: 500, includeRetention: true, includeForms: true });
   const known = due.filter((item) => item.lastResult === 'correct');
   const mistakes = due.filter((item) => item.lastResult !== 'correct');
   const reviewCap = Math.max(3, Math.floor(budget / 3));
@@ -32,7 +32,7 @@ export function buildStudySession({ lessons, progress = {}, reviews = [], minute
     .slice(0, Math.max(5, Math.round(budget / 2)))
     .map((review) => ({ reviewKey: review.key, lessonId: review.lessonId, categoryId: review.categoryId, prompt: review.prompt, correctAnswer: review.correctAnswer }));
   const contextLessons = [...new Set(dueRecords
-    .filter((review) => review.source === 'lesson-book' && reviewRequiresLesson(review))
+    .filter((review) => review.source === 'lesson-book' && reviewRequiresLesson(review) && !isPracticeForm(review))
     .map((review) => review.lessonId))].slice(0, CONTEXT_LESSONS);
   const newLessons = buildDailyPlan({ lessons, progress, reviews, now, minutes: budget, focus, startWeeks, examHistory, maxItems: 3 })
     .filter((item) => item.type === 'lesson' && !contextLessons.includes(item.lessonId));
@@ -47,9 +47,10 @@ export function buildStudySession({ lessons, progress = {}, reviews = [], minute
     return slice;
   };
   const missed = allocate(mistakes, 1, reviewCap);
-  const warmup = allocate(known, 0.5, WARMUP_SIZE);
+  // The warm-up is quick single choices; ordering and written questions wait for the review step.
+  const warmup = allocate(known.filter((item) => !item.isForm), 0.5, WARMUP_SIZE);
   const recall = allocate(cards, 0.5, cards.length);
-  const other = allocate(known.slice(warmup.length), 1, reviewCap - missed.length);
+  const other = allocate(known.filter((item) => !warmup.includes(item)), 1, reviewCap - missed.length);
 
   const steps = [
     questionStep('warmup', 'Khởi động', warmup),

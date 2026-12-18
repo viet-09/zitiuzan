@@ -55,10 +55,11 @@ function evidenceFor(category) {
       corrections.push(correction);
     }
     for (const [lessonId, entry] of Object.entries(file.lessons || {})) {
-      const target = lessons[lessonId] ||= { questions: new Map(), addQuestions: null, script: null };
+      const target = lessons[lessonId] ||= { questions: new Map(), addQuestions: null, script: null, title: null };
       // A later file (the maintainer's) overrides a whole question entry.
       for (const question of entry.questions || []) target.questions.set(question.index, question);
       if (entry.addQuestions) target.addQuestions = entry.addQuestions;
+      if (entry.title) target.title = entry.title;
       if (['new', 'corrected'].includes(entry.scriptStatus) && entry.script) target.script = entry.script;
     }
   }
@@ -218,7 +219,42 @@ function applyCategory(category, book) {
       lesson.script = entry.script;
       log.push(`script ${lessonId} (${entry.script.length} chars)`);
     }
+    if (entry.title && lesson.title !== entry.title) {
+      lesson.title = entry.title;
+      log.push(`title ${lessonId}`);
+    }
   }
+}
+
+const plainText = (value) => String(value ?? '').replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1');
+
+/**
+ * Display furigana for the listening text (verification/listening-furigana.json). A string is
+ * replaced only while its plain text is the one the furigana was made for.
+ */
+function applyListeningFurigana(book) {
+  const path = `${EVIDENCE}listening-furigana.json`;
+  if (!existsSync(path)) return;
+  let stale = 0;
+  const put = (holder, key, annotated) => {
+    if (typeof annotated !== 'string' || typeof holder?.[key] !== 'string') return;
+    if (plainText(holder[key]) === plainText(annotated)) holder[key] = annotated;
+    else stale += 1;
+  };
+  for (const [lessonId, entry] of Object.entries(readJson(path).lessons)) {
+    const lesson = book[lessonId];
+    if (!lesson) throw new Error(`Furigana for unknown listening lesson ${lessonId}`);
+    put(lesson, 'title', entry.title);
+    put(lesson, 'script', entry.script);
+    (entry.questions || []).forEach((annotated, index) => {
+      const question = lesson.questions[index];
+      if (!annotated || !question) return;
+      put(question, 'prompt', annotated.prompt);
+      put(question, 'answerText', annotated.answerText);
+      (annotated.options || []).forEach((option, k) => put(question.options, k, option));
+    });
+  }
+  if (stale) log.push(`listening furigana: ${stale} string(s) changed since it was made, left without it`);
 }
 
 const SLOT_SUFFIX = /\s*\(Chỗ trống thứ (\d)(?: \([^)]*\))?\)\s*$/;
@@ -279,16 +315,33 @@ function mergeSlotGroups(lessonId, lesson) {
   return moves;
 }
 
-function baseline(path) {
+function baseline(path, commit = BASELINE_COMMIT) {
   try {
-    return JSON.parse(execFileSync('git', ['show', `${BASELINE_COMMIT}:${path}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+    return JSON.parse(execFileSync('git', ['show', `${commit}:${path}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
   } catch (error) {
-    throw new Error(`Cannot read ${path} at ${BASELINE_COMMIT}: ${error.message}`);
+    throw new Error(`Cannot read ${path} at ${commit}: ${error.message}`);
   }
 }
 
 const isGradable = (question) => question?.answerSource === 'book-key' && question.answerIndex >= 0 && !question.type;
 const snapshot = (lessonId, question) => ({ lessonId, prompt: question.prompt, options: question.options.map(String), correctIndex: question.answerIndex });
+
+/** The last build learners used. Move it forward after deploying a build that fixed SAME_QUESTION texts. */
+const DEPLOYED_COMMIT = '938ba01';
+
+/**
+ * Questions whose printed text was corrected after DEPLOYED_COMMIT while the question and its
+ * answer stayed the same: records graded against the deployed wording stay valid.
+ */
+const SAME_QUESTION = new Set(['l4d2:q1', 'l4d4:q1', 'l5d1:q0']);
+const deployed = {};
+function deployedFingerprint(category, key) {
+  deployed[category] ||= baseline(`data/book/${category}.json`, DEPLOYED_COMMIT);
+  const [lessonId, index] = key.split(':q');
+  const question = questionsOf(deployed[category][lessonId] || {})?.[Number(index)];
+  if (!isGradable(question)) throw new Error(`SAME_QUESTION ${key} was not a graded question at ${DEPLOYED_COMMIT}`);
+  return reviewFingerprint(snapshot(lessonId, question));
+}
 
 /**
  * Migration table for learner records keyed `${lessonId}:q${index}` (see applyAnswerKeyMigration
@@ -313,6 +366,7 @@ function reviewMigrations(category, before, after, moves) {
       table[key] = {
         from,
         ...(isGradable(current) ? { now: reviewFingerprint(snapshot(nowLesson, current)) } : {}),
+        ...(SAME_QUESTION.has(key) ? { same: deployedFingerprint(category, key) } : {}),
         ...(verified ? { to: targetKey, target: verified } : {}),
       };
     });
@@ -320,8 +374,8 @@ function reviewMigrations(category, before, after, moves) {
   return table;
 }
 
-/** Lesson titles in the index and page images follow the rebuilt reading lessons. */
-function syncReadingIndex(readingBook, pages) {
+/** Lesson titles in the index follow the rebuilt reading and listening lessons; page images follow reading. */
+function syncReadingIndex(readingBook, pages, listeningBook) {
   const lessonsPath = `${ROOT}data/lessons.json`;
   const index = readJson(lessonsPath);
   const reading = index.categories.find((category) => category.id === 'reading');
@@ -331,6 +385,9 @@ function syncReadingIndex(readingBook, pages) {
       lesson.title = content.title;
       lesson.titleEn = content.titleEn || '';
     }
+  }
+  for (const lesson of index.categories.find((category) => category.id === 'listening').weeks.flatMap((week) => week.lessons)) {
+    lesson.title = listeningBook[lesson.id].title;
   }
   const images = Object.values(baseline('data/book/reading.images.json')).flat();
   const byLesson = {};
@@ -346,6 +403,7 @@ function syncReadingIndex(readingBook, pages) {
 const books = {};
 for (const category of ['kanji', 'vocabulary', 'grammar', 'listening', 'reading']) books[category] = baseline(`data/book/${category}.json`);
 for (const category of Object.keys(SOURCES)) applyCategory(category, books[category]);
+applyListeningFurigana(books.listening);
 const grammarMoves = Object.assign({}, ...Object.entries(books.grammar).map(([lessonId, lesson]) => mergeSlotGroups(lessonId, lesson)));
 const readingBaseline = baseline('data/book/reading.json');
 const reading = applyReadingRebuild({ root: ROOT, book: books.reading, baselineBook: readingBaseline, log, unresolved });
@@ -369,7 +427,7 @@ if (!DRY_RUN) {
   for (const [category, book] of Object.entries(books)) writeFileSync(`${BOOK}${category}.json`, `${JSON.stringify(book, null, 2)}\n`);
   writeFileSync(`${ROOT}js/review-migrations.js`, moduleSource);
   if (reading) {
-    const { index, lessonsPath, images } = syncReadingIndex(books.reading, reading.pages);
+    const { index, lessonsPath, images } = syncReadingIndex(books.reading, reading.pages, books.listening);
     writeFileSync(lessonsPath, `${JSON.stringify(index, null, 2)}\n`);
     writeFileSync(`${BOOK}reading.images.json`, `${JSON.stringify(images, null, 2)}\n`);
     // The old reading type labels were model-assigned and do not fit the rebuilt questions

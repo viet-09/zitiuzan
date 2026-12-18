@@ -804,6 +804,42 @@
    "after": "放送の内容と合うものはどれですか。 options: 1 2時からB棟3階で進学ガイダンスがある / 2 3時からB棟2階で進学ガイダンスがある / 3 2時からB棟3階で就職ガイダンスがある / 4 3時からB棟2階で就職ガイダンスがある",
    "pdfPage": 109,
    "note": "JSON 3番 does not match the book's 3番 (学内放送); answer 4. Lesson page 57 prints only ①-④ for 3番."
+  },
+  {
+   "lessonId": "l4d2",
+   "index": 1,
+   "field": "options",
+   "before": "[\"1\",\"2\",\"3\",\"4\"]",
+   "after": "[\"{震源|しんげん}は{長野県|ながのけん}である\",\"{津波警報|つなみけいほう}が{出|で}ている\",\"{関東地方|かんとうちほう}は{震度|しんど}3である\",\"{東京|とうきょう}は{影響|えいきょう}がない\"]",
+   "pdfPage": 55,
+   "note": "2番 prints text choices under the 1-4 row; the stored options were only their numbers."
+  },
+  {
+   "lessonId": "l4d4",
+   "index": 1,
+   "field": "options",
+   "before": "[\"1\",\"2\",\"3\",\"4\"]",
+   "after": "[\"{間取|まど}り\",\"{共益費|きょうえきひ}\",\"{収納|しゅうのう}\",\"ユニットバス\"]",
+   "pdfPage": 59,
+   "note": "2番 prints text choices under the 1-4 row; the stored options were only their numbers."
+  },
+  {
+   "lessonId": "l5d1",
+   "index": 0,
+   "field": "options[0]",
+   "before": "お預かり入れ",
+   "after": "お預け入れ",
+   "pdfPage": 64,
+   "note": "The ATM button prints お預け入れ."
+  },
+  {
+   "lessonId": "l3d1",
+   "index": 0,
+   "field": "options[0]",
+   "before": "おきゃくさんの{靴|くつ}",
+   "after": "お{客|きゃく}さんの{靴|くつ}",
+   "pdfPage": 41,
+   "note": "printed お客さんの靴"
   }
  ]
 }

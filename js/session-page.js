@@ -2,13 +2,16 @@
 // plus the bar a lesson shows while it is a step of today's session.
 import { getBookContent, getLessons, getProgressMap, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=45';
+import { ensureLessonContent } from './book-content.js?v=46';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { addResult, buildStudySession, dueTomorrow, sessionStore } from './study-session.js';
 import { PLACEMENT_CATEGORIES, PLACEMENT_WEEKS, pickPlacementQuestions, placementStartWeeks } from './placement.js';
 import { examHistoryStore } from './exam-history.js';
 import { summarizeMastery } from './learning-engine.js';
+import { bookQuestion } from './book-layout.js';
+import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, reviewEntry } from './quiz-items.js';
+import { hydrateLessonAudio } from './lesson-audio.js';
 
 export const CATEGORY_NAME = { kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' };
 const LESSON_GUIDE = {
@@ -18,6 +21,9 @@ const LESSON_GUIDE = {
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const plain = (text) => String(text ?? '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
+/** A reading practice prompt carries its whole conversation; lists show its first line. */
+const firstLine = (text) => String(text ?? '').split('\n')[0];
+const NEXT_BUTTON = '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>';
 
 /** True when the learner has no graded answer and no finished lesson yet. */
 export function hasNoEvidence() {
@@ -84,6 +90,38 @@ function questionMarkup(item, selected, { label, position }) {
     ${answered ? '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>' : '<p class="review-hint">Chọn một đáp án.<span class="key-hint"> Phím 1–9 để chọn, Enter để tiếp tục.</span></p>'}`;
 }
 
+/**
+ * An ordering, choose-all or written question asked in its printed form, from the lesson's
+ * own content. `selected` is 1 or 0 once graded, 2 when answered without a printed key to grade
+ * against; `loadFailed` when the lesson would not load.
+ */
+function formMarkup(item, selected, { label, position, loadFailed }) {
+  const eyebrow = `<p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · ${escapeHtml(label)} · ${position}</p>`;
+  const skip = '<button type="button" class="study-btn" data-session-skip>Bỏ qua câu này</button>';
+  if (selected >= 0) {
+    // After a reload the graded question is gone; what was recorded stays.
+    return `${eyebrow}
+      <article class="review-question quiz-question is-answered">
+        <div class="quiz-q-text" lang="ja">${renderFurigana(firstLine(item.prompt))}</div>
+        <div class="quiz-explain" role="status">${['Chưa đúng', 'Chính xác', 'Đã xem đáp án'][selected] || 'Đã trả lời'} — đáp án in trong sách: <span lang="ja">${escapeHtml(plain(item.correctAnswer))}</span></div>
+      </article>${NEXT_BUTTON}`;
+  }
+  if (loadFailed) {
+    return `${eyebrow}<p role="alert">Không tải được bài gốc của câu này. Kiểm tra mạng rồi thử lại.</p>
+      <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-session-retry>Thử lại</button>${skip}</div>`;
+  }
+  const content = getBookContent(item.lessonId);
+  if (!content) return `${eyebrow}<p class="review-hint" role="status">Đang tải câu hỏi từ bài gốc…</p>`;
+  const found = bookQuestion(item.lessonId, content, Number(/:q(\d+)$/.exec(item.reviewKey)?.[1]));
+  if (!found) return `${eyebrow}<p>Câu này không còn trong bài gốc.</p><div class="review-result__actions">${skip}</div>`;
+  return `${eyebrow}
+    <article class="review-question">
+      ${item.categoryId === 'listening' ? renderAudioTrack(found.track) : ''}
+      ${renderQuizItem(found.question, { reviewKey: item.reviewKey, categoryId: item.categoryId })}
+    </article>
+    <p class="review-hint">Làm như trong bài gốc; kết quả cập nhật lịch ôn.</p>`;
+}
+
 function cardMarkup(item, revealed, position) {
   return `
     <p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · thẻ ghi nhớ · ${position}</p>
@@ -101,7 +139,7 @@ function cardMarkup(item, revealed, position) {
 function summaryMarkup(session) {
   const { results } = session;
   const lessons = results.lessons.map((lessonId) => `<li lang="ja">${renderFurigana(lessonName(lessonId).title)}</li>`).join('');
-  const mistakes = results.mistakes.slice(-6).map((item) => `<li><span lang="ja">${renderFurigana(item.prompt)}</span> → <strong lang="ja">${escapeHtml(plain(item.correctAnswer))}</strong></li>`).join('');
+  const mistakes = results.mistakes.slice(-6).map((item) => `<li><span lang="ja">${renderFurigana(firstLine(item.prompt))}</span> → <strong lang="ja">${escapeHtml(plain(item.correctAnswer))}</strong></li>`).join('');
   const tomorrow = dueTomorrow(learningState.getReviews());
   return `
     <p class="eyebrow">今日のまとめ · Tổng kết</p>
@@ -138,6 +176,19 @@ export function renderStudySession(root) {
   // Restored after a reload, so an answered question cannot be answered and counted twice.
   let selected = sessionStore.active()?.selected ?? -1;
   let revealed = false;
+  let disposed = false;
+  let failedKey = '';
+
+  /** Loads the lesson a practice-form question lives in, then repaints if it is still on screen. */
+  const loadForm = (item) => {
+    void ensureLessonContent(item.lessonId).then((status) => {
+      const session = sessionStore.active();
+      const current = session?.steps[session.stepIndex]?.items?.[session.itemIndex];
+      if (disposed || current?.reviewKey !== item.reviewKey) return;
+      if (status !== 'loaded' || !getBookContent(item.lessonId)) failedKey = item.reviewKey;
+      paint();
+    });
+  };
 
   const paint = () => {
     const session = sessionStore.active();
@@ -155,8 +206,12 @@ export function renderStudySession(root) {
       </header>
       <progress class="review-session__progress" max="${session.steps.length}" value="${session.stepIndex}" aria-label="Tiến độ phiên học"></progress>`;
     let body = '';
-    if (step.kind === 'questions') {
-      body = questionMarkup(step.items[session.itemIndex], selected, { label: step.title, position: `${session.itemIndex + 1}/${step.items.length}` });
+    const item = step.items?.[session.itemIndex];
+    if (step.kind === 'questions' && item.isForm) {
+      body = formMarkup(item, selected, { label: step.title, position: `${session.itemIndex + 1}/${step.items.length}`, loadFailed: failedKey === item.reviewKey });
+      if (selected < 0 && failedKey !== item.reviewKey && !getBookContent(item.lessonId)) loadForm(item);
+    } else if (step.kind === 'questions') {
+      body = questionMarkup(item, selected, { label: step.title, position: `${session.itemIndex + 1}/${step.items.length}` });
     } else if (step.kind === 'cards') {
       body = cardMarkup(step.items[session.itemIndex], revealed, `${session.itemIndex + 1}/${step.items.length}`);
     } else if (step.kind === 'lesson') {
@@ -173,7 +228,27 @@ export function renderStudySession(root) {
       body = summaryMarkup(session);
     }
     root.innerHTML = `<section class="review-session study-session">${head}${body}${step.kind === 'summary' ? '' : stepList(session.steps, session.stepIndex)}</section>`;
-    root.querySelector('[data-session-option]:not(:disabled), [data-session-next], [data-session-reveal], [data-session-card="right"], [data-session-open]')?.focus({ preventScroll: true });
+    hydrateLessonAudio(root);
+    root.querySelector('[data-session-option]:not(:disabled), .review-question [data-action]:not(:disabled), [data-session-next], [data-session-reveal], [data-session-card="right"], [data-session-open], [data-session-retry]')?.focus({ preventScroll: true });
+  };
+
+  /** One click on a practice-form question; records it the way the lesson page does once graded. */
+  const answerForm = (session, item, button) => {
+    const result = handleQuizAction(button.dataset.action, button);
+    if (!result || selected >= 0) return;
+    const entry = reviewEntry(result);
+    const isGraded = result.isCorrect !== null && result.container.dataset.answerSource === 'book';
+    if (isGraded) {
+      // 'mini-test' keeps the record's own source, so a re-answer stays retention evidence.
+      learningState.recordReview({ ...entry, key: item.reviewKey, lessonId: item.lessonId, categoryId: item.categoryId, source: 'mini-test', now: new Date() });
+    }
+    selected = isGraded ? Number(result.isCorrect) : 2;
+    sessionStore.update({
+      selected,
+      ...(isGraded ? { results: addResult(session.results, { kind: 'question', correct: result.isCorrect, prompt: entry.prompt, correctAnswer: entry.correctAnswer, lessonId: item.lessonId }) } : {}),
+    });
+    root.querySelector('.review-hint')?.replaceWith(document.createRange().createContextualFragment(NEXT_BUTTON));
+    root.querySelector('[data-session-next]')?.focus({ preventScroll: true });
   };
 
   const advance = (session, patch = {}) => {
@@ -199,6 +274,14 @@ export function renderStudySession(root) {
     }
     if (!session) return undefined;
     const step = session.steps[session.stepIndex];
+    const quizButton = target.closest('.review-question [data-action]');
+    if (quizButton && QUIZ_ACTIONS.has(quizButton.dataset.action) && step.kind === 'questions') {
+      return answerForm(session, step.items[session.itemIndex], quizButton);
+    }
+    if (target.closest('[data-session-retry]')) {
+      failedKey = '';
+      return paint();
+    }
     const option = target.closest('[data-session-option]');
     if (option && step.kind === 'questions' && selected < 0) {
       const item = step.items[session.itemIndex];
@@ -244,7 +327,7 @@ export function renderStudySession(root) {
     return undefined;
   };
   paint();
-  return { preserveScroll: false };
+  return { preserveScroll: false, cleanup: () => { disposed = true; } };
 }
 
 /** The bar a lesson shows while it is the current step of today's session ('' otherwise). */

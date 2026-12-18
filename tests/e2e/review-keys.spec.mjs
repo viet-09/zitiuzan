@@ -68,3 +68,49 @@ test('reloading after an answer does not let the session count it twice', async 
   await page.locator('[data-session-next]').click();
   await expect(page.locator('[data-session-option]').first()).toBeEnabled();
 });
+
+const bookQuestions = (category) => Object.entries(JSON.parse(readFileSync(`data/book/${category}.json`, 'utf8')))
+  .flatMap(([lessonId, lesson]) => (lesson.practice || lesson.questions).map((question, index) => ({ lessonId, index, question, categoryId: category })));
+
+/** Opens #/session as a learner whose one practice-form answer was wrong and is due today. */
+async function openWithForm(page, { lessonId, index, question, categoryId }, correctAnswer) {
+  await page.addInitScript((record) => {
+    if (!localStorage.getItem('n2_reviews_v1')) localStorage.setItem('n2_reviews_v1', JSON.stringify([record]));
+  }, {
+    key: `${lessonId}:q${index}`, lessonId, categoryId, source: 'lesson-book', prompt: question.prompt, options: question.options,
+    correctIndex: -1, correctAnswer, selectedAnswer: '', attempts: 1, correctAttempts: 0, lapses: 1, intervalDays: 0,
+    lastResult: 'wrong', lastReviewedAt: '2026-08-01T00:00:00Z', dueAt: '2026-08-01T00:00:00Z',
+  });
+  await page.goto('/#/session');
+  await dismissGate(page);
+  await page.locator('[data-session-start]').click();
+}
+
+const storedReview = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('n2_reviews_v1'))[0]);
+
+test('the daily session asks an ordering question in its printed form and keeps the answer across a reload', async ({ page }) => {
+  const item = bookQuestions('grammar').find(({ question }) => question.type === 'order' && question.answerSource === 'book-key');
+  await openWithForm(page, item, item.question.answerOrder.map((k) => item.question.options[k]).join(' → '));
+  await expect(page.locator('.review-question .order-chips')).toBeVisible();
+  // Number keys place the chips in the order they are numbered on screen.
+  for (const k of item.question.answerOrder) await page.keyboard.press(String(k + 1));
+  await expect(page.locator('.review-question [data-action="quiz-check"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.review-question .quiz-explain')).toContainText('Chính xác');
+  await expect(page.locator('[data-session-next]')).toBeFocused();
+  expect(await storedReview(page)).toMatchObject({ attempts: 2, lastResult: 'correct', source: 'lesson-book', correctIndex: -1 });
+  await page.reload();
+  await dismissGate(page);
+  await expect(page.locator('.review-question.is-answered .quiz-explain')).toContainText('Chính xác');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('n2_study_session_v1')).results)).toMatchObject({ answered: 1, correct: 1 });
+});
+
+test('a choose-all reading question brings its conversation into the session', async ({ page }) => {
+  const item = bookQuestions('reading').find(({ question }) => question.type === 'multi');
+  await openWithForm(page, item, item.question.answerIndices.map((k) => item.question.options[k]).join(' / '));
+  await expect(page.locator('.review-question .quiz-passage .speaker').first()).toBeVisible();
+  for (const k of item.question.answerIndices) await page.keyboard.press(String(k + 1));
+  await page.locator('.review-question [data-action="quiz-check"]').click();
+  await expect(page.locator('.review-question .quiz-explain')).toContainText('Chính xác');
+  expect(await storedReview(page)).toMatchObject({ attempts: 2, lastResult: 'correct' });
+});

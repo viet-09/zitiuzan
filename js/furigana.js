@@ -346,19 +346,16 @@ export function renderFurigana(text) {
 
   let html = '';
   let lastIndex = 0;
-  let match;
 
-  MARKUP_PATTERN.lastIndex = 0;
-  while ((match = MARKUP_PATTERN.exec(str)) !== null) {
-    const plain = str.slice(lastIndex, match.index);
-    html += escapeHtml(plain);
-
-    const [, base, reading, underlined] = match;
+  for (const match of str.matchAll(MARKUP_PATTERN)) {
+    const [whole, base, reading, underlined] = match;
+    html += escapeHtml(str.slice(lastIndex, match.index));
+    // Underlined words may carry furigana of their own.
     html += base !== undefined
       ? `<ruby>${escapeHtml(base)}<rt>${escapeHtml(reading)}</rt></ruby>`
-      : `<u>${escapeHtml(underlined)}</u>`;
+      : `<u>${renderFurigana(underlined)}</u>`;
 
-    lastIndex = match.index + match[0].length;
+    lastIndex = match.index + whole.length;
   }
   html += escapeHtml(str.slice(lastIndex));
 

@@ -12,6 +12,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const book = (category) => readJson(`data/book/${category}.json`);
 const questionsOf = (lesson) => lesson.practice || lesson.questions || [];
+// Furigana is display only (verification/listening-furigana.json): evidence is matched on plain text.
+const plain = (value) => String(value ?? '').replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1');
+const addedKey = (lessonId, item) => `${lessonId}:${plain(item.prompt)}:${JSON.stringify((item.options || []).map(plain))}`;
 
 // ---------------------------------------------------------------- answer-key migration
 
@@ -151,7 +154,7 @@ function evidenceFor(category) {
     for (const [lessonId, lesson] of Object.entries(file.lessons || {})) {
       for (const item of lesson.questions || []) entries.set(`${lessonId}:${item.index}`, item);
       // Added listening items repeat prompts like "1"; the options tell them apart.
-      for (const item of lesson.addQuestions || []) added.set(`${lessonId}:${item.prompt}:${JSON.stringify(item.options)}`, item);
+      for (const item of lesson.addQuestions || []) added.set(addedKey(lessonId, item), item);
     }
   }
   return { entries, added };
@@ -164,7 +167,7 @@ for (const category of Object.keys(SOURCES)) {
       questionsOf(lesson).forEach((item, index) => {
         if (item.answerSource !== 'book-key') return;
         const where = `${lessonId}[${index}]`;
-        const source = entries.get(`${lessonId}:${item.slotsOf?.[0] ?? (Number.isInteger(item.splitOf) ? item.splitOf : index)}`) || added.get(`${lessonId}:${item.prompt}:${JSON.stringify(item.options)}`);
+        const source = entries.get(`${lessonId}:${item.slotsOf?.[0] ?? (Number.isInteger(item.splitOf) ? item.splitOf : index)}`) || added.get(addedKey(lessonId, item));
         assert.ok(source, `${where} has no evidence entry`);
         assert.equal(typeof (source.pdfPage ?? source.keyPdfPage), 'number', `${where} evidence names no PDF page`);
         if (item.slotsOf) {
@@ -178,7 +181,7 @@ for (const category of Object.keys(SOURCES)) {
         } else if (item.type === 'multi') {
           assert.deepEqual(item.answerIndices, source.answerIndices, where);
         } else if (item.type === 'written') {
-          assert.equal(item.answerText, source.bookAnswer, where);
+          assert.equal(plain(item.answerText), source.bookAnswer, where);
         } else {
           assert.equal(item.answerIndex, source.answerIndex, where);
         }

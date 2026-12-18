@@ -17,7 +17,10 @@ import { askText } from './gemini.js';
 import { renderTutor } from './tutor.js';
 import { getQuestionClassification, getLessonImages, getVietnameseExplanation, getKanjiWordVietnamese } from './store.js';
 import { questionTypeInfo } from './question-types.js';
-import { QUIZ_ACTIONS, handleQuizAction, renderQuizItem } from './quiz-items.js';
+import {
+  QUIZ_ACTIONS, handleQuizAction, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer, renderQuizItem, reviewEntry,
+} from './quiz-items.js';
+import { listeningBlocks, passageParts, readingBlocks, readingIntro } from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
 import { lessonContentForTutor } from './tutor-prompt.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
@@ -27,12 +30,12 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=45';
-import { openKanjiSheet } from './kanji-sheet.js?v=45';
-import { announceLessonCompleted } from './pet.js?v=45';
+import { openKanjiWritingPad } from './kanji-writing.js?v=46';
+import { openKanjiSheet } from './kanji-sheet.js?v=46';
+import { announceLessonCompleted } from './pet.js?v=46';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent } from './book-content.js?v=45';
+import { ensureLessonContent } from './book-content.js?v=46';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 
 function escapeHtml(value) {
@@ -107,6 +110,8 @@ function formClassification(question) {
 }
 
 function renderQuestionHeader(lessonId, questionIndex, question) {
+  // A listening item's form is printed once, above its section (js/book-layout.js).
+  if (findLesson(lessonId)?.category?.id === 'listening') return '';
   const info = getQuestionClassification(lessonId, questionIndex) || formClassification(question);
   if (!info) return '';
   const t = questionTypeInfo(info.type);
@@ -124,13 +129,6 @@ function renderImagesSection(lessonId) {
 function renderQuestions(questions, lessonId, title = '練習') {
   if (!Array.isArray(questions) || !questions.length) return '';
   const groups = groupQuestionsBySection(questions);
-  if (!title) {
-    return groups.map((group) => `
-        <div class="quiz-section">
-          ${group.label ? `<h4 class="quiz-section-title" lang="ja">${escapeHtml(group.label)}</h4>` : ''}
-          ${group.items.map((item) => renderQuestionItem(item, lessonId)).join('')}
-        </div>`).join('');
-  }
   return `
     <section class="quiz-block" aria-labelledby="quiz-heading">
       <h3 class="subheading" id="quiz-heading" lang="ja">${escapeHtml(title)}</h3>
@@ -288,214 +286,93 @@ function renderGrammar(lessonId, content) {
   return `<section class="content-section grammar-section"><h2 class="section-heading">Ngữ pháp</h2>${patterns}${renderQuestions(content.practice, lessonId, '練習 · Luyện tập')}</section>`;
 }
 
-// Detect lines that look like a speaker turn in dialogue:
-// "夫：" / "妻：" / "店の人：" / "アナウンス：" / "ナレーター：" / etc.
-// Anything before a Japanese colon (：or :) + at least one kanji.
-const SPEAKER_LINE = /^[^\s：:]{1,8}[：:]\s*/;
-
-// Detect a passage that is a "document mock" — a printed DM / flyer / form
-// with price tags, special headings, dates. Heuristic: more than 2 lines
-// contain currency symbols (円/% OFF) or full-width date patterns.
+// A printed DM, flyer or form: three or more lines with a price, a discount or a date.
 const DOCUMENT_HINT = /(?:円|％|%|OFF|年会費|月会費|有効期限|開催期間|特典|20XX|年.{0,3}月.{0,3}日)/;
-
-function classifyPassage(lines) {
-  let dialogueHits = 0;
-  let documentHits = 0;
-  for (const line of lines) {
-    if (SPEAKER_LINE.test(line)) dialogueHits++;
-    if (DOCUMENT_HINT.test(line)) documentHits++;
-  }
-  if (dialogueHits >= 2) return 'dialogue';
-  if (documentHits >= 3) return 'document';
-  return 'plain';
-}
-
-function renderDialoguePassage(lines) {
-  return `<div class="script-frame">${lines.map((line, idx) => {
-    const m = line.match(SPEAKER_LINE);
-    if (m) {
-      const speaker = m[0].replace(/[：:]\s*$/, '');
-      const rest = line.slice(m[0].length);
-      return `<p class="line"><span class="num">${idx + 1}</span><span><span class="speaker">${escapeHtml(speaker)}</span>${renderFurigana(rest)}</span></p>`;
-    }
-    return `<p class="line"><span class="num">${idx + 1}</span><span>${renderFurigana(line)}</span></p>`;
-  }).join('')}</div>`;
-}
-
-// A document-mock passage: detect heading-like lines (text matching one
-// of a short whitelist of DM-style section headers) and render them as
-// black pills; everything else stays as plain text.
+// Headings inside such a document become black pills.
 const DOC_HEADING_WORDS = /^(開催期間|特典[12]|店名|期間|対象商品|条件|料金|サービス内容|ご注意|有効期限)$/;
 
-function renderDocumentPassage(lines) {
-  return `<div class="dm-frame">${lines.map((line) => {
-    if (DOC_HEADING_WORDS.test(line.trim())) {
-      return `<div class="dm-row heading">${escapeHtml(line.trim())}</div>`;
-    }
-    return `<div class="dm-row">${renderFurigana(line)}</div>`;
-  }).join('')}</div>`;
+/** A printed table. Two columns are label and value; a wider table starts with its header row. */
+function renderPassageTable(rows) {
+  const width = Math.max(...rows.map((row) => row.length));
+  const body = rows.map((row, index) => {
+    if (row.length === 1) return `<tr><td colspan="${width}">${renderFurigana(row[0])}</td></tr>`;
+    return `<tr>${row.map((text) => (index === 0 && width > 2 && text ? `<th scope="col">${renderFurigana(text)}</th>` : `<td>${renderFurigana(text)}</td>`)).join('')}</tr>`;
+  }).join('');
+  return `<div class="passage-table-wrap" role="region" aria-label="Bảng trong bài đọc" tabindex="0"><table class="passage-table" lang="ja"><tbody>${body}</tbody></table></div>`;
 }
 
-const plainHead = (heading) => String(heading || '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
-// \b never fires after a kanji, so match the heading word itself.
-const PROBLEM_HEADING = /^(問題|実戦問題|問い)/;
-const PRACTICE_HEADING = /^練習/;
-
-/**
- * Order a reading lesson the way the book prints it: each block of questions
- * directly under the passage it refers to, instead of every passage first
- * and every question at the end.
- *
- * Most lessons print one Problem passage and then its questions, so the
- * questions anchor to that passage. Day-7 lessons print several numbered
- * blocks (r5d7: 問題1, 問題2, 問題3); a question naming its block anchors to
- * that block's passage. A Practice passage (r3/r4) carries its own questions
- * when the lesson has no Problem block of its own in front of it; otherwise
- * the Practice item belongs to the Problem passage it follows. Anything left
- * over keeps the previous order: passages first, questions last.
- *
- * Pure string work over the stored headings and prompts, so it is unit
- * testable without a DOM.
- */
-export function interleaveReading(passages, questions) {
-  const list = Array.isArray(passages) ? passages : [];
-  const items = Array.isArray(questions) ? questions : [];
-  if (!list.length || !items.length) {
-    return [
-      ...list.map((passage) => ({ type: 'passage', passage })),
-      ...(items.length ? [{ type: 'questions', questions: items.map((q, i) => ({ ...q, _originalIndex: i })) }] : []),
-    ];
-  }
-  const headings = list.map((passage) => plainHead(passage?.heading).trim());
-  const problemBlocks = new Map();
-  headings.forEach((heading, i) => {
-    const match = /問題\s*(\d+)/.exec(heading);
-    if (match && !problemBlocks.has(Number(match[1]))) problemBlocks.set(Number(match[1]), i);
-  });
-  const firstProblemIndex = headings.findIndex((h) => PROBLEM_HEADING.test(h));
-  const practiceIndex = headings.findIndex((h) => PRACTICE_HEADING.test(h));
-  const anchored = list.map(() => []);
-  const unplaced = [];
-  let mainIndex;
-  if (firstProblemIndex >= 0) {
-    mainIndex = firstProblemIndex;
-  } else if (practiceIndex >= 0) {
-    mainIndex = practiceIndex;
-  } else {
-    mainIndex = list.length - 1;
-  }
-  // r3/r4 print 練習 then 問題 as the only two passages. The 練習 item belongs
-  // under 練習 and the 問 items under 問題, so split by the 練習 marker.
-  // The stored 練習 prompt drops the 練習 prefix and starts with the dialogue
-  // instruction itself, so match that wording as well.
-  const isPracticeItem = (firstLine) => /^練習/.test(firstLine) || /^次の会話文/.test(firstLine);
-  if (practiceIndex >= 0 && firstProblemIndex > practiceIndex && problemBlocks.size === 0) {
-    items.forEach((question, index) => {
-      const firstLine = plainHead(String(question?.prompt || '').split(/\n+/)[0]);
-      const target = isPracticeItem(firstLine) || index === 0 ? practiceIndex : firstProblemIndex;
-      anchored[target].push({ ...question, _originalIndex: index });
-    });
-  } else {
-    items.forEach((question, index) => {
-      const firstLine = plainHead(String(question?.prompt || '').split(/\n+/)[0]);
-      const numbered = /問題\s*(\d+)/.exec(firstLine);
-      let target = mainIndex;
-      if (numbered && problemBlocks.has(Number(numbered[1]))) target = problemBlocks.get(Number(numbered[1]));
-      anchored[target].push({ ...question, _originalIndex: index });
-    });
-  }
-  const chunks = [];
-  for (let i = 0; i < list.length; i += 1) {
-    const passage = list[i];
-    chunks.push({ type: 'passage', passage });
-    // Unheaded trailing passages are footnotes to the passage above them, so
-    // they stay with it instead of dropping below its questions.
-    let cursor = i;
-    while (cursor + 1 < list.length && !headings[cursor + 1].trim()) {
-      cursor += 1;
-      chunks.push({ type: 'passage', passage: list[cursor] });
-    }
-    if (anchored[i].length) chunks.push({ type: 'questions', questions: anchored[i] });
-    i = cursor;
-  }
-  if (unplaced.length) chunks.push({ type: 'questions', questions: unplaced });
-  return chunks;
+function renderPassageBody(text) {
+  const parts = passageParts(text);
+  const isDocument = parts.filter(({ line }) => line && DOCUMENT_HINT.test(plainJapanese(line))).length >= 3;
+  const body = parts.map(({ line, rows }) => {
+    if (rows) return renderPassageTable(rows);
+    const isPill = isDocument && DOC_HEADING_WORDS.test(plainJapanese(line));
+    return renderJapaneseLine(line, isPill ? 'passage-line is-pill' : 'passage-line', { tts: false });
+  }).join('');
+  return `<div class="passage-body${isDocument ? ' is-document' : ''}">${body}</div>`;
 }
 
 function renderReading(lessonId, content) {
-  const renderPassage = (passage) => {
-    const lines = String(passage?.text || '').split(/\n+/).filter(Boolean);
-    const fullText = lines.join('\n');
-    const kind = classifyPassage(lines);
-    const heading = passage?.heading
-      ? `<div class="passage-title-row"><h3 class="passage-title" lang="ja">${renderFurigana(passage.heading)}</h3>${ttsButton(fullText)}</div>`
-      : `<div class="passage-title-row">${ttsButton(fullText)}</div>`;
-    const body = kind === 'dialogue'
-      ? renderDialoguePassage(lines)
-      : kind === 'document'
-        ? renderDocumentPassage(lines)
-        : lines.map((line) => renderJapaneseLine(line, 'passage-line', { tts: false })).join('');
-    return `
+  // A passage of nothing but footnotes is not worth reading aloud.
+  const isNotes = (text) => /^(?:（注|[＊*])/.test(plainJapanese(text));
+  const renderPassage = ({ title, text, figure }) => `
     <article class="passage-block">
-      ${heading}
-      ${body}
+      <div class="passage-title-row">${title ? `<h4 class="passage-title" lang="ja">${renderFurigana(title)}</h4>` : ''}${isNotes(text) ? '' : ttsButton(text)}</div>
+      ${renderPagePointer(`${title}\n${text}`)}
+      ${renderFigure(figure)}
+      ${renderPassageBody(text)}
     </article>`;
-  };
-  // The book interleaves passage and questions: each block of questions sits
-  // directly under the passage it refers to. Interleave them back instead of
-  // printing every passage first and every question at the end.
-  const ordered = interleaveReading(content.passages, content.questions);
-  const body = ordered.map((chunk) => chunk.type === 'passage'
-    ? renderPassage(chunk.passage)
-    : renderQuestions(chunk.questions, lessonId, '')).join('');
+  const body = readingBlocks(lessonId, content).map(({ label, instruction, passages, questions }) => [
+    label ? `<h3 class="quiz-section-title" lang="ja">${renderFurigana(label)}</h3>` : '',
+    instruction ? `<p class="passage-instruction" lang="ja">${renderFurigana(instruction)}</p>${renderPagePointer(instruction)}` : '',
+    ...passages.map(renderPassage),
+    ...questions.map((question) => renderQuestionItem(question, lessonId)),
+  ].join('')).join('');
+  const intro = readingIntro(content);
   return `
     <section class="content-section reading-section">
       <h2 class="section-heading">Đọc hiểu</h2>
-      ${content.intro ? `<p class="section-intro" lang="ja">${renderFurigana(content.intro)}</p>` : ''}
+      ${intro ? `<p class="section-intro" lang="ja">${renderFurigana(intro)}</p>` : ''}
       ${renderImagesSection(lessonId)}
       ${body}
     </section>`;
 }
 
+function renderTranscript(lines) {
+  if (!lines.length) return '<p class="text-muted">Lời thoại của phần này chưa có trong dữ liệu.</p>';
+  const body = isDialogue(lines)
+    ? renderDialogue(lines)
+    : lines.map((line) => renderJapaneseLine(line, 'transcript-line', { tts: false })).join('');
+  return `<details class="transcript-block"><summary>Xem lời thoại sau khi nghe</summary><div class="script-title-row"><h4 class="subheading">Bản ghi</h4>${ttsButton(lines.join('\n'))}</div>${body}</details>`;
+}
+
 function renderListening(lessonId, content) {
-  const scriptLines = String(content.script || '').split(/\n+/).filter(Boolean);
-  const scriptFull = scriptLines.join('\n');
-  const scriptKind = classifyPassage(scriptLines);
-  const scriptBody = scriptKind === 'dialogue'
-    ? renderDialoguePassage(scriptLines)
-    : scriptLines.map((line) => renderJapaneseLine(line, 'transcript-line', { tts: false })).join('');
-  const script = `${scriptLines.length ? `<div class="script-title-row"><h3 class="subheading" lang="ja">Bản ghi</h3>${ttsButton(scriptFull)}</div>` : ''}${scriptBody}`;
-  const audioTracks = Array.isArray(content.audioTracks) ? content.audioTracks : [];
   const introTracks = Array.isArray(content.introTracks) ? content.introTracks : [];
   const coverage = content.audioCoverage && typeof content.audioCoverage === 'object'
     ? content.audioCoverage
     : null;
-  const trackMarkup = audioTracks.length
-    ? `<div class="lesson-audio-list">${audioTracks.map((track) => `
-        <figure class="lesson-audio-track">
-          <figcaption>${escapeHtml(track?.label || 'Audio')}</figcaption>
-          <audio controls preload="metadata" data-lesson-audio-key="${escapeHtml(track?.src || '')}">Trình duyệt không hỗ trợ phát âm thanh.</audio>
-        </figure>`).join('')}</div>`
-    : content.audio
-      ? `<audio class="lesson-audio" controls preload="metadata" data-lesson-audio-key="${escapeHtml(content.audio)}">Trình duyệt không hỗ trợ phát âm thanh.</audio>`
-      : '<p class="text-muted">Bản ghi bài tập của bài này chưa có trong bộ nguồn cục bộ.</p>';
   const coverageMarkup = coverage
     ? `<p class="audio-coverage audio-coverage--${escapeHtml(coverage.status || 'missing')}" role="status">Audio bài tập: ${escapeHtml(coverage.present ?? 0)}/${escapeHtml(coverage.required ?? 0)} track cục bộ${Number(coverage.missing) > 0 ? ` · thiếu ${escapeHtml(coverage.missing)}` : ' · đủ bộ'}.</p>`
     : '';
   const introMarkup = introTracks.length
-    ? `<details class="lesson-audio-intros"><summary>Audio giới thiệu chương (${introTracks.length})</summary>${introTracks.map((track) => `
-        <figure class="lesson-audio-track">
-          <figcaption>${escapeHtml(track?.label || 'Intro')}</figcaption>
-          <audio controls preload="metadata" data-lesson-audio-key="${escapeHtml(track?.src || '')}">Trình duyệt không hỗ trợ phát âm thanh.</audio>
-        </figure>`).join('')}</details>`
+    ? `<details class="lesson-audio-intros"><summary>Audio giới thiệu chương (${introTracks.length})</summary>${introTracks.map((track) => renderAudioTrack(track)).join('')}</details>`
     : '';
+  const body = listeningBlocks(lessonId, content).map((block) => `
+    ${block.title ? `<h3 class="quiz-section-title" lang="ja">${escapeHtml(block.title)}</h3>` : ''}
+    ${block.form ? `<p class="listening-task">${escapeHtml(block.form)}</p>` : ''}
+    <section class="listening-block">
+      ${renderAudioTrack(block.track, block.label)}
+      ${block.questions.length ? '' : '<p class="quiz-instruction">Ví dụ mẫu của sách, không có câu hỏi.</p>'}
+      ${block.task ? `<p class="listening-task">${escapeHtml(block.task)}</p>` : ''}
+      ${block.questions.map((question) => renderQuestionItem(question, lessonId)).join('')}
+      ${block.transcript ? renderTranscript(block.transcript) : ''}
+    </section>`).join('');
   return `
     <section class="content-section listening-section">
       <h2 class="section-heading">Nghe hiểu</h2>
-      ${coverageMarkup}${trackMarkup}${introMarkup}
+      ${coverageMarkup}${introMarkup}
       ${renderImagesSection(lessonId)}
-      ${renderQuestions(content.questions, lessonId, 'Câu hỏi nghe hiểu')}
-      ${script ? `<details class="transcript-block"><summary>Xem lời thoại sau khi nghe</summary>${script}</details>` : ''}
+      ${body}
     </section>`;
 }
 
@@ -590,30 +467,17 @@ function handleQuiz(action, button, lessonId, categoryId) {
   const result = handleQuizAction(action, button);
   if (!result) return;
   const { container } = result;
-  const correct = result.kind === 'choice' ? result.correctIndex : -1;
-  const selected = result.kind === 'choice' ? result.selected : -1;
-  const wasCorrect = result.isCorrect === true;
-  const reviewKey = container.dataset.reviewKey || `${lessonId}:quiz`;
-  // Ordering and multi-select are assessed only in the original exercise.
-  // A negative index keeps them out of single-choice mini-tests.
+  // Only an answer graded against the printed key is recorded. Ordering, choose-all and written
+  // items keep correctIndex -1: the study session asks them again, single-choice tests skip them.
   const isRecorded = result.isCorrect !== null && container.dataset.answerSource === 'book'
     && container.dataset.revision === undefined;
   if (isRecorded) {
-    const originalOptions = JSON.parse(container.dataset.reviewOptions || '[]');
-    const ordered = result.kind === 'order';
-    const join = indices => indices.map(i => originalOptions[i]).join(ordered ? ' → ' : ' / ');
-    const answer = ordered ? container.dataset.answerOrder : container.dataset.answerSet;
     learningState.recordReview({
-      key: reviewKey,
+      ...reviewEntry(result),
+      key: container.dataset.reviewKey || `${lessonId}:quiz`,
       lessonId,
       categoryId,
-      prompt: container.dataset.reviewPrompt || 'Câu hỏi ôn tập',
-      correctAnswer: correct >= 0 ? originalOptions[correct] : join(answer.split(',')),
-      options: originalOptions,
-      correctIndex: correct,
-      selectedAnswer: selected >= 0 ? originalOptions[selected] : join(result.selected),
       source: 'lesson-book',
-      correct: wasCorrect,
       now: new Date(),
     });
   }
@@ -680,7 +544,8 @@ function updateLessonProgress(scope) {
     progress.value = answered;
     progress.setAttribute('aria-label', `Đã làm ${answered} trên ${questions.length} câu luyện tập`);
   }
-  const block = scope.querySelector('#lesson-content .quiz-block');
+  // Reading and listening questions sit among the passages, so the first one stands for the practice.
+  const block = scope.querySelector('#lesson-content .quiz-block, #lesson-content .quiz-question');
   const link = scope.querySelector('[data-lesson-practice-link]');
   if (block) block.id = 'lesson-practice';
   if (link) {

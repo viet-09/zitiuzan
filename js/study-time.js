@@ -14,6 +14,9 @@ export function startLessonTimer(lessonId) {
     try {
       const sb = await getClient();
       if (!sb) return null;
+      // Only a signed-in learner has study time to record; the stored session needs no request.
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return null;
       const { data, error } = await sb.rpc('start_study_session', { p_lesson_id: lessonId });
       if (error) throw error;
       return data || null;

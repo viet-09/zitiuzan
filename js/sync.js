@@ -16,7 +16,7 @@ import {
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
-import { ensureLessonContent } from './book-content.js?v=45';
+import { ensureLessonContent } from './book-content.js?v=46';
 import { examHistoryStore, fetchExamHistory } from './exam-history.js';
 import { migrateLegacyStorage, STORAGE_OWNER_KEY } from './account-storage.js';
 import { learningState, REVIEW_CAPACITY } from './learning-state.js';

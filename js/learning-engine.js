@@ -6,8 +6,11 @@ function stripMarks(value) {
 }
 
 export function normalizeSearchText(value) {
-  return stripMarks(value)
-    .replace(/\{([^{}|]+)\|([^{}|]+)\}/g, '$1 $2')
+  const text = stripMarks(value).replace(/[《》]/g, '');
+  // Text with furigana is indexed as printed and as read, so お知らせ and おしらせ both find it.
+  const printed = text.replace(/\{([^{}|]+)\|([^{}|]+)\}/g, '$1');
+  const read = text.replace(/\{([^{}|]+)\|([^{}|]+)\}/g, '$2');
+  return (printed === read ? printed : `${printed} ${read}`)
     .replace(/[^\p{L}\p{N}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -122,10 +125,13 @@ export function recordReviewResult(previous, input) {
   };
 }
 
-/** Short stable hash of the question a review record was graded against (FNV-1a). */
+// Furigana and underline marks are display only: they never change which question a record is about.
+const markupFree = (value) => String(value ?? '').replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1').replace(/[《》]/g, '');
+
+/** Short stable hash of the question a review record was graded against (FNV-1a), ignoring furigana. */
 export function reviewFingerprint(review) {
-  const options = (Array.isArray(review?.options) ? review.options : []).map((option) => String(option ?? '')).filter(Boolean).slice(0, 8);
-  const text = `${String(review?.prompt ?? '')}\u0000${options.join('\u0001')}\u0000${Number(review?.correctIndex)}`;
+  const options = (Array.isArray(review?.options) ? review.options : []).map(markupFree).filter(Boolean).slice(0, 8);
+  const text = `${markupFree(review?.prompt)}\u0000${options.join('\u0001')}\u0000${Number(review?.correctIndex)}`;
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) {
     hash ^= text.charCodeAt(i);
@@ -138,9 +144,10 @@ const reviewTime = (review) => Date.parse(review?.lastReviewedAt) || 0;
 
 /**
  * Re-points book-question records at the source-verified answer key.
- * `table[key]` = { from, now, to, target }: fingerprints of the question the key held before
- * the verification (`from`) and holds now (`now`, null when nothing gradable is there), and
- * where the old question's verified version lives (`to` + its content `target`, or null).
+ * `table[key]` = { from, now, same, to, target }: fingerprints of the question the key held before
+ * the verification (`from`) and holds now (`now`, null when nothing gradable is there), of the
+ * current question before a wording fix (`same`), and where the old question's verified version
+ * lives (`to` + its content `target`, or null).
  * A record describing the current question is kept; one describing the old question moves
  * to its verified version (progress reset when the correct answer changed); any other record
  * at a changed key is retired: it stays as history but stops counting as evidence.
@@ -163,7 +170,7 @@ export function applyAnswerKeyMigration(reviews, table = {}, now = new Date()) {
     // The migration fingerprints describe single-choice items only.
     const entry = review.source === 'lesson-book' && review.correctIndex !== -1 ? table[review.key] : null;
     const fingerprint = entry ? reviewFingerprint(review) : '';
-    if (!entry || (entry.now && fingerprint === entry.now)) {
+    if (!entry || (fingerprint && [entry.now, entry.same].includes(fingerprint))) {
       keep(review);
       continue;
     }
@@ -174,7 +181,7 @@ export function applyAnswerKeyMigration(reviews, table = {}, now = new Date()) {
     const { lessonId, prompt, options, correctIndex } = entry.target;
     const correctAnswer = String(options[correctIndex] ?? '');
     const moved = { ...review, key: entry.to, lessonId, prompt, options: [...options], correctIndex, correctAnswer };
-    if (String(review.correctAnswer ?? '') !== correctAnswer) {
+    if (markupFree(review.correctAnswer) !== markupFree(correctAnswer)) {
       // The old attempts were graded against a wrong key: start over, due now, unassessed.
       Object.assign(moved, { attempts: 0, correctAttempts: 0, lapses: 0, intervalDays: 0, lastResult: 'correct', selectedAnswer: '', dueAt: nowIso });
     }
@@ -245,6 +252,14 @@ export function reviewRequiresLesson(review) {
   return ['reading', 'listening'].includes(review?.categoryId) || review?.source !== 'lesson-book' || review.correctIndex === -1;
 }
 
+/**
+ * An ordering, choose-all or written book question: it has no single right option, so a
+ * review asks it again in its printed form (js/book-layout.js bookQuestion) from its key.
+ */
+export function isPracticeForm(review) {
+  return review?.source === 'lesson-book' && Number(review.correctIndex) === -1 && /:q\d+$/.test(review.key || '');
+}
+
 export function isRetentionEvidence(review) {
   return ['lesson-book', 'flashcard'].includes(review?.source) && !/:r\d+$/.test(review.key || '');
 }
@@ -310,15 +325,23 @@ export function formatWeaknessContext(profile) {
   }).join('\n');
 }
 
-export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId = '', includeRetention = false } = {}) {
+/** Due single-choice questions as quiz items; `includeForms` adds practice forms as { isForm: true } items. */
+export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId = '', includeRetention = false, includeForms = false } = {}) {
   const profile = buildWeaknessProfile(reviews, { now, limit: Math.max(20, Number(limit) || 5), lessonId });
   const candidates = includeRetention
     ? [...getDueReviews((reviews || []).filter((review) => !lessonId || review.lessonId === lessonId), now)]
       .sort((a, b) => reviewPriority(b, Number(now)) - reviewPriority(a, Number(now)))
     : profile.top;
   return candidates
-    .filter((review) => !reviewRequiresLesson(review) && isRetentionEvidence(review))
+    .filter((review) => isRetentionEvidence(review) && (!reviewRequiresLesson(review) || (includeForms && isPracticeForm(review))))
     .map((review) => {
+      const lastResult = review.lastResult === 'correct' ? 'correct' : 'wrong';
+      if (isPracticeForm(review)) {
+        return {
+          reviewKey: String(review.key), lessonId: String(review.lessonId || ''), categoryId: String(review.categoryId || ''),
+          prompt: String(review.prompt || ''), correctAnswer: String(review.correctAnswer || ''), lastResult, isForm: true,
+        };
+      }
       const options = Array.isArray(review.options)
         ? review.options.map((option) => String(option ?? '')).filter(Boolean)
         : [];
@@ -335,7 +358,7 @@ export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId =
         options,
         correctIndex,
         correctAnswer: String(review.correctAnswer || options[correctIndex] || ''),
-        lastResult: review.lastResult === 'correct' ? 'correct' : 'wrong',
+        lastResult,
       };
     })
     .filter(Boolean)

@@ -64,6 +64,9 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+/* A component's own display value must not bring back something marked hidden. */
+[hidden] { display: none !important; }
+
 html {
     -webkit-text-size-adjust: 100%;
 }
@@ -1106,6 +1109,8 @@ body.furigana-off rt {
     margin-bottom: 18px;
 }
 
+.passage-title-row:empty { display: none; }
+
 .passage-title-row,
 .script-title-row {
     display: flex;
@@ -1140,93 +1145,59 @@ body.furigana-off rt {
     margin-bottom: 0;
 }
 
-/* Dialogue (script-frame) — bordered beige box with numbered lines.
-   The same frame is reused inside a question for the dialogue a
-   "read then choose" item carries in its prompt. */
-.reading-section .script-frame,
-.listening-section .script-frame,
-.quiz-passage.script-frame {
-    background: #efe9da;
-    border: 1px solid var(--rule, #c8c1b2);
-    border-radius: 6px;
-    padding: 14px 18px;
-    line-height: 2.0;
-    font-family: var(--font-jp);
-}
+/* The book's printed instruction, above the passages it is about. */
+.passage-instruction { margin: 0 0 14px; font-weight: 600; line-height: 1.9; }
 
-.reading-section .script-frame .line,
-.listening-section .script-frame .line,
-.quiz-passage.script-frame .line {
-    margin: 0;
-    padding: 2px 0;
-    display: grid;
-    grid-template-columns: 28px 1fr;
-    gap: 8px;
-}
+/* A printed document (DM, flyer, form): one heavy frame, its headings as pills. */
+.passage-body.is-document { padding: 18px 22px; border: 2px solid var(--text-primary); border-radius: 4px; background: var(--bg-page); }
+.passage-body.is-document .passage-line { margin: 0; padding: 2px 0; border: 0; background: none; }
+.passage-body.is-document .passage-line.is-pill { width: fit-content; margin: 12px 0 6px; padding: 0 8px; border-radius: 2px; background: var(--text-primary); color: var(--bg-page); font-weight: 700; }
 
-.reading-section .script-frame .line + .line,
-.listening-section .script-frame .line + .line,
-.quiz-passage.script-frame .line + .line {
-    border-top: 1px dotted rgba(0, 0, 0, .07);
-}
-
-.reading-section .script-frame .num,
-.listening-section .script-frame .num,
-.quiz-passage.script-frame .num {
-    font-family: var(--font-sans);
-    font-weight: 700;
-    color: var(--text-muted);
-    text-align: right;
-}
-
-.reading-section .script-frame .speaker,
-.listening-section .script-frame .speaker,
-.quiz-passage.script-frame .speaker {
-    font-weight: 700;
-    margin-right: 6px;
-}
-
+/* A printed conversation: one bordered box, speaker names in their own column. */
 .quiz-passage.script-frame {
     margin-bottom: 14px;
-}
-
-.quiz-passage.script-frame .line-text {
-    grid-column: 2;
-    font-style: italic;
-    color: var(--text-muted);
-}
-
-.quiz-passage.script-frame .quiz-passage-note {
-    font-style: normal;
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-/* Document mock (DM / flyer) — bordered rectangle with heading pills. */
-.reading-section .dm-frame {
-    background: var(--bg-page);
-    border: 2px solid var(--text-primary);
+    padding: 14px 18px;
+    border: 1px solid var(--rule, #c8c1b2);
     border-radius: 4px;
-    padding: 22px 26px;
-    margin: 8px 0;
-    position: relative;
+    background: #efe9da;
+    font-family: var(--font-jp);
+    line-height: 2;
 }
 
-.reading-section .dm-row {
-    margin: 8px 0;
-    line-height: 1.7;
+.quiz-passage.script-frame .line {
+    display: grid;
+    grid-template-columns: minmax(28px, auto) minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+    padding: 2px 0;
 }
 
-.reading-section .dm-row.heading {
-    background: var(--text-primary);
-    color: var(--bg-page);
-    padding: 4px 12px;
-    font-weight: 700;
-    display: inline-block;
-    margin: 12px 0 6px;
-    font-size: .9rem;
-    border-radius: 2px;
-}
+.quiz-passage.script-frame .line + .line { border-top: 1px dotted rgba(0, 0, 0, .07); }
+.quiz-passage.script-frame .speaker { font-weight: 700; }
+.quiz-passage.script-frame .line-text { grid-column: 1 / -1; }
+.quiz-passage.script-frame .quiz-passage-stage { color: var(--text-muted); font-style: italic; }
+.quiz-passage.script-frame .quiz-passage-note { color: var(--text-muted); font-size: 13px; line-height: 1.9; }
+
+/* Printed table inside a passage: scrolls sideways on a phone instead of squeezing to one character per line. */
+.passage-table-wrap { margin: 10px 0 16px; overflow-x: auto; border: 1px solid var(--border-dark); background: var(--bg-card); }
+.passage-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.8; }
+.passage-table th,
+.passage-table td { min-width: 6.5em; padding: 8px 10px; border: 1px solid var(--border-color); text-align: left; vertical-align: top; }
+.passage-table th { background: var(--paper-2); font-weight: 700; }
+.passage-table td:first-child:not([colspan]) { min-width: 0; font-weight: 700; white-space: nowrap; }
+
+/* A figure, conversation or CD track that belongs to one question or passage. */
+.quiz-figure { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; width: fit-content; max-width: 100%; margin: 0 0 14px; padding: 8px; border: 1px solid var(--border-color); background: #fff; }
+.quiz-figure svg { display: block; max-width: 100%; height: auto; }
+.quiz-left-page { margin: 0 0 12px; }
+.quiz-left-page summary { min-height: 44px; padding: 10px 0; color: var(--text-muted); font: 600 .84rem/1.5 var(--font-sans); cursor: pointer; }
+.quiz-written-parts { margin: 0 0 12px; padding: 14px 18px; border: 1px solid var(--border-color); background: var(--bg-card); list-style: none; line-height: 2.1; }
+.listening-block { margin: 0 0 30px; padding-top: 16px; border-top: 1px solid var(--border-dark); }
+.listening-block .lesson-audio-track { margin-bottom: 14px; }
+.lesson-audio-track strong { margin-right: 6px; font: 900 1.2rem/1.2 var(--font-jp); }
+.listening-task { margin: 0 0 14px; font-weight: 600; }
+.listening-block .transcript-block { margin: 14px 0 0; }
+.transcript-block summary { min-height: 44px; padding: 10px 0; font: 600 .84rem/1.5 var(--font-sans); cursor: pointer; }
 
 /* Price tag question — circular price pills beside the prompt. */
 .content-section .price-tag-row {
@@ -1333,9 +1304,8 @@ body.furigana-off rt {
 }
 
 .quiz-option {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    /* Not a flex row: that would turn every furigana pair into its own column. */
+    display: block;
     padding: 12px 14px;
     min-height: 44px;
     border: 1px solid var(--border-color);
@@ -2384,7 +2354,6 @@ body.furigana-off rt {
 .review-kanji-readings .kanji-reading-dot { margin: 0 5px; }
 .vocab-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; }
 .vocab-book-section + .vocab-book-section { margin-top: 26px; }
-.lesson-audio { width: 100%; margin: 12px 0 22px; }
 .transcript-line + .transcript-line { margin-top: 8px; }
 
 .explain-word-btn {
@@ -2693,11 +2662,6 @@ body.furigana-off rt {
     font-size: 0.86rem;
 }
 
-.lesson-audio-list {
-    display: grid;
-    gap: 10px;
-    margin: 12px 0 18px;
-}
 .lesson-audio-track {
     display: grid;
     grid-template-columns: minmax(70px, auto) minmax(0, 1fr);
@@ -4533,7 +4497,7 @@ body.modal-open { overflow: hidden; }
 .order-slot.is-correct { border-color: var(--accent-green-border); background: var(--accent-green-bg); color: var(--accent-green); }
 .order-slot.is-incorrect { border-color: var(--accent-red); background: var(--accent-red-bg); color: var(--danger); }
 .order-chips { flex-direction: row; flex-wrap: wrap; }
-.order-chips .quiz-option { flex: 1 1 auto; justify-content: center; }
+.order-chips .quiz-option { flex: 1 1 auto; text-align: center; }
 .order-chips .quiz-option.is-placed { opacity: .35; }
 .reading-section .quiz-option[aria-pressed="true"]::before { content: "\2611"; }
 

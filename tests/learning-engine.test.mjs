@@ -41,6 +41,13 @@ test('search finds Japanese, Vietnamese category and English content', () => {
   assert.deepEqual(searchCurriculum(index, '   '), []);
 });
 
+test('search finds text with furigana as printed and as read', () => {
+  const index = buildSearchIndex(lessons, (id) => (id === 'g1d1' ? { passage: 'お{知|し}らせの《{内容|ないよう}》' } : null));
+
+  assert.equal(searchCurriculum(index, 'お知らせの内容')[0].lessonId, 'g1d1');
+  assert.equal(searchCurriculum(index, 'おしらせ')[0].lessonId, 'g1d1');
+});
+
 test('wrong answers become due reviews and successful reviews increase interval', () => {
   const now = new Date('2026-08-18T00:00:00Z');
   const wrong = recordReviewResult(null, {

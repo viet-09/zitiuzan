@@ -3,6 +3,7 @@
 // (order) and written answers. Shared by the lesson page and the study session
 // so both grade the same way and label the answer's provenance the same way.
 import { renderFurigana } from './furigana.js';
+import { pagePointer } from './book-layout.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -68,9 +69,11 @@ function optionButtons(options, action, extra = '') {
 // Only dialogue-shaped lines split; listening options and vocabulary blanks
 // keep their multi-line prompts untouched. The full prompt still goes into
 // data-review-prompt, so grading, tutor context and reviews are unchanged.
-const SPEAKER_LINE = /^[^\s：:]{1,10}[：:]/;
-const STAGE_LINE = /^《[^》]+》$/;
-const NOTE_LINE = /^[（(]注\d*[）)]/;
+// A {漢字|かな} pair counts as one character of the speaker's name.
+const SPEAKER_LINE = /^((?:\{[^{}|]+\|[^{}]+\}|[^\s：:{}（(※《「]){1,10}(?:（(?:\{注\|[^{}]+\}|注)\d*）)?)[：:]\s*/;
+const isStageLine = (line) => /^《.+》$/.test(line.trim());
+// Footnotes, the book's English remark (＊) and a source credit in brackets.
+const isNoteLine = (line) => /^(?:[（(]注\d*[）)]|＊|（.*）$)/.test(plain(line).trim());
 
 export function splitQuestionPassage(prompt) {
   const lines = String(prompt || '').split(/\n+/).filter(Boolean);
@@ -79,8 +82,8 @@ export function splitQuestionPassage(prompt) {
   // Footnotes and indented continuations belong to the dialogue as printed,
   // so they ride along once at least two real speaker or stage lines anchor
   // the block. Lines before the first speaker line never qualify.
-  const dialogueLines = body.filter((line) => SPEAKER_LINE.test(line) || STAGE_LINE.test(line.trim()));
-  const trailingNotes = body.filter((line) => NOTE_LINE.test(line.trim()));
+  const dialogueLines = body.filter((line) => SPEAKER_LINE.test(line) || isStageLine(line));
+  const trailingNotes = body.filter(isNoteLine);
   const continuations = body.filter((line) => /^\s+\S/.test(line));
   const accounted = dialogueLines.length + trailingNotes.length + continuations.length;
   if (dialogueLines.length < 2 || accounted !== body.length) {
@@ -89,30 +92,71 @@ export function splitQuestionPassage(prompt) {
   return { instruction: lines[0], passageLines: body };
 }
 
-function renderQuestionPassage(lines) {
+/** A printed conversation: speaker names in their own column, stage lines and footnotes set apart. */
+export function renderDialogue(lines) {
   const body = lines.map((line) => {
-    const match = line.match(SPEAKER_LINE);
+    const match = isNoteLine(line) ? null : line.match(SPEAKER_LINE);
     if (match) {
-      const speaker = match[0].replace(/[：:]\s*$/, '');
-      const rest = line.slice(match[0].length);
-      return `<p class="line"><span class="speaker">${escapeHtml(speaker)}</span>${renderFurigana(rest)}</p>`;
+      return `<p class="line"><span class="speaker">${renderFurigana(match[1])}</span><span>${renderFurigana(line.slice(match[0].length))}</span></p>`;
     }
-    if (NOTE_LINE.test(line.trim())) {
-      return `<p class="line"><span class="line-text quiz-passage-note">${renderFurigana(line.trim())}</span></p>`;
-    }
-    return `<p class="line"><span class="line-text">${renderFurigana(line)}</span></p>`;
+    // 《…》 around a whole line is a printed stage direction, not the underline markup.
+    if (isStageLine(line)) return `<p class="line"><span class="line-text quiz-passage-stage">《${renderFurigana(line.trim().slice(1, -1))}》</span></p>`;
+    return `<p class="line"><span class="line-text${isNoteLine(line) ? ' quiz-passage-note' : ''}">${renderFurigana(line.trim())}</span></p>`;
   }).join('');
   return `<div class="quiz-passage script-frame" lang="ja">${body}</div>`;
 }
 
-function renderChoiceBody(options, { categoryId, verified }) {
+/** Whether lines read as a conversation (two or more speaker turns). */
+export const isDialogue = (lines) => lines.filter((line) => !isNoteLine(line) && SPEAKER_LINE.test(line)).length > 1;
+
+/** One CD track as a labelled player; js/lesson-audio.js gives it its source. */
+export function renderAudioTrack(track, label = '') {
+  if (!track) return '<p class="text-muted">Audio của phần này chưa có trong bộ nguồn.</p>';
+  return `
+    <figure class="lesson-audio-track">
+      <figcaption>${label ? `<strong lang="ja">${escapeHtml(label)}</strong> ` : ''}${escapeHtml(track.label || 'Audio')}</figcaption>
+      <audio controls preload="metadata" data-lesson-audio-key="${escapeHtml(track.src || '')}">Trình duyệt không hỗ trợ phát âm thanh.</audio>
+    </figure>`;
+}
+
+/** A printed figure (js/book-layout.js). The page CSP forbids inline styles, so a viewBox does the cropping. */
+export function renderFigure(figure) {
+  if (!figure) return '';
+  const crops = figure.crops.map(({ crop, width, images }) => `<svg viewBox="${crop}" width="${width}" aria-hidden="true">${images
+    .map((image) => `<image href="data/book/images/${escapeHtml(image.file)}" y="${image.y}" width="${image.width}" height="${image.height}"/>`).join('')}</svg>`).join('');
+  return `<div class="quiz-figure" role="img" aria-label="${escapeHtml(figure.alt)}">${crops}</div>`;
+}
+
+/** Says where "右の文章" and the like are on screen; '' when the text points to no other page. */
+export function renderPagePointer(text) {
+  const pointer = pagePointer(text);
+  return pointer ? `<p class="quiz-instruction">Trong sách giấy, <span lang="ja">${pointer.term}</span> nằm ở trang kế bên. Trên web, đó là ${pointer.place}.</p>` : '';
+}
+
+/** The conversation a question calls 左ページ, reopened beside it; a lost source page is said plainly. */
+function renderLeftPage(lines) {
+  if (!lines) return '';
+  if (!lines.length) return '<p class="readiness-evidence">Câu này hỏi về hội thoại ở trang bên trái (<span lang="ja">左ページ</span>), nhưng file sách nguồn bị thiếu đúng trang đó nên web chưa có. Hãy xem trang này trong sách giấy trước khi trả lời.</p>';
+  return `<details class="quiz-left-page"><summary><span lang="ja">左ページ</span> = hội thoại phần <span lang="ja">練習</span> ở trên. Bấm để xem lại ngay tại đây</summary>${renderDialogue(lines)}</details>`;
+}
+
+/** Where the learner finds what is not printed: in the audio, or as numbers on a figure. */
+function choiceHint({ range, isNumeric, isSpoken, isListening, hasNumbersOnFigure }) {
+  if (hasNumbersOnFigure) return `${isSpoken ? 'Đề được đọc trong audio. ' : ''}Các lựa chọn ${range} là số ghi trên hình.`;
+  if (isListening && isNumeric) return `${isSpoken ? 'Đề và các' : 'Các'} lựa chọn ${range} được đọc trong audio.`;
+  if (isSpoken) return 'Đề được đọc trong audio.';
+  return isNumeric ? `Các lựa chọn ${range} là hình in trong sách — mở 📖 Xem sách để so.` : '';
+}
+
+function renderChoiceBody(options, { categoryId, verified, figure, isSpoken }) {
   // Bare "1 2 3 4": in listening the choices are spoken, and a verified reading item
   // points at figures printed on the page. An unverified reading item lost its choices.
   const numericOnly = options.length > 2 && options.every((value, i) => String(value).trim() === String(i + 1));
   const suspectNumeric = numericOnly && categoryId === 'reading' && !verified;
-  const hint = numericOnly && !suspectNumeric
-    ? `<p class="quiz-instruction">${categoryId === 'listening' ? 'Các lựa chọn 1–4 được đọc trong audio.' : 'Các lựa chọn 1–4 là hình in trong sách — mở 📖 Xem sách để so.'}</p>`
-    : '';
+  const meaning = suspectNumeric ? '' : choiceHint({
+    range: `1–${options.length}`, isNumeric: numericOnly, isSpoken, isListening: categoryId === 'listening', hasNumbersOnFigure: Boolean(figure?.isChoices),
+  });
+  const hint = meaning ? `<p class="quiz-instruction">${meaning}</p>` : '';
   const isPrice = options.length >= 2
     && options.every((o) => /[\d,]+円/.test(String(o).replace(/\{([^|}]+)\|[^}]+\}/g, '$1')));
   const priceTags = isPrice
@@ -143,19 +187,30 @@ function renderOrderBody(options) {
 
 function renderWrittenBody() {
   return `
-      <p class="quiz-instruction">Tự viết câu trả lời ra giấy hoặc trong đầu, rồi mở đáp án để so.</p>
-      <button type="button" class="study-btn" data-action="quiz-reveal">Hiện đáp án của sách</button>`;
+      <p class="quiz-instruction">Tự viết câu trả lời ra giấy hoặc trong đầu, rồi mở đáp án để so và tự chấm.</p>
+      <button type="button" class="study-btn" data-action="quiz-reveal">Hiện đáp án của sách</button>
+      <div class="recall-actions" data-self-grade hidden>
+        <button type="button" class="study-btn" data-action="quiz-self" data-correct="0">Chưa đúng</button>
+        <button type="button" class="complete-modal-btn" data-action="quiz-self" data-correct="1">Đúng</button>
+      </div>`;
 }
+
+/** Written items print their parts ("①ひ＿こし…") above the answer button. */
+const renderWrittenParts = (options) => (options.length
+  ? `<ul class="quiz-written-parts" lang="ja">${options.map((option) => `<li>${renderFurigana(option)}</li>`).join('')}</ul>` : '');
 
 /**
  * One question as markup. `reviewKey` names it in the spaced-repetition log;
- * `header` is optional markup placed above the prompt.
+ * `header` is optional markup placed above the prompt. A question from js/book-layout.js may
+ * carry `shown` (the printed text where the stored prompt or options are only numbers),
+ * `figure` and `leftPage`; what is recorded and graded stays the stored question.
  */
 export function renderQuizItem(question, { reviewKey = '', header = '', categoryId = '' } = {}) {
   const options = Array.isArray(question?.options) ? question.options.map(String) : [];
   const kind = quizItemKind(question);
   const prompt = question?.prompt || question?.q || '';
-  const { instruction, passageLines } = splitQuestionPassage(prompt);
+  const { instruction, passageLines } = splitQuestionPassage(question?.shown?.prompt ?? prompt);
+  const shownOptions = question?.shown?.options || options;
   let provenance = answerProvenance(question);
   let body = '';
   let extraClass = '';
@@ -168,10 +223,16 @@ export function renderQuizItem(question, { reviewKey = '', header = '', category
     body = renderOrderBody(options);
     if (provenance !== 'unverified') data.answerOrder = question.answerOrder.join(',');
   } else if (kind === 'written') {
-    body = renderWrittenBody();
+    body = renderWrittenParts(shownOptions) + renderWrittenBody();
     data.answerText = String(question?.answerText || '');
   } else {
-    const choice = renderChoiceBody(options, { categoryId, verified: question?.answerSource === 'book-key' });
+    const choice = renderChoiceBody(shownOptions, {
+      categoryId,
+      verified: question?.answerSource === 'book-key',
+      figure: question?.figure,
+      // From chapter 2 on the book prints no question: the CD reads it out.
+      isSpoken: categoryId === 'listening' && /^(?:質問\d)?$/.test(plain(instruction).trim()),
+    });
     body = choice.html;
     if (choice.isPrice) extraClass = ' quiz-question-price';
     if (choice.suspectNumeric || options.length < 2) provenance = 'unverified';
@@ -191,8 +252,11 @@ export function renderQuizItem(question, { reviewKey = '', header = '', category
     <div class="quiz-question${extraClass}"${attrs}>
       ${header}
       ${note}
-      <div class="quiz-q-text" lang="ja">${renderFurigana(instruction)}</div>
-      ${passageLines.length ? renderQuestionPassage(passageLines) : ''}
+      ${instruction ? `<div class="quiz-q-text" lang="ja">${renderFurigana(instruction)}</div>` : ''}
+      ${renderPagePointer(instruction)}
+      ${renderLeftPage(question?.leftPage)}
+      ${passageLines.length ? renderDialogue(passageLines) : ''}
+      ${renderFigure(question?.figure)}
       ${body}
       <div class="quiz-explain" role="status" hidden></div>
     </div>`;
@@ -337,7 +401,33 @@ function unplaceSlot(container, slot) {
   chip?.focus?.();
 }
 
-export const QUIZ_ACTIONS = new Set(['quiz-option', 'quiz-toggle', 'quiz-check', 'order-place', 'order-unplace', 'quiz-reveal']);
+/** Shows the printed answer and asks the learner to grade what they wrote; nothing is recorded yet. */
+function revealWritten(container, button) {
+  const status = container.querySelector('.quiz-explain');
+  status.hidden = false;
+  status.textContent = `${answerLabel(container.dataset.answerSource)}: ${plain(container.dataset.answerText || '')}`;
+  const grades = container.querySelector('[data-self-grade]');
+  grades.hidden = false;
+  button.remove();
+  grades.querySelector('button')?.focus?.();
+}
+
+/** What the spaced-repetition log keeps about a graded question; correctIndex -1 means no single right option. */
+export function reviewEntry({ container, kind, selected, correctIndex = -1, isCorrect }) {
+  const data = container.dataset;
+  const options = JSON.parse(data.reviewOptions || '[]');
+  const join = (indexes) => indexes.map((index) => options[index]).join(kind === 'order' ? ' → ' : ' / ');
+  const answers = {
+    choice: () => [options[correctIndex], options[selected]],
+    multi: () => [join(numbersOf(data.answerSet)), join(selected)],
+    order: () => [join(numbersOf(data.answerOrder)), join(selected)],
+    written: () => [data.answerText, isCorrect ? 'Tự chấm: đúng' : 'Tự chấm: chưa đúng'],
+  };
+  const [correctAnswer, selectedAnswer] = answers[kind]();
+  return { prompt: data.reviewPrompt || 'Câu hỏi ôn tập', options, correctIndex, correctAnswer, selectedAnswer, correct: isCorrect === true };
+}
+
+export const QUIZ_ACTIONS = new Set(['quiz-option', 'quiz-toggle', 'quiz-check', 'order-place', 'order-unplace', 'quiz-reveal', 'quiz-self']);
 
 /**
  * Applies one click to its question. Returns the grading result when the
@@ -357,9 +447,10 @@ export function handleQuizAction(action, button) {
     return result && { container, ...result };
   }
   else if (action === 'quiz-check' && kind === 'order' && !placedOrder(container).includes(null)) return { container, ...gradeOrder(container) };
-  else if (action === 'quiz-reveal' && kind === 'written') {
-    finish(container, `${answerLabel(container.dataset.answerSource)}: ${plain(container.dataset.answerText || '')}`);
-    return { container, kind: 'written', isCorrect: null };
+  else if (action === 'quiz-reveal' && kind === 'written') revealWritten(container, button);
+  else if (action === 'quiz-self' && kind === 'written') {
+    finish(container, container.querySelector('.quiz-explain').textContent);
+    return { container, kind: 'written', isCorrect: button.dataset.correct === '1' };
   }
   return null;
 }

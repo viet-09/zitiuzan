@@ -521,6 +521,13 @@ test('kanji card separates on and kun readings instead of stacking them over the
   await card.screenshot({ path: testInfo.outputPath('kanji-readings-375.png') });
 });
 
+/** Text as printed: the furigana readings (<rt>) left out. */
+const printedText = (locator) => locator.evaluate((el) => {
+  const copy = el.cloneNode(true);
+  copy.querySelectorAll('rt').forEach((rt) => rt.remove());
+  return copy.textContent.replace(/\s+/g, ' ').trim();
+});
+
 test('reading dialogue sits directly above its numbered choices like the book', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/#/lesson/r1d2');
@@ -532,8 +539,8 @@ test('reading dialogue sits directly above its numbered choices like the book', 
   const passage = item.locator('.quiz-passage');
   await expect(passage).toBeVisible();
   await expect(passage.locator('.speaker')).toHaveCount(6);
-  await expect(item.locator('.quiz-q-text')).toContainText('次の会話文を読んで');
-  await expect(item.locator('.quiz-q-text')).not.toContainText('セールのハガキか');
+  expect(await printedText(item.locator('.quiz-q-text'))).toContain('次の会話文を読んで');
+  expect(await printedText(item.locator('.quiz-q-text'))).not.toContain('セールのハガキか');
 
   const passageBox = await passage.boundingBox();
   const optionsBox = await item.locator('.quiz-options').boundingBox();
@@ -553,20 +560,18 @@ test('reading questions sit directly under the passage they belong to', async ({
   await page.goto('/#/lesson/r1d2');
   await dismissAuthGateForComponentChecks(page);
 
-  // The direct-mail passage is the second block; all three questions,
-  // including the 練習 dialogue item, follow it immediately.
-  const order = await page.evaluate(() => [...document.querySelectorAll('#lesson-content .passage-block, #lesson-content .quiz-question')]
-    .map((node) => node.matches('.passage-block')
-      ? `P:${(node.querySelector('.passage-title')?.textContent || '').slice(0, 12)}`
-      : `Q:${node.dataset.reviewKey || ''}`));
-  const problemAt = order.findIndex((entry) => entry.startsWith('P:問題'));
-  expect(problemAt).toBeGreaterThanOrEqual(0);
-  // Footnote passage first, then 練習, 問1, 問2 in stored order.
-  expect(order.slice(problemAt + 1, problemAt + 5)).toEqual(['P:', 'Q:r1d2:q0', 'Q:r1d2:q1', 'Q:r1d2:q2']);
+  // As printed: the explanation, the 練習 conversation with its question, then the 問題
+  // instruction, the direct mail and its footnotes, and the two questions about them.
+  const order = await page.evaluate(() => [...document.querySelectorAll('#lesson-content .quiz-section-title, #lesson-content .passage-block, #lesson-content .reading-section .quiz-question')]
+    .map((node) => {
+      if (node.matches('.passage-block')) return 'P';
+      return node.matches('.quiz-section-title') ? `H:${node.textContent.trim()}` : `Q:${node.dataset.reviewKey || ''}`;
+    }));
+  expect(order).toEqual(['P', 'H:練習', 'Q:r1d2:q0', 'H:問題', 'P', 'P', 'Q:r1d2:q1', 'Q:r1d2:q2']);
+  expect(await printedText(page.locator('.passage-instruction'))).toContain('次のダイレクトメールを読んで');
 
   const problemTitle = page.locator('.passage-block').nth(1);
   await problemTitle.scrollIntoViewIfNeeded();
-  await expect(problemTitle).toContainText('ダイレクトメール');
   const mailBox = await problemTitle.boundingBox();
   const q2Box = await page.locator('[data-review-key="r1d2:q2"]').boundingBox();
   expect(mailBox).not.toBeNull();
