@@ -128,3 +128,41 @@ test('the boot path no longer pulls the whole book payload', () => {
   assert.match(sw, /'\.\/data\/lessons\.json',/, 'lessons.json stays in the app shell');
   assert.doesNotMatch(sw, /data\/book\/kanji\.json/, 'no book payload is precached');
 });
+
+test('ensureLessonImages waits for the category before reporting the scans', async () => {
+  reset({
+    version: 1,
+    categories: {
+      reading: { file: 'reading.json', lessonIds: ['r1d1'], enrichmentFiles: ['images.json'] },
+    },
+  });
+  responses.set('data/book/reading.json', { r1d1: { title: 'Reading 1' } });
+  responses.set('data/book/reading.images.json', { r1d1: [{ src: 'images/r1d1_p1.webp', page: 1 }] });
+
+  assert.equal(store.getLessonImages('r1d1'), null, 'nothing is resident before the load');
+  const result = await book.ensureLessonImages('r1d1');
+  assert.equal(result.status, 'loaded');
+  assert.equal(result.images.length, 1, 'the scans arrive with the category');
+
+  requested.length = 0;
+  const again = await book.ensureLessonImages('r1d1');
+  assert.equal(again.images.length, 1);
+  assert.deepEqual(requested, [], 'resident scans are not refetched');
+});
+
+test('ensureLessonImages reports a failed load with no scans', async () => {
+  reset({
+    version: 1,
+    categories: { reading: { file: 'reading.json', lessonIds: ['r1d1'], enrichmentFiles: [] } },
+  });
+  const result = await book.ensureLessonImages('r1d1');
+  assert.equal(result.status, 'failed');
+  assert.deepEqual(result.images, []);
+});
+
+test('the book viewer waits for content instead of alerting', () => {
+  const source = read('js/lesson.js');
+  assert.ok(!/alert\(/.test(source), 'no blocking alert in the lesson page');
+  assert.match(source, /await ensureLessonImages\(id\)/);
+  assert.match(source, /role', 'status'/);
+});

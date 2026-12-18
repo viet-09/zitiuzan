@@ -18,9 +18,12 @@ import { renderTutor } from './tutor.js';
 import { getQuestionClassification, getLessonImages, getVietnameseExplanation, getKanjiWordVietnamese } from './store.js';
 import { questionTypeInfo } from './question-types.js';
 import {
-  QUIZ_ACTIONS, handleQuizAction, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer, renderQuizItem, reviewEntry,
+  QUIZ_ACTIONS, bindTableScroll, handleQuizAction, handleQuizKeydown, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer,
+  renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions,
 } from './quiz-items.js';
-import { listeningBlocks, passageParts, readingBlocks, readingIntro } from './book-layout.js';
+import {
+  aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, readingBlocks, readingIntro,
+} from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
 import { lessonContentForTutor } from './tutor-prompt.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
@@ -35,7 +38,7 @@ import { openKanjiSheet } from './kanji-sheet.js?v=47';
 import { announceLessonCompleted } from './pet.js?v=47';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent } from './book-content.js?v=47';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=47';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 
 function escapeHtml(value) {
@@ -291,16 +294,6 @@ const DOCUMENT_HINT = /(?:円|％|%|OFF|年会費|月会費|有効期限|開催�
 // Headings inside such a document become black pills.
 const DOC_HEADING_WORDS = /^(開催期間|特典[12]|店名|期間|対象商品|条件|料金|サービス内容|ご注意|有効期限)$/;
 
-/** A printed table. Two columns are label and value; a wider table starts with its header row. */
-function renderPassageTable(rows) {
-  const width = Math.max(...rows.map((row) => row.length));
-  const body = rows.map((row, index) => {
-    if (row.length === 1) return `<tr><td colspan="${width}">${renderFurigana(row[0])}</td></tr>`;
-    return `<tr>${row.map((text) => (index === 0 && width > 2 && text ? `<th scope="col">${renderFurigana(text)}</th>` : `<td>${renderFurigana(text)}</td>`)).join('')}</tr>`;
-  }).join('');
-  return `<div class="passage-table-wrap" role="region" aria-label="Bảng trong bài đọc" tabindex="0"><table class="passage-table" lang="ja"><tbody>${body}</tbody></table></div>`;
-}
-
 function renderPassageBody(text) {
   const parts = passageParts(text);
   const isDocument = parts.filter(({ line }) => line && DOCUMENT_HINT.test(plainJapanese(line))).length >= 3;
@@ -312,17 +305,41 @@ function renderPassageBody(text) {
   return `<div class="passage-body${isDocument ? ' is-document' : ''}">${body}</div>`;
 }
 
+// Worked examples (headline → sentence → English), one numbered card each.
+function renderPassageExamples(examples) {
+  return `<ol class="passage-examples">${examples.map(({ headline, lines, english }, index) => `
+    <li class="passage-example">
+      <p class="passage-example-label">Ví dụ ${index + 1}</p>
+      ${headline.map((line) => renderJapaneseLine(line, 'passage-line passage-example-headline', { tts: false })).join('')}
+      ${lines.map((line) => renderJapaneseLine(line, 'passage-line passage-example-sentence', { tts: false })).join('')}
+      <p class="passage-example-en" lang="en">${escapeHtml(plainJapanese(english))}</p>
+    </li>`).join('')}</ol>`;
+}
+
 function renderReading(lessonId, content) {
   // A passage of nothing but footnotes is not worth reading aloud.
   const isNotes = (text) => /^(?:（注|[＊*])/.test(plainJapanese(text));
-  const renderPassage = ({ title, text, figure }) => `
-    <article class="passage-block">
-      <div class="passage-title-row">${title ? `<h4 class="passage-title" lang="ja">${renderFurigana(title)}</h4>` : ''}${isNotes(text) ? '' : ttsButton(text)}</div>
+  // A title that is a whole sentence introduces the examples: a paragraph, not a heading.
+  const renderPassage = ({ title, text, figure }) => {
+    const lead = title && isLeadSentence(title);
+    const { before, after } = aroundFigure(text, figure);
+    const examples = before ? null : exampleGroups(after);
+    return `
+    <article class="passage-block${lead ? ' has-lead' : ''}">
+      <div class="passage-title-row">${title && !lead ? `<h4 class="passage-title" lang="ja">${renderFurigana(title)}</h4>` : ''}${lead ? `<p class="passage-lead" lang="ja">${renderFurigana(title)}</p>` : ''}${isNotes(text) ? '' : ttsButton(text)}</div>
       ${renderPagePointer(`${title}\n${text}`)}
+      ${before ? renderPassageBody(before) : ''}
       ${renderFigure(figure)}
-      ${renderPassageBody(text)}
+      ${examples ? renderPassageExamples(examples) : renderPassageBody(after)}
     </article>`;
-  const body = readingBlocks(lessonId, content).map(({ label, instruction, passages, questions }) => [
+  };
+  // A 練習 page the source scans lost still has its place in the lesson, said once.
+  const lostPage = missingPracticePage(lessonId);
+  const lostPractice = lostPage ? `
+    <h3 class="quiz-section-title" lang="ja">練習</h3>
+    <p class="readiness-evidence missing-page-note" data-missing-page="${lostPage}">Trang ${lostPage} của sách (phần giới thiệu, từ vựng và hội thoại <span lang="ja">練習</span> giữa A và B) bị thiếu trong file scan nguồn, nên web không có hội thoại này. <span lang="ja">問1</span> và <span lang="ja">問2</span> bên dưới hỏi về hội thoại đó (<span lang="ja">左ページの会話</span>): hãy đọc trang ${lostPage} trong sách giấy rồi chọn đáp án ở đây. Bảng việc làm của phần <span lang="ja">問題</span> thì đầy đủ.</p>` : '';
+  const body = readingBlocks(lessonId, content).map(({ label, instruction, passages, questions }, index) => [
+    index === 0 ? lostPractice : '',
     label ? `<h3 class="quiz-section-title" lang="ja">${renderFurigana(label)}</h3>` : '',
     instruction ? `<p class="passage-instruction" lang="ja">${renderFurigana(instruction)}</p>${renderPagePointer(instruction)}` : '',
     ...passages.map(renderPassage),
@@ -361,10 +378,12 @@ function renderListening(lessonId, content) {
     : '';
   const body = listeningBlocks(lessonId, content).map((block) => `
     ${block.title ? `<h3 class="quiz-section-title" lang="ja">${escapeHtml(block.title)}</h3>` : ''}
+    ${block.instruction ? `<p class="passage-instruction listening-instruction" lang="ja">${renderFurigana(block.instruction)}</p>` : ''}
     ${block.form ? `<p class="listening-task">${escapeHtml(block.form)}</p>` : ''}
     <section class="listening-block">
       ${renderAudioTrack(block.track, block.label)}
       ${block.questions.length ? '' : '<p class="quiz-instruction">Ví dụ mẫu của sách, không có câu hỏi.</p>'}
+      ${block.taskJa ? `<p class="listening-task-ja" lang="ja">${renderFurigana(block.taskJa)}</p>` : ''}
       ${block.task ? `<p class="listening-task">${escapeHtml(block.task)}</p>` : ''}
       ${block.questions.map((question) => renderQuestionItem(question, lessonId)).join('')}
       ${block.transcript ? renderTranscript(block.transcript, block.scriptPage) : ''}
@@ -458,9 +477,7 @@ function renderRevisionItem(question, lessonId, index) {
   return `
     <div class="quiz-question" data-revision data-kind="choice" data-answer-source="ai-solved" data-review-prompt="${escapeHtml(question?.prompt || '')}" data-review-options="${escapeHtml(JSON.stringify(options))}" data-correct-idx="${correct}" data-review-key="${escapeHtml(`${lessonId}:r${index}`)}"${note ? ` data-revision-note="${escapeHtml(note)}"` : ''}>
       <div class="quiz-q-text" lang="ja">${renderFurigana(question?.prompt || '')}</div>
-      <div class="quiz-options">
-        ${options.map((option, optionIndex) => `<button type="button" class="quiz-option" data-action="quiz-option" data-idx="${optionIndex}" lang="ja">${renderFurigana(option)}</button>`).join('')}
-      </div>
+      ${singleChoiceOptions(options)}
       <div class="quiz-explain" role="status" hidden></div>
     </div>`;
 }
@@ -636,6 +653,7 @@ export function renderLesson(root, id) {
     const bookContent = getBookContent(id);
     root.innerHTML = pageHtml(found, id, bookContent);
     updateLessonProgress(root.querySelector('.lesson-page'));
+    bindTableScroll(root);
     hydrateLessonAudio(root);
     void hydrateHanViet(root);
     if (bookContent) {
@@ -843,6 +861,7 @@ export function renderLesson(root, id) {
     }
     else if (action === 'toggle-furigana') {
       setFurigana(!getFurigana());
+      bindTableScroll(root);
       button.setAttribute('aria-pressed', String(getFurigana()));
       button.innerHTML = `${getFurigana() ? 'あ' : 'ア'}<span class="sr-only">Furigana</span>`;
     }
@@ -862,7 +881,7 @@ export function renderLesson(root, id) {
       button.setAttribute('aria-label', saved ? 'Bỏ lưu bài học' : 'Lưu bài học');
       button.textContent = saved ? '★' : '☆';
     }
-    else if (action === 'view-book') openBookViewer(button);
+    else if (action === 'view-book') void openBookViewer(button);
     else if (action === 'speak') speak(button.dataset.jp || '');
     else if (QUIZ_ACTIONS.has(action)) handleQuiz(action, button, id, findLesson(id)?.category?.id || '');
     else if (action === 'explain-word') openExplanation(button);
@@ -926,16 +945,59 @@ export function renderLesson(root, id) {
     bookViewerDialog = null;
     bookViewer.remove();
     bookViewer = null;
-    bookViewerTrigger?.focus?.();
+    // The lesson may have repainted while the viewer was open (its body arrived late).
+    const returnTo = bookViewerTrigger?.isConnected ? bookViewerTrigger : root.querySelector('[data-action="view-book"]');
+    returnTo?.focus?.();
     bookViewerTrigger = null;
   };
 
-  const openBookViewer = (trigger) => {
-    const pages = buildBookViewerModel(getLessonImages(id));
-    if (!pages.length) {
-      alert('Bài này chưa có ảnh trang sách.');
-      return;
+  // An in-page status line rather than a blocking dialog: it does not block the page, a
+  // screen reader announces it, and it sits right under the button that was pressed.
+  const showBookViewerNotice = (trigger, text) => {
+    const anchor = trigger?.closest?.('.lesson-header-title-row') || trigger;
+    if (!anchor?.parentNode) return;
+    let notice = root.querySelector('[data-book-viewer-notice]');
+    if (!notice) {
+      notice = document.createElement('p');
+      notice.className = 'book-viewer-notice';
+      notice.setAttribute('role', 'status');
+      notice.dataset.bookViewerNotice = '';
+      anchor.insertAdjacentElement('afterend', notice);
     }
+    notice.textContent = text;
+  };
+  const clearBookViewerNotice = () => root.querySelector('[data-book-viewer-notice]')?.remove();
+
+  let bookViewerLoading = false;
+  const openBookViewer = async (trigger) => {
+    let pages = buildBookViewerModel(getLessonImages(id));
+    if (!pages.length) {
+      // The 📖 button is live before this lesson's category (and its
+      // images.json) has arrived; wait for it instead of reporting no scans.
+      if (bookViewerLoading) return;
+      bookViewerLoading = true;
+      const routeEpoch = getCurrentRoute().epoch;
+      trigger?.setAttribute('aria-busy', 'true');
+      showBookViewerNotice(trigger, 'Đang tải ảnh trang sách…');
+      let result;
+      try {
+        result = await ensureLessonImages(id);
+      } finally {
+        bookViewerLoading = false;
+        trigger?.removeAttribute('aria-busy');
+      }
+      if (!isRouteActive('lesson', id, routeEpoch)) return;
+      // The lesson body may have been repainted meanwhile; focus returns to the live button.
+      if (!trigger?.isConnected) trigger = root.querySelector('[data-action="view-book"]') || trigger;
+      pages = buildBookViewerModel(result.images);
+      if (!pages.length) {
+        showBookViewerNotice(trigger, result.status === 'failed'
+          ? 'Không tải được ảnh trang sách. Kiểm tra kết nối rồi bấm lại.'
+          : 'Bài này chưa có ảnh trang sách.');
+        return;
+      }
+    }
+    clearBookViewerNotice();
 
     closeBookViewer();
     bookViewerTrigger = trigger;
@@ -974,6 +1036,7 @@ export function renderLesson(root, id) {
   };
 
   root.addEventListener('click', onClick);
+  root.addEventListener('keydown', handleQuizKeydown);
 
   // The book payload is fetched per category on demand (see js/book-content.js),
   // so the first paint may not have this lesson's body yet. lessons.json carries
@@ -998,6 +1061,7 @@ export function renderLesson(root, id) {
   return {
     cleanup() {
       root.removeEventListener('click', onClick);
+      root.removeEventListener('keydown', handleQuizKeydown);
       closePopup();
       closeTutorModal();
       closeBookViewer();

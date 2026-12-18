@@ -62,6 +62,29 @@ function optionButtons(options, action, extra = '') {
   return options.map((option, index) => `<button type="button" class="quiz-option" data-action="${action}" data-idx="${index}"${extra} lang="ja">${renderFurigana(option)}</button>`).join('');
 }
 
+/**
+ * The choices of a one-answer question: a radio group, so it reads (and looks, with round
+ * markers) as "pick one". Only a choose-all question keeps square, pressable markers.
+ * Picking a choice still answers at once, as before.
+ */
+export function singleChoiceOptions(options, { className = 'quiz-options', hidden = false, label = 'Chọn một đáp án' } = {}) {
+  return `<div class="${className} is-single" role="radiogroup" aria-label="${escapeHtml(label)}"${hidden ? ' hidden' : ''}>${optionButtons(options, 'quiz-option', ' role="radio" aria-checked="false"')}</div>`;
+}
+
+/** Arrow keys move between the choices of a radio group, as they do between native radios. */
+export function handleQuizKeydown(event) {
+  const option = event?.target?.closest?.('[role="radio"]');
+  const group = option?.closest?.('[role="radiogroup"]');
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+  if (!group || !step) return false;
+  const radios = [...group.querySelectorAll('[role="radio"]')].filter((radio) => !radio.disabled);
+  if (radios.length < 2) return false;
+  const index = radios.indexOf(option);
+  radios[(index + step + radios.length) % radios.length].focus();
+  event.preventDefault();
+  return true;
+}
+
 // A "read the dialogue, then choose" item stores the whole dialogue inside
 // its prompt after one instruction line. The book prints that dialogue as
 // its own passage directly above the numbered choices, so split it back out:
@@ -127,10 +150,87 @@ export function renderFigure(figure) {
   return `<div class="quiz-figure" role="img" aria-label="${escapeHtml(figure.alt)}">${crops}</div>`;
 }
 
+/* ---------- Printed tables ---------- */
+
+/** Tables this wide do not fit a phone: they scroll sideways and keep their first column in view. */
+export const WIDE_TABLE_COLUMNS = 4;
+export const TABLE_SCROLL_HINT = 'Kéo ngang để xem thêm →';
+
+/**
+ * A printed table from js/book-layout.js passageParts rows. Two columns are label and value;
+ * a wider table starts with its header row, whose blank cells (the book leaves the row-label
+ * columns empty) stay blank instead of looking like missing headings. A table of
+ * WIDE_TABLE_COLUMNS or more scrolls inside a focusable, named region with a hint that
+ * bindTableScroll() shows only while there is more to the right.
+ */
+export function renderPassageTable(rows) {
+  const width = Math.max(0, ...rows.map((row) => row.length));
+  const hasHeader = width > 2 && rows.length > 1;
+  const isWide = width >= WIDE_TABLE_COLUMNS;
+  const body = rows.map((row, index) => {
+    // A ※ remark printed between rows spans the table; its text stays in view while it scrolls.
+    if (row.length === 1) return `<tr><td colspan="${width}" class="passage-table-remark"><span>${renderFurigana(row[0])}</span></td></tr>`;
+    const cells = row.map((text, column) => {
+      if (index === 0 && hasHeader) {
+        return text ? `<th scope="col">${renderFurigana(text)}</th>` : '<td class="passage-table-blank"></td>';
+      }
+      if (column === 0 && hasHeader) return `<th scope="row">${renderFurigana(text)}</th>`;
+      return `<td>${renderFurigana(text)}</td>`;
+    });
+    return `<tr>${cells.join('')}</tr>`;
+  }).join('');
+  const headings = hasHeader ? rows[0].filter(Boolean).map((text) => plain(text).replace(/\s+/g, ' ').trim()) : [];
+  const label = [
+    `Bảng ${width} cột trong bài đọc`,
+    headings.length ? `: ${headings.join(', ')}` : '',
+    isWide ? '. Cuộn ngang để xem hết các cột.' : '',
+  ].join('');
+  const table = `<table class="passage-table${isWide ? ' is-wide' : ''}" lang="ja"><tbody>${body}</tbody></table>`;
+  return `<div class="passage-table-scroller${isWide ? ' is-wide' : ''}" data-table-scroller>`
+    + (isWide ? `<p class="table-scroll-hint" data-table-scroll-hint hidden aria-hidden="true">${TABLE_SCROLL_HINT}</p>` : '')
+    + `<div class="passage-table-wrap" role="region" aria-label="${escapeHtml(label)}" tabindex="0">${table}</div></div>`;
+}
+
+/** Marks which edges of one table region still hide columns, and hides the hint once used. */
+export function updateTableScroll(scroller) {
+  const wrap = scroller?.querySelector?.('.passage-table-wrap');
+  if (!wrap) return;
+  const max = wrap.scrollWidth - wrap.clientWidth;
+  const overflow = max > 2;
+  if (wrap.scrollLeft > 8) scroller.classList.add('was-scrolled');
+  scroller.classList.toggle('has-overflow', overflow);
+  scroller.classList.toggle('can-scroll-left', overflow && wrap.scrollLeft > 2);
+  scroller.classList.toggle('can-scroll-right', overflow && wrap.scrollLeft < max - 2);
+  const hint = scroller.querySelector('[data-table-scroll-hint]');
+  if (hint) hint.hidden = !overflow || scroller.classList.contains('was-scrolled');
+}
+
+let tableResizeBound = false;
+
+/** Wires every table region under root (idempotent); call again after anything changes their width. */
+export function bindTableScroll(root) {
+  const scrollers = [...(root?.querySelectorAll?.('[data-table-scroller]') || [])];
+  for (const scroller of scrollers) {
+    if (scroller.dataset.scrollBound === undefined) {
+      scroller.dataset.scrollBound = '';
+      scroller.querySelector('.passage-table-wrap')
+        ?.addEventListener('scroll', () => updateTableScroll(scroller), { passive: true });
+    }
+    updateTableScroll(scroller);
+  }
+  if (!tableResizeBound && typeof window !== 'undefined') {
+    tableResizeBound = true;
+    const refresh = () => document.querySelectorAll('[data-table-scroller]').forEach(updateTableScroll);
+    window.addEventListener('resize', refresh, { passive: true });
+    // Ruby and the Japanese web font change the table's width after the first paint.
+    document.fonts?.ready?.then(refresh).catch?.(() => {});
+  }
+}
+
 /** Says where "右の文章" and the like are on screen; '' when the text points to no other page. */
 export function renderPagePointer(text) {
   const pointer = pagePointer(text);
-  return pointer ? `<p class="quiz-instruction">Trong sách giấy, <span lang="ja">${pointer.term}</span> nằm ở trang kế bên. Trên web, đó là ${pointer.place}.</p>` : '';
+  return pointer ? `<p class="quiz-instruction">Trong sách giấy, <span lang="ja">${pointer.term}</span> ${pointer.paper}. Trên web, đó là ${pointer.place}.</p>` : '';
 }
 
 /** The conversation a question calls 左ページ, reopened beside it; a lost source page is said plainly. */
@@ -160,19 +260,19 @@ function renderChoiceBody(options, { categoryId, verified, figure, isSpoken }) {
   const isPrice = options.length >= 2
     && options.every((o) => /[\d,]+円/.test(String(o).replace(/\{([^|}]+)\|[^}]+\}/g, '$1')));
   const priceTags = isPrice
-    ? `<div class="price-tag-row" aria-label="選択肢（金額）">${options.map((o, i) => `<button type="button" class="price-tag" data-action="quiz-option" data-idx="${i}" lang="ja">${renderFurigana(o)}</button>`).join('')}</div>`
+    ? `<div class="price-tag-row" role="radiogroup" aria-label="Chọn một mức giá">${options.map((o, i) => `<button type="button" class="price-tag" data-action="quiz-option" data-idx="${i}" role="radio" aria-checked="false" lang="ja">${renderFurigana(o)}</button>`).join('')}</div>`
     : '';
   return {
     suspectNumeric,
     isPrice,
-    html: `${hint}${priceTags}<div class="quiz-options"${isPrice ? ' hidden' : ''}>${optionButtons(options, 'quiz-option')}</div>`,
+    html: `${hint}${priceTags}${singleChoiceOptions(options, { hidden: isPrice })}`,
   };
 }
 
 function renderMultiBody(options) {
   return `
       <p class="quiz-instruction">Chọn <strong>tất cả</strong> đáp án đúng rồi bấm Kiểm tra.</p>
-      <div class="quiz-options" role="group" aria-label="Các lựa chọn">${optionButtons(options, 'quiz-toggle', ' aria-pressed="false"')}</div>
+      <div class="quiz-options is-multi" role="group" aria-label="Chọn tất cả đáp án đúng">${optionButtons(options, 'quiz-toggle', ' aria-pressed="false"')}</div>
       <button type="button" class="study-btn quiz-check" data-action="quiz-check" disabled>Kiểm tra</button>`;
 }
 
@@ -301,6 +401,7 @@ function gradeChoice(container, button) {
     ? `${answerLabel(container.dataset.answerSource)}: ${targets[correct].textContent.trim()}`
     : 'Đáp án của câu này chưa được xác minh.';
   container.dataset.selectedIdx = String(selected);
+  targets.forEach((option) => option.setAttribute('aria-checked', String(Number(option.dataset.idx) === selected)));
   finish(container, answer);
   return { kind: 'choice', selected, correctIndex: correct, isCorrect: !referenceOnly && correct >= 0 ? selected === correct : null };
 }

@@ -5018,3 +5018,199 @@ body.modal-open { overflow: hidden; }
     .goal-ring.is-celebrating .goal-ring__stamp, .goal-ring.is-celebrating .goal-ring__value, .goal-toast { animation: none; }
     .goal-ring__value { transition: none; }
 }
+
+/* === Lesson content rendering === */
+/* Printed tables (js/quiz-items.js renderPassageTable). A table of four or more columns does not
+   fit a phone: it scrolls inside its own focusable region, keeps its first column in view, shades
+   the edge that still hides columns, and shows a hint until the learner has scrolled it once. */
+.passage-table-scroller { position: relative; margin: 10px 0 16px; }
+.passage-table-scroller .passage-table-wrap {
+    margin: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--text-muted) transparent;
+}
+.passage-table-scroller .passage-table-wrap:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.passage-table-scroller .passage-table-wrap::-webkit-scrollbar { height: 8px; }
+.passage-table-scroller .passage-table-wrap::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
+.passage-table-scroller .passage-table { border-collapse: separate; border-spacing: 0; }
+.passage-table-scroller .passage-table th,
+.passage-table-scroller .passage-table td { border-width: 0 1px 1px 0; }
+.passage-table-scroller .passage-table tr > :first-child { border-left-width: 1px; }
+.passage-table-scroller .passage-table tr:first-child > * { border-top-width: 1px; }
+.passage-table-scroller .passage-table th[scope='row'] { background: var(--bg-card); font-weight: 700; }
+.passage-table-scroller .passage-table td.passage-table-blank { background: var(--bg-card); }
+.passage-table-scroller .passage-table td:first-child:not([colspan]) { white-space: normal; }
+.passage-table.is-wide { width: max-content; min-width: 100%; }
+.passage-table.is-wide th,
+.passage-table.is-wide td { min-width: 6em; max-width: 15em; }
+.passage-table.is-wide tr > :first-child:not([colspan]) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 0;
+    max-width: 9em;
+    background: var(--bg-card);
+}
+.passage-table.is-wide tr:first-child > th:first-child { background: var(--paper-2); }
+/* On a phone, the pinned column plus any one other column fit side by side, so no column ever
+   hides under the pinned one, even at the far end. */
+@media (max-width: 560px) {
+    .passage-table.is-wide tr > :first-child:not([colspan]) { max-width: 6.5em; }
+    .passage-table.is-wide th,
+    .passage-table.is-wide td { max-width: 12em; }
+}
+.passage-table-scroller.can-scroll-left .passage-table.is-wide tr > :first-child:not([colspan]) { box-shadow: 6px 0 8px -6px rgba(20, 18, 16, .45); }
+.passage-table-scroller.is-wide::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    pointer-events: none;
+    background: linear-gradient(to left, rgba(20, 18, 16, .18), rgba(20, 18, 16, 0));
+    opacity: 0;
+    transition: opacity .15s ease;
+}
+.passage-table-scroller.is-wide.can-scroll-right::after { opacity: 1; }
+.passage-table-scroller.is-wide:has(.table-scroll-hint:not([hidden]))::after { top: 26px; }
+.table-scroll-hint {
+    margin: 0 0 6px;
+    text-align: right;
+    color: var(--text-muted);
+    font: 600 .74rem/1.4 var(--font-sans);
+    letter-spacing: .01em;
+}
+@media (prefers-reduced-motion: reduce) {
+    .passage-table-scroller.is-wide::after { transition: none; }
+}
+
+/* Answer markers (js/quiz-items.js). A one-answer question is a radio group with round markers;
+   only a choose-all question (the book's □ items) keeps square ones. Same in every lesson. */
+.quiz-options.is-single > .quiz-option,
+.quiz-options.is-multi > .quiz-option { position: relative; padding-left: 42px; }
+.reading-section .quiz-options.is-single > .quiz-option::before,
+.listening-section .quiz-options.is-single > .quiz-option::before,
+.quiz-options.is-single > .quiz-option::before,
+.reading-section .quiz-options.is-multi > .quiz-option::before,
+.listening-section .quiz-options.is-multi > .quiz-option::before,
+.quiz-options.is-multi > .quiz-option::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    transform: translateY(-50%);
+    border: 1.5px solid currentColor;
+    background: var(--bg-card);
+    font-size: 0;
+}
+.reading-section .quiz-options.is-single > .quiz-option::before,
+.listening-section .quiz-options.is-single > .quiz-option::before,
+.quiz-options.is-single > .quiz-option::before { border-radius: 50%; }
+.reading-section .quiz-options.is-multi > .quiz-option::before,
+.listening-section .quiz-options.is-multi > .quiz-option::before,
+.quiz-options.is-multi > .quiz-option::before { border-radius: 2px; }
+.reading-section .quiz-options.is-single > .quiz-option[aria-checked='true']::before,
+.listening-section .quiz-options.is-single > .quiz-option[aria-checked='true']::before,
+.quiz-options.is-single > .quiz-option[aria-checked='true']::before {
+    background: radial-gradient(circle, currentColor 0 3.5px, var(--bg-card) 4px);
+}
+.reading-section .quiz-options.is-multi > .quiz-option[aria-pressed='true']::before,
+.listening-section .quiz-options.is-multi > .quiz-option[aria-pressed='true']::before,
+.quiz-options.is-multi > .quiz-option[aria-pressed='true']::before {
+    content: '\2713';
+    display: grid;
+    place-items: center;
+    font: 700 12px/1 var(--font-sans);
+    color: var(--bg-card);
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+}
+.quiz-options.is-single > .quiz-option.is-correct::before { border-color: var(--accent-green); }
+.quiz-options.is-single > .quiz-option.is-correct:not([aria-checked='true'])::before {
+    background: radial-gradient(circle, var(--accent-green) 0 3.5px, var(--bg-card) 4px);
+}
+
+.book-viewer-notice {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.view-book-btn[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+
+/* A passage title that is a whole sentence leads into its examples: body text, not a heading. */
+.passage-title-row .passage-lead {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.9;
+}
+
+/* Worked examples: one numbered card each — headline, its rewording, the English gloss. */
+.passage-examples {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+.passage-example {
+    padding: 12px 14px;
+    background: var(--paper-2);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+}
+.passage-example-label {
+    margin: 0 0 6px;
+    font: 700 .78rem/1.4 var(--font-sans);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.passage-example .passage-line {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+}
+.passage-example .passage-example-headline { font-weight: 700; }
+.passage-example .passage-example-sentence {
+    margin-top: 6px;
+    padding-left: 1.6em;
+    position: relative;
+}
+.passage-example .passage-example-sentence::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--text-muted);
+}
+.passage-example-en {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: .9rem;
+    line-height: 1.5;
+}
+
+/* The book's own Japanese instruction for a CD track, with the Vietnamese gloss under it. */
+.listening-task-ja { margin: 0 0 4px; font-weight: 600; line-height: 1.9; }
+.listening-task-ja + .listening-task { font-weight: 400; color: var(--text-muted); }
+.passage-table-scroller.is-wide .passage-table-remark > span {
+    position: sticky;
+    left: 12px;
+    display: inline-block;
+    max-width: calc(100vw - 80px);
+}
+.missing-page-note { margin-bottom: 18px; }

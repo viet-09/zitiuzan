@@ -22,8 +22,9 @@ function textsOf(lessonId, lesson) {
   return texts.filter(([, text]) => typeof text === 'string').map(([where, text]) => [`${lessonId}.${where}`, text]);
 }
 
-// The book prints its 問題/練習/問N labels, (注N) note marks and 〇〇 placeholders without furigana.
-const UNREAD = /^(?:問題|練習|問[0-9０-９])|[（(]注[0-9０-９]*[）)]|〇/gmu;
+// The book prints its 問題/練習/問N labels, (注N) note marks and 〇〇 placeholders without furigana,
+// and the r5d3 article's vertical numeral 一七〇 (170 m) bare as well.
+const UNREAD = /^(?:問題|練習|問[0-9０-９])|[（(]注[0-9０-９]*[）)]|〇|一七〇(?=メートル)/gmu;
 
 test('every kanji in the reading and listening lessons carries its reading', () => {
   const bare = Object.entries({ ...reading, ...listening }).flatMap(([lessonId, lesson]) => textsOf(lessonId, lesson))
