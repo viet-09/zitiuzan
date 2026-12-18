@@ -5112,3 +5112,14 @@ body.modal-open { overflow: hidden; }
 .quiz-options.is-single > .quiz-option.is-correct:not([aria-checked='true'])::before {
     background: radial-gradient(circle, var(--accent-green) 0 3.5px, var(--bg-card) 4px);
 }
+
+.book-viewer-notice {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--paper-2);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.view-book-btn[aria-busy="true"] { opacity: 0.7; cursor: progress; }

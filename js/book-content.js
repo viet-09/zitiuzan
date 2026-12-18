@@ -14,6 +14,7 @@
 // a search) cannot issue the same fetch twice.
 
 import {
+  getLessonImages,
   mergeBookContent,
   setQuestionClassification,
   setLessonImages,
@@ -145,6 +146,22 @@ export async function ensureLessonContent(lessonId) {
     console.warn('[book] category load failed:', err);
     return 'failed';
   }
+}
+
+/**
+ * The lesson's page-scan entries, once its category (with images.json) is resident.
+ * The 📖 button can be pressed before the category has landed; deciding from the
+ * store right away would wrongly report a lesson without scans.
+ *
+ * @param {string} lessonId
+ * @returns {Promise<{status: 'loaded'|'missing'|'failed', images: object[]}>}
+ */
+export async function ensureLessonImages(lessonId) {
+  const known = getLessonImages(lessonId);
+  if (Array.isArray(known) && known.length) return { status: 'loaded', images: known };
+  const status = await ensureLessonContent(lessonId);
+  const images = getLessonImages(lessonId);
+  return { status, images: Array.isArray(images) ? images : [] };
 }
 
 /**

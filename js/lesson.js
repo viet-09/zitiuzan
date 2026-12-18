@@ -36,7 +36,7 @@ import { openKanjiSheet } from './kanji-sheet.js?v=47';
 import { announceLessonCompleted } from './pet.js?v=47';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent } from './book-content.js?v=47';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=47';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 
 function escapeHtml(value) {
@@ -851,7 +851,7 @@ export function renderLesson(root, id) {
       button.setAttribute('aria-label', saved ? 'Bỏ lưu bài học' : 'Lưu bài học');
       button.textContent = saved ? '★' : '☆';
     }
-    else if (action === 'view-book') openBookViewer(button);
+    else if (action === 'view-book') void openBookViewer(button);
     else if (action === 'speak') speak(button.dataset.jp || '');
     else if (QUIZ_ACTIONS.has(action)) handleQuiz(action, button, id, findLesson(id)?.category?.id || '');
     else if (action === 'explain-word') openExplanation(button);
@@ -919,12 +919,51 @@ export function renderLesson(root, id) {
     bookViewerTrigger = null;
   };
 
-  const openBookViewer = (trigger) => {
-    const pages = buildBookViewerModel(getLessonImages(id));
-    if (!pages.length) {
-      alert('Bài này chưa có ảnh trang sách.');
-      return;
+  // An in-page status line rather than a blocking dialog: it does not block the page, a
+  // screen reader announces it, and it sits right under the button that was pressed.
+  const showBookViewerNotice = (trigger, text) => {
+    const anchor = trigger?.closest?.('.lesson-header-title-row') || trigger;
+    if (!anchor?.parentNode) return;
+    let notice = root.querySelector('[data-book-viewer-notice]');
+    if (!notice) {
+      notice = document.createElement('p');
+      notice.className = 'book-viewer-notice';
+      notice.setAttribute('role', 'status');
+      notice.dataset.bookViewerNotice = '';
+      anchor.insertAdjacentElement('afterend', notice);
     }
+    notice.textContent = text;
+  };
+  const clearBookViewerNotice = () => root.querySelector('[data-book-viewer-notice]')?.remove();
+
+  let bookViewerLoading = false;
+  const openBookViewer = async (trigger) => {
+    let pages = buildBookViewerModel(getLessonImages(id));
+    if (!pages.length) {
+      // The 📖 button is live before this lesson's category (and its
+      // images.json) has arrived; wait for it instead of reporting no scans.
+      if (bookViewerLoading) return;
+      bookViewerLoading = true;
+      const routeEpoch = getCurrentRoute().epoch;
+      trigger?.setAttribute('aria-busy', 'true');
+      showBookViewerNotice(trigger, 'Đang tải ảnh trang sách…');
+      let result;
+      try {
+        result = await ensureLessonImages(id);
+      } finally {
+        bookViewerLoading = false;
+        trigger?.removeAttribute('aria-busy');
+      }
+      if (!isRouteActive('lesson', id, routeEpoch)) return;
+      pages = buildBookViewerModel(result.images);
+      if (!pages.length) {
+        showBookViewerNotice(trigger, result.status === 'failed'
+          ? 'Không tải được ảnh trang sách. Kiểm tra kết nối rồi bấm lại.'
+          : 'Bài này chưa có ảnh trang sách.');
+        return;
+      }
+    }
+    clearBookViewerNotice();
 
     closeBookViewer();
     bookViewerTrigger = trigger;
