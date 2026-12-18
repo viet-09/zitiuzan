@@ -106,3 +106,14 @@ test('右の値札 says the price tag is under the question on screen', () => {
   assert.match(html, /hình thẻ giá ngay bên dưới câu hỏi/);
   assert.match(renderPagePointer('右の文章を読んで'), /nằm ở trang kế bên/);
 });
+
+test('r1d3 names the printed page the scans lost (reading/r1d2_p15 is p.15, r1d3_p16 is p.17)', async () => {
+  const { missingPracticePage } = await import('../js/book-layout.js');
+  assert.equal(missingPracticePage('r1d3'), 16);
+  const lost = Object.keys(reading).filter((lessonId) => missingPracticePage(lessonId));
+  assert.deepEqual(lost, ['r1d3']);
+  // Its two 問題 questions are the ones that need the lost conversation.
+  const needing = readingBlocks('r1d3', reading.r1d3).flatMap((block) => block.questions)
+    .filter((question) => Array.isArray(question.leftPage) && !question.leftPage.length).map((question) => question._originalIndex);
+  assert.deepEqual(needing, [0, 1]);
+});

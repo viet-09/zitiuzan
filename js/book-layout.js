@@ -88,6 +88,17 @@ const PAGE_POINTERS = [
   [/右の値札/, '右の値札', 'hình thẻ giá ngay bên dưới câu hỏi', 'in ở bên phải câu hỏi'],
 ];
 
+/**
+ * Printed pages the source scans lost, by lesson: the page that held the 練習 conversation its
+ * 問題 questions refer to as 左ページ. r1d3: the PDF jumps from printed p.15 to p.17.
+ */
+const MISSING_PRACTICE_PAGES = { r1d3: 16 };
+
+/** The printed page number of a lesson's lost 練習 page, else null. */
+export function missingPracticePage(lessonId) {
+  return MISSING_PRACTICE_PAGES[lessonId] || null;
+}
+
 /** { term, place, paper } for text that points elsewhere on the printed spread, else undefined. */
 export function pagePointer(text) {
   const found = PAGE_POINTERS.find(([pattern]) => pattern.test(plain(text)));

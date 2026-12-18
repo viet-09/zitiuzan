@@ -22,7 +22,7 @@ import {
   renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions,
 } from './quiz-items.js';
 import {
-  exampleGroups, isLeadSentence, listeningBlocks, passageParts, readingBlocks, readingIntro, withoutFigureLines,
+  exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, readingBlocks, readingIntro, withoutFigureLines,
 } from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
 import { lessonContentForTutor } from './tutor-prompt.js';
@@ -332,7 +332,13 @@ function renderReading(lessonId, content) {
       ${examples ? renderPassageExamples(examples) : renderPassageBody(shownText)}
     </article>`;
   };
-  const body = readingBlocks(lessonId, content).map(({ label, instruction, passages, questions }) => [
+  // A 練習 page the source scans lost still has its place in the lesson, said once.
+  const lostPage = missingPracticePage(lessonId);
+  const lostPractice = lostPage ? `
+    <h3 class="quiz-section-title" lang="ja">練習</h3>
+    <p class="readiness-evidence missing-page-note" data-missing-page="${lostPage}">Trang ${lostPage} của sách (phần giới thiệu, từ vựng và hội thoại <span lang="ja">練習</span> giữa A và B) bị thiếu trong file scan nguồn, nên web không có hội thoại này. <span lang="ja">問1</span> và <span lang="ja">問2</span> bên dưới hỏi về hội thoại đó (<span lang="ja">左ページの会話</span>): hãy đọc trang ${lostPage} trong sách giấy rồi chọn đáp án ở đây. Bảng việc làm của phần <span lang="ja">問題</span> thì đầy đủ.</p>` : '';
+  const body = readingBlocks(lessonId, content).map(({ label, instruction, passages, questions }, index) => [
+    index === 0 ? lostPractice : '',
     label ? `<h3 class="quiz-section-title" lang="ja">${renderFurigana(label)}</h3>` : '',
     instruction ? `<p class="passage-instruction" lang="ja">${renderFurigana(instruction)}</p>${renderPagePointer(instruction)}` : '',
     ...passages.map(renderPassage),
