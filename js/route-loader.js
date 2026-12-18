@@ -54,7 +54,7 @@ function routeError(root) {
  * `load` is a function returning a dynamic import of the route module; `exportName` names the
  * renderer in it. Once loaded, later visits render synchronously.
  */
-export function lazyRoute(load, exportName, { skeleton = 'page' } = {}) {
+export function lazyRoute(load, exportName, { skeleton = 'page', ready = null } = {}) {
   let loadedModule = null;
   let pending = null;
   const fetchModule = () => {
@@ -65,7 +65,10 @@ export function lazyRoute(load, exportName, { skeleton = 'page' } = {}) {
     if (loadedModule) return loadedModule[exportName](root, ...args);
     const { epoch } = getCurrentRoute();
     root.innerHTML = routeSkeleton(skeleton);
-    return fetchModule().then((loaded) => {
+    // `ready(...args)` names data the first render should wait for together with
+    // the code, so the page paints once, complete, instead of twice.
+    const waitFor = typeof ready === 'function' ? Promise.resolve(ready(...args)).catch(() => null) : null;
+    return Promise.all([fetchModule(), waitFor]).then(([loaded]) => {
       // Left before the code arrived: the new route owns the page now.
       if (getCurrentRoute().epoch !== epoch) return null;
       return loaded[exportName](root, ...args);

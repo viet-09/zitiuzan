@@ -35,9 +35,10 @@ import { mountAppViewportFit } from './viewport-fit.js?v=47';
 let examModule = null;
 const loadExam = () => import('./exam.js').then((loaded) => (examModule = loaded));
 const loadSessionPage = () => import('./session-page.js');
-const lessonRoute = lazyRoute(() => import('./lesson.js'), 'renderLesson');
-// The lesson's book category downloads alongside the lesson module, not after it.
-const renderLesson = (root, id) => { void ensureLessonContent(id); return lessonRoute(root, id); };
+// On a first visit the lesson's book category downloads alongside the lesson
+// module, and the page paints once both are in.
+const lessonRoute = lazyRoute(() => import('./lesson.js'), 'renderLesson', { ready: (id) => ensureLessonContent(id) });
+const renderLesson = lessonRoute;
 // A lesson is the most likely next screen: fetch its module once the first one is up.
 window.addEventListener('load', () => {
     const idle = window.requestIdleCallback || ((callback) => window.setTimeout(callback, 1500));
