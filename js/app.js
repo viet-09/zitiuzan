@@ -8,7 +8,7 @@ import { initFuriganaToggle } from './furigana.js';
 import { openAppSettings as openSettings } from './settings-dialog.js';
 import { renderDashboard, renderCurriculum } from './dashboard.js';
 import { lazyRoute } from './route-loader.js';
-import { ensureLessonContent } from './book-content.js';
+import { ensureLessonContent } from './book-content.js?v=47';
 import { accountRoute } from './auth-gate.js';
 import { clearExamSession, isSessionResumable, readExamSession, setExamSessionOwner } from './exam-session.js';
 import { installStudyFeatures } from './feature-runtime.js';
