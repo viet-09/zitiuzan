@@ -6,8 +6,11 @@ crop the image's bounding box out of the page render. Falls back to the full
 page render when no discrete image is detected (kind = 'page').
 
 Output:
-  data/book/images/<category>/<lessonId>_<n>.png
-  data/book/<category>.images.json  (skeleton; captions are filled by classify)
+  data/book/images/<category>/<lessonId>_p<page>_<n>.webp
+  data/book/<category>.images.json  (skeleton with width/height; captions are filled by classify)
+
+Images are written as lossy WebP with the settings of scripts/convert-book-images.py
+(quality 85, method 6), which keep the tiny furigana crisp at ~1/5 of the PNG size.
 
 Usage:
   python scripts/extract_lesson_images.py --book kanji --limit k1d1
@@ -24,6 +27,16 @@ import sys
 from pathlib import Path
 
 import fitz  # PyMuPDF
+from PIL import Image
+
+# Same WebP settings as the bulk converter, so re-extracted lessons match the rest.
+WEBP_QUALITY = 85
+WEBP_METHOD = 6
+
+
+def save_webp(pix: "fitz.Pixmap", path: Path) -> None:
+    image = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    image.save(path, "WEBP", quality=WEBP_QUALITY, method=WEBP_METHOD)
 
 # Shared book/page tables — kept in sync with scripts/extract_book.py
 BOOKS: dict[str, dict] = {
@@ -156,26 +169,30 @@ def extract_lesson(
                 pix = page.get_pixmap(
                     dpi=dpi, clip=rect, alpha=False
                 )
-                fname = f"{lesson_id}_p{page_index}_{n}.png"
-                pix.save(out_dir / fname)
+                fname = f"{lesson_id}_p{page_index}_{n}.webp"
+                save_webp(pix, out_dir / fname)
                 manifest.append(
                     {
                         "src": f"images/{category}/{fname}",
                         "kind": "image",
                         "page": page_index,
+                        "width": pix.width,
+                        "height": pix.height,
                     }
                 )
             # Listening has no raster images — save the whole page as a "page" reference
             # so the renderer can show the original book context.
             if category == "listening" and not big_rects:
                 pix = page.get_pixmap(dpi=dpi, alpha=False)
-                fname = f"{lesson_id}_p{page_index}_1.png"
-                pix.save(out_dir / fname)
+                fname = f"{lesson_id}_p{page_index}_1.webp"
+                save_webp(pix, out_dir / fname)
                 manifest.append(
                     {
                         "src": f"images/{category}/{fname}",
                         "kind": "page",
                         "page": page_index,
+                        "width": pix.width,
+                        "height": pix.height,
                     }
                 )
     return manifest

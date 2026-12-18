@@ -17,7 +17,7 @@ const STRIP_TOPS = [0, 388, 776, 1165, 1553, 1941, 2330];
 /** Crops are "x y width height" in pixels of the whole page and may run over several strips. */
 function readingFigure(page, crops, alt, isChoices = false) {
   const strips = STRIP_TOPS.slice(0, -1)
-    .map((y, index) => ({ file: `reading/${page}_${index + 1}.png`, y, width: 1576, height: STRIP_TOPS[index + 1] - y }));
+    .map((y, index) => ({ file: `reading/${page}_${index + 1}.webp`, y, width: 1576, height: STRIP_TOPS[index + 1] - y }));
   return {
     alt,
     isChoices,
@@ -31,7 +31,7 @@ function readingFigure(page, crops, alt, isChoices = false) {
 const listeningFigure = (page, crop, alt, isChoices = false) => ({
   alt,
   isChoices,
-  crops: [{ crop, width: Number(crop.split(' ')[2]), images: [{ file: `listening/${page}.png`, y: 0, width: 1074, height: 1399 }] }],
+  crops: [{ crop, width: Number(crop.split(' ')[2]), images: [{ file: `listening/${page}.webp`, y: 0, width: 1074, height: 1399 }] }],
 });
 
 /** Figures a question (q) or passage (p) cannot do without, cropped out of the lesson's page images. */
