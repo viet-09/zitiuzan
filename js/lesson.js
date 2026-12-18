@@ -943,7 +943,9 @@ export function renderLesson(root, id) {
     bookViewerDialog = null;
     bookViewer.remove();
     bookViewer = null;
-    bookViewerTrigger?.focus?.();
+    // The lesson may have repainted while the viewer was open (its body arrived late).
+    const returnTo = bookViewerTrigger?.isConnected ? bookViewerTrigger : root.querySelector('[data-action="view-book"]');
+    returnTo?.focus?.();
     bookViewerTrigger = null;
   };
 
@@ -983,6 +985,8 @@ export function renderLesson(root, id) {
         trigger?.removeAttribute('aria-busy');
       }
       if (!isRouteActive('lesson', id, routeEpoch)) return;
+      // The lesson body may have been repainted meanwhile; focus returns to the live button.
+      if (!trigger?.isConnected) trigger = root.querySelector('[data-action="view-book"]') || trigger;
       pages = buildBookViewerModel(result.images);
       if (!pages.length) {
         showBookViewerNotice(trigger, result.status === 'failed'
