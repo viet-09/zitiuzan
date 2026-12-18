@@ -84,7 +84,7 @@ function weeklySplit(plan) {
 
 function guidance(plan) {
   const recent = plan.recent || {};
-  const reserve = plan.reserveDays ? `, còn ${plan.reserveDays} ngày cuối để ôn tổng và thi thử` : '';
+  const reserve = plan.reserveDays ? ` (chừa ${plan.reserveDays} ngày cuối để ôn tổng và thi thử)` : '';
   switch (plan.status) {
     case 'unset':
       return 'Đặt ngày thi để biết mỗi tuần cần học bao nhiêu bài và bạn có đang kịp tiến độ không.';
@@ -151,7 +151,7 @@ function renderPlanCard(plan, settings) {
       ${showMetrics ? `<dl class="plan-metrics">
         <div><dt>Còn lại</dt><dd>${plan.remaining}<small> / ${plan.total - plan.skipped} bài</small></dd></div>
         <div><dt>Nhịp cần</dt><dd>${plan.status === 'complete' ? '—' : escapeHtml(paceText(plan.perDay))}</dd></div>
-        <div><dt>${plan.recent?.measuredDays || 14} ngày qua</dt><dd>${escapeHtml(recentText)}</dd></div>
+        <div><dt>${plan.recent?.measuredDays === 1 ? 'Hôm nay' : `${plan.recent?.measuredDays || 14} ngày qua`}</dt><dd>${escapeHtml(recentText)}</dd></div>
       </dl>` : ''}
       ${plan.skipped && showMetrics ? `<p class="plan-hint">Không tính ${plan.skipped} bài trước tuần bắt đầu do kiểm tra đầu vào gợi ý.</p>` : ''}
       ${showMetrics ? weeklySplit(plan) : ''}
