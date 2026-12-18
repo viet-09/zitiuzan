@@ -15,8 +15,22 @@
 //   GEMINI_API_KEYS      — comma-separated pool of Google AI Studio keys
 //                          (see _shared/gemini-key-pool.ts; falls back to
 //                          the single GEMINI_API_KEY secret if unset)
+//   AI_GLOBAL_DAILY_CALLS — optional; calls per Tokyo day across ALL learners
+//                          (default in _shared/ai-budget.js)
 //   SUPABASE_URL         — auto-injected
-//   SUPABASE_ANON_KEY    — auto-injected (used only to forward the user's JWT)
+//   SUPABASE_ANON_KEY    — auto-injected (used only to verify the user's JWT)
+//   SUPABASE_SERVICE_ROLE_KEY — auto-injected (charges the durable AI budget)
+//
+// Limits, in the order they are applied:
+//   1. an in-memory burst brake (30/min per isolate) — cheap, not the authority;
+//   2. request size (_shared/proxy-request.js) — 413/400 before anything is spent;
+//   3. the durable daily budget, per learner and shared (consume_ai_budget) —
+//      fails CLOSED: if the database cannot answer, the call is refused (503).
+//
+// Follow-up (not done here, a larger redesign): the system prompt is still
+// written by the browser and forwarded as-is, so a signed-in caller can use the
+// proxy as a general-purpose Gemini endpoint within their budget. Building the
+// tutor/voice prompts server-side from a feature id would close that.
 //
 // Deploy:
 //   supabase functions deploy gemini-proxy --project-ref <ref>
@@ -24,6 +38,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-pool.ts';
 import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
+import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
+import { readJsonBody, validateProxyBody } from '../_shared/proxy-request.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -32,6 +48,8 @@ declare const Deno: {
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const AI_GLOBAL_DAILY_CALLS = configuredGlobalDailyCap();
 
 // This proxy only ever carries a live chat or voice turn — the learner is
 // staring at the screen waiting on it, not a background job. A thinking
@@ -45,14 +63,12 @@ const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 // the chain instead (exam-review-explain, lesson-review-quiz).
 const CHAT_MODEL = 'gemini-3.5-flash-lite';
 
-const MAX_TEXT_CHARS = 4000;
-const MAX_HISTORY_TURNS = 40;
-const MAX_AUDIO_BASE64_CHARS = 8_000_000; // ~6MB raw audio
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 30; // generous for a chat UI, tight enough to block loops
 
-// Tiny in-memory sliding-window limiter. Reset per isolate cold-start —
-// at worst a user gets one extra window's worth of requests after a restart.
+// Tiny in-memory sliding-window limiter: a fast brake on obvious floods that
+// costs no database round trip. Reset per isolate cold-start, which is why it
+// is NOT the authority — the durable budget below is.
 const requestLogByUser = new Map<string, number[]>();
 
 function isRateLimited(userId: string): boolean {
@@ -80,35 +96,14 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function clampText(value: unknown, maxChars: number): string {
-  return typeof value === 'string' ? value.slice(0, maxChars) : '';
-}
-
-/** Coerce + clamp the chat history the client sent. */
-function clampHistory(value: unknown): Array<{ role: string; text: string }> {
-  if (!Array.isArray(value)) return [];
-  return value
-    .slice(-MAX_HISTORY_TURNS)
-    .filter((turn): turn is { role?: unknown; text?: unknown } => turn && typeof turn === 'object')
-    .map((turn) => ({
-      role: turn.role === 'model' ? 'model' : 'user',
-      text: clampText(turn.text, MAX_TEXT_CHARS),
-    }))
-    .filter((turn) => turn.text !== '');
-}
-
 type ContentPart = Record<string, unknown>;
 type Content = { role: string; parts: ContentPart[] };
-
-function historyToContents(history: Array<{ role: string; text: string }>): Content[] {
-  return history.map((turn) => ({ role: turn.role, parts: [{ text: turn.text }] }));
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405);
 
-  if (!hasGeminiKeys() || !SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  if (!hasGeminiKeys() || !SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
     return jsonResponse({ error: 'Server misconfigured: missing secrets' }, 500);
   }
 
@@ -125,62 +120,39 @@ Deno.serve(async (req) => {
   const { data: { user }, error: userErr } = await sb.auth.getUser();
   if (userErr || !user) return jsonResponse({ error: 'Invalid session' }, 401);
 
-  // Durable, cross-isolate limit. Returns -1 on refusal, otherwise the
-  // count written. The in-memory limiter above is retained as a fast-path
-  // brake (no DB round trip for obvious floods) but it is no longer the
-  // authority. The call counts toward the ceiling before it is spent, so a
-  // model error does not hand the slot back — better a slightly pessimistic
-  // count than an accountant that shrinks when things fail.
-  const RATE_LIMIT_DAILY = 240;
-  try {
-    const { data, error } = await sb.rpc('consume_ai_calls', { p_max: RATE_LIMIT_DAILY });
-    if (error || (typeof data === 'number' && data < 0)) {
-      // Refused — the durable ledger decides. Set the in-memory one too so
-      // the next burst pays no DB cost for the obvious answer.
-      requestLogByUser.set(user.id, new Array(RATE_LIMIT_MAX_REQUESTS + 1).fill(Date.now()));
-      return jsonResponse({ error: 'Rate limit exceeded, please slow down' }, 429);
-    }
-  } catch (err) {
-    console.warn('consume_ai_calls failed, falling back to in-memory limit:', err);
-  }
   if (isRateLimited(user.id)) {
     return jsonResponse({ error: 'Rate limit exceeded, please slow down' }, 429);
   }
 
-  let raw: {
-    system?: unknown;
-    history?: unknown;
-    user?: unknown;
-    schema?: unknown;
-    audio?: unknown;
-    feature?: unknown;
-  } = {};
-  try {
-    raw = await req.json();
-  } catch {
-    return jsonResponse({ error: 'Body must be JSON' }, 400);
+  // Size and shape first: a malformed or oversized body is refused before it
+  // costs a database round trip or a slot in anyone's budget.
+  const body = await readJsonBody(req);
+  if (!body.ok) return jsonResponse({ error: body.error }, body.status);
+  const parsed = validateProxyBody(body.value);
+  if (!parsed.ok) return jsonResponse({ error: parsed.error }, parsed.status);
+  const { system, history, userText, schema, audio } = parsed.value;
+
+  // Durable, cross-isolate budget: per learner AND shared by every learner.
+  // Fails closed — when the ledger cannot be reached the call is refused
+  // rather than spent unmetered. The call counts before it is spent, so a
+  // model error does not hand the slot back: better a slightly pessimistic
+  // count than an accountant that shrinks when things fail.
+  const service = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const budget = await chargeAiBudget(service, user.id, { globalMax: AI_GLOBAL_DAILY_CALLS });
+  if (!budget.ok) {
+    if (budget.reason === 'user') {
+      // Set the in-memory brake too so the next burst pays no DB cost.
+      requestLogByUser.set(user.id, new Array(RATE_LIMIT_MAX_REQUESTS + 1).fill(Date.now()));
+    }
+    return jsonResponse({ error: budget.message, reason: budget.reason }, budget.status);
   }
 
-  const system = clampText(raw.system, MAX_TEXT_CHARS);
-  const history = clampHistory(raw.history);
-  const userText = clampText(raw.user, MAX_TEXT_CHARS);
-  const schema = raw.schema && typeof raw.schema === 'object' ? raw.schema : null;
-
-  const contents: Content[] = historyToContents(history);
+  const contents: Content[] = history.map((turn) => ({ role: turn.role, parts: [{ text: turn.text }] }));
   const userParts: ContentPart[] = [];
   if (userText) userParts.push({ text: userText });
-
-  if (raw.audio && typeof raw.audio === 'object') {
-    const audio = raw.audio as { base64?: unknown; mimeType?: unknown };
-    const base64 = typeof audio.base64 === 'string' ? audio.base64.slice(0, MAX_AUDIO_BASE64_CHARS) : '';
-    const mimeType = typeof audio.mimeType === 'string' ? audio.mimeType.slice(0, 60) : 'audio/webm';
-    if (!base64) return jsonResponse({ error: 'audio.base64 is required when audio is provided' }, 400);
-    userParts.push({ inline_data: { mime_type: mimeType, data: base64 } });
-  }
-
-  if (userParts.length === 0) {
-    return jsonResponse({ error: 'Provide at least `user` text or `audio`' }, 400);
-  }
+  if (audio) userParts.push({ inline_data: { mime_type: audio.mimeType, data: audio.base64 } });
   contents.push({ role: 'user', parts: userParts });
 
   const generationConfig: Record<string, unknown> = { temperature: 0.7 };
@@ -220,6 +192,7 @@ Deno.serve(async (req) => {
   });
 
   if (!result.ok) {
+    // errorText has already been scrubbed of every key by the key pool.
     console.error('Gemini call failed after trying all keys:', result.status, result.errorText);
     const clientMsg = result.status === 429
       ? 'Đã hết lượt dùng AI hôm nay, vui lòng thử lại sau.'
