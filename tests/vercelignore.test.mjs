@@ -77,6 +77,12 @@ function runtimePaths() {
     if (!/^[a-z]+:|^\/\//i.test(url)) paths.add(clean(url));
   }
   for (const icon of JSON.parse(read('manifest.webmanifest')).icons) paths.add(clean(icon.src));
+  // Crawlers and link previews ask for these by absolute URL on the production origin.
+  paths.add('robots.txt');
+  for (const file of ['index.html', 'robots.txt']) {
+    for (const [, url] of read(file).matchAll(/https:\/\/zitiuzan\.vercel\.app\/([^"'\s<]+)/g)) paths.add(clean(url));
+  }
+  for (const [, url] of read('sitemap.xml').matchAll(/<loc>https:\/\/zitiuzan\.vercel\.app\/([^<]*)<\/loc>/g)) paths.add(clean(url) || 'index.html');
   for (const [, url] of read('sw.js').matchAll(/'(\.\/[^']*)'/g)) paths.add(clean(url) || 'index.html');
   for (const [, url] of read('css/styles.css').matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
     if (!/^(?:data:|[a-z]+:|\/\/|#)/i.test(url)) paths.add(path.posix.normalize(path.posix.join('css', clean(url))));
