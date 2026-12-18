@@ -3529,7 +3529,8 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     cursor: pointer;
 }
 .bookmark-btn.is-saved { color: #9b6516; }
-.book-viewer-page { content-visibility: auto; contain-intrinsic-size: 900px 1200px; }
+/* No content-visibility here: it would swap each strip's real size (its width/height
+   attributes, from data/book/*.images.json) for one fixed placeholder and make the viewer jump. */
 
 /* Adaptive mini-test — one question at a time, using the lesson quiz language. */
 .review-session { width: min(100%, 760px); margin: 0 auto 40px; }
