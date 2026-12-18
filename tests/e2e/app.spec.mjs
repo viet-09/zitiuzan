@@ -581,13 +581,13 @@ test('reading questions sit directly under the passage they belong to', async ({
   await page.locator('[data-review-key="r1d2:q2"]').waitFor({ state: 'attached', timeout: 10_000 });
 
   // As printed: the explanation, the 練習 conversation with its question, then the 問題
-  // instruction, the direct mail and its footnotes, and the two questions about them.
+  // instruction, the direct mail with its footnotes under it (one block), and the two questions about them.
   const order = await page.evaluate(() => [...document.querySelectorAll('#lesson-content .quiz-section-title, #lesson-content .passage-block, #lesson-content .reading-section .quiz-question')]
     .map((node) => {
       if (node.matches('.passage-block')) return 'P';
       return node.matches('.quiz-section-title') ? `H:${node.textContent.trim()}` : `Q:${node.dataset.reviewKey || ''}`;
     }));
-  expect(order).toEqual(['P', 'H:練習', 'Q:r1d2:q0', 'H:問題', 'P', 'P', 'Q:r1d2:q1', 'Q:r1d2:q2']);
+  expect(order).toEqual(['P', 'H:練習', 'Q:r1d2:q0', 'H:問題', 'P', 'Q:r1d2:q1', 'Q:r1d2:q2']);
   expect(await printedText(page.locator('.passage-instruction'))).toContain('次のダイレクトメールを読んで');
 
   const problemTitle = page.locator('.passage-block').nth(1);
