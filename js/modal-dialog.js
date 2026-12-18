@@ -6,6 +6,27 @@ function focusableElements(container) {
   ));
 }
 
+const SCROLLS = /(auto|scroll)/;
+
+/**
+ * Scrolling panes inside `container` that hold nothing focusable (a strip of
+ * book scans, the handwriting rows) cannot be scrolled from the keyboard, so
+ * they join the tab order. Returns the elements that were changed.
+ */
+export function makeScrollRegionsFocusable(container, view = globalThis) {
+  if (!container?.querySelectorAll || typeof view?.getComputedStyle !== 'function') return [];
+  const changed = [];
+  for (const element of container.querySelectorAll('*')) {
+    if (element.hasAttribute('tabindex') || element.matches(FOCUSABLE)) continue;
+    const style = view.getComputedStyle(element);
+    if (!SCROLLS.test(style.overflowY) && !SCROLLS.test(style.overflowX)) continue;
+    if (focusableElements(element).length) continue;
+    element.tabIndex = 0;
+    changed.push(element);
+  }
+  return changed;
+}
+
 /** Add background inertness, scroll lock, focus containment and restoration. */
 export function activateModalDialog(overlay, { trigger = null, initialFocus = null, onEscape = null } = {}) {
   if (!(overlay instanceof HTMLElement)) return { release() {} };
@@ -86,6 +107,8 @@ export function activateModalDialog(overlay, { trigger = null, initialFocus = nu
     if (released) return;
     const target = initialFocus instanceof HTMLElement ? initialFocus : focusableElements(dialog || overlay)[0] || dialog;
     target?.focus?.();
+    // After the first focus, so a scroll pane never takes it from the first control.
+    makeScrollRegionsFocusable(dialog || overlay);
   }, 0);
 
   return {

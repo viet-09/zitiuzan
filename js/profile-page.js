@@ -76,7 +76,7 @@ async function paint(el) {
     </div>
 
     <section class="pet-customizer" aria-labelledby="pet-customizer-heading">
-      <h3 id="pet-customizer-heading" class="subheading">Bạn đồng hành</h3>
+      <h2 id="pet-customizer-heading" class="subheading">Bạn đồng hành</h2>
       <p class="profile-modal__help">Bạn nhỏ gợi ý đúng một việc nên làm tiếp theo và tiến hóa khi bạn sửa được lỗi thật.</p>
       <div class="pet-customizer__layout">
         <div class="pet-customizer__showcase">

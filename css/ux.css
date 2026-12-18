@@ -57,6 +57,7 @@
     --text-muted: #5F594F;
     --border-color: #D9D1C1;
     --border-dark: #141210;
+    --accent-red: #C52620;
     color: #141210;
 }
 /* Scans stay unaltered (never inverted); a paper mat and a touch less glare. */
@@ -134,7 +135,8 @@
     .preview-bar__text > span[aria-hidden] { display: none; }
 }
 .preview-bar__text strong { color: var(--accent-red-bg); text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; }
-:root[data-theme='dark'] .preview-bar__text strong { color: var(--accent-red); }
+/* In dark the bar is light paper: the light theme's deeper vermillion keeps 4.5:1. */
+:root[data-theme='dark'] .preview-bar__text strong { color: #A51F19; }
 .preview-bar__btn {
     min-height: 36px;
     padding: 6px 14px;

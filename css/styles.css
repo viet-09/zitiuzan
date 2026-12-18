@@ -1083,7 +1083,6 @@ body.furigana-off rt {
 .kanji-reading-label {
     margin-right: 7px;
     font-weight: 700;
-    opacity: 0.75;
 }
 
 .kanji-reading-value {
@@ -4087,6 +4086,8 @@ body.modal-open { overflow: hidden; }
 .pet-skin-option__copy small { width: fit-content; padding: 2px 5px; border: 1px solid currentColor; color: var(--accent-red); font: 800 .57rem/1.2 var(--font-sans); letter-spacing: .05em; text-transform: uppercase; }
 .pet-skin-option[data-skin-tier='ultimate'] .pet-skin-option__copy small { color: #6951a8; }
 .pet-skin-option[data-skin-tier='mythic'] .pet-skin-option__copy small { color: #a04470; }
+:root[data-theme='dark'] .pet-skin-option[data-skin-tier='ultimate'] .pet-skin-option__copy small { color: #B39CF0; }
+:root[data-theme='dark'] .pet-skin-option[data-skin-tier='mythic'] .pet-skin-option__copy small { color: #E58AB5; }
 .pet-mastery { color: var(--text-muted); font: 500 .78rem/1.45 var(--font-sans); }
 .pet-memory-journal { margin-top: 18px; border-top: 1px dashed var(--border-dark); font: 500 .82rem/1.45 var(--font-sans); }
 .pet-memory-journal summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }

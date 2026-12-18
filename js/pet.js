@@ -316,7 +316,7 @@ export function mountPet(target, options = {}) {
     const tier = getPetTier(streak);
     const type = lookup(PET_TYPES, preferences.petType);
     mount.innerHTML = `
-      <div class="pet-widget" data-pet-type="${escapeHtml(type.id)}" data-tier="${escapeHtml(tier.id)}" data-mood="${escapeHtml(coach.mood)}" data-evolution="${escapeHtml(coach.evolution.id)}" data-reaction="">
+      <aside class="pet-widget" aria-label="Bạn đồng hành học tập" data-pet-type="${escapeHtml(type.id)}" data-tier="${escapeHtml(tier.id)}" data-mood="${escapeHtml(coach.mood)}" data-evolution="${escapeHtml(coach.evolution.id)}" data-reaction="">
         <p id="${statusId}" class="pet-widget__bubble" role="status" aria-live="polite"></p>
         <section id="${panelId}" class="pet-coach-panel" role="region" aria-label="Nhiệm vụ của bạn đồng hành"${panelOpen ? '' : ' hidden'}>
           <p class="pet-coach-panel__eyebrow">${escapeHtml(coach.moodLabel)} · ${escapeHtml(coach.evolution.label)}</p>
@@ -337,7 +337,7 @@ export function mountPet(target, options = {}) {
             <span aria-hidden="true">!</span>
           </button>
         </div>
-      </div>`;
+      </aside>`;
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
     import('./pet-companion.js?v=48').then(({ mountPetCompanion }) => {
