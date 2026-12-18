@@ -34,7 +34,7 @@
         ]
       },
       {
-        "form": "{忘れ|わす}れっぽい",
+        "form": "{忘|わす}れっぽい",
         "meaningEn": "-ish, -like, easy to",
         "connection": "Nっぽい\nV<s>ます</s>っぽい／A<s>い</s>っぽい\n[れい] {子|こ}どもっぽい\n{男|おとこ}っぽい／{女|おんな}っぽい\n{油|あぶら}っぽい／{水|みず}っぽい\n{黒|くろ}っぽい／{白|しろ}っぽい\n{怒|おこ}りっぽい\nあきっぽい",
         "examples": [
@@ -49,7 +49,7 @@
         ]
       },
       {
-        "form": "{疲れ|つか}れ{気味|ぎみ}",
+        "form": "{疲|つか}れ{気味|ぎみ}",
         "meaningEn": "feeling a bit, slightly",
         "connection": "V<s>ます</s>{気味|ぎみ}\nN{気味|ぎみ}\n[れい] {太|ふと}り{気味|ぎみ}\n{遅|おく}れ{気味|ぎみ}\n{寝不足|ねぶそく}{気味|ぎみ}",
         "examples": [
@@ -3741,10 +3741,10 @@
       {
         "form": "上（に）",
         "meaningEn": "",
-        "connection": "V/A/na/N普\n(na: な/である、 N: の/である)",
+        "connection": "V/A/na/N普\n! na<s>だ</s>な／である\nN<s>だ</s>の／である\n} 上(に)",
         "examples": [
           {
-            "jp": "彼は仕事ができる上長に優しい。（＝できるし、それに）",
+            "jp": "彼は仕事ができる上に優しい。（＝できるし、それに）",
             "en": "Not only is he good at his job but he's also a nice guy."
           },
           {
@@ -3754,9 +3754,9 @@
         ]
       },
       {
-        "form": "上／上の／上での／上",
+        "form": "上で／上の／上での／上",
         "meaningEn": "",
-        "connection": "Vた\nNの",
+        "connection": "Vた\nNの\n} 上で／上の／上での／上\n[れい] 検討した上で／見た上で\n検討の上／ご覧の上",
         "examples": [
           {
             "jp": "よく考えた上で決めます。（＝考えてから）",
@@ -3784,9 +3784,9 @@
         ]
       },
       {
-        "form": "上では／上でも／上／上上／上も",
+        "form": "上では／上でも／上／上は／上も",
         "meaningEn": "",
-        "connection": "Nの",
+        "connection": "Nの } 上では／上でも\nN } 上／上は／上も\n[れい] 計算の上では／計算上は\n書類の上では／書類上は\nデータの上では／データ上は\n統計の上では／統計上は",
         "examples": [
           {
             "jp": "天気図の上では春なのに、実際はまだ寒い。（＝天気図で見ると）",
@@ -5232,20 +5232,20 @@
         ]
       },
       {
-        "form": "だけました",
+        "form": "だけましだ",
         "meaningEn": "",
-        "connection": "V/A/na普\n(naだ-な)",
+        "connection": "V/A/na普\n! na<s>だ</s>な\n} だけましだ",
         "examples": [
           {
-            "jp": "君は仕事があるだけましたよ。俺は首になってしまった。(=あるからまだいい)",
+            "jp": "君は仕事があるだけましだよ。俺は首になってしまった。(=あるからまだいい)",
             "en": "You should be grateful for even having a job. I have just been fired."
           },
           {
-            "jp": "給料が減ったけれど、首にならないだけました。(=首にならないからまだいい)",
+            "jp": "給料が減ったけれど、首にならないだけましだ。(=首にならないからまだいい)",
             "en": "Although my pay has gone down, I am grateful for having a job."
           },
           {
-            "jp": "僕のアパートは、狭くて高いけれど、便利なだけました。(=便利だからまだいい)",
+            "jp": "僕のアパートは、狭くて高いけれど、便利なだけましだ。(=便利だからまだいい)",
             "en": "Although my apartment is small and expensive, it is conveniently located."
           }
         ]
@@ -5289,7 +5289,7 @@
         "answerSource": "book-key"
       },
       {
-        "prompt": "⑤ 大学入試のころは雪の日が多い。今日は寒いけれど、雪が (a. 降る b. 降らない) だけました。",
+        "prompt": "⑤ 大学入試のころは雪の日が多い。今日は寒いけれど、雪が (a. 降る b. 降らない) だけましだ。",
         "options": [
           "a. 降る",
           "b. 降らない"
@@ -7116,7 +7116,7 @@
         ]
       },
       {
-        "form": "V/A普にも / na/N普にも / naだにも / Nだにも ＋ かかわらず",
+        "form": "V/A普にも / na/N普にも / ! na<s>だ</s>にも / N<s>だ</s>にも ＋ かかわらず",
         "meaningEn": "",
         "connection": "",
         "examples": [
@@ -7131,7 +7131,7 @@
         ]
       },
       {
-        "form": "Vる-Vないに / Aい-Aくさないに / Nに ＋ かかわらず / かかわりなく",
+        "form": "Vる-Vないに / Aい-Aくないに / Nに ＋ かかわらず / かかわりなく",
         "meaningEn": "",
         "connection": "",
         "examples": [
@@ -7250,24 +7250,24 @@
     "titleEn": "There are cookies and cakes",
     "patterns": [
       {
-        "form": "【{和|や}ら{和|や}ら】",
+        "form": "【aやらbやら】",
         "meaningEn": "things like a and b",
-        "connection": "N{和|や}ら\nA/na/V{普|ふ} {和|や}ら",
+        "connection": "Nやら\nA/na/V普 やら",
         "examples": [
           {
-            "jp": "{机|つくえ}の{上|うえ}は{本|ほん}{和|や}らノート{和|や}らでいっぱいだ。（＝{本|ほん}やノートいろいろ）",
+            "jp": "{机|つくえ}の{上|うえ}は{本|ほん}やらノートやらでいっぱいだ。（＝{本|ほん}やノートいろいろ）",
             "en": "The desk is covered with books, notebooks and so on."
           },
           {
-            "jp": "この{季節|きせつ}は、{目|め}がかゆい{和|や}ら{鼻水|はなみず}が{出|で}る{和|や}ら、{大変|たいへ}だ。\n（＝{目|め}がかゆいし、{鼻水|はなみず}が{出|で}るし、ほかにもいろいろ）",
+            "jp": "この{季節|きせつ}は、{目|め}がかゆいやら{鼻水|はなみず}が{出|で}るやら、{大変|たいへ}だ。\n（＝{目|め}がかゆいし、{鼻水|はなみず}が{出|で}るし、ほかにもいろいろ）",
             "en": "My itchy eyes and runny nose, for example, make this season hard for me."
           }
         ]
       },
       {
-        "form": "【{和|に}つけ({和|に}つけ)】",
+        "form": "【aにつけ(bにつけ)】",
         "meaningEn": "whether a or b",
-        "connection": "Vる{和|に}\nAい {和|に}\nつ\nけ",
+        "connection": "Vるに\nAいに\n} つけ",
         "examples": [
           {
             "jp": "{写真|しゃしん}を{見|み}るにつけ（、{歌|うた}を{聞|き}くにつけ）、{国|くに}を{思|おも}い{出|で}す。\n（＝{写真|しゃしん}を{見|み}ても（、{歌|うた}を{聞|き}いても））",
@@ -7280,9 +7280,9 @@
         ]
       },
       {
-        "form": "【{和|に}しろ({和|に}しろ)】\n【{和|に}せよ({和|に}せよ)】",
+        "form": "【aにしろ(bにしろ)】\n【aにせよ(bにせよ)】",
         "meaningEn": "whether a or b",
-        "connection": "V/A/na/N{普|ふ}{和|に}\nし\nろ\nnaだ{和|に}/Nだ{和|に}\nせ\nよ",
+        "connection": "V/A/na/N普に\n! na<s>だ</s>に／N<s>だ</s>に\n} しろ／せよ",
         "examples": [
           {
             "jp": "{行|い}くにしろ{行|い}かないにしろ、{連絡|れんらく}してください。\n（＝{行|い}く{場合|ばあい}も{行|い}かない{場合|ばあい}も）",

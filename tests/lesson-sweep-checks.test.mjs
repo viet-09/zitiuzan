@@ -200,3 +200,55 @@ test('grammar notation and examples match the printed boxes', () => {
     }));
   }
 });
+
+test('grammar boxes the extraction garbled read as printed (g1d1, g4d1, g5d3, g7d1, g7d2)', () => {
+  const pattern = (id, index) => grammar[id].patterns[index];
+  const plain = (value) => String(value).replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1');
+  assert.equal(plain(pattern('g1d1', 2).form), '忘れっぽい');
+  assert.equal(plain(pattern('g1d1', 3).form), '疲れ気味');
+  assert.match(pattern('g4d1', 0).examples[0].jp, /できる上に優しい/u);
+  assert.equal(pattern('g4d1', 1).form, '上で／上の／上での／上');
+  assert.equal(pattern('g4d1', 3).form, '上では／上でも／上／上は／上も');
+  assert.equal(pattern('g5d3', 3).form, 'だけましだ');
+  assert.ok(pattern('g5d3', 3).examples.every((example) => /だけましだ/u.test(example.jp)));
+  assert.match(grammar.g5d3.practice[4].prompt, /だけましだ。$/u);
+  assert.match(pattern('g7d1', 2).form, /Aい-Aくないに/u);
+  assert.deepEqual([0, 1, 2].map((index) => pattern('g7d2', index).form), ['【aやらbやら】', '【aにつけ(bにつけ)】', '【aにしろ(bにしろ)】\n【aにせよ(bにせよ)】']);
+  assert.match(plain(pattern('g7d2', 0).examples[0].jp), /本やらノートやら/u);
+  assert.doesNotMatch(JSON.stringify(grammar), /\{和\||和ら|れれっぽい|れれ気味|上長に|上上|だけました/u);
+});
+
+test('Vietnamese explanations describe their own item (fixed misalignments)', () => {
+  const read = (name) => JSON.parse(fs.readFileSync(new URL(`../data/book/${name}`, import.meta.url), 'utf8'));
+  const grammarVi = read('grammar.vietnamese.json');
+  const wordsVi = read('kanji-words.vietnamese.json');
+  // Same count as the items they explain, none empty, no Japanese left mid-sentence in place of Vietnamese.
+  for (const [id, lesson] of Object.entries(grammar)) {
+    if (!lesson.patterns.length) continue; // day 7 is a practice test with no patterns
+    assert.equal(grammarVi[id].length, lesson.patterns.length, id);
+    assert.ok(grammarVi[id].every((text) => text.trim()), id);
+  }
+  assert.doesNotMatch(grammarVi.g2d5[0], /という意味を表します/u);
+  assert.match(grammarVi.g4d2[1], /tùy vào N/u);
+  assert.match(grammarVi.g4d4[1], /^Tuy… nhưng vẫn/u);
+  assert.match(grammarVi.g8d2[0], /trái với/u);
+  assert.match(grammarVi.g3d2[3], /^Không thể làm/u);
+  const wordIndex = (id, jp) => kanji[id].kanji.flatMap((item) => item.words).findIndex((word) => word.jp === jp);
+  assert.match(wordsVi.k6d5[wordIndex('k6d5', '月刊')], /tháng/u);
+  assert.doesNotMatch(wordsVi.k6d5[wordIndex('k6d5', '月刊')], /tuần/u);
+});
+
+test('the Vietnamese gloss check finds count gaps, empty or untranslated entries and shifted runs', async () => {
+  const { listProblems, hanVietScore } = await import('../scripts/check-vietnamese-glosses.mjs');
+  const readings = { 禁: 'cấm', 止: 'chỉ', 安: 'an', 全: 'toàn', 注: 'chú', 意: 'ý' };
+  assert.equal(hanVietScore('禁止', 'cấm, ngăn cấm', readings), 0.5);
+  assert.equal(hanVietScore('すし', 'món sushi', readings), null);
+  const kinds = (list) => listProblems(list, readings).map((problem) => `${problem.kind}:${problem.index}`);
+  assert.deepEqual(kinds({ items: ['禁止', '安全'], glosses: ['cấm chỉ'] }), ['count:-1']);
+  assert.deepEqual(kinds({ items: ['a', 'b'], glosses: ['', 'かな'] }), ['empty:0', 'untranslated:1']);
+  assert.deepEqual(kinds({ items: ['a', 'b'], glosses: ['x', 'x'] }), ['repeated:1']);
+  // Every explanation moved one place down: each item's syllables sit in the next entry.
+  const shifted = { items: ['禁止', '安全', '注意', 'x'], glosses: ['?', 'cấm chỉ', 'an toàn', 'chú ý'] };
+  assert.deepEqual(kinds(shifted), ['shifted:0', 'shifted:1', 'shifted:2']);
+  assert.deepEqual(kinds({ items: ['禁止', '安全', '注意'], glosses: ['cấm chỉ', 'an toàn', 'chú ý'] }), []);
+});

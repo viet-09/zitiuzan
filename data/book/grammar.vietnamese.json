@@ -60,7 +60,7 @@
     "Mẫu 上がるばかりだ biểu thị xu hướng thay đổi liên tục theo một chiều duy nhất, trong trường hợp này là cứ ngày càng tăng lên."
   ],
   "g2d5": [
-    "子どもの立場に立って考えると、という意味を表します。 đặt mình vào lập trường của trẻ em để suy nghĩ.",
+    "Đứng ở lập trường của (trẻ em) mà nghĩ thì…: nếu là / đối với N thì… (= Nの立場に立って考えると).",
     "Dùng để giả định một sự việc là thật: Nếu thực sự là như vậy... (giả thiết).",
     "Dùng để nêu giả định nhượng bộ: Cho dù có đi chăng nữa thì kết quả vẫn vậy.",
     "Chỉ mục đích tham gia vào các hoạt động xã hội, mang tính chất chính thức."
@@ -81,7 +81,7 @@
     "Dùng để diễn tả một sự thật hiển nhiên, dễ hiểu. Ví dụ: Trời tuyết rơi thì lạnh là phải.",
     "Dùng để phủ nhận một phần, mang ý nghĩa không phải là ghét hoàn toàn nhưng có lý do khác.",
     "Dùng để khẳng định sự tuyệt đối không thể xảy ra, hoàn toàn không có khả năng đó.",
-    "Dùng để biểu thị vì hoàn cảnh bắt buộc nên không thể không thực hiện hành động đó."
+    "Không thể làm việc đó (dù muốn) vì trách nhiệm, đạo lý hay hoàn cảnh không cho phép: không thể nghỉ được."
   ],
   "g3d3": [
     "Dùng với ～とたん để chỉ hành động xảy ra ngay lập tức sau khi vừa mở hoặc bắt đầu làm gì đó.",
@@ -107,14 +107,14 @@
     "Dùng để chỉ một trạng thái hoặc sự việc đang tiếp tục diễn biến theo một chiều hướng nhất định."
   ],
   "g4d1": [
-    "Biểu thị vị trí phía trên hoặc trạng thái vượt mức, có thể dịch là trên, ở trên hoặc thêm vào.",
-    "Dùng để chỉ không gian phía trên bề mặt sự vật hoặc biểu thị ý nghĩa theo một tiêu chí nào đó.",
+    "Không những… mà còn…; thêm vào đó (hai điều cùng chiều, cùng tốt hoặc cùng xấu) (= …し、それに).",
+    "Sau khi đã (làm V / N xong, cân nhắc kỹ) rồi mới làm việc tiếp theo (= Vてから).",
     "Mang ý nghĩa một khi đã làm gì thì phải giữ đúng cam kết hoặc tuân thủ quy tắc đến cùng.",
     "Diễn tả căn cứ, dựa trên góc độ hoặc lập trường của một đối tượng để đưa ra phán đoán, nhận định."
   ],
   "g4d2": [
     "N向け: Dùng khi hướng đến đối tượng N cụ thể. N向き: Dùng khi N có tính chất, đặc điểm phù hợp, vừa vặn với đối tượng.",
-    "N次第: Ngay sau khi N xảy ra (hoặc phụ thuộc vào N). Thường dùng khi sự việc quyết định dựa theo diễn biến của N.",
+    "N次第: tùy vào N, do N quyết định (= Nによって); N次第だ / N次第で.",
     "Vます形次第: Ngay sau khi hoàn thành hành động V, việc tiếp theo sẽ được thực hiện lập tức mà không chậm trễ.",
     "Vる/Vた/Vている次第です: Dùng để giải thích lý do, hoàn cảnh hoặc tường thuật lại sự việc một cách trang trọng."
   ],
@@ -126,10 +126,10 @@
   ],
   "g4d4": [
     "Dùng khi làm việc gì đó dù biết rõ trạng thái, sự việc xấu, mang nghĩa dù... mà...",
-    "Dùng để diễn tả vừa làm việc này vừa làm việc khác hoặc trong khi đang... (văn phong trang trọng hơn ながら)",
+    "Tuy… nhưng vẫn… (hành động trái với lời nói hay ý định), giống のに / けれども; văn phong trang trọng hơn ながらも.",
     "Diễn tả hành động diễn ra song song cùng lúc hoặc trạng thái đang dần thay đổi (giống ながら)",
     "Mẫu câu nhấn mạnh trạng thái sự việc đang tiến triển, tiếp tục phát triển dần lên theo thời gian",
-    "Dùng để phàn nàn, mỉa mai ai đó làm như biết rõ nhưng thực chất là không biết gì cả"
+    "Vậy mà…, đã… mà còn… — trách móc, chê bai người khác (giống くせに, dùng trong văn nói)."
   ],
   "g4d5": [
     "Dùng để khuyên can hoặc đưa ra lời khuyên, thể hiện điều không nên làm vì trái đạo đức hoặc quy tắc.",
@@ -159,7 +159,7 @@
     "Mẫu 当然だ biểu thị đương nhiên, hiển nhiên theo quy luật tự nhiên hoặc đạo lý thông thường, dùng để khẳng định một việc chắc chắn phải xảy ra.",
     "Mẫu ももっともだ diễn tả việc gì đó là hợp lý, có lý và hoàn toàn dễ hiểu dựa trên hoàn cảnh hoặc lý do thực tế.",
     "Mẫu 同然だ dùng để so sánh hai sự việc khác nhau nhưng có bản chất hoặc mức độ tương đương, coi như là giống nhau.",
-    "Mẫu だけました không phải là một mẫu ngữ pháp N2 chuẩn, có thể là sự kết hợp của trợ từ だけ và thể kính ngữ hoặc lịch sự."
+    "Dù không tốt nhưng (được như vậy) vẫn còn hơn, may mà còn… (= …からまだいい)."
   ],
   "g5d4": [
     "Dùng để diễn tả mức độ hoàn toàn xứng đáng với năng lực hoặc vị trí, mang nghĩa 'đúng là... có khác'.",
@@ -222,9 +222,9 @@
     "Dùng để chỉ sự không phân biệt, bỏ qua mọi yếu tố như tuổi tác, giới tính hay quốc tịch."
   ],
   "g7d2": [
-    "Dùng mẫu ~ya~ya để liệt kê tiêu biểu các danh từ, tính từ hoặc động từ giống như A và B, ngụ ý còn nhiều thứ khác nữa.",
-    "Dùng mẫu ~ni tsuke (~ni tsuite) để diễn tả việc hành động này xảy ra đi kèm với sự thay đổi của hành động hoặc trạng thái khác.",
-    "Dùng mẫu ~ni shiro ~ni shiro để đưa ra các lựa chọn giả định như A hay B đều dẫn đến một kết quả hoặc thái độ như nhau.",
+    "Dùng 〜やら〜やら để liệt kê vài ví dụ tiêu biểu (nào là… nào là…), ngụ ý còn nhiều thứ khác, thường kèm cảm giác vất vả, bộn bề.",
+    "Dùng 〜につけ: mỗi khi… thì lại…; với cặp đối lập (いいにつけ悪いにつけ) nghĩa là dù… hay… đều.",
+    "Dùng 〜にしろ〜にしろ / 〜にせよ〜にせよ: dù là… hay… thì trường hợp nào cũng…; dùng một mình nghĩa là dù (có)… đi nữa.",
     "Dùng mẫu N1 mo Vba N2 mo Vru để liệt kê đồng thời hai trạng thái hoặc hành động tương đương nhau, mang nghĩa vừa thế này vừa thế kia."
   ],
   "g7d3": [
@@ -260,7 +260,7 @@
     "Dùng trong hội thoại để hỏi về nguyên nhân hoặc đề xuất ý kiến dựa trên câu nói của đối phương."
   ],
   "g8d2": [
-    "Dùng để diễn tả việc một trạng thái hoặc sự việc nào đó vẫn chưa xảy ra, vẫn chưa hoàn thành.",
+    "それが: dùng khi thực tế lại trái với điều người kia nghĩ hoặc điều mình đã dự định (= ところが / それなのに): thế mà…, nói ra thì…",
     "Dùng để diễn tả hành động hoặc giải pháp tiếp theo dựa trên tình huống ở vế trước.",
     "Dùng để gợi lại một chuyện cũ hoặc chuyển hướng câu chuyện sang một chủ đề liên quan.",
     "Dùng để đổi chủ đề, gạt chuyện hiện tại sang một bên để nói về chuyện khác quan trọng hơn."
