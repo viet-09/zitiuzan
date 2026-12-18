@@ -37,14 +37,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <script src="js/boot.js?v=48"></script>
-    <!-- The first screen waits on the lesson index and on the deepest, largest
-         modules of the app graph; start them with the HTML instead of after it. -->
-    <link rel="preload" href="data/lessons.json" as="fetch" crossorigin>
-    <link rel="modulepreload" href="vendor/supabase.js">
-    <link rel="modulepreload" href="js/learning-engine.js">
-    <link rel="modulepreload" href="js/feature-panels.js">
     <link rel="stylesheet" href="css/styles.css?v=48">
     <link rel="stylesheet" href="css/ux.css?v=48">
+    <!-- The first screen waits on the lesson index, which js/app.js would only
+         request once every module had loaded; start it with the HTML. -->
+    <link rel="preload" href="data/lessons.json" as="fetch" crossorigin>
 </head>
 <body>
 

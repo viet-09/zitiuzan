@@ -4081,6 +4081,8 @@ body.modal-open { overflow: hidden; }
     transform-origin: center bottom;
     will-change: transform;
 }
+/* The corner companion's sheet loads once the first screen is up (js/pet.js afterFirstScreen). */
+.streak-pet-mount:not([data-art-ready]) .pixel-pet__sprite { background-image: none; }
 .pixel-pet--fox .pixel-pet__sprite {
     width: calc(121px * var(--pet-scale, 1));
     background-image: url('../assets/pets/fox-motion-atlas.webp');

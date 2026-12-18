@@ -274,6 +274,24 @@ export function announceLessonCompleted(detail = {}) {
   }));
 }
 
+// The corner companion is decoration. Its sprite sheet (~130 KB) and motion
+// code wait until the first screen has loaded and the browser is idle, so on a
+// slow phone they do not compete with the app's own modules and lesson index.
+/** Resolves once `win` has loaded and then gone idle (or 1.5 s past load at most). */
+export function waitForFirstScreen(win) {
+  return new Promise((resolve) => {
+    if (!win?.document) { resolve(); return; }
+    const idle = () => {
+      if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(() => resolve(), { timeout: 1500 });
+      else win.setTimeout(resolve, 200);
+    };
+    if (win.document.readyState === 'complete') idle();
+    else win.addEventListener('load', idle, { once: true });
+  });
+}
+let firstScreenSettled = null;
+const afterFirstScreen = () => (firstScreenSettled ||= waitForFirstScreen(typeof window === 'undefined' ? null : window));
+
 /**
  * Mount the corner pet and optional accessible selectors. Returns a controller
  * with update/react/destroy methods for dashboard and lesson-completion wiring.
@@ -288,6 +306,8 @@ export function mountPet(target, options = {}) {
   mount.className = 'streak-pet-mount';
   mount.dataset.petMount = String(sequence);
   host.appendChild(mount);
+  // css/styles.css holds back the sprite sheet until this is set.
+  afterFirstScreen().then(() => { mount.dataset.artReady = 'true'; });
 
   let streak = safeStreak(options.streak);
   let preferences = getPetPreferences();
@@ -340,7 +360,7 @@ export function mountPet(target, options = {}) {
       </aside>`;
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
-    import('./pet-companion.js?v=48').then(({ mountPetCompanion }) => {
+    afterFirstScreen().then(() => import('./pet-companion.js?v=48')).then(({ mountPetCompanion }) => {
       if (destroyed || loadToken !== companionLoadToken || !companionHost?.isConnected) return;
       petCompanionController = mountPetCompanion(companionHost, {
         mount,
