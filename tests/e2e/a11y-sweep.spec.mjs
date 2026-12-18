@@ -7,53 +7,9 @@
 import { test, expect } from '@playwright/test';
 import axeCore from 'axe-core';
 import fs from 'node:fs';
+import { setUp } from './support/fixture-account.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
-
-const SUPABASE = 'https://fixture.supabase.co';
-const user = { id: 'learner-a11y', aud: 'authenticated', role: 'authenticated', email: 'a11y@example.com', user_metadata: {}, app_metadata: {} };
-const LEADERS = [
-  { user_id: 'learner-a11y', rank: 1, display_name: 'Learner', completion_percent: 12, total_study_ms: 7_200_000, today_study_ms: 900_000, streak: 3, avatar_type: 'fox' },
-  { user_id: 'other', rank: 2, display_name: 'Bạn học', completion_percent: 8, total_study_ms: 3_600_000, today_study_ms: 0, streak: 1, avatar_type: 'cat' },
-];
-
-/**
- * mode: 'gate' (no session), 'preview' (Xem thử), 'account' (a learner with
- * some progress) or 'fresh' (a learner with nothing recorded yet).
- */
-async function setUp(page, mode) {
-  await page.route('**/config.json', (route) => route.fulfill({ json: { url: SUPABASE, anonKey: 'local-fixture' } }));
-  await page.route(`${SUPABASE}/**`, (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    if (url.pathname === '/auth/v1/user') {
-      return mode === 'account' || mode === 'fresh' ? route.fulfill({ json: user }) : route.fulfill({ status: 401, json: {} });
-    }
-    if (url.pathname.startsWith('/functions/v1/exam-fetch')) {
-      return route.fulfill({ json: { exams: [{ level: 'N2', sitting: '2010-07' }, { level: 'N2', sitting: '2012-12' }] } });
-    }
-    if (url.pathname.startsWith('/functions/v1/')) return route.fulfill({ json: {} });
-    if (url.pathname === '/rest/v1/rpc/get_leaderboard') return route.fulfill({ json: LEADERS });
-    if (request.method() !== 'GET') return route.fulfill({ json: [] });
-    const table = url.pathname.split('/').pop();
-    const rows = mode === 'fresh'
-      ? { user_profiles: [{ display_name: '', avatar_type: 'fox', streak: 0 }] }
-      : { learning_progress: [{ lesson_id: 'k1d1' }, { lesson_id: 'g1d1' }], user_profiles: [{ display_name: 'Learner', avatar_type: 'fox', streak: 3 }] };
-    return route.fulfill({ json: rows[table] || [] });
-  });
-  if (mode === 'account' || mode === 'fresh') {
-    await page.addInitScript((u) => {
-      localStorage.setItem('n2_migrated_v1', '1');
-      localStorage.setItem('n2_sb_session', JSON.stringify({
-        access_token: 'isolated-test', refresh_token: 'isolated-test', token_type: 'bearer',
-        expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: u,
-      }));
-    }, user);
-  }
-  if (mode === 'preview') {
-    await page.addInitScript(() => sessionStorage.setItem('n2_preview_v1', '1'));
-  }
-}
 
 const heading = (name) => async (page) => {
   await expect(page.getByRole('heading', { name }).first()).toBeVisible();
@@ -97,6 +53,21 @@ export const SCENARIOS = [
     } },
   { name: 'review', mode: 'account', path: '/#/review', ready: async (page) => {
     await expect(page.locator('.review-session').first()).toBeVisible();
+  } },
+  { name: 'study session', mode: 'account', path: '/#/session', ready: async (page) => {
+    await expect(page.locator('#app .review-session').first()).toBeVisible();
+  } },
+  { name: 'placement', mode: 'account', path: '/#/placement', ready: async (page) => {
+    await expect(page.locator('#app .review-session').first()).toBeVisible();
+  } },
+  { name: 'voice', mode: 'account', path: '/#/voice', ready: async (page) => {
+    await expect(page.locator('#app [data-route-heading]').first()).toBeAttached();
+  } },
+  { name: 'exam sitting', mode: 'account', path: '/#/exam', ready: async (page) => {
+    await expect(page.locator('[data-action="pick-exam"]').first()).toBeVisible();
+  }, open: async (page) => {
+    await page.locator('[data-action="pick-exam"]').first().click();
+    await expect(page.locator('.exam-tracker')).toBeVisible();
   } },
   { name: 'stats', mode: 'account', path: '/#/stats', ready: heading('Nhịp học của bạn') },
   { name: 'exam picker', mode: 'account', path: '/#/exam', ready: async (page) => {
