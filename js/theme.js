@@ -36,6 +36,12 @@ export function applyTheme(choice = getThemeChoice()) {
   const theme = resolveTheme(choice, Boolean(systemQuery()?.matches));
   const root = document.documentElement;
   const changed = root.dataset.theme !== theme;
+  // Every colour token changes at once: hold transitions for a frame so the
+  // switch is one repaint, not a storm of colour fades (css/ux.css).
+  if (changed && typeof window.requestAnimationFrame === 'function') {
+    root.classList.add('theme-switching');
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => root.classList.remove('theme-switching')));
+  }
   root.dataset.theme = theme;
   root.dataset.themeChoice = normalizeThemeChoice(choice);
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', THEME_COLORS[theme]));
