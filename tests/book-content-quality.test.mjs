@@ -20,6 +20,20 @@ test('canonical vocabulary contains no raw ruby HTML or known OCR regressions', 
   assert.doesNotMatch(raw, /おじゃします|寝り心地|居り心地|英養|ととい合わせ|暮した/u);
 });
 
+test('lesson titles are the printed titles, without week or day headings', () => {
+  const index = JSON.parse(fs.readFileSync(new URL('../data/lessons.json', import.meta.url), 'utf8'));
+  for (const category of index.categories) {
+    const book = JSON.parse(fs.readFileSync(new URL(`../data/book/${category.id}.json`, import.meta.url), 'utf8'));
+    for (const lesson of category.weeks.flatMap((week) => week.lessons)) {
+      const title = lesson.title.replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1');
+      assert.equal(lesson.title, book[lesson.id].title, lesson.id);
+      assert.doesNotMatch(title, /第\s*\d+\s*週|\d+日目|実践|\(\d\)/u, lesson.id);
+      assert.doesNotMatch(lesson.titleEn || '', /^Week \d|Day \d|[\u4e00-\u9fff]/u, lesson.id);
+      if (/^[kvg]\d+d7$/.test(lesson.id)) assert.equal(title, '実戦問題', lesson.id);
+    }
+  }
+});
+
 test('every vocabulary entry with visible kanji has a separate reading', () => {
   const missing = vocabularyWords().filter(({ word }) => {
     const visibleJapanese = String(word.jp || '').replace(/<[^>]{1,8}>/gu, '');

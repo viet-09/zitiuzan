@@ -742,7 +742,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "{現|げん}{金|きん}{自|じ}{動|どう}{支|し}{払|はらい}{機|き}"
   },
   "k2d3": {
    "questions": [
@@ -1018,7 +1019,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "携帯電話・パソコン"
   },
   "k2d7": {
    "questions": [
@@ -1221,7 +1223,9 @@
      ]
     }
    ],
-   "notes": "Book has 25 items; JSON has 22 (last item merges the word-bank group). JSON q[21] merges book items [22]-[25]."
+   "notes": "Book has 25 items; JSON has 22 (last item merges the word-bank group). JSON q[21] merges book items [22]-[25].",
+   "title": "実戦問題",
+   "titleEn": "Practice Exercise"
   },
   "k3d1": {
    "questions": [
@@ -1290,7 +1294,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "料金通知・払込用紙",
+   "titleEn": "Notices and Forms for Payment of Fees"
   },
   "k3d2": {
    "questions": [
@@ -1359,7 +1365,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "不在通知",
+   "titleEn": "Notices of Absence"
   },
   "k3d3": {
    "questions": [
@@ -1428,7 +1436,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "ポイントカード・商品券・クリーニング預かり票",
+   "titleEn": "Point Cards, Gift certificates, Cleaning Dockets"
   },
   "k3d4": {
    "questions": [
@@ -1497,7 +1507,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "ゴミの分別"
   },
   "k3d5": {
    "questions": [
@@ -1566,7 +1577,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "いろいろな通知①",
+   "titleEn": "Various Notices ①"
   },
   "k3d6": {
    "questions": [
@@ -1635,7 +1648,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "いろいろな通知②",
+   "titleEn": "Various Notices ②"
   },
   "k3d7": {
    "questions": [
@@ -1841,7 +1856,9 @@
      ]
     }
    ],
-   "notes": "Book has 25 items; JSON has 23 (last item merges the word-bank group)."
+   "notes": "Book has 25 items; JSON has 23 (last item merges the word-bank group).",
+   "title": "実戦問題",
+   "titleEn": "Practice Exercise"
   },
   "k4d1": {
    "questions": [
@@ -1979,7 +1996,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "返事を書く"
   },
   "k4d3": {
    "questions": [
@@ -2048,7 +2066,8 @@
      "note": "mismatch confirmed on PDF p.65; printed option b is 健在な (JSON has 健全な: OCR error), option order matches; book answer a 活発な"
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "メール・はがき"
   },
   "k4d4": {
    "questions": [
@@ -2117,7 +2136,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "ビジネスメール"
   },
   "k4d5": {
    "questions": [
@@ -2186,7 +2206,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "答案用紙",
+   "titleEn": "Answer Sheets"
   },
   "k4d6": {
    "questions": [
@@ -2239,7 +2261,8 @@
      "note": "no 左 page 練習 in key; 右 only"
     }
    ],
-   "notes": "6日目 has only the 右 page 練習 (6 items); 左 page has none."
+   "notes": "6日目 has only the 右 page 練習 (6 items); 左 page has none.",
+   "title": "作文"
   },
   "k4d7": {
    "questions": [
@@ -2513,7 +2536,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "家庭用品（ポット・ヒーター）",
+   "titleEn": "Household Goods (thermos flask, heater)"
   },
   "k5d2": {
    "questions": [
@@ -2582,7 +2607,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "家庭用品　洗剤①",
+   "titleEn": "Household Goods (Detergents) ①"
   },
   "k5d3": {
    "questions": [
@@ -2651,7 +2678,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "家庭用品　洗剤②",
+   "titleEn": "Household Goods (Cleansers) ②"
   },
   "k5d4": {
    "questions": [
@@ -2720,7 +2749,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "家庭用品（薬）"
   },
   "k5d5": {
    "questions": [
@@ -2789,7 +2819,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "食品",
+   "titleEn": "Food"
   },
   "k5d6": {
    "questions": [
@@ -2858,7 +2890,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "インターホン・パソコン"
   },
   "k5d7": {
    "questions": [
@@ -3132,7 +3165,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "広告・チラシ"
   },
   "k6d2": {
    "questions": [
@@ -3201,7 +3235,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "折り込み広告"
   },
   "k6d3": {
    "questions": [
@@ -3270,7 +3305,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "広告"
   },
   "k6d4": {
    "questions": [
@@ -3339,7 +3375,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "地図"
   },
   "k6d5": {
    "questions": [
@@ -3408,7 +3445,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "文化財・展示"
   },
   "k6d6": {
    "questions": [
@@ -3477,7 +3515,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "どっち？"
   },
   "k6d7": {
    "questions": [
@@ -3683,7 +3722,9 @@
      ]
     }
    ],
-   "notes": "Book has 25 items; JSON has 23 (last item merges the word-bank group)."
+   "notes": "Book has 25 items; JSON has 23 (last item merges the word-bank group).",
+   "title": "実戦問題",
+   "titleEn": "Practice Exercise"
   },
   "k7d1": {
    "questions": [
@@ -3821,7 +3862,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "掲示板・地域新聞",
+   "titleEn": "Notice Boards, Local Newspapers"
   },
   "k7d3": {
    "questions": [
@@ -3890,7 +3933,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "メニュー・成分表示"
   },
   "k7d4": {
    "questions": [
@@ -3959,7 +4003,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "{受験案内|じゅけんあんない}"
   },
   "k7d5": {
    "questions": [
@@ -4081,7 +4126,8 @@
      "note": "no 左 page 練習 in key; 右 only"
     }
    ],
-   "notes": "6日目 has only the 右 page 練習 (6 items); 左 page has none."
+   "notes": "6日目 has only the 右 page 練習 (6 items); 左 page has none.",
+   "title": "気象情報"
   },
   "k7d7": {
    "questions": [
@@ -4282,7 +4328,9 @@
      ]
     }
    ],
-   "notes": "Book has 25 items; JSON has 21 (last item merges the word-bank group)."
+   "notes": "Book has 25 items; JSON has 21 (last item merges the word-bank group).",
+   "title": "実戦問題",
+   "titleEn": "Practice Exercise"
   },
   "k8d1": {
    "questions": [
@@ -4351,7 +4399,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "速報",
+   "titleEn": "News Flash"
   },
   "k8d2": {
    "questions": [
@@ -4420,7 +4470,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "{見出|みだ}し①",
+   "titleEn": "Headlines ①"
   },
   "k8d3": {
    "questions": [
@@ -4489,7 +4541,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "見出し②",
+   "titleEn": "Headlines ②"
   },
   "k8d4": {
    "questions": [
@@ -4558,7 +4612,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "記事①",
+   "titleEn": "Articles ①"
   },
   "k8d5": {
    "questions": [
@@ -4627,7 +4683,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "記事②",
+   "titleEn": "Articles ②"
   },
   "k8d6": {
    "questions": [
@@ -4696,7 +4754,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "記事③",
+   "titleEn": "Articles ③"
   },
   "k8d7": {
    "questions": [
@@ -4901,7 +4961,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "実戦問題"
   }
  },
  "textCorrections": [

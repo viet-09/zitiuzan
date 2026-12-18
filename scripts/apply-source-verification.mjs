@@ -55,12 +55,14 @@ function evidenceFor(category) {
       corrections.push(correction);
     }
     for (const [lessonId, entry] of Object.entries(file.lessons || {})) {
-      const target = lessons[lessonId] ||= { questions: new Map(), addQuestions: null, script: null, title: null };
+      const target = lessons[lessonId] ||= { questions: new Map(), addQuestions: null, script: null, title: null, titleEn: null };
       // A later file (the maintainer's) overrides a whole question entry.
       for (const question of entry.questions || []) target.questions.set(question.index, question);
       if (entry.addQuestions) target.addQuestions = entry.addQuestions;
       if (entry.title) target.title = entry.title;
-      if (['new', 'corrected'].includes(entry.scriptStatus) && entry.script) target.script = entry.script;
+      if (entry.titleEn) target.titleEn = entry.titleEn;
+      // unmappedScript is the transcript of the questions addQuestions appends after the printed script.
+      if (['new', 'corrected'].includes(entry.scriptStatus) && entry.script) target.script = [entry.script, entry.unmappedScript].filter(Boolean).join('\n');
     }
   }
   return { lessons, corrections };
@@ -223,6 +225,7 @@ function applyCategory(category, book) {
       lesson.title = entry.title;
       log.push(`title ${lessonId}`);
     }
+    if (entry.titleEn && lesson.titleEn !== entry.titleEn) lesson.titleEn = entry.titleEn;
   }
 }
 
@@ -374,20 +377,16 @@ function reviewMigrations(category, before, after, moves) {
   return table;
 }
 
-/** Lesson titles in the index follow the rebuilt reading and listening lessons; page images follow reading. */
-function syncReadingIndex(readingBook, pages, listeningBook) {
+/** Lesson titles in the index follow the lessons themselves; page images follow reading. */
+function syncReadingIndex(books, pages) {
   const lessonsPath = `${ROOT}data/lessons.json`;
   const index = readJson(lessonsPath);
-  const reading = index.categories.find((category) => category.id === 'reading');
-  for (const week of reading.weeks) {
-    for (const lesson of week.lessons) {
-      const content = readingBook[lesson.id];
+  for (const category of index.categories) {
+    for (const lesson of category.weeks.flatMap((week) => week.lessons)) {
+      const content = books[category.id][lesson.id];
       lesson.title = content.title;
       lesson.titleEn = content.titleEn || '';
     }
-  }
-  for (const lesson of index.categories.find((category) => category.id === 'listening').weeks.flatMap((week) => week.lessons)) {
-    lesson.title = listeningBook[lesson.id].title;
   }
   const images = Object.values(baseline('data/book/reading.images.json')).flat();
   const byLesson = {};
@@ -427,7 +426,7 @@ if (!DRY_RUN) {
   for (const [category, book] of Object.entries(books)) writeFileSync(`${BOOK}${category}.json`, `${JSON.stringify(book, null, 2)}\n`);
   writeFileSync(`${ROOT}js/review-migrations.js`, moduleSource);
   if (reading) {
-    const { index, lessonsPath, images } = syncReadingIndex(books.reading, reading.pages, books.listening);
+    const { index, lessonsPath, images } = syncReadingIndex(books, reading.pages);
     writeFileSync(lessonsPath, `${JSON.stringify(index, null, 2)}\n`);
     writeFileSync(`${BOOK}reading.images.json`, `${JSON.stringify(images, null, 2)}\n`);
     // The old reading type labels were model-assigned and do not fit the rebuilt questions

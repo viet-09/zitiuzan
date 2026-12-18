@@ -277,7 +277,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "家事・子育ては大変です"
   },
   "v1d5": {
    "questions": [
@@ -346,7 +347,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "夏休みを海で{過|す}ごしています"
   },
   "v1d6": {
    "questions": [
@@ -415,7 +417,8 @@
      "note": "mismatch confirmed on PDF p.23"
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "お金を使いすぎました"
   },
   "v2d1": {
    "questions": [
@@ -484,7 +487,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "titleEn": "I am looking for a job"
   },
   "v2d2": {
    "questions": [
@@ -553,7 +557,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "仕事をしています①",
+   "titleEn": "Has a job ①"
   },
   "v2d3": {
    "questions": [
@@ -622,7 +628,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "仕事をしています②"
   },
   "v2d4": {
    "questions": [
@@ -691,7 +698,8 @@
      "note": "mismatch confirmed on PDF p.35"
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "パソコンを使っています①"
   },
   "v2d5": {
    "questions": [
@@ -760,7 +768,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "パソコンを使っています②",
+   "titleEn": "Use a PC ②"
   },
   "v2d6": {
    "questions": [
@@ -829,7 +839,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "パソコンを使っています③",
+   "titleEn": "Use a PC ③"
   },
   "v3d1": {
    "questions": [
@@ -898,7 +910,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "どんな人ですか？",
+   "titleEn": "What kind of person is he?"
   },
   "v3d2": {
    "questions": [
@@ -967,7 +981,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "どんな様子ですか？"
   },
   "v3d3": {
    "questions": [
@@ -1036,7 +1051,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "どんな動作ですか？"
   },
   "v3d4": {
    "questions": [
@@ -1105,7 +1121,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "どんな気持ち・態度ですか？①",
+   "titleEn": "How do you feel about it? ①"
   },
   "v3d5": {
    "questions": [
@@ -1174,7 +1192,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "どんな気持ち・態度ですか？②"
   },
   "v3d6": {
    "questions": [
@@ -1312,7 +1331,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "なんとか覚えよう！",
+   "titleEn": "I'll try to memorize them!"
   },
   "v4d2": {
    "questions": [
@@ -1381,7 +1402,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "いずれ{覚|おぼ}えられる！"
   },
   "v4d3": {
    "questions": [
@@ -1450,7 +1472,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "せっせと覚えよう！",
+   "titleEn": "I'll memorize them diligently!"
   },
   "v4d4": {
    "questions": [
@@ -1519,7 +1543,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "さらに覚えよう！",
+   "titleEn": "I'll try to memorize more!"
   },
   "v4d5": {
    "questions": [
@@ -1588,7 +1614,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "取りあえず覚えよう！"
   },
   "v4d6": {
    "questions": [
@@ -1657,7 +1684,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "いったん覚えたら忘れない！"
   },
   "v5d1": {
    "questions": [
@@ -1726,7 +1754,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "物事・日中・年月",
+   "titleEn": "Things, daytime, years"
   },
   "v5d2": {
    "questions": [
@@ -1864,7 +1894,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "一生・用心・見事"
   },
   "v5d4": {
    "questions": [
@@ -1933,7 +1964,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "土地・名字・発売"
   },
   "v5d5": {
    "questions": [
@@ -2002,7 +2034,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "手品・合図・強気"
   },
   "v5d6": {
    "questions": [
@@ -2071,7 +2104,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "本気・気楽・目安"
   },
   "v6d1": {
    "questions": [
@@ -2140,7 +2174,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "カタカナで書く言葉①"
   },
   "v6d2": {
    "questions": [
@@ -2209,7 +2244,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "カタカナで書く言葉②"
   },
   "v6d3": {
    "questions": [
@@ -2278,7 +2314,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "カタカナで書く言葉③",
+   "titleEn": "Words written in katakana ③"
   },
   "v6d4": {
    "questions": [
@@ -2347,7 +2385,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "似ている言葉①"
   },
   "v6d5": {
    "questions": [
@@ -2416,7 +2455,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "似ている言葉②",
+   "titleEn": "Similar words ②"
   },
   "v6d6": {
    "questions": [
@@ -2485,7 +2526,8 @@
      "note": ""
     }
    ],
-   "notes": "Answer box (PDF p.106) is misprinted '101ページの答え' (should be 103); assigned by position (follows practice page 103; 104-105 is the 実戦 spread)."
+   "notes": "Answer box (PDF p.106) is misprinted '101ページの答え' (should be 103); assigned by position (follows practice page 103; 104-105 is the 実戦 spread).",
+   "title": "似ている言葉③"
   },
   "v7d1": {
    "questions": [
@@ -2554,7 +2596,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "意味がたくさんある言葉①",
+   "titleEn": "Words which have many meanings ①"
   },
   "v7d2": {
    "questions": [
@@ -2623,7 +2667,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "意味がたくさんある言葉②",
+   "titleEn": "Words which have many meanings ②"
   },
   "v7d3": {
    "questions": [
@@ -2692,7 +2738,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "意味がたくさんある言葉③"
   },
   "v7d4": {
    "questions": [
@@ -2761,7 +2808,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "言葉の前につく語"
   },
   "v7d5": {
    "questions": [
@@ -2830,7 +2878,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "言葉の後ろにつく語①"
   },
   "v7d6": {
    "questions": [
@@ -2899,7 +2948,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "言葉の後ろにつく語②",
+   "titleEn": "Terms which follow other words ②"
   },
   "v8d1": {
    "questions": [
@@ -2968,7 +3019,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "組み合わせの言葉①"
   },
   "v8d2": {
    "questions": [
@@ -3037,7 +3089,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "組み合わせの言葉②",
+   "titleEn": "Combinations of words ②"
   },
   "v8d3": {
    "questions": [
@@ -3106,7 +3160,9 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "よく使われる表現①",
+   "titleEn": "Frequently used expressions ①"
   },
   "v8d4": {
    "questions": [
@@ -3244,7 +3300,8 @@
      "note": ""
     }
    ],
-   "notes": ""
+   "notes": "",
+   "title": "よく使われる表現③"
   },
   "v8d6": {
    "questions": [
@@ -3521,7 +3578,8 @@
      "pdfPage": 26,
      "bookLabel": "実戦 25"
     }
-   ]
+   ],
+   "title": "実戦問題"
   },
   "v2d7": {
    "questions": [
@@ -3753,7 +3811,9 @@
      "pdfPage": 42,
      "bookLabel": "実戦 25"
     }
-   ]
+   ],
+   "title": "実戦問題",
+   "titleEn": "Practice Exercise"
   },
   "v3d7": {
    "questions": [
@@ -3985,7 +4045,9 @@
      "pdfPage": 58,
      "bookLabel": "実戦 25"
     }
-   ]
+   ],
+   "title": "実戦問題",
+   "titleEn": "Practice Exercise"
   },
   "v4d7": {
    "questions": [
@@ -4217,7 +4279,9 @@
      "pdfPage": 74,
      "bookLabel": "実戦 25"
     }
-   ]
+   ],
+   "title": "実戦問題",
+   "titleEn": "Practice Exercise"
   },
   "v5d7": {
    "questions": [
@@ -4449,7 +4513,8 @@
      "pdfPage": 90,
      "bookLabel": "実戦 25"
     }
-   ]
+   ],
+   "title": "実戦問題"
   },
   "v6d7": {
    "questions": [
@@ -4681,7 +4746,9 @@
      "pdfPage": 106,
      "bookLabel": "実戦 25"
     }
-   ]
+   ],
+   "title": "実戦問題",
+   "titleEn": "Practice Exercise"
   },
   "v7d7": {
    "questions": [
@@ -4913,7 +4980,9 @@
      "pdfPage": 122,
      "bookLabel": "実戦 25"
     }
-   ]
+   ],
+   "title": "実戦問題",
+   "titleEn": "Practice Exercise"
   },
   "v8d7": {
    "questions": [
@@ -5145,7 +5214,8 @@
      "pdfPage": 138,
      "bookLabel": "実戦 25"
     }
-   ]
+   ],
+   "title": "実戦問題"
   }
  },
  "textCorrections": [

@@ -230,6 +230,9 @@ const TRACK_TASKS = {
   l1d5: ['Từ nào được phát âm trong audio?', 'Câu nghe được có nghĩa nào?', 'Ai là người làm việc này?', 'Câu nào đúng với nội dung nghe được?', 'Hai người sẽ làm gì?', 'Người đàn ông nghĩ thế nào?'],
 };
 
+/** Transcripts the data does not hold, by the page of the answer booklet (別冊) that prints them. */
+const BOOKLET_SCRIPT_PAGES = { 'l2d7/問題V/1': 20, 'l2d7/問題V/2': 21, 'l5d1/問題V/3': 54 };
+
 /** The transcript's lines per "section/number"; number 0 holds a section without 番. */
 function splitScript(script) {
   const parts = {};
@@ -264,7 +267,7 @@ function shownListening(question, mark) {
   return { prompt: /^質問/.test(plain(prompt)) ? prompt : [mark, prompt].filter(Boolean).join(' '), options };
 }
 
-/** Blocks of one CD track each: { title, label, task, track, questions, transcript }. */
+/** Blocks of one CD track each: { title, label, task, track, questions, transcript, scriptPage }. */
 export function listeningBlocks(lessonId, content) {
   const questions = numbered(lessonId, content?.questions);
   const tracks = [...listOf(content?.audioTracks)];
@@ -287,6 +290,7 @@ export function listeningBlocks(lessonId, content) {
         questions: questions.splice(0, count)
           .map((question, index) => ({ ...question, shown: shownListening(question, count > 1 ? '①②③④⑤⑥'[index] : '') })),
         transcript: count ? script[`${section}/${number}`] || script[`${section}/0`] || [] : null,
+        scriptPage: count ? BOOKLET_SCRIPT_PAGES[`${lessonId}/${section}/${number}`] || null : null,
       };
     });
   });

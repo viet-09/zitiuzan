@@ -30,12 +30,12 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=46';
-import { openKanjiSheet } from './kanji-sheet.js?v=46';
-import { announceLessonCompleted } from './pet.js?v=46';
+import { openKanjiWritingPad } from './kanji-writing.js?v=47';
+import { openKanjiSheet } from './kanji-sheet.js?v=47';
+import { announceLessonCompleted } from './pet.js?v=47';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent } from './book-content.js?v=46';
+import { ensureLessonContent } from './book-content.js?v=47';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 
 function escapeHtml(value) {
@@ -338,8 +338,10 @@ function renderReading(lessonId, content) {
     </section>`;
 }
 
-function renderTranscript(lines) {
-  if (!lines.length) return '<p class="text-muted">Lời thoại của phần này chưa có trong dữ liệu.</p>';
+function renderTranscript(lines, scriptPage) {
+  if (!lines.length) {
+    return `<p class="text-muted">${scriptPage ? `Lời thoại phần này in ở <span lang="ja">別冊</span> trang ${scriptPage} của sách, web chưa có bản chép.` : 'Lời thoại của phần này chưa có trong dữ liệu.'}</p>`;
+  }
   const body = isDialogue(lines)
     ? renderDialogue(lines)
     : lines.map((line) => renderJapaneseLine(line, 'transcript-line', { tts: false })).join('');
@@ -365,7 +367,7 @@ function renderListening(lessonId, content) {
       ${block.questions.length ? '' : '<p class="quiz-instruction">Ví dụ mẫu của sách, không có câu hỏi.</p>'}
       ${block.task ? `<p class="listening-task">${escapeHtml(block.task)}</p>` : ''}
       ${block.questions.map((question) => renderQuestionItem(question, lessonId)).join('')}
-      ${block.transcript ? renderTranscript(block.transcript) : ''}
+      ${block.transcript ? renderTranscript(block.transcript, block.scriptPage) : ''}
     </section>`).join('');
   return `
     <section class="content-section listening-section">

@@ -206,6 +206,16 @@ test('listening tests keep their printed sections and numbers', () => {
   assert.deepEqual([plain(first.shown.prompt), plain(second.shown.prompt)], ['質問1', '質問2']);
 });
 
+test('every listening track has its transcript, or names the 別冊 page that prints it', () => {
+  const gaps = Object.entries(listening).flatMap(([lessonId, lesson]) => listeningBlocks(lessonId, lesson)
+    .filter((block) => block.transcript && !block.transcript.length)
+    .map((block) => `${lessonId} ${block.label} p.${block.scriptPage}`));
+  assert.deepEqual(gaps, ['l2d7 1番 p.20', 'l2d7 2番 p.21', 'l5d1 3番 p.54']);
+  const l4d5 = listeningBlocks('l4d5', listening.l4d5);
+  assert.match(plain(l4d5[5].transcript.join('\n')), /紳士用品半額セール/);
+  assert.match(plain(l4d5[7].transcript.join('\n')), /だれに質問しても/);
+});
+
 test('a listening prompt never repeats the section or number its block already shows', () => {
   for (const [lessonId, lesson] of Object.entries(listening)) {
     for (const question of listeningBlocks(lessonId, lesson).flatMap(({ questions }) => questions)) {

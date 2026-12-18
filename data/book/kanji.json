@@ -3073,7 +3073,7 @@
     "reviewKanji": []
   },
   "k2d2": {
-    "title": "2日目 {現|げん}{金|きん}{自|じ}{動|どう}{支|し}{払|はらい}{機|き}",
+    "title": "{現|げん}{金|きん}{自|じ}{動|どう}{支|し}{払|はらい}{機|き}",
     "titleEn": "ATM",
     "kanji": [
       {
@@ -4740,7 +4740,7 @@
     "reviewKanji": []
   },
   "k2d6": {
-    "title": "6日目 携帯電話・パソコン",
+    "title": "携帯電話・パソコン",
     "titleEn": "Cell Phones, Personal Computers",
     "kanji": [
       {
@@ -5133,8 +5133,8 @@
     "reviewKanji": []
   },
   "k2d7": {
-    "title": "小人⇔大人",
-    "titleEn": "Dwarf ⇔ Adult",
+    "title": "実戦問題",
+    "titleEn": "Practice Exercise",
     "kanji": [
       {
         "char": "若",
@@ -5498,8 +5498,8 @@
     "reviewKanji": []
   },
   "k3d1": {
-    "title": "第3週 1日目 料金通知・払込用紙",
-    "titleEn": "Week 3 Day 1 Notices and Forms for Payment of Fees",
+    "title": "料金通知・払込用紙",
+    "titleEn": "Notices and Forms for Payment of Fees",
     "kanji": [
       {
         "char": "様",
@@ -5951,8 +5951,8 @@
     "reviewKanji": []
   },
   "k3d2": {
-    "title": "第3週 2日目 不在通知",
-    "titleEn": "Week 3 Day 2",
+    "title": "不在通知",
+    "titleEn": "Notices of Absence",
     "kanji": [
       {
         "char": "連",
@@ -6368,8 +6368,8 @@
     "reviewKanji": []
   },
   "k3d3": {
-    "title": "第3週 3日目 ポイントカード・商品券・クリーニング預かり票",
-    "titleEn": "Week 3 Day 3 Point Cards, Gift certificates, Cleaning Dockets",
+    "title": "ポイントカード・商品券・クリーニング預かり票",
+    "titleEn": "Point Cards, Gift certificates, Cleaning Dockets",
     "kanji": [
       {
         "char": "商",
@@ -6816,7 +6816,7 @@
     "reviewKanji": []
   },
   "k3d4": {
-    "title": "4日目 ゴミの分別",
+    "title": "ゴミの分別",
     "titleEn": "Rubbish Classification and Separation",
     "kanji": [
       {
@@ -7244,8 +7244,8 @@
     "reviewKanji": []
   },
   "k3d5": {
-    "title": "第3週 よむ1 5日目 いろいろな通知1",
-    "titleEn": "Various Notices 1",
+    "title": "いろいろな通知①",
+    "titleEn": "Various Notices ①",
     "kanji": [
       {
         "char": "難",
@@ -7669,8 +7669,8 @@
     "reviewKanji": []
   },
   "k3d6": {
-    "title": "第3週 よむ1 6日目 いろいろな通知2",
-    "titleEn": "Various Notices 2",
+    "title": "いろいろな通知②",
+    "titleEn": "Various Notices ②",
     "kanji": [
       {
         "char": "結",
@@ -8087,8 +8087,8 @@
     "reviewKanji": []
   },
   "k3d7": {
-    "title": "第3週 7日目 実戦問題",
-    "titleEn": "Week 3 Day 7 Practice Exercise",
+    "title": "実戦問題",
+    "titleEn": "Practice Exercise",
     "kanji": [
       {
         "char": "昨",
@@ -8856,7 +8856,7 @@
     "reviewKanji": []
   },
   "k4d2": {
-    "title": "第4週 2日目 返事を書く",
+    "title": "返事を書く",
     "titleEn": "Writing Replies",
     "kanji": [
       {
@@ -9264,7 +9264,7 @@
     "reviewKanji": []
   },
   "k4d3": {
-    "title": "第4週 3日目 メール・はがき",
+    "title": "メール・はがき",
     "titleEn": "E-mail, Postcard",
     "kanji": [
       {
@@ -9667,7 +9667,7 @@
     "reviewKanji": []
   },
   "k4d4": {
-    "title": "第4週 4日目 ビジネスメール",
+    "title": "ビジネスメール",
     "titleEn": "Business E-Mail",
     "kanji": [
       {
@@ -10085,8 +10085,8 @@
     "reviewKanji": []
   },
   "k4d5": {
-    "title": "第4週 5日目 答案用紙",
-    "titleEn": "Week 4 Day 5 Answer Sheets",
+    "title": "答案用紙",
+    "titleEn": "Answer Sheets",
     "kanji": [
       {
         "char": "次",
@@ -10510,7 +10510,7 @@
     "reviewKanji": []
   },
   "k4d6": {
-    "title": "第4週 6日目 作文",
+    "title": "作文",
     "titleEn": "Composition",
     "kanji": [
       {
@@ -11552,8 +11552,8 @@
     ]
   },
   "k5d1": {
-    "title": "第5週 1日目 家庭用品(ポット・ヒーター)",
-    "titleEn": "Household Goods (thermos flask, heater) 家庭用品 (热水瓶·电炉)  (·)",
+    "title": "家庭用品（ポット・ヒーター）",
+    "titleEn": "Household Goods (thermos flask, heater)",
     "kanji": [
       {
         "char": "傾",
@@ -12000,8 +12000,8 @@
     "reviewKanji": []
   },
   "k5d2": {
-    "title": "第5週 つかう② 家庭用品 洗剤①",
-    "titleEn": "Household Goods (Detergents) (1)",
+    "title": "家庭用品　洗剤①",
+    "titleEn": "Household Goods (Detergents) ①",
     "kanji": [
       {
         "char": "毛",
@@ -12350,8 +12350,8 @@
     "reviewKanji": []
   },
   "k5d3": {
-    "title": "家庭用品 洗剤(2)",
-    "titleEn": "Household Goods (Cleansers) (2)",
+    "title": "家庭用品　洗剤②",
+    "titleEn": "Household Goods (Cleansers) ②",
     "kanji": [
       {
         "char": "途",
@@ -12768,7 +12768,7 @@
     "reviewKanji": []
   },
   "k5d4": {
-    "title": "第5週 4日目 家庭用品(薬)",
+    "title": "家庭用品（薬）",
     "titleEn": "Household Goods (Medicine)",
     "kanji": [
       {
@@ -13168,8 +13168,8 @@
     "reviewKanji": []
   },
   "k5d5": {
-    "title": "第5週 5日目 食品",
-    "titleEn": "Week 5: Use 2",
+    "title": "食品",
+    "titleEn": "Food",
     "kanji": [
       {
         "char": "賞",
@@ -13558,7 +13558,7 @@
     "reviewKanji": []
   },
   "k5d6": {
-    "title": "第5週 つかう② 6日目 インターホン・パソコン",
+    "title": "インターホン・パソコン",
     "titleEn": "Intercom, Personal Computers",
     "kanji": [
       {
@@ -14388,7 +14388,7 @@
     ]
   },
   "k6d1": {
-    "title": "第6週 1日目 広告・チラシ",
+    "title": "広告・チラシ",
     "titleEn": "Advertisements, Leaflets",
     "kanji": [
       {
@@ -14826,7 +14826,7 @@
     "reviewKanji": []
   },
   "k6d2": {
-    "title": "第6週 みる(2) 2日目 折り込み広告",
+    "title": "折り込み広告",
     "titleEn": "Advertising Inserts",
     "kanji": [
       {
@@ -15274,7 +15274,7 @@
     "reviewKanji": []
   },
   "k6d3": {
-    "title": "3日目 広告",
+    "title": "広告",
     "titleEn": "Advertisements",
     "kanji": [
       {
@@ -15697,7 +15697,7 @@
     "reviewKanji": []
   },
   "k6d4": {
-    "title": "第6週 4日目 地図",
+    "title": "地図",
     "titleEn": "Maps",
     "kanji": [
       {
@@ -16110,7 +16110,7 @@
     "reviewKanji": []
   },
   "k6d5": {
-    "title": "第6週 5日目 文化財・展示",
+    "title": "文化財・展示",
     "titleEn": "Cultural Property",
     "kanji": [
       {
@@ -16553,7 +16553,7 @@
     "reviewKanji": []
   },
   "k6d6": {
-    "title": "第6週 6日目 どっち？",
+    "title": "どっち？",
     "titleEn": "Which One?",
     "kanji": [
       {
@@ -16963,8 +16963,8 @@
     "reviewKanji": []
   },
   "k6d7": {
-    "title": "第6週 7日目 実戦問題",
-    "titleEn": "Week 6 Day 7 Practice Exercise",
+    "title": "実戦問題",
+    "titleEn": "Practice Exercise",
     "kanji": [],
     "practice": [
       {
@@ -17669,8 +17669,8 @@
     "reviewKanji": []
   },
   "k7d2": {
-    "title": "第7週 よむ(2) 2日目 掲示板・地域新聞",
-    "titleEn": "Week 7: Read (2)",
+    "title": "掲示板・地域新聞",
+    "titleEn": "Notice Boards, Local Newspapers",
     "kanji": [
       {
         "char": "庭",
@@ -18082,7 +18082,7 @@
     "reviewKanji": []
   },
   "k7d3": {
-    "title": "3日目 メニュー・成分表示",
+    "title": "メニュー・成分表示",
     "titleEn": "Menus, Ingredient Labels",
     "kanji": [
       {
@@ -18490,7 +18490,7 @@
     "reviewKanji": []
   },
   "k7d4": {
-    "title": "{第|だい}7{週|しゅう} 4{日目|にちめ} {受験案内|じゅけんあんない}",
+    "title": "{受験案内|じゅけんあんない}",
     "titleEn": "Entrance Examination Information",
     "kanji": [
       {
@@ -19275,7 +19275,7 @@
     "reviewKanji": []
   },
   "k7d6": {
-    "title": "第7週 6日目 気象情報",
+    "title": "気象情報",
     "titleEn": "Weather Information",
     "kanji": [
       {
@@ -19555,8 +19555,8 @@
     "reviewKanji": []
   },
   "k7d7": {
-    "title": "第7週 7日目 実戦問題",
-    "titleEn": "Week 7 Day 7 Practice Exercise",
+    "title": "実戦問題",
+    "titleEn": "Practice Exercise",
     "kanji": [
       {
         "char": "漁",
@@ -20018,8 +20018,8 @@
     "reviewKanji": []
   },
   "k8d1": {
-    "title": "第8週 1日目 速報",
-    "titleEn": "Week 8: Know",
+    "title": "速報",
+    "titleEn": "News Flash",
     "kanji": [
       {
         "char": "州",
@@ -20436,8 +20436,8 @@
     "reviewKanji": []
   },
   "k8d2": {
-    "title": "{第|だい}8{週|しゅう} {知|し}る 2{日目|にちめ} {見出|みだ}し(1)",
-    "titleEn": "Week 8: Know",
+    "title": "{見出|みだ}し①",
+    "titleEn": "Headlines ①",
     "kanji": [
       {
         "char": "型",
@@ -20809,8 +20809,8 @@
     "reviewKanji": []
   },
   "k8d3": {
-    "title": "第8週 3日目 見出し(2)",
-    "titleEn": "Week 8 Day 3 Headlines (2)",
+    "title": "見出し②",
+    "titleEn": "Headlines ②",
     "kanji": [
       {
         "char": "武",
@@ -21212,8 +21212,8 @@
     "reviewKanji": []
   },
   "k8d4": {
-    "title": "第8週 4日目 記事①",
-    "titleEn": "Articles 1",
+    "title": "記事①",
+    "titleEn": "Articles ①",
     "kanji": [
       {
         "char": "脳",
@@ -21590,8 +21590,8 @@
     "reviewKanji": []
   },
   "k8d5": {
-    "title": "第8週 5日目 記事2",
-    "titleEn": "Articles 2",
+    "title": "記事②",
+    "titleEn": "Articles ②",
     "kanji": [
       {
         "char": "批",
@@ -21940,8 +21940,8 @@
     "reviewKanji": []
   },
   "k8d6": {
-    "title": "第8週 6日目 記事3",
-    "titleEn": "Week 8 Day 6",
+    "title": "記事③",
+    "titleEn": "Articles ③",
     "kanji": [
       {
         "char": "環",
@@ -22302,7 +22302,7 @@
     "reviewKanji": []
   },
   "k8d7": {
-    "title": "第8週 7日目 実戦問題",
+    "title": "実戦問題",
     "titleEn": "Practice Exercise",
     "kanji": [],
     "practice": [

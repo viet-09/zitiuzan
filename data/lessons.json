@@ -80,7 +80,7 @@
               "id": "k2d2",
               "day": 2,
               "type": "lesson",
-              "title": "2日目 {現|げん}{金|きん}{自|じ}{動|どう}{支|し}{払|はらい}{機|き}",
+              "title": "{現|げん}{金|きん}{自|じ}{動|どう}{支|し}{払|はらい}{機|き}",
               "titleEn": "ATM"
             },
             {
@@ -108,15 +108,15 @@
               "id": "k2d6",
               "day": 6,
               "type": "lesson",
-              "title": "6日目 携帯電話・パソコン",
+              "title": "携帯電話・パソコン",
               "titleEn": "Cell Phones, Personal Computers"
             },
             {
               "id": "k2d7",
               "day": 7,
               "type": "practice",
-              "title": "小人⇔大人",
-              "titleEn": "Dwarf ⇔ Adult"
+              "title": "実戦問題",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -127,50 +127,50 @@
               "id": "k3d1",
               "day": 1,
               "type": "lesson",
-              "title": "第3週 1日目 料金通知・払込用紙",
-              "titleEn": "Week 3 Day 1 Notices and Forms for Payment of Fees"
+              "title": "料金通知・払込用紙",
+              "titleEn": "Notices and Forms for Payment of Fees"
             },
             {
               "id": "k3d2",
               "day": 2,
               "type": "lesson",
-              "title": "第3週 2日目 不在通知",
-              "titleEn": "Week 3 Day 2"
+              "title": "不在通知",
+              "titleEn": "Notices of Absence"
             },
             {
               "id": "k3d3",
               "day": 3,
               "type": "lesson",
-              "title": "第3週 3日目 ポイントカード・商品券・クリーニング預かり票",
-              "titleEn": "Week 3 Day 3 Point Cards, Gift certificates, Cleaning Dockets"
+              "title": "ポイントカード・商品券・クリーニング預かり票",
+              "titleEn": "Point Cards, Gift certificates, Cleaning Dockets"
             },
             {
               "id": "k3d4",
               "day": 4,
               "type": "lesson",
-              "title": "4日目 ゴミの分別",
+              "title": "ゴミの分別",
               "titleEn": "Rubbish Classification and Separation"
             },
             {
               "id": "k3d5",
               "day": 5,
               "type": "lesson",
-              "title": "第3週 よむ1 5日目 いろいろな通知1",
-              "titleEn": "Various Notices 1"
+              "title": "いろいろな通知①",
+              "titleEn": "Various Notices ①"
             },
             {
               "id": "k3d6",
               "day": 6,
               "type": "lesson",
-              "title": "第3週 よむ1 6日目 いろいろな通知2",
-              "titleEn": "Various Notices 2"
+              "title": "いろいろな通知②",
+              "titleEn": "Various Notices ②"
             },
             {
               "id": "k3d7",
               "day": 7,
               "type": "practice",
-              "title": "第3週 7日目 実戦問題",
-              "titleEn": "Week 3 Day 7 Practice Exercise"
+              "title": "実戦問題",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -188,35 +188,35 @@
               "id": "k4d2",
               "day": 2,
               "type": "lesson",
-              "title": "第4週 2日目 返事を書く",
+              "title": "返事を書く",
               "titleEn": "Writing Replies"
             },
             {
               "id": "k4d3",
               "day": 3,
               "type": "lesson",
-              "title": "第4週 3日目 メール・はがき",
+              "title": "メール・はがき",
               "titleEn": "E-mail, Postcard"
             },
             {
               "id": "k4d4",
               "day": 4,
               "type": "lesson",
-              "title": "第4週 4日目 ビジネスメール",
+              "title": "ビジネスメール",
               "titleEn": "Business E-Mail"
             },
             {
               "id": "k4d5",
               "day": 5,
               "type": "lesson",
-              "title": "第4週 5日目 答案用紙",
-              "titleEn": "Week 4 Day 5 Answer Sheets"
+              "title": "答案用紙",
+              "titleEn": "Answer Sheets"
             },
             {
               "id": "k4d6",
               "day": 6,
               "type": "lesson",
-              "title": "第4週 6日目 作文",
+              "title": "作文",
               "titleEn": "Composition"
             },
             {
@@ -235,42 +235,42 @@
               "id": "k5d1",
               "day": 1,
               "type": "lesson",
-              "title": "第5週 1日目 家庭用品(ポット・ヒーター)",
-              "titleEn": "Household Goods (thermos flask, heater) 家庭用品 (热水瓶·电炉) 가정용품 (포트·히터)"
+              "title": "家庭用品（ポット・ヒーター）",
+              "titleEn": "Household Goods (thermos flask, heater)"
             },
             {
               "id": "k5d2",
               "day": 2,
               "type": "lesson",
-              "title": "第5週 つかう② 家庭用品 洗剤①",
-              "titleEn": "Household Goods (Detergents) (1)"
+              "title": "家庭用品　洗剤①",
+              "titleEn": "Household Goods (Detergents) ①"
             },
             {
               "id": "k5d3",
               "day": 3,
               "type": "lesson",
-              "title": "家庭用品 洗剤(2)",
-              "titleEn": "Household Goods (Cleansers) (2)"
+              "title": "家庭用品　洗剤②",
+              "titleEn": "Household Goods (Cleansers) ②"
             },
             {
               "id": "k5d4",
               "day": 4,
               "type": "lesson",
-              "title": "第5週 4日目 家庭用品(薬)",
+              "title": "家庭用品（薬）",
               "titleEn": "Household Goods (Medicine)"
             },
             {
               "id": "k5d5",
               "day": 5,
               "type": "lesson",
-              "title": "第5週 5日目 食品",
-              "titleEn": "Week 5: Use 2"
+              "title": "食品",
+              "titleEn": "Food"
             },
             {
               "id": "k5d6",
               "day": 6,
               "type": "lesson",
-              "title": "第5週 つかう② 6日目 インターホン・パソコン",
+              "title": "インターホン・パソコン",
               "titleEn": "Intercom, Personal Computers"
             },
             {
@@ -289,50 +289,50 @@
               "id": "k6d1",
               "day": 1,
               "type": "lesson",
-              "title": "第6週 1日目 広告・チラシ",
+              "title": "広告・チラシ",
               "titleEn": "Advertisements, Leaflets"
             },
             {
               "id": "k6d2",
               "day": 2,
               "type": "lesson",
-              "title": "第6週 みる(2) 2日目 折り込み広告",
+              "title": "折り込み広告",
               "titleEn": "Advertising Inserts"
             },
             {
               "id": "k6d3",
               "day": 3,
               "type": "lesson",
-              "title": "3日目 広告",
+              "title": "広告",
               "titleEn": "Advertisements"
             },
             {
               "id": "k6d4",
               "day": 4,
               "type": "lesson",
-              "title": "第6週 4日目 地図",
+              "title": "地図",
               "titleEn": "Maps"
             },
             {
               "id": "k6d5",
               "day": 5,
               "type": "lesson",
-              "title": "第6週 5日目 文化財・展示",
+              "title": "文化財・展示",
               "titleEn": "Cultural Property"
             },
             {
               "id": "k6d6",
               "day": 6,
               "type": "lesson",
-              "title": "第6週 6日目 どっち？",
+              "title": "どっち？",
               "titleEn": "Which One?"
             },
             {
               "id": "k6d7",
               "day": 7,
               "type": "practice",
-              "title": "第6週 7日目 実戦問題",
-              "titleEn": "Week 6 Day 7 Practice Exercise"
+              "title": "実戦問題",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -350,21 +350,21 @@
               "id": "k7d2",
               "day": 2,
               "type": "lesson",
-              "title": "第7週 よむ(2) 2日目 掲示板・地域新聞",
-              "titleEn": "Week 7: Read (2)"
+              "title": "掲示板・地域新聞",
+              "titleEn": "Notice Boards, Local Newspapers"
             },
             {
               "id": "k7d3",
               "day": 3,
               "type": "lesson",
-              "title": "3日目 メニュー・成分表示",
+              "title": "メニュー・成分表示",
               "titleEn": "Menus, Ingredient Labels"
             },
             {
               "id": "k7d4",
               "day": 4,
               "type": "lesson",
-              "title": "{第|だい}7{週|しゅう} 4{日目|にちめ} {受験案内|じゅけんあんない}",
+              "title": "{受験案内|じゅけんあんない}",
               "titleEn": "Entrance Examination Information"
             },
             {
@@ -378,15 +378,15 @@
               "id": "k7d6",
               "day": 6,
               "type": "lesson",
-              "title": "第7週 6日目 気象情報",
+              "title": "気象情報",
               "titleEn": "Weather Information"
             },
             {
               "id": "k7d7",
               "day": 7,
               "type": "practice",
-              "title": "第7週 7日目 実戦問題",
-              "titleEn": "Week 7 Day 7 Practice Exercise"
+              "title": "実戦問題",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -397,49 +397,49 @@
               "id": "k8d1",
               "day": 1,
               "type": "lesson",
-              "title": "第8週 1日目 速報",
-              "titleEn": "Week 8: Know"
+              "title": "速報",
+              "titleEn": "News Flash"
             },
             {
               "id": "k8d2",
               "day": 2,
               "type": "lesson",
-              "title": "{第|だい}8{週|しゅう} {知|し}る 2{日目|にちめ} {見出|みだ}し(1)",
-              "titleEn": "Week 8: Know"
+              "title": "{見出|みだ}し①",
+              "titleEn": "Headlines ①"
             },
             {
               "id": "k8d3",
               "day": 3,
               "type": "lesson",
-              "title": "第8週 3日目 見出し(2)",
-              "titleEn": "Week 8 Day 3 Headlines (2)"
+              "title": "見出し②",
+              "titleEn": "Headlines ②"
             },
             {
               "id": "k8d4",
               "day": 4,
               "type": "lesson",
-              "title": "第8週 4日目 記事①",
-              "titleEn": "Articles 1"
+              "title": "記事①",
+              "titleEn": "Articles ①"
             },
             {
               "id": "k8d5",
               "day": 5,
               "type": "lesson",
-              "title": "第8週 5日目 記事2",
-              "titleEn": "Articles 2"
+              "title": "記事②",
+              "titleEn": "Articles ②"
             },
             {
               "id": "k8d6",
               "day": 6,
               "type": "lesson",
-              "title": "第8週 6日目 記事3",
-              "titleEn": "Week 8 Day 6"
+              "title": "記事③",
+              "titleEn": "Articles ③"
             },
             {
               "id": "k8d7",
               "day": 7,
               "type": "practice",
-              "title": "第8週 7日目 実戦問題",
+              "title": "実戦問題",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -480,28 +480,28 @@
               "id": "v1d4",
               "day": 4,
               "type": "lesson",
-              "title": "第1週 4日目 家事・子育ては大変です",
+              "title": "家事・子育ては大変です",
               "titleEn": "Housework and child rearing are very hard work"
             },
             {
               "id": "v1d5",
               "day": 5,
               "type": "lesson",
-              "title": "5日目 夏休みを海で過{す|ご}しています",
+              "title": "夏休みを海で{過|す}ごしています",
               "titleEn": "I'm spending my summer holiday on the beach"
             },
             {
               "id": "v1d6",
               "day": 6,
               "type": "lesson",
-              "title": "6日目 お金を使いすぎました",
+              "title": "お金を使いすぎました",
               "titleEn": "I've spent too much money"
             },
             {
               "id": "v1d7",
               "day": 7,
               "type": "practice",
-              "title": "第1週 7日目 実戦問題",
+              "title": "実戦問題",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -514,49 +514,49 @@
               "day": 1,
               "type": "lesson",
               "title": "仕事を探しています",
-              "titleEn": "Week 2: How is your work going?"
+              "titleEn": "I am looking for a job"
             },
             {
               "id": "v2d2",
               "day": 2,
               "type": "lesson",
-              "title": "仕事にしています(1)",
-              "titleEn": "Has a job (1)"
+              "title": "仕事をしています①",
+              "titleEn": "Has a job ①"
             },
             {
               "id": "v2d3",
               "day": 3,
               "type": "lesson",
-              "title": "仕事にしています②",
+              "title": "仕事をしています②",
               "titleEn": "Has a job ②"
             },
             {
               "id": "v2d4",
               "day": 4,
               "type": "lesson",
-              "title": "4日目 パソコンを使っています①",
+              "title": "パソコンを使っています①",
               "titleEn": "Use a PC ①"
             },
             {
               "id": "v2d5",
               "day": 5,
               "type": "lesson",
-              "title": "第2週 5日目 パソコンを使っています(2)",
-              "titleEn": "Week 2, Day 5: Use a PC (2)"
+              "title": "パソコンを使っています②",
+              "titleEn": "Use a PC ②"
             },
             {
               "id": "v2d6",
               "day": 6,
               "type": "lesson",
-              "title": "パソコンを使っています (3)",
-              "titleEn": "Use a PC (3)"
+              "title": "パソコンを使っています③",
+              "titleEn": "Use a PC ③"
             },
             {
               "id": "v2d7",
               "day": 7,
               "type": "practice",
-              "title": "第2週 7日目 実戦問題",
-              "titleEn": "Week 2: How is your work going?"
+              "title": "実戦問題",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -567,35 +567,35 @@
               "id": "v3d1",
               "day": 1,
               "type": "lesson",
-              "title": "第3週 1日目 どんな人ですか?",
-              "titleEn": "Week 3 Day 1: What kind of person is he?"
+              "title": "どんな人ですか？",
+              "titleEn": "What kind of person is he?"
             },
             {
               "id": "v3d2",
               "day": 2,
               "type": "lesson",
-              "title": "第3週 2日目 どんな様子ですか？",
+              "title": "どんな様子ですか？",
               "titleEn": "How is ... going?"
             },
             {
               "id": "v3d3",
               "day": 3,
               "type": "lesson",
-              "title": "3日目 どんな動作ですか？",
+              "title": "どんな動作ですか？",
               "titleEn": "What kind of behaviors are they talking about?"
             },
             {
               "id": "v3d4",
               "day": 4,
               "type": "lesson",
-              "title": "第3週 4日目 どんな気持ち・態度ですか? ①",
-              "titleEn": "Week 3: Let's try various expressions"
+              "title": "どんな気持ち・態度ですか？①",
+              "titleEn": "How do you feel about it? ①"
             },
             {
               "id": "v3d5",
               "day": 5,
               "type": "lesson",
-              "title": "第3週 5日目 どんな気持ち・態度ですか? ②",
+              "title": "どんな気持ち・態度ですか？②",
               "titleEn": "How do you feel about it? ②"
             },
             {
@@ -609,8 +609,8 @@
               "id": "v3d7",
               "day": 7,
               "type": "practice",
-              "title": "第3週 7日目 実戦問題",
-              "titleEn": "Week 3 Day 7 Practice Exercise"
+              "title": "実戦問題",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -621,50 +621,50 @@
               "id": "v4d1",
               "day": 1,
               "type": "lesson",
-              "title": "第4週 1日目 なんとか覚えよう！",
-              "titleEn": "Week 4: Let's memorize as many adverbs as possible"
+              "title": "なんとか覚えよう！",
+              "titleEn": "I'll try to memorize them!"
             },
             {
               "id": "v4d2",
               "day": 2,
               "type": "lesson",
-              "title": "第4週 2日目 いずれ覚え{言|られ}る！",
+              "title": "いずれ{覚|おぼ}えられる！",
               "titleEn": "You will eventually remember it!"
             },
             {
               "id": "v4d3",
               "day": 3,
               "type": "lesson",
-              "title": "第4週 3日目 せっせと覚えよう！",
-              "titleEn": "Week 4 Day 3"
+              "title": "せっせと覚えよう！",
+              "titleEn": "I'll memorize them diligently!"
             },
             {
               "id": "v4d4",
               "day": 4,
               "type": "lesson",
-              "title": "第4週 4日目 さらに覚えよう！",
-              "titleEn": "Week 4 Day 4"
+              "title": "さらに覚えよう！",
+              "titleEn": "I'll try to memorize more!"
             },
             {
               "id": "v4d5",
               "day": 5,
               "type": "lesson",
-              "title": "第4週 5日目 取りあえず覚えよう！",
+              "title": "取りあえず覚えよう！",
               "titleEn": "I'll memorize them for the time being!"
             },
             {
               "id": "v4d6",
               "day": 6,
               "type": "lesson",
-              "title": "第4週 6日目 いったん覚えたら忘れない！",
+              "title": "いったん覚えたら忘れない！",
               "titleEn": "You'll never forget once you learn it!"
             },
             {
               "id": "v4d7",
               "day": 7,
               "type": "practice",
-              "title": "第4週 7日目 実戦問題",
-              "titleEn": "Week 4 Day 7 Practice Exercise"
+              "title": "実戦問題",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -675,8 +675,8 @@
               "id": "v5d1",
               "day": 1,
               "type": "lesson",
-              "title": "第5週 1日目 物事・日中・年月",
-              "titleEn": "Week 5: I'll write it in easier kanji ..."
+              "title": "物事・日中・年月",
+              "titleEn": "Things, daytime, years"
             },
             {
               "id": "v5d2",
@@ -689,35 +689,35 @@
               "id": "v5d3",
               "day": 3,
               "type": "lesson",
-              "title": "第5週 3日目 一生・用心・見事",
+              "title": "一生・用心・見事",
               "titleEn": "Lifetime, caution, excellent"
             },
             {
               "id": "v5d4",
               "day": 4,
               "type": "lesson",
-              "title": "第5週 4日目 土地・名字・発売",
+              "title": "土地・名字・発売",
               "titleEn": "Land, surname, sale"
             },
             {
               "id": "v5d5",
               "day": 5,
               "type": "lesson",
-              "title": "5日目 手品・合図・強気",
+              "title": "手品・合図・強気",
               "titleEn": "Magic, cue, aggressive"
             },
             {
               "id": "v5d6",
               "day": 6,
               "type": "lesson",
-              "title": "第5週 6日目 本気・気楽・目安",
+              "title": "本気・気楽・目安",
               "titleEn": "Official name, easy going, aim"
             },
             {
               "id": "v5d7",
               "day": 7,
               "type": "practice",
-              "title": "第5週 7日目 実戦問題",
+              "title": "実戦問題",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -729,50 +729,50 @@
               "id": "v6d1",
               "day": 1,
               "type": "lesson",
-              "title": "第6週 1日目 カタカナで書く言葉①",
+              "title": "カタカナで書く言葉①",
               "titleEn": "Words written in katakana ①"
             },
             {
               "id": "v6d2",
               "day": 2,
               "type": "lesson",
-              "title": "第6週 2日目 カタカナで書く言葉②",
+              "title": "カタカナで書く言葉②",
               "titleEn": "Words written in katakana ②"
             },
             {
               "id": "v6d3",
               "day": 3,
               "type": "lesson",
-              "title": "第6週 3日目 カタカナで書く言葉③",
-              "titleEn": "Words written in katakana 3"
+              "title": "カタカナで書く言葉③",
+              "titleEn": "Words written in katakana ③"
             },
             {
               "id": "v6d4",
               "day": 4,
               "type": "lesson",
-              "title": "第6週 4日目 似ている言葉①",
+              "title": "似ている言葉①",
               "titleEn": "Similar words ①"
             },
             {
               "id": "v6d5",
               "day": 5,
               "type": "lesson",
-              "title": "第6週 5日目 似ている言葉②",
-              "titleEn": "Similar words 2"
+              "title": "似ている言葉②",
+              "titleEn": "Similar words ②"
             },
             {
               "id": "v6d6",
               "day": 6,
               "type": "lesson",
-              "title": "第6週 6日目 似ている言葉③",
+              "title": "似ている言葉③",
               "titleEn": "Similar words ③"
             },
             {
               "id": "v6d7",
               "day": 7,
               "type": "practice",
-              "title": "第6週 まとめて覚えましょう1 7日目 実戦問題",
-              "titleEn": "Week 6 Day 7 Practice Exercise"
+              "title": "実戦問題",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -783,50 +783,50 @@
               "id": "v7d1",
               "day": 1,
               "type": "lesson",
-              "title": "第7週 まとめて覚えましょう② 1日目 意味がたくさんある言葉1",
-              "titleEn": "Words which have many meanings 1"
+              "title": "意味がたくさんある言葉①",
+              "titleEn": "Words which have many meanings ①"
             },
             {
               "id": "v7d2",
               "day": 2,
               "type": "lesson",
-              "title": "第7週 まとめて覚えましょう2 2日目 意味がたくさんある言葉2",
-              "titleEn": "Words which have many meanings 2"
+              "title": "意味がたくさんある言葉②",
+              "titleEn": "Words which have many meanings ②"
             },
             {
               "id": "v7d3",
               "day": 3,
               "type": "lesson",
-              "title": "第7週 3日目 意味がたくさんある言葉③",
+              "title": "意味がたくさんある言葉③",
               "titleEn": "Words which have many meanings ③"
             },
             {
               "id": "v7d4",
               "day": 4,
               "type": "lesson",
-              "title": "第7週 4日目 言葉の前につく語",
+              "title": "言葉の前につく語",
               "titleEn": "Terms which precede other words"
             },
             {
               "id": "v7d5",
               "day": 5,
               "type": "lesson",
-              "title": "第7週 5日目 言葉の後ろにつく語①",
+              "title": "言葉の後ろにつく語①",
               "titleEn": "Terms which follow other words ①"
             },
             {
               "id": "v7d6",
               "day": 6,
               "type": "lesson",
-              "title": "第7週 まとめて覚えましょう② 6日目 言葉の後ろにつく語②",
-              "titleEn": "Week 7: Put them together and memorize ②"
+              "title": "言葉の後ろにつく語②",
+              "titleEn": "Terms which follow other words ②"
             },
             {
               "id": "v7d7",
               "day": 7,
               "type": "practice",
-              "title": "第7週 7日目 実戦問題",
-              "titleEn": "Week 7 Day 7 Practice Exercise"
+              "title": "実戦問題",
+              "titleEn": "Practice Exercise"
             }
           ]
         },
@@ -837,22 +837,22 @@
               "id": "v8d1",
               "day": 1,
               "type": "lesson",
-              "title": "第8週 1日目 組み合わせの言葉①",
+              "title": "組み合わせの言葉①",
               "titleEn": "Combinations of words ①"
             },
             {
               "id": "v8d2",
               "day": 2,
               "type": "lesson",
-              "title": "第8週 2日目 組み合わせの言葉(2)",
-              "titleEn": "Combinations of words 2"
+              "title": "組み合わせの言葉②",
+              "titleEn": "Combinations of words ②"
             },
             {
               "id": "v8d3",
               "day": 3,
               "type": "lesson",
-              "title": "第8週 まとめて覚えましょう③ 3日目 よく使われる表現①",
-              "titleEn": "Frequently used expressions (1)"
+              "title": "よく使われる表現①",
+              "titleEn": "Frequently used expressions ①"
             },
             {
               "id": "v8d4",
@@ -865,7 +865,7 @@
               "id": "v8d5",
               "day": 5,
               "type": "lesson",
-              "title": "第8週 5日目 よく使われる表現③",
+              "title": "よく使われる表現③",
               "titleEn": "Frequently used expressions ③"
             },
             {
@@ -879,7 +879,7 @@
               "id": "v8d7",
               "day": 7,
               "type": "practice",
-              "title": "第8週 7日目 実戦問題",
+              "title": "実戦問題",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -899,7 +899,7 @@
               "id": "g1d1",
               "day": 1,
               "type": "lesson",
-              "title": "1日目 {熱|ねつ}っぽい",
+              "title": "{熱|ねつ}っぽい",
               "titleEn": "I'm feeling feverish"
             },
             {
@@ -1103,7 +1103,7 @@
               "id": "g4d7",
               "day": 7,
               "type": "practice",
-              "title": "実践問題",
+              "title": "実戦問題",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -1123,13 +1123,13 @@
               "day": 2,
               "type": "lesson",
               "title": "あの人のことだから",
-              "titleEn": ""
+              "titleEn": "Knowing him"
             },
             {
               "id": "g5d3",
               "day": 3,
               "type": "lesson",
-              "title": "あるだけました",
+              "title": "あるだけましだ",
               "titleEn": "It is better than nothing"
             },
             {
@@ -1143,8 +1143,8 @@
               "id": "g5d5",
               "day": 5,
               "type": "lesson",
-              "title": "おぼえてみようではないか",
-              "titleEn": "Why not try to remember"
+              "title": "片づけようがない",
+              "titleEn": "Impossible to tidy it up"
             },
             {
               "id": "g5d6",
@@ -1157,7 +1157,7 @@
               "id": "g5d7",
               "day": 7,
               "type": "practice",
-              "title": "実践問題",
+              "title": "実戦問題",
               "titleEn": "Practice Exercise"
             }
           ]
@@ -1184,7 +1184,7 @@
               "day": 3,
               "type": "lesson",
               "title": "声の大きさにかけては",
-              "titleEn": "As long as you do it, remember"
+              "titleEn": "When it comes to having a loud voice"
             },
             {
               "id": "g6d4",
@@ -1259,7 +1259,7 @@
               "day": 6,
               "type": "lesson",
               "title": "失敗をもとに",
-              "titleEn": ""
+              "titleEn": "Through failure"
             },
             {
               "id": "g7d7",
@@ -1291,8 +1291,8 @@
               "id": "g8d3",
               "day": 3,
               "type": "lesson",
-              "title": "むずかしい。それでもおぼえよう。",
-              "titleEn": "It is difficult, but I will memorize it."
+              "title": "だって…",
+              "titleEn": "Well, I have a reason to ..."
             },
             {
               "id": "g8d4",
@@ -1312,7 +1312,7 @@
               "id": "g8d6",
               "day": 6,
               "type": "lesson",
-              "title": "おまけに",
+              "title": "おまけに…",
               "titleEn": "In addition"
             },
             {

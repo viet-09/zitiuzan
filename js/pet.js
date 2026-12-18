@@ -3,8 +3,8 @@
 // settings object so changing the character never overwrites unrelated settings.
 
 import { getSettings, setSettings } from './store.js';
-import { buildNextBestAction, isRetentionEvidence } from './learning-engine.js?v=46';
-import { renderPetArt } from './pet-art.js?v=46';
+import { buildNextBestAction, isRetentionEvidence } from './learning-engine.js';
+import { renderPetArt } from './pet-art.js?v=47';
 import { renderFurigana } from './furigana.js';
 
 export const PET_UPDATED_EVENT = 'n2:pet-updated';
@@ -340,7 +340,7 @@ export function mountPet(target, options = {}) {
       </div>`;
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
-    import('./pet-companion.js?v=46').then(({ mountPetCompanion }) => {
+    import('./pet-companion.js?v=47').then(({ mountPetCompanion }) => {
       if (destroyed || loadToken !== companionLoadToken || !companionHost?.isConnected) return;
       petCompanionController = mountPetCompanion(companionHost, {
         mount,

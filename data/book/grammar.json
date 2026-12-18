@@ -1,6 +1,6 @@
 {
   "g1d1": {
-    "title": "1日目 {熱|ねつ}っぽい",
+    "title": "{熱|ねつ}っぽい",
     "titleEn": "I'm feeling feverish",
     "patterns": [
       {
@@ -4654,7 +4654,7 @@
     ]
   },
   "g4d7": {
-    "title": "実践問題",
+    "title": "実戦問題",
     "titleEn": "Practice Exercise",
     "patterns": [],
     "practice": [
@@ -5031,7 +5031,7 @@
   },
   "g5d2": {
     "title": "あの人のことだから",
-    "titleEn": "",
+    "titleEn": "Knowing him",
     "patterns": [
       {
         "form": "ことから",
@@ -5179,7 +5179,7 @@
     ]
   },
   "g5d3": {
-    "title": "あるだけました",
+    "title": "あるだけましだ",
     "titleEn": "It is better than nothing",
     "patterns": [
       {
@@ -5493,8 +5493,8 @@
     ]
   },
   "g5d5": {
-    "title": "おぼえてみようではないか",
-    "titleEn": "Why not try to remember",
+    "title": "片づけようがない",
+    "titleEn": "Impossible to tidy it up",
     "patterns": [
       {
         "form": "Vようではないか / ではないか",
@@ -5766,7 +5766,7 @@
     ]
   },
   "g5d7": {
-    "title": "実践問題",
+    "title": "実戦問題",
     "titleEn": "Practice Exercise",
     "patterns": [],
     "practice": [
@@ -6285,7 +6285,7 @@
   },
   "g6d3": {
     "title": "声の大きさにかけては",
-    "titleEn": "As long as you do it, remember",
+    "titleEn": "When it comes to having a loud voice",
     "patterns": [
       {
         "form": "好きだからといって",
@@ -7865,7 +7865,7 @@
   },
   "g7d6": {
     "title": "失敗をもとに",
-    "titleEn": "",
+    "titleEn": "Through failure",
     "patterns": [
       {
         "form": "Nをもとに / もとにして",
@@ -8552,8 +8552,8 @@
     ]
   },
   "g8d3": {
-    "title": "むずかしい。それでもおぼえよう。",
-    "titleEn": "It is difficult, but I will memorize it.",
+    "title": "だって…",
+    "titleEn": "Well, I have a reason to ...",
     "patterns": [
       {
         "form": "すなわち",
@@ -9021,7 +9021,7 @@
     ]
   },
   "g8d6": {
-    "title": "おまけに",
+    "title": "おまけに…",
     "titleEn": "In addition",
     "patterns": [
       {
