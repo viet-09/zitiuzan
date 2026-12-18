@@ -1,4 +1,16 @@
 const CACHE_NAME = 'n2-journal-v47';
+// Runtime caches that outlive a version bump. Page scans and pet skins never change
+// under the same URL, and lesson data is always fetched network-first, so neither has
+// to be thrown away (and downloaded again) each time the app shell changes.
+const IMAGE_CACHE = 'n2-images';
+const DATA_CACHE = 'n2-data';
+// ~400 images is about 20 MB of WebP page strips: a few lessons' worth of book pages.
+const IMAGE_CACHE_LIMIT = 400;
+
+// Everything the app needs to start offline after one visit: the page, the styles and the
+// whole static import graph of js/app.js (plus the pet companion it imports on mount).
+// The URLs must match the import specifiers exactly, ?v= included, or the cache misses.
+// tests/sw-caching.test.mjs recomputes the graph and fails if a module is missing here.
 const APP_SHELL = [
   './',
   './index.html',
@@ -9,25 +21,71 @@ const APP_SHELL = [
   './icons/apple-touch-icon.png',
   './css/styles.css?v=47',
   './js/app.js?v=47',
+  './js/account-storage.js',
+  './js/audio-source.js',
+  './js/auth.js',
+  './js/book-content.js?v=47',
+  './js/book-layout.js',
+  './js/book-viewer.js',
+  './js/completion-service.js',
+  './js/completion.js',
+  './js/config.js',
+  './js/dashboard-state.js',
+  './js/dashboard.js',
   './js/exam-content.js',
-  './js/review-recovery.js',
+  './js/exam-history.js',
+  './js/exam-session.js',
+  './js/exam.js',
+  './js/furigana.js',
+  './js/gemini.js',
+  './js/kanji-hanviet.js',
+  './js/kanji-readings.js',
+  './js/kanji-sheet-store.js',
+  './js/kanji-sheet.js?v=47',
+  './js/kanji-stroke-match.js',
+  './js/kanji-writing.js?v=47',
+  './js/knowledge-items.js',
+  './js/leaderboard.js',
+  './js/learning-engine.js',
+  './js/learning-state.js',
+  './js/lesson-audio.js',
+  './js/lesson-review.js',
+  './js/lesson.js',
+  './js/live.js',
+  './js/modal-dialog.js',
   './js/pet.js?v=47',
   './js/pet-art.js?v=47',
   './js/pet-companion.js?v=47',
   './js/pet-companion-state.js?v=47',
   './js/pet-motion.js?v=47',
-  './js/kanji-writing.js?v=47',
-  './js/viewport-fit.js?v=47',
+  './js/placement.js',
   './js/profile-avatar.js',
-  './assets/pets/fox-motion-atlas.png',
-  './assets/pets/rabbit-motion-atlas.png',
-  // The cosmetic skin atlases are deliberately NOT precached. They total
-  // ~13.6 MB and a learner typically equips one, so precaching them all
-  // made the very first app load download a dozen unused megabytes over
-  // mobile data — and any single failed asset aborts `cache.addAll`,
-  // which fails the whole service worker install. The fetch handler below
-  // runtime-caches a skin the first time it is actually shown.
+  './js/profile-page.js',
+  './js/profile.js',
+  './js/question-types.js',
+  './js/quiz-items.js',
+  './js/review-migrations.js',
+  './js/review-recovery.js',
+  './js/review-sync.js',
+  './js/review.js',
+  './js/router.js',
+  './js/session-page.js',
+  './js/store.js',
+  './js/study-session.js',
+  './js/study-time.js',
+  './js/supabase.js',
+  './js/sync.js',
+  './js/tutor-prompt.js',
+  './js/tutor.js',
+  './js/viewport-fit.js?v=47',
+  './js/voice.js',
   './vendor/supabase.js',
+  './assets/pets/fox-motion-atlas.webp',
+  './assets/pets/rabbit-motion-atlas.webp',
+  // The cosmetic skin atlases are deliberately NOT precached: a learner typically equips
+  // one, so precaching them all made the very first load download megabytes of unused
+  // art over mobile data — and any single failed asset aborts `cache.addAll`, which fails
+  // the whole service worker install. They go to IMAGE_CACHE the first time one is shown.
   './data/lessons.json',
 ];
 
@@ -37,12 +95,65 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  // Only old app-shell versions go; IMAGE_CACHE and DATA_CACHE are kept across versions.
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((key) => key.startsWith('n2-journal-v') && key !== CACHE_NAME).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
+
+const isImage = (request, url) => request.destination === 'image'
+  || /\.(?:webp|png|jpe?g|gif|svg|avif)$/i.test(url.pathname);
+const isData = (url) => /\/data\/.+\.json$/.test(url.pathname);
+
+/** Drops the oldest entries (Cache keys keep insertion order) beyond the limit. */
+let trimming = null;
+function trimImageCache() {
+  trimming ||= caches.open(IMAGE_CACHE)
+    .then((cache) => cache.keys().then((keys) => Promise.all(
+      keys.slice(0, Math.max(0, keys.length - IMAGE_CACHE_LIMIT)).map((key) => cache.delete(key)),
+    )))
+    .finally(() => { trimming = null; });
+  return trimming;
+}
+
+/**
+ * Cache-first from IMAGE_CACHE (or the precached shell). A hit is written back so it
+ * moves to the end of the key order, which makes the trim drop the least recently used.
+ */
+function imageResponse(event, request) {
+  return caches.open(IMAGE_CACHE).then((cache) => cache.match(request).then((cached) => {
+    if (cached) {
+      event.waitUntil(cache.put(request, cached.clone()).catch(() => {}));
+      return cached;
+    }
+    return caches.match(request).then((shell) => shell || fetch(request).then((response) => {
+      if (response.ok && response.type === 'basic') {
+        const copy = response.clone();
+        event.waitUntil(cache.put(request, copy).then(trimImageCache).catch(() => {}));
+      }
+      return response;
+    }));
+  }));
+}
+
+/**
+ * Lesson data is network-first: after a deploy the new modules must read the new JSON,
+ * never a cached copy from before it. The cache only answers when the network fails
+ * (offline, or a server error).
+ */
+function dataResponse(event, request) {
+  const fallback = (otherwise) => caches.match(request).then((cached) => cached || otherwise());
+  return fetch(request).then((response) => {
+    if (response.ok) {
+      const copy = response.clone();
+      event.waitUntil(caches.open(DATA_CACHE).then((cache) => cache.put(request, copy)).catch(() => {}));
+      return response;
+    }
+    return response.status >= 500 ? fallback(() => response) : response;
+  }, (error) => fallback(() => Promise.reject(error)));
+}
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -52,6 +163,14 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(() => caches.match('./index.html')));
+    return;
+  }
+  if (isData(url)) {
+    event.respondWith(dataResponse(event, request));
+    return;
+  }
+  if (isImage(request, url)) {
+    event.respondWith(imageResponse(event, request));
     return;
   }
 

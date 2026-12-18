@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +10,8 @@ const GRID = 4;
 const CELL = 320;
 const INSET = 12;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const skinRoot = path.join(root, 'assets', 'pets', 'skins');
+// PNG masters; the app loads the WebP copies in assets/pets/skins (scripts/convert-pet-images.py).
+const skinRoot = path.join(root, 'assets', 'pets', 'src', 'skins');
 
 function alphaAt(image, x, y) {
   return image.data[(y * image.width + x) * 4 + 3];
@@ -143,5 +145,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   for (const file of files) {
     const result = normalizeSkinAtlas(file);
     console.log(`${path.basename(file)} ${result.width}x${result.height} rows=${result.rows.join(',')} columns=${result.columns.join(',')}`);
+  }
+  const webp = spawnSync('python3', [path.join(root, 'scripts', 'convert-pet-images.py')], { stdio: 'inherit' });
+  if (webp.status !== 0) {
+    console.error('WebP encoding failed: run `python3 scripts/convert-pet-images.py` (needs Pillow).');
+    process.exit(webp.status || 1);
   }
 }

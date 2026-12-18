@@ -15,6 +15,12 @@ function localBookSource(value) {
   return `data/book/${source.replace(/^\.\//, '')}`;
 }
 
+/** A positive whole pixel size from the images manifest, else null. */
+function pixelSize(value) {
+  const number = Number(value);
+  return Number.isInteger(number) && number > 0 ? number : null;
+}
+
 export function buildBookViewerModel(entries) {
   return (Array.isArray(entries) ? entries : [])
     .map((entry, sourceIndex) => ({
@@ -29,13 +35,17 @@ export function buildBookViewerModel(entries) {
       src,
       page: page === Number.MAX_SAFE_INTEGER ? null : page,
       kind: entry.kind,
+      width: pixelSize(entry.width),
+      height: pixelSize(entry.height),
     }));
 }
 
 export function renderBookViewerStrip(model) {
   const images = (Array.isArray(model) ? model : []).map((entry, index) => {
     const printedPage = entry.page == null ? '' : `, trang ${entry.page + 1}`;
-    return `<img class="book-viewer-page" src="${escapeHtml(entry.src)}" alt="Phần ${index + 1} của trang sách liên tục${escapeHtml(printedPage)}" loading="lazy" decoding="async">`;
+    // The manifest's real pixel size lets the browser reserve each strip's height before it loads.
+    const size = entry.width && entry.height ? ` width="${entry.width}" height="${entry.height}"` : '';
+    return `<img class="book-viewer-page" src="${escapeHtml(entry.src)}"${size} alt="Phần ${index + 1} của trang sách liên tục${escapeHtml(printedPage)}" loading="lazy" decoding="async">`;
   }).join('');
   return `<figure class="book-viewer-strip" aria-label="Trang sách liên tục">${images}</figure>`;
 }

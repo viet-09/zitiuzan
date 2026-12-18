@@ -592,6 +592,14 @@ function validateImagesFile(category, content, lessonIds, fileLabel) {
           fail('IMAGES_SRC_TRAVERSAL', `${loc}.src`, 'Path resolves outside category image dir.');
         }
       }
+      if (typeof entry.src === 'string' && !/\.(webp|png|jpe?g|svg)$/i.test(entry.src)) {
+        fail('IMAGES_SRC_TYPE', `${loc}.src`, 'Expected an image file (.webp, .png, .jpg or .svg).');
+      }
+      for (const key of ['width', 'height']) {
+        if (entry[key] !== undefined && !(Number.isInteger(entry[key]) && entry[key] > 0)) {
+          fail('IMAGES_SIZE', `${loc}.${key}`, 'Expected a positive integer pixel size.');
+        }
+      }
       if (entry.kind !== undefined && entry.kind !== 'image' && entry.kind !== 'page') {
         fail('IMAGES_KIND', `${loc}.kind`, 'Expected "image" or "page".');
       }

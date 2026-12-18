@@ -16,7 +16,10 @@ import {
 } from '../scripts/lib/pet-sprite-slicer.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const petAsset = (name) => path.join(root, 'assets', 'pets', name);
+// The PNG masters the build scripts and these pixel checks work on; never deployed.
+const petAsset = (name) => path.join(root, 'assets', 'pets', 'src', name);
+// What the browser loads: WebP encoded from those masters by scripts/convert-pet-images.py.
+const servedAsset = (name) => path.join(root, 'assets', 'pets', name);
 const PETS = ['fox', 'rabbit'];
 const RECALL_SKINS = [
   'fox-peacemaker-high-noon',
@@ -121,8 +124,8 @@ test('long recall atlases are wired into CSS but stay out of the eager app shell
   const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   for (const skin of RECALL_SKINS) {
     for (let act = 1; act <= 4; act += 1) {
-      const file = `${skin}-recall-act-${act}.png`;
-      assert.ok(css.includes(file), `${file} is not selectable by the renderer`);
+      const file = `${skin}-recall-act-${act}.webp`;
+      assert.ok(css.includes(`skins/${file}`), `${file} is not selectable by the renderer`);
       assert.equal(serviceWorker.includes(file), false, `${file} should load lazily, not during app install`);
     }
   }
@@ -223,5 +226,58 @@ test('poses of one action share a ground line and a body centre', () => {
       assert.ok(Math.max(...centres) - Math.min(...centres) <= cellWidth * 0.09,
         `${pet} ${group.join('/')} slide sideways between frames`);
     }
+  }
+});
+
+/** { width, height, alpha } from a WebP file's header (VP8X, VP8L or plain VP8). */
+function webpInfo(file) {
+  const bytes = fs.readFileSync(file);
+  assert.equal(bytes.subarray(0, 4).toString('latin1'), 'RIFF', `${file} is not RIFF`);
+  assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${file} is not WebP`);
+  const chunk = bytes.subarray(12, 16).toString('latin1');
+  if (chunk === 'VP8X') {
+    return {
+      alpha: Boolean(bytes[20] & 0x10),
+      width: 1 + bytes.readUIntLE(24, 3),
+      height: 1 + bytes.readUIntLE(27, 3),
+    };
+  }
+  if (chunk === 'VP8L') {
+    const bits = bytes.readUInt32LE(21);
+    return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >> 14) & 0x3fff), alpha: Boolean((bits >> 28) & 1) };
+  }
+  return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff, alpha: false };
+}
+
+test('the app loads WebP copies of every atlas and skin, same size and still transparent', () => {
+  const masters = [
+    ...PETS.map((pet) => `${pet}-motion-atlas`),
+    ...SKINS.map((skin) => `skins/${skin.replace(/\.png$/, '')}`),
+  ];
+  for (const name of masters) {
+    const master = decodePNG(petAsset(`${name}.png`));
+    const served = webpInfo(servedAsset(`${name}.webp`));
+    assert.equal(served.width, master.width, `${name}.webp width — run python3 scripts/convert-pet-images.py`);
+    assert.equal(served.height, master.height, `${name}.webp height — run python3 scripts/convert-pet-images.py`);
+    assert.ok(served.alpha, `${name}.webp lost its alpha channel`);
+  }
+});
+
+test('only WebP pet art sits in the served tree; PNG masters and concept sheets stay in src/', () => {
+  const css = fs.readFileSync(path.join(root, 'css', 'styles.css'), 'utf8');
+  const serviceWorker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const urls = [...css.matchAll(/url\('\.\.\/(assets\/pets\/[^']+)'\)/g)].map((match) => match[1]);
+  assert.ok(urls.length >= 44, 'every atlas and skin is wired into CSS');
+  for (const url of urls) {
+    assert.match(url, /\.webp$/, `${url} should be the WebP copy`);
+    assert.doesNotMatch(url, /\/src\//, `${url} points at a build master`);
+    assert.ok(fs.existsSync(path.join(root, url)), `${url} is missing`);
+  }
+  assert.doesNotMatch(css, /motion-sprites/);
+  assert.doesNotMatch(serviceWorker, /assets\/pets\/[^']*\.png|assets\/pets\/src\//);
+  const servedFiles = (dir) => fs.readdirSync(path.join(root, 'assets', 'pets', dir), { withFileTypes: true })
+    .filter((entry) => entry.isFile()).map((entry) => entry.name);
+  for (const file of [...servedFiles('.'), ...servedFiles('skins')]) {
+    assert.match(file, /\.webp$/, `${file} is not WebP but sits in the served pet tree`);
   }
 });

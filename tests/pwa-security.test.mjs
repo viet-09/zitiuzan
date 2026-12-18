@@ -77,9 +77,9 @@ test('pet motion assets are versioned consistently to bypass a stale service-wor
   }
 
   // The runtime reads the generated atlas, so that is what has to be cached.
-  assert.match(worker, /'\.\/assets\/pets\/fox-motion-atlas\.png'/);
-  assert.match(worker, /'\.\/assets\/pets\/rabbit-motion-atlas\.png'/);
-  assert.match(read('css/styles.css'), /pets\/fox-motion-atlas\.png/);
+  assert.match(worker, /'\.\/assets\/pets\/fox-motion-atlas\.webp'/);
+  assert.match(worker, /'\.\/assets\/pets\/rabbit-motion-atlas\.webp'/);
+  assert.match(read('css/styles.css'), /pets\/fox-motion-atlas\.webp/);
   assert.doesNotMatch(read('css/styles.css'), /pets\/fox-motion-sprites\.png/);
   assert.doesNotMatch(worker, /mascot\.glb/);
 

@@ -1,0 +1,58 @@
+# What Vercel uploads and serves. This is an ALLOWLIST: everything at the top level is
+# ignored, then only what the app loads at runtime is re-included. A file added to the
+# repo later stays private until it is listed here, so a new script, dump or secret is
+# never published by accident. tests/vercelignore.test.mjs checks that every path the
+# app references (index.html, sw.js, css, js, the book manifests) is still included and
+# that the private paths stay out.
+#
+# Same syntax as .gitignore: a later line wins, and a file inside an ignored directory
+# cannot be re-included, so a directory is re-included first and its contents filtered.
+# (.vercel/ and node_modules/ are never uploaded by the Vercel CLI anyway; .vercel/ only
+# links this folder to the project and is read locally.)
+
+/*
+
+# App shell
+!/index.html
+!/manifest.webmanifest
+!/sw.js
+!/config.json
+!/vercel.json
+!/css
+!/js
+!/vendor
+!/icons
+
+# Pet art: only the WebP the app shows, never the PNG masters in assets/pets/src
+!/assets
+/assets/*
+!/assets/pets
+/assets/pets/*
+!/assets/pets/*.webp
+!/assets/pets/skins
+/assets/pets/skins/*
+!/assets/pets/skins/*.webp
+
+# Data the app fetches: the lesson index, kanji data, the book JSON and its page scans.
+# Not data/content (unused), data/ai-eval, data/exams or data/book/verification.
+!/data
+/data/*
+!/data/lessons.json
+!/data/kanji-strokes.json
+!/data/kanji-hanviet.json
+!/data/book
+/data/book/*
+!/data/book/*.json
+/data/book/kanji-w1.json
+!/data/book/images
+/data/book/images/**/*.png
+
+# Never, wherever they turn up
+.env*
+*.private.sql
+*.md
+*.map
+scratch_*
+.DS_Store
+Thumbs.db
+__pycache__
