@@ -559,6 +559,9 @@ test('reading questions sit directly under the passage they belong to', async ({
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/#/lesson/r1d2');
   await dismissAuthGateForComponentChecks(page);
+  // The lesson body arrives with its category after the first paint; reading the
+  // DOM before that saw an empty page (the order itself was already right).
+  await page.locator('[data-review-key="r1d2:q2"]').waitFor({ state: 'attached', timeout: 10_000 });
 
   // As printed: the explanation, the 練習 conversation with its question, then the 問題
   // instruction, the direct mail and its footnotes, and the two questions about them.
