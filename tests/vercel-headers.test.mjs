@@ -84,3 +84,35 @@ test('the security headers still apply to every path', () => {
     assert.equal(headers['referrer-policy'], 'strict-origin-when-cross-origin');
   }
 });
+
+test('the policy forbids inline script, plugins, framing and foreign form or base targets', () => {
+  const csp = headersFor('/')['content-security-policy'];
+  const directives = Object.fromEntries(csp.split(';').map((part) => part.trim().split(/\s+/)).map(([name, ...values]) => [name, values]));
+  assert.deepEqual(directives['script-src'], ["'self'"], 'no inline or remote script');
+  assert.ok(!csp.includes("'unsafe-inline'") && !csp.includes("'unsafe-eval'"));
+  assert.deepEqual(directives['object-src'], ["'none'"]);
+  assert.deepEqual(directives['base-uri'], ["'self'"]);
+  assert.deepEqual(directives['form-action'], ["'self'"]);
+  assert.deepEqual(directives['frame-ancestors'], ["'none'"]);
+  assert.ok('upgrade-insecure-requests' in directives);
+  assert.ok(!Object.values(directives).flat().includes('*'), 'no wildcard source');
+});
+
+test('index.html has no inline script or handler the policy would block', () => {
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  for (const tag of index.match(/<script\b[^>]*>/g) || []) assert.match(tag, /\ssrc="/, `inline script: ${tag}`);
+  assert.doesNotMatch(index, /<script\b[^>]*>[^<\s]/, 'a script tag carries inline code');
+  assert.doesNotMatch(index, /\son[a-z]+="/i, 'inline event handler');
+  assert.doesNotMatch(index, /\sstyle="/i, 'inline style attribute (style-src has no unsafe-inline)');
+  assert.doesNotMatch(index, /<style\b/i, 'inline style element');
+});
+
+test('powerful features are off except the microphone for the app itself', () => {
+  const headers = headersFor('/index.html');
+  const policy = Object.fromEntries(headers['permissions-policy'].split(',').map((entry) => entry.trim().split('=')));
+  assert.equal(policy.microphone, '(self)', 'the voice tutor needs the microphone');
+  for (const feature of ['camera', 'geolocation', 'payment', 'usb', 'browsing-topics']) assert.equal(policy[feature], '()', feature);
+  assert.equal(headers['cross-origin-opener-policy'], 'same-origin');
+  assert.equal(headers['x-frame-options'], 'DENY');
+  assert.match(headers['strict-transport-security'], /^max-age=\d{8,}/);
+});
