@@ -14,7 +14,7 @@ import {
   setTutorMemory,
 } from './store.js';
 import { renderFurigana } from './furigana.js';
-import { askText, openSettings } from './gemini.js';
+import { askText, openSettings, trimHistory } from './gemini.js';
 import { learningState } from './learning-state.js';
 import { examHistoryStore } from './exam-history.js';
 import { buildWeaknessProfile, formatWeaknessContext, calculateReadiness, examGuidance } from './learning-engine.js';
@@ -29,6 +29,7 @@ let rootEl = null;
 let history = [];
 let isLoading = false;
 let errorText = null;
+let errorReason = '';
 let lessonContext = null;
 let weaknessProfile = null;
 let mountToken = 0;
@@ -269,7 +270,8 @@ async function handleSend(rawText) {
 
   const token = mountToken;
   try {
-    const reply = await askText({ system: systemPrompt(), history: priorHistory, user: text });
+    // The proxy only ever reads the last 40 turns.
+    const reply = await askText({ system: systemPrompt(), history: trimHistory(priorHistory), user: text });
     if (token !== mountToken) return;
     history = [...history, { role: 'model', text: normalizeTutorReply(reply) }];
     setTutorHistory(history);
@@ -287,8 +289,21 @@ async function handleSend(rawText) {
 }
 
 function messageFromError(err) {
+  // The proxy's own Vietnamese message (daily budget, shared budget, budget
+  // check unavailable) is shown as is; `reason` picks the advice under it.
+  errorReason = String(err?.reason || (err?.status === 429 ? 'rate' : err?.status === 503 ? 'unavailable' : ''));
   const raw = err && err.message ? String(err.message) : 'Đã có lỗi không xác định.';
   return raw;
+}
+
+/** The advice under an error bubble, by the server's refusal reason. */
+export function tutorErrorHint(message, reason = '') {
+  if (reason === 'user' || reason === 'global' || /hết lượt|quota/i.test(String(message || ''))) {
+    return 'Hôm nay đã hết lượt dùng AI. Bạn vẫn có thể học bài và ôn lỗi sai bình thường — phần gia sư sẽ hoạt động lại sau khi hạn ngạch được làm mới.';
+  }
+  if (reason === 'unavailable') return 'Máy chủ AI đang bận. Hãy thử lại sau ít phút.';
+  if (reason === 'rate') return 'Chờ vài giây rồi bấm Thử lại.';
+  return 'Nếu chưa đăng nhập, hãy đăng nhập rồi thử lại — trợ lý AI cần tài khoản để hoạt động.';
 }
 
 function setFormDisabled(disabled) {
@@ -353,10 +368,7 @@ function errorBubble(message) {
   // The learner's own message is still the last turn in `history`, so a retry
   // re-sends exactly what they typed instead of making them retype it. The
   // button is the difference between a dead end and one click.
-  const isQuota = /hết lượt|quota|429/i.test(String(message || ''));
-  const retryHint = isQuota
-    ? 'Hôm nay đã hết lượt dùng AI. Bạn vẫn có thể học bài và ôn lỗi sai bình thường — phần gia sư sẽ hoạt động lại sau khi hạn ngạch được làm mới.'
-    : 'Nếu chưa đăng nhập, hãy đăng nhập rồi thử lại — trợ lý AI cần tài khoản để hoạt động.';
+  const retryHint = tutorErrorHint(message, errorReason);
   return `
     <div class="chat-msg model chat-error" role="alert">
       <div class="chat-msg-bubble">
