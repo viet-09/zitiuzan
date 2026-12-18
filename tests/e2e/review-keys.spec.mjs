@@ -18,6 +18,8 @@ async function open(page, route, extra = {}) {
   }, { practice, extra });
   await page.goto(`/${route}`);
   await dismissGate(page);
+  // Route modules load on first visit; wait for the page before typing into it.
+  await page.locator('#app [data-route-heading]').first().waitFor();
 }
 
 async function dismissGate(page) {
