@@ -9,6 +9,7 @@
 //   `#/review`         -> routes.review(rootEl)
 //   `#/session`        -> routes.session(rootEl)   guided daily session
 //   `#/placement`      -> routes.placement(rootEl) placement check
+//   `#/stats`          -> routes.stats(rootEl)     study statistics
 // Renderers may return `{ cleanup, preserveScroll }`. Cleanup runs before the next
 // route so microphone/audio and event resources cannot outlive their page.
 
@@ -39,13 +40,14 @@ function parseHash(hash) {
   if (parts[0] === 'review') return { name: 'review', params: [] };
   if (parts[0] === 'session') return { name: 'session', params: [] };
   if (parts[0] === 'placement') return { name: 'placement', params: [] };
+  if (parts[0] === 'stats') return { name: 'stats', params: [] }; // features: stats page
   if (parts[0] === 'curriculum') return { name: 'curriculum', params: [parts[1] || ''] };
   return { name: 'dashboard', params: [] };
 }
 
 function updateActiveNav(routeName) {
   try {
-    const activeRoute = routeName === 'lesson' ? 'curriculum' : routeName === 'voice' ? 'tutor' : routeName;
+    const activeRoute = routeName === 'lesson' ? 'curriculum' : routeName === 'voice' ? 'tutor' : routeName === 'stats' ? 'dashboard' : routeName;
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       const route = btn.getAttribute('data-route');
       const active = route === activeRoute;
@@ -92,6 +94,7 @@ function updateRouteMetadata(routeName) {
     review: 'Ôn tập',
     session: 'Phiên học',
     placement: 'Kiểm tra đầu vào',
+    stats: 'Thống kê học tập',
   };
   const label = labels[routeName] || labels.dashboard;
   document.title = `${label} – 日本語総まとめ N2`;
@@ -132,7 +135,7 @@ function render() {
       result = _routes.review(_rootEl);
     } else if (name === 'curriculum' && typeof _routes.curriculum === 'function') {
       result = _routes.curriculum(_rootEl, params[0]);
-    } else if ((name === 'session' || name === 'placement') && typeof _routes[name] === 'function') {
+    } else if ((name === 'session' || name === 'placement' || name === 'stats') && typeof _routes[name] === 'function') {
       result = _routes[name](_rootEl);
     } else if (typeof _routes.dashboard === 'function') {
       result = _routes.dashboard(_rootEl);
