@@ -17,6 +17,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 // An explicit allowlist of the fields the exam screen renders — see
 // _shared/exam-rules.js. Nothing else stored with a sitting reaches the client.
 import { sanitizeExamContent } from '../_shared/exam-rules.js';
+import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
+import { readJsonBody } from '../_shared/proxy-request.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -27,22 +29,11 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
-
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405);
+  // CORS for the app's own origins only, POST only (_shared/http.js).
+  const refused = guardRequest(req);
+  if (refused) return refused;
+  const jsonResponse = (body: unknown, status = 200) => respondJson(req, body, status);
 
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
     return jsonResponse({ error: 'Server misconfigured: missing secrets' }, 500);
@@ -60,13 +51,13 @@ Deno.serve(async (req) => {
   const { data: { user }, error: userErr } = await authedClient.auth.getUser();
   if (userErr || !user) return jsonResponse({ error: 'Invalid session' }, 401);
 
-  let raw: { level?: unknown; sitting?: unknown; list?: unknown } = {};
-  try {
-    const parsed = await req.json();
-    if (parsed && typeof parsed === 'object') raw = parsed;
-  } catch {
-    // empty body is valid — treated as a list request below
-  }
+  // An empty or non-JSON body is a list request; anything large is refused
+  // before it is parsed (the real body is a level and a sitting id).
+  const body = await readJsonBody(req, 4_000);
+  if (!body.ok && body.status === 413) return jsonResponse({ error: body.error }, 413);
+  const parsed = body.ok ? body.value : null;
+  const raw: { level?: unknown; sitting?: unknown; list?: unknown } =
+    parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
 
   const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },

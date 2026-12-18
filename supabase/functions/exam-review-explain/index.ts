@@ -28,6 +28,10 @@ import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-po
 import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
 import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
 import { buildExplainItems, forClient, rowsToExplain } from '../_shared/exam-rules.js';
+import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
+import { readJsonBody } from '../_shared/proxy-request.js';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -43,19 +47,6 @@ const AI_GLOBAL_DAILY_CALLS = configuredGlobalDailyCap();
 
 const COOLDOWN_MS = 15_000;
 const lastCallByUser = new Map<string, number>();
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
 
 interface Question {
   section: string;
@@ -173,8 +164,10 @@ const RETEST_SCHEMA = {
 };
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405);
+  // CORS for the app's own origins only, POST only (_shared/http.js).
+  const refused = guardRequest(req);
+  if (refused) return refused;
+  const jsonResponse = (body: unknown, status = 200) => respondJson(req, body, status);
 
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY || !hasGeminiKeys()) {
     return jsonResponse({ error: 'Server misconfigured: missing secrets' }, 500);
@@ -192,14 +185,14 @@ Deno.serve(async (req) => {
   const { data: { user }, error: userErr } = await authedClient.auth.getUser();
   if (userErr || !user) return jsonResponse({ error: 'Invalid session' }, 401);
 
-  let raw: { attempt_id?: unknown } = {};
-  try {
-    raw = await req.json();
-  } catch {
-    return jsonResponse({ error: 'Body must be JSON' }, 400);
-  }
-  const attemptId = typeof raw?.attempt_id === 'string' ? raw.attempt_id : '';
+  const body = await readJsonBody(req, 2_000);
+  if (!body.ok) return jsonResponse({ error: body.error }, body.status);
+  const raw = (body.value && typeof body.value === 'object' ? body.value : {}) as { attempt_id?: unknown };
+  const attemptId = typeof raw.attempt_id === 'string' ? raw.attempt_id : '';
   if (!attemptId) return jsonResponse({ error: 'attempt_id is required' }, 400);
+  // exam_attempts.id is a uuid; anything else would only reach the database as
+  // a cast error.
+  if (!UUID.test(attemptId)) return jsonResponse({ error: 'attempt_id must be a uuid' }, 400);
 
   // RLS ("exam attempts read self") scopes this to the caller's own attempt —
   // a stranger's attempt_id simply comes back empty, never someone else's data.

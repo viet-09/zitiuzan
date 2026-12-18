@@ -35,10 +35,12 @@ function bundle(name) {
 
 /**
  * @param {string} name the function's folder under supabase/functions
- * @param {{ createClient: (url: string, key: string, options?: object) => unknown, env?: Record<string, string>, fetch?: typeof fetch }} deps
+ * @param {{ createClient: (url: string, key: string, options?: object) => unknown, env?: Record<string, string>, fetch?: typeof fetch, now?: () => number }} deps
+ *   `now` replaces Date.now inside the function, for deadline tests
  * @returns {(req: Request) => Promise<Response>}
  */
-export function loadEdgeFunction(name, { createClient, env = {}, fetch: fakeFetch } = {}) {
+export function loadEdgeFunction(name, { createClient, env = {}, fetch: fakeFetch, now } = {}) {
+  const ClockDate = now ? class extends Date { static now() { return now(); } } : Date;
   let handler = null;
   const defaults = { SUPABASE_URL: 'https://fixture.invalid', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', GEMINI_API_KEY: 'AIzaFIXTUREKEY000' };
   const context = {
@@ -47,7 +49,7 @@ export function loadEdgeFunction(name, { createClient, env = {}, fetch: fakeFetc
       env: { get: (key) => (key in env ? env[key] : defaults[key]) },
       serve: (fn) => { handler = fn; },
     },
-    Request, Response, Headers, URL, AbortSignal, JSON, Math, Date, Map, Set, Promise, Array, Object, Number, String, Boolean, Error,
+    Request, Response, Headers, URL, AbortSignal, JSON, Math, Date: ClockDate, Map, Set, Promise, Array, Object, Number, String, Boolean, Error,
     console: { log() {}, warn() {}, error() {} },
     fetch: fakeFetch ?? (async () => { throw new Error('network disabled in tests'); }),
   };

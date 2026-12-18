@@ -41,6 +41,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiKeyFailover } from '../_shared/gemini-key-pool.ts';
 import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
 import { readJsonBody } from '../_shared/proxy-request.js';
+import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -67,6 +68,9 @@ const TOKEN_LIMITS = Object.freeze({
 
 // Minting a session token happens once per call, not per message — a much
 // tighter window than the chat proxy's rate limit is appropriate.
+/** Per attempt; the key pool tries the next key after a timeout. */
+const MINT_TIMEOUT_MS = 10_000;
+
 const RATE_LIMIT_WINDOW_MS = 5 * 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 10;
 const requestLogByUser = new Map<string, number[]>();
@@ -83,22 +87,11 @@ function isRateLimited(userId: string): boolean {
   return false;
 }
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
-
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405);
+  // CORS for the app's own origins only, POST only (_shared/http.js).
+  const refused = guardRequest(req);
+  if (refused) return refused;
+  const jsonResponse = (body: unknown, status = 200) => respondJson(req, body, status);
 
   if (!hasGeminiKeys() || !SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
     return jsonResponse({ error: 'Server misconfigured: missing secrets' }, 500);
@@ -157,6 +150,8 @@ Deno.serve(async (req) => {
             generationConfig: { responseModalities: ['AUDIO'] },
           },
         }),
+        // Minting is one small request; a hang must fail over, not spin.
+        signal: AbortSignal.timeout(MINT_TIMEOUT_MS),
       });
       if (!tokenRes.ok) {
         const errText = await tokenRes.text().catch(() => '');
@@ -167,7 +162,8 @@ Deno.serve(async (req) => {
       if (!accessToken) return { ok: false, status: 502, errorText: 'empty token' };
       return { ok: true, value: accessToken };
     } catch (err) {
-      return { ok: false, status: 502, errorText: String(err) };
+      const timedOut = (err as { name?: string })?.name === 'TimeoutError';
+      return { ok: false, status: timedOut ? 504 : 502, errorText: String(err).slice(0, 200) };
     }
   });
 

@@ -51,6 +51,14 @@ export const MODEL_FALLBACK_STATUSES = Object.freeze([404, 429, 500, 502, 503, 5
 export const REQUEST_TIMEOUT_MS = 45_000;
 
 /**
+ * How long a whole walk down the model chain (every model, every key) may run
+ * before it stops starting new attempts. Four models times a few keys at 45 s
+ * each could outlast the Edge runtime's own request limit, and the learner
+ * would get the platform's bare timeout page instead of our message.
+ */
+export const CHAIN_DEADLINE_MS = 100_000;
+
+/**
  * The reply text out of a generateContent response.
  *
  * Reading `parts[0].text` is not safe on the newer models: they think before

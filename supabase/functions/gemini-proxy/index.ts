@@ -40,6 +40,7 @@ import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-po
 import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
 import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
 import { readJsonBody, validateProxyBody } from '../_shared/proxy-request.js';
+import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -83,25 +84,14 @@ function isRateLimited(userId: string): boolean {
   return false;
 }
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
-
 type ContentPart = Record<string, unknown>;
 type Content = { role: string; parts: ContentPart[] };
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405);
+  // CORS for the app's own origins only, POST only (_shared/http.js).
+  const refused = guardRequest(req);
+  if (refused) return refused;
+  const jsonResponse = (body: unknown, status = 200) => respondJson(req, body, status);
 
   if (!hasGeminiKeys() || !SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
     return jsonResponse({ error: 'Server misconfigured: missing secrets' }, 500);
