@@ -5253,3 +5253,14 @@ body.modal-open { overflow: hidden; }
 .lb-avatar-slot { display: inline-flex; flex: none; line-height: 0; }
 .lb-avatar-slot:not([data-loaded='true']) .lb-avatar { transition: opacity .2s ease; }
 @media (prefers-reduced-motion: reduce) { .lb-avatar-slot .lb-avatar { transition: none; } }
+
+/* Sweep fixes (scripts/lesson-sweep.mjs). The 音/訓 label kept its own 0.75 opacity, which drops
+   below AA contrast on the dark card; the muted colour is already the quieter tone. */
+.kanji-reading .kanji-reading-label { opacity: 1; }
+/* A black document pill (開催期間, 特典1) reverses its colours, so its furigana follows the pill's text. */
+.passage-body.is-document .passage-line.is-pill rt { color: inherit; opacity: 0.85; }
+/* Example sentences printed beside a vocabulary entry (v4d1), above the English. */
+.vocab-examples { display: grid; gap: 2px; margin: 4px 0 2px; }
+.vocab-examples .vocab-example { font-size: 0.95rem; }
+/* The book's grouping bracket in a grammar box ("} ことから"): the shared ending, after an arrow. */
+.grammar-join { color: var(--text-muted); font-weight: 700; }

@@ -55,10 +55,13 @@ function plainJapanese(value) {
 // notation, including a literal <s>…</s> strikethrough mark for the part that's dropped
 // (e.g. "V<s>ます</s>がち"). renderFurigana HTML-escapes everything, so re-open just that
 // one known-safe tag pair afterward — never re-open anything else.
+// A line that starts with "} " is the book's big bracket: every form listed above it takes
+// this ending. It reads as an arrow to the shared ending instead of a stray brace.
 function renderGrammarNotation(value) {
   return renderFurigana(value)
     .replace(/&lt;s&gt;/g, '<s>')
-    .replace(/&lt;\/s&gt;/g, '</s>');
+    .replace(/&lt;\/s&gt;/g, '</s>')
+    .replace(/(^|<br>)\s*\}\s*/g, '$1<span class="grammar-join" aria-hidden="true">→</span> ');
 }
 
 let voices = [];
@@ -261,7 +264,8 @@ function renderVocabulary(lessonId, content) {
           return `
           <article class="vocab-item">
             <div class="vocab-word">${wordButton(word?.jp || '', word?.reading || '')}</div>
-            ${word?.en ? `<div class="vocab-meaning" lang="en">${escapeHtml(word.en)}</div>` : ''}
+            ${word?.example ? `<div class="vocab-examples">${String(word.example).split('\n').filter(Boolean).map((line) => renderJapaneseLine(line, 'jp-sentence vocab-example')).join('')}</div>` : ''}
+            ${word?.en ? `<div class="vocab-meaning" lang="en">${escapeHtml(word.en).replace(/\n/g, '<br>')}</div>` : ''}
             ${vi ? `<div class="vocab-meaning-vi">${escapeHtml(vi)}</div>` : ''}
             ${word?.note ? `<div class="lesson-notes" lang="en">${escapeHtml(word.note)}</div>` : ''}
           </article>`;

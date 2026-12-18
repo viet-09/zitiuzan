@@ -20,6 +20,7 @@ const MARKUP_PATTERN = /\{([^{}|]+)\|([^{}|]+)\}|《([^《》]+)》/g;
 const NEWLINE_PATTERN = /\r\n|\r|\n/g;
 const KANJI_RE = /[一-龥㐀-䶿々]/u;
 const KANA_RE = /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u;
+const UNDERLINE_TAG_PATTERN = /<u>([^<>《》]+)<\/u>/giu;
 const LEGACY_RUBY_PATTERN = /<ruby>([^<>]+)<rt>([^<>]+)<\/rt><\/ruby>/giu;
 
 // "(な)", "（の）", "(口・目・本を)" — the bracketed part of a headword is an
@@ -342,7 +343,9 @@ export function renderFurigana(text) {
   if (text == null) return '';
   // Import data once contained literal ruby tags. Accept only this exact,
   // text-only legacy form; every other HTML tag remains escaped below.
-  const str = String(text).replace(LEGACY_RUBY_PATTERN, '{$1|$2}');
+  const str = String(text).replace(LEGACY_RUBY_PATTERN, '{$1|$2}')
+    // The vocabulary 実戦問題 mark the tested phrase with a literal <u>…</u>; it is the same underline as 《…》.
+    .replace(UNDERLINE_TAG_PATTERN, '《$1》');
 
   let html = '';
   let lastIndex = 0;
