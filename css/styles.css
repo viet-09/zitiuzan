@@ -28,6 +28,21 @@
     --border-dark: #141210;
     --danger: #B3261E;
 
+    /* Text and icons drawn on an accent or ink fill (buttons, active chips). */
+    --on-accent: #fff;
+    /* Behind book scans and printed figures: they are paper, in either theme. */
+    --scan-paper: #fff;
+    --writing-paper: #fffdf8;
+    --text-secondary: #3D3833;
+    --tint-warm: #F3E5D3;
+    --tint-green: #E6F0E8;
+    --avatar-bg: #F1D8D4;
+    --heat-1: #F1C4BF;
+    --heat-2: #E38B83;
+    --heat-3: #D2534B;
+    --overlay: rgba(20, 18, 16, 0.55);
+    --skeleton: #EAE4D6;
+
     --accent-green: #1E7A4D;
     --accent-green-bg: #E9F1EA;
     --accent-green-border: #9DBCA6;
@@ -39,10 +54,12 @@
     --cat-reading: #1E7A4D;
     --cat-listening: #8A4B08;
 
-    --font-display: 'Fraunces', 'Zen Kaku Gothic New', Georgia, serif;
-    --font-serif: 'Fraunces', 'Zen Kaku Gothic New', Georgia, serif;
-    --font-jp: 'Zen Kaku Gothic New', 'Fraunces', sans-serif;
-    --font-sans: 'Space Grotesk', 'Zen Kaku Gothic New', system-ui, sans-serif;
+    /* Until the web fonts arrive (or where they never do), the system serif and
+       sans carry Latin and Vietnamese, and the system Japanese gothic the kana/kanji. */
+    --font-display: 'Fraunces', 'Zen Kaku Gothic New', Georgia, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', YuGothic, Meiryo, 'Noto Sans JP', serif;
+    --font-serif: 'Fraunces', 'Zen Kaku Gothic New', Georgia, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', YuGothic, Meiryo, 'Noto Sans JP', serif;
+    --font-jp: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', YuGothic, Meiryo, 'Noto Sans JP', 'Fraunces', sans-serif;
+    --font-sans: 'Space Grotesk', 'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', YuGothic, Meiryo, 'Noto Sans JP', sans-serif;
 
     --shadow-subtle: 0 1px 0 var(--border-color);
     --shadow-card: 0 2px 0 var(--border-color);
@@ -101,7 +118,7 @@ a {
 
 ::selection {
     background: var(--accent-red);
-    color: #FCFBF7;
+    color: var(--on-accent);
 }
 
 :focus-visible {
@@ -337,11 +354,11 @@ a {
     border-color: var(--text-primary);
 }
 
-.tab-btn[data-cat="grammar"].active { background: var(--cat-grammar); border-color: var(--cat-grammar); color: #fff; }
-.tab-btn[data-cat="vocabulary"].active { background: var(--cat-vocabulary); border-color: var(--cat-vocabulary); color: #fff; }
-.tab-btn[data-cat="kanji"].active { background: var(--cat-kanji); border-color: var(--cat-kanji); color: #fff; }
-.tab-btn[data-cat="reading"].active { background: var(--cat-reading); border-color: var(--cat-reading); color: #fff; }
-.tab-btn[data-cat="listening"].active { background: var(--cat-listening); border-color: var(--cat-listening); color: #fff; }
+.tab-btn[data-cat="grammar"].active { background: var(--cat-grammar); border-color: var(--cat-grammar); color: var(--on-accent); }
+.tab-btn[data-cat="vocabulary"].active { background: var(--cat-vocabulary); border-color: var(--cat-vocabulary); color: var(--on-accent); }
+.tab-btn[data-cat="kanji"].active { background: var(--cat-kanji); border-color: var(--cat-kanji); color: var(--on-accent); }
+.tab-btn[data-cat="reading"].active { background: var(--cat-reading); border-color: var(--cat-reading); color: var(--on-accent); }
+.tab-btn[data-cat="listening"].active { background: var(--cat-listening); border-color: var(--cat-listening); color: var(--on-accent); }
 
 /* ---------- Category / week / lesson list ---------- */
 .category-block {
@@ -418,7 +435,7 @@ a {
 
 .lessons-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
     gap: 12px;
     min-width: 0;
 }
@@ -680,7 +697,7 @@ a {
 
 .nav-btn .nav-btn-vi {
     font-family: var(--font-sans);
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -777,7 +794,7 @@ body.furigana-off rt {
     padding: 10px 18px;
     border: 1px solid var(--accent-red);
     background: var(--accent-red);
-    color: #fff;
+    color: var(--on-accent);
     font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 600;
@@ -1159,7 +1176,7 @@ body.furigana-off rt {
     padding: 14px 18px;
     border: 1px solid var(--rule, #c8c1b2);
     border-radius: 4px;
-    background: #efe9da;
+    background: var(--paper-2);
     font-family: var(--font-jp);
     line-height: 2;
 }
@@ -1187,7 +1204,7 @@ body.furigana-off rt {
 .passage-table td:first-child:not([colspan]) { min-width: 0; font-weight: 700; white-space: nowrap; }
 
 /* A figure, conversation or CD track that belongs to one question or passage. */
-.quiz-figure { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; width: fit-content; max-width: 100%; margin: 0 0 14px; padding: 8px; border: 1px solid var(--border-color); background: #fff; }
+.quiz-figure { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; width: fit-content; max-width: 100%; margin: 0 0 14px; padding: 8px; border: 1px solid var(--border-color); background: var(--scan-paper); }
 .quiz-figure svg { display: block; max-width: 100%; height: auto; }
 .quiz-left-page { margin: 0 0 12px; }
 .quiz-left-page summary { min-height: 44px; padding: 10px 0; color: var(--text-muted); font: 600 .84rem/1.5 var(--font-sans); cursor: pointer; }
@@ -1521,7 +1538,7 @@ body.furigana-off rt {
     min-height: 48px;
     padding: 14px 26px;
     background: var(--accent-red);
-    color: #fff;
+    color: var(--on-accent);
     border: none;
     font-family: var(--font-sans);
     font-size: 13px;
@@ -1720,7 +1737,7 @@ body.furigana-off rt {
     padding: 10px 20px;
     border: none;
     background: var(--accent-red);
-    color: #fff;
+    color: var(--on-accent);
     border-radius: var(--radius);
     font-family: var(--font-sans);
     font-size: 13px;
@@ -1806,7 +1823,7 @@ body.furigana-off rt {
 }
 
 .voice-page .chat-msg.user .vi-sentence {
-    color: rgba(252, 251, 247, 0.7);
+    color: color-mix(in srgb, var(--bg-card) 72%, transparent);
 }
 
 .voice-correction {
@@ -1902,7 +1919,7 @@ body.furigana-off rt {
     border-radius: 50%;
     border: none;
     background: var(--accent-red);
-    color: #fff;
+    color: var(--on-accent);
     font-family: var(--font-sans);
     font-size: 13px;
     font-weight: 700;
@@ -2031,7 +2048,7 @@ body.furigana-off rt {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(20, 18, 16, 0.55);
+    background: var(--overlay);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2118,7 +2135,7 @@ body.furigana-off rt {
 
 .complete-modal-btn {
     background: var(--accent-red);
-    color: #fff;
+    color: var(--on-accent);
     border: none;
     padding: 10px 20px;
     min-height: 44px;
@@ -2188,8 +2205,8 @@ body.furigana-off rt {
     .lessons-grid { grid-template-columns: 1fr; }
     .modal-card { max-height: 92vh; margin: 0; }
 
-    .nav-btn .nav-btn-jp { font-size: 13px; }
-    .nav-btn .nav-btn-vi { font-size: 9px; }
+    .nav-btn .nav-btn-jp { font-size: 14px; }
+    .nav-btn .nav-btn-vi { font-size: 11px; letter-spacing: 0.02em; }
 
     .chat-wrap { height: calc(100vh - 180px); min-height: 320px; }
     .chat-msg-row { max-width: 92%; }
@@ -2440,22 +2457,23 @@ body.furigana-off rt {
 /* Top-right account avatar — persistent across every page, like a Google
    account icon; opens the dedicated #/profile page. */
 .account-avatar-btn {
-    position: fixed;
-    top: calc(14px + env(safe-area-inset-top, 0px));
-    right: 14px;
+    /* The one way into the account: top right of the masthead, scrolling with it.
+       A 44px target around a 36px avatar. */
+    position: absolute;
+    top: 6px;
+    right: 12px;
     z-index: 60;
-    width: 38px;
-    height: 38px;
-    padding: 0;
-    border: 1px solid var(--border-dark);
+    width: 44px;
+    height: 44px;
+    padding: 4px;
+    border: 0;
     border-radius: 50%;
-    background: var(--bg-card);
+    background: transparent;
     cursor: pointer;
     display: inline-grid;
     place-items: center;
-    overflow: hidden;
 }
-.account-avatar-btn .profile-avatar { width: 100%; height: 100%; flex: none; border-radius: 0; }
+.account-avatar-btn .profile-avatar { width: 36px; height: 36px; flex: none; border: 1px solid var(--border-dark); border-radius: 50%; overflow: hidden; }
 
 .profile-page {
     max-width: 920px;
@@ -2518,7 +2536,7 @@ body.furigana-off rt {
     flex: 0 0 34px;
     overflow: hidden;
     border-radius: 50%;
-    background: #F1D8D4;
+    background: var(--avatar-bg);
     font-size: 20px;
 }
 .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -2540,7 +2558,7 @@ body.furigana-off rt {
 .profile-button__label,
 .profile-modal__eyebrow {
     font-family: var(--font-sans);
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.1em;
     color: var(--text-muted);
@@ -2567,22 +2585,7 @@ body.furigana-off rt {
 .profile-status.is-error { color: var(--danger); }
 .profile-skip-btn { min-height: 44px; padding: 8px 16px; border: 1px solid var(--border-dark); background: transparent; cursor: pointer; }
 
-/* Sign-in gate (Google or skip) — reuses .modal-*, .profile-status */
-.auth-modal__card { max-width: 420px; }
-.auth-modal__google { display: flex; width: 100%; justify-content: center; margin: 4px 0 4px; }
-.auth-modal__install-hint { margin-top: 12px; font-size: 13px; line-height: 1.5; }
-.auth-modal__link-btn {
-    min-height: 44px;
-    padding: 4px 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-muted);
-    text-decoration: underline;
-    cursor: pointer;
-    font-size: 13px;
-    text-align: left;
-}
-.auth-modal__footer { flex-wrap: wrap; }
+/* Sign-in gate: see css/ux.css (.auth-modal__*). */
 
 .settings-modal .modal-body { display: flex; flex-direction: column; gap: 6px; }
 .settings-modal .settings-help {
@@ -2657,7 +2660,7 @@ body.furigana-off rt {
     margin-bottom: 14px;
     padding: 12px;
     border-left: 4px solid var(--cat-listening);
-    background: #F3E5D3;
+    background: var(--tint-warm);
     font-family: var(--font-sans);
     font-size: 0.86rem;
 }
@@ -2675,11 +2678,11 @@ body.furigana-off rt {
 .audio-coverage {
     padding: 10px 12px;
     border-left: 4px solid var(--cat-listening);
-    background: #F3E5D3;
+    background: var(--tint-warm);
     font-family: var(--font-sans);
     font-size: 0.82rem;
 }
-.audio-coverage--complete { border-left-color: var(--cat-reading); background: #E6F0E8; }
+.audio-coverage--complete { border-left-color: var(--cat-reading); background: var(--tint-green); }
 .lesson-audio-intros { margin: 12px 0 18px; font-family: var(--font-sans); }
 .lesson-audio-intros summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 @keyframes live-pulse { 0%,100% { opacity: .55; transform: scale(.85); } 50% { opacity: 1; transform: scale(1); } }
@@ -2730,11 +2733,10 @@ body.furigana-off rt {
     .category-block { min-width: 0; }
     .lessons-grid { grid-template-columns: minmax(0, 1fr); }
     .exam-tracker { padding: 8px; margin-bottom: 10px; }
-    .account-avatar-btn { top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; width: 30px; height: 30px; }
     .exam-timer-bar { padding: 8px 10px; gap: 8px; }
     .exam-timer-phase { font-size: 11px; }
     .exam-timer-clock { font-size: 16px; }
-    .exam-advance-top { padding: 6px 10px; min-height: 30px; font-size: 9px; }
+    .exam-advance-top { padding: 6px 10px; min-height: 36px; font-size: 11px; }
 }
 
 /* --- Whole-lesson writing sheet ---------------------------------------- */
@@ -2778,7 +2780,9 @@ body.furigana-off rt {
     min-height: 0;
     overflow: auto;
     border: 2px solid var(--border-dark);
-    background: #fffdf8;
+    /* The pen draws dark ink on a canvas, so this stays paper in either theme. */
+    background: var(--writing-paper);
+    color: #141210;
 }
 .kanji-sheet-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--border-color); }
 .kanji-sheet-row:last-child { border-bottom: 0; }
@@ -2917,7 +2921,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     padding: 6px 10px;
     font-size: 12px;
     color: var(--text-muted, #6b6357);
-    background: rgba(255,255,255,0.6);
+    background: color-mix(in srgb, var(--bg-card) 60%, transparent);
 }
 .lesson-image-page {
     width: 100%;
@@ -3528,7 +3532,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     font-size: 1.35rem;
     cursor: pointer;
 }
-.bookmark-btn.is-saved { color: #9b6516; }
+.bookmark-btn.is-saved { color: var(--cat-listening); }
 /* No content-visibility here: it would swap each strip's real size (its width/height
    attributes, from data/book/*.images.json) for one fixed placeholder and make the viewer jump. */
 
@@ -3802,7 +3806,7 @@ body.modal-open { overflow: hidden; }
     border: 2px solid var(--border-dark);
     border-radius: 50%;
     background: var(--accent-red);
-    color: #fffaf0;
+    color: var(--on-accent);
     box-shadow: 3px 3px 0 color-mix(in srgb, var(--text-primary) 22%, transparent);
     font: 900 18px/1 var(--font-display);
     cursor: pointer;
@@ -3996,8 +4000,19 @@ body.modal-open { overflow: hidden; }
 }
 
 @media (max-width: 600px) {
-    .modal-overlay { padding: 0; }
-    .modal-card { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-width: 0; }
+    /* Phones: small dialogs (sign-in, settings, profile) rise as a bottom sheet
+       within thumb reach; only the large working surfaces take the whole screen. */
+    .modal-overlay { padding: 0; align-items: flex-end; }
+    .modal-card {
+        width: 100vw; max-width: none; margin: 0;
+        max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px));
+        border-width: 2px 0 0; border-radius: 12px 12px 0 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .modal-card:is(.tutor-modal-card, .book-viewer-card, .kanji-sheet-card, .kanji-writing-card) {
+        height: 100dvh; max-height: none; border-width: 0; border-radius: 0; padding-bottom: 0;
+    }
+    .modal-overlay:has(> :is(.tutor-modal-card, .book-viewer-card, .kanji-sheet-card, .kanji-writing-card)) { align-items: stretch; }
     .lesson-local-nav { margin-inline: -14px; padding-inline: 10px; overflow-x: auto; }
     .lesson-local-progress { grid-template-columns: auto; margin-left: auto; padding-left: 6px; }
     .lesson-local-progress progress { display: none; }
@@ -4038,7 +4053,7 @@ body.modal-open { overflow: hidden; }
     cursor: pointer;
 }
 .pet-preview-actions button:hover,
-.pet-preview-actions button:focus-visible { background: var(--accent-red); color: #fffaf0; }
+.pet-preview-actions button:focus-visible { background: var(--accent-red); color: var(--on-accent); }
 .pet-preview-caption { min-height: 2.5em; margin: 8px 0 0; color: var(--text-muted); font: 500 .7rem/1.35 var(--font-sans); }
 .pet-skin-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
 .pet-skin-picker legend { padding: 0; font: 800 .76rem/1.3 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; }
@@ -4272,7 +4287,7 @@ body.modal-open { overflow: hidden; }
     border-radius: 2px;
     background: var(--accent-red);
     box-shadow: 1px 1px 0 color-mix(in srgb, var(--text-primary) 24%, transparent);
-    color: #fffaf0;
+    color: var(--on-accent);
     font-size: 6px;
     line-height: 1;
 }
@@ -4418,7 +4433,7 @@ body.modal-open { overflow: hidden; }
     align-self: center;
     overflow: hidden;
     border: 2px solid var(--border-dark);
-    background-color: #fffdf8;
+    background-color: var(--writing-paper);
     background-image:
         linear-gradient(to right, transparent calc(50% - .5px), color-mix(in srgb, var(--accent-red) 35%, transparent) 50%, transparent calc(50% + .5px)),
         linear-gradient(to bottom, transparent calc(50% - .5px), color-mix(in srgb, var(--accent-red) 35%, transparent) 50%, transparent calc(50% + .5px)),
@@ -4469,13 +4484,13 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 600px) {
   :root[data-route='dashboard'] .masthead { padding: 12px 14px; margin-bottom: 12px; }
   :root[data-route='dashboard'] .masthead-title { font-size: clamp(1.8rem, 7.5vw, 2.4rem); }
-  :root[data-route='dashboard'] .masthead-bar { font-size: 9px; gap: 5px; padding-right: 38px; margin-bottom: 8px; }
+  :root[data-route='dashboard'] .masthead-bar { font-size: 11px; gap: 5px; padding-right: 48px; margin-bottom: 8px; }
   :root[data-route='dashboard'] .masthead-sub { font-size: .85rem; line-height: 1.35; }
   :root[data-route='dashboard'] .masthead-tools { margin-top: 8px; }
   :root[data-route='dashboard'] .stats-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   :root[data-route='dashboard'] .stat-item { padding: 12px 8px; border-bottom: 0; }
   :root[data-route='dashboard'] .stat-value { font-size: clamp(1rem, 5vw, 1.4rem); }
-  :root[data-route='dashboard'] .stat-label { font-size: .58rem; letter-spacing: .02em; }
+  :root[data-route='dashboard'] .stat-label { font-size: .68rem; letter-spacing: .02em; }
   .lesson-local-nav { overflow-x: auto; }
   .lesson-local-nav > button { flex-shrink: 0; }
 }
@@ -4511,7 +4526,7 @@ body.modal-open { overflow: hidden; }
 .session-step-body strong { font: 700 1rem/1.3 var(--font-serif); }
 .session-step-body small { color: var(--text-muted); font-size: .85rem; overflow-wrap: anywhere; }
 .session-step-min { font: 600 .78rem/1 var(--font-sans); color: var(--text-muted); white-space: nowrap; }
-.session-steps li.is-done { opacity: .5; }
+.session-steps li.is-done { opacity: .66; }
 .session-steps li.is-done .session-step-num::after { content: " \2713"; }
 .session-steps li.is-current .session-step-num,
 .session-steps li.is-current strong { color: var(--accent-red); }
@@ -4532,7 +4547,7 @@ body.modal-open { overflow: hidden; }
 .session-preview li { display: inline-flex; align-items: baseline; gap: 6px; font-size: .9rem; counter-increment: session-step; }
 .session-preview li::before { content: counter(session-step, decimal-leading-zero); color: var(--accent-red); font: 700 .74rem/1 var(--font-sans); }
 .session-preview li span { color: var(--text-muted); }
-.session-preview li.is-done { opacity: .55; text-decoration: line-through; }
+.session-preview li.is-done { opacity: .66; text-decoration: line-through; }
 .session-cta-actions { display: flex; flex: 0 0 auto; flex-direction: column; gap: 8px; }
 @media (max-width: 640px) {
   .session-bar { flex-direction: column; align-items: stretch; }
@@ -4662,7 +4677,7 @@ body.modal-open { overflow: hidden; }
   .masthead,
   :root[data-route='dashboard'] .masthead { padding: 10px 14px; margin-bottom: 14px; column-gap: 10px; }
   .masthead-bar,
-  :root[data-route='dashboard'] .masthead-bar { font-size: 9px; padding: 0 46px 6px 0; margin-bottom: 8px; }
+  :root[data-route='dashboard'] .masthead-bar { font-size: 11px; padding: 0 48px 6px 0; margin-bottom: 8px; }
   .masthead-title,
   :root[data-route='dashboard'] .masthead-title { font-size: clamp(1.45rem, 7vw, 1.9rem); }
   /* One toolbar row on phones: chat height is the scarce resource there. */
@@ -4670,7 +4685,9 @@ body.modal-open { overflow: hidden; }
   .chat-toolbar > * { flex: 1 1 0; min-width: 0; padding: 6px 8px; font-size: 11px; letter-spacing: .02em; line-height: 1.2; text-align: center; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
   /* The corner avatar already opens the profile, where the same edit dialog lives. */
   .masthead-tools .profile-mount { display: none; }
-  .masthead-tools .settings-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .masthead-tools .settings-btn { width: 44px; padding: 0; justify-content: center; }
+  .masthead-tools .settings-btn .settings-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .masthead-tools .settings-btn__icon { font-size: 18px; }
 }
 
 /* Tab-bar layouts (TAB_BAR_LAYOUT in pet-companion.js): the fox peeks from the
@@ -4921,12 +4938,12 @@ body.modal-open { overflow: hidden; }
 }
 .heatmap__grid:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 4px; }
 .heatmap__cell { display: block; aspect-ratio: 1; border-radius: 2px; background: var(--paper-2); }
-.heatmap__cell[data-level='1'] { background: #F1C4BF; }
-.heatmap__cell[data-level='2'] { background: #E38B83; }
-.heatmap__cell[data-level='3'] { background: #D2534B; }
+.heatmap__cell[data-level='1'] { background: var(--heat-1); }
+.heatmap__cell[data-level='2'] { background: var(--heat-2); }
+.heatmap__cell[data-level='3'] { background: var(--heat-3); }
 .heatmap__cell[data-level='4'] { background: var(--accent-red); }
 .heatmap__cell[data-future] { background: none; box-shadow: inset 0 0 0 1px var(--border-color); opacity: .5; }
-.heatmap__cell[data-estimated] { box-shadow: inset 0 0 0 1px rgba(20, 18, 16, .35); }
+.heatmap__cell[data-estimated] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 35%, transparent); }
 .heatmap__grid .heatmap__cell[data-today] { box-shadow: inset 0 0 0 2px var(--text-primary); }
 .heatmap__grid .heatmap__cell.is-selected { outline: 2px solid var(--text-primary); outline-offset: 1px; }
 .heatmap__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; max-width: 680px; margin-top: 10px; }

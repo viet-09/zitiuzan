@@ -16,13 +16,28 @@ async function dismissAuthGateForComponentChecks(page) {
   }
 }
 
-test('Google sign-in is mandatory and a legacy guest preference cannot bypass it', async ({ page }) => {
+test('the sign-in gate offers a preview, and a legacy guest preference cannot bypass it', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('n2_guest_mode_v1', '1'));
   await page.goto('/');
+  // The old guest flag no longer means anything: the gate still stands in front of the app.
   await expect(page.getByRole('heading', { name: 'Bắt đầu học N2' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Đăng nhập bằng Google' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Dùng thử không đăng nhập' })).toHaveCount(0);
   await expect(page.locator('#app')).toHaveAttribute('inert', '');
+  await expect(page.locator('.preview-bar')).toHaveCount(0);
+  // Escape does not leave the gate; only one of its two buttons does.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'Bắt đầu học N2' })).toBeVisible();
+
+  // Preview is an explicit choice, and it grants no account action.
+  await page.getByRole('button', { name: 'Xem thử không đăng nhập' }).click();
+  await expect(page.getByRole('heading', { name: 'Bắt đầu học N2' })).toHaveCount(0);
+  await expect(page.locator('#app')).not.toHaveAttribute('inert', '');
+  await expect(page.locator('.preview-bar')).toContainText('Đăng nhập để lưu tiến độ');
+  expect(await page.evaluate(() => localStorage.getItem('n2_guest_mode_v1'))).toBeNull();
+  await page.goto('/#/review');
+  await expect(page.getByRole('heading', { name: 'Ôn tập theo lịch' })).toBeVisible();
+  await expect(page.locator('.account-required').getByRole('button', { name: 'Đăng nhập bằng Google' })).toBeVisible();
 });
 
 test('adaptive dashboard search and lesson review work end to end', async ({ page }) => {
@@ -395,6 +410,8 @@ test('the tutor conversation fills one viewport instead of scrolling the page', 
   // The display masthead steps aside on chat routes so the transcript, its
   // toolbar and the input row all fit above the fold together.
   await expect(page.locator('.masthead-title')).toBeHidden();
+  // The tutor module loads on first visit; measure once its page is in.
+  await expect(page.locator('.chat-wrap')).toBeVisible();
   const geometry = await page.evaluate(() => ({
     documentHeight: document.documentElement.scrollHeight,
     viewportHeight: window.innerHeight,

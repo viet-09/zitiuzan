@@ -23,6 +23,12 @@
 !/vendor
 !/icons
 
+# Search engines and link previews
+!/robots.txt
+!/sitemap.xml
+!/favicon.ico
+!/og-image.png
+
 # Pet art: only the WebP the app shows, never the PNG masters in assets/pets/src
 !/assets
 /assets/*

@@ -7,8 +7,9 @@ const DATA_CACHE = 'n2-data';
 // ~400 images is about 20 MB of WebP page strips: a few lessons' worth of book pages.
 const IMAGE_CACHE_LIMIT = 400;
 
-// Everything the app needs to start offline after one visit: the page, the styles and the
-// whole static import graph of js/app.js (plus the pet companion it imports on mount).
+// Everything the app needs to start offline after one visit: the page, the styles, the
+// boot script and the whole module graph of js/app.js — the routes it imports on first
+// visit (js/route-loader.js) and the pet companion it imports on mount included.
 // The URLs must match the import specifiers exactly, ?v= included, or the cache misses.
 // tests/sw-caching.test.mjs recomputes the graph and fails if a module is missing here.
 const APP_SHELL = [
@@ -19,7 +20,11 @@ const APP_SHELL = [
   './icons/app-icon-192.png',
   './icons/app-icon-512.png',
   './icons/apple-touch-icon.png',
+  './icons/app-icon-maskable-192.png',
+  './icons/app-icon-maskable-512.png',
   './css/styles.css?v=47',
+  './css/ux.css?v=47',
+  './js/boot.js?v=47',
   './js/app.js?v=47',
   './js/account-storage.js',
   './js/audio-source.js',
@@ -86,6 +91,13 @@ const APP_SHELL = [
   './js/stats-page.js',
   './js/study-stats.js',
   './js/viewport-fit.js?v=47',
+  './js/preview-mode.js',
+  './js/auth-gate.js',
+  './js/route-loader.js',
+  './js/theme.js',
+  './js/settings-dialog.js',
+  './js/onboarding.js',
+  './js/resume.js',
   './js/voice.js',
   './vendor/supabase.js',
   './assets/pets/fox-motion-atlas.webp',

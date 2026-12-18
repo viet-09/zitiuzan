@@ -5,32 +5,52 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob: https://*.supabase.co https://github.com https://*.githubusercontent.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
-    <meta name="theme-color" content="#f4f0e7">
+    <meta name="description" content="Tự học JLPT N2 theo bộ sách 日本語総まとめ: lộ trình mỗi ngày cho ngữ pháp, từ vựng, hán tự, đọc và nghe, ôn lỗi sai đúng lúc, thi thử và gia sư AI.">
+    <meta name="theme-color" content="#F6F3EC" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#151412" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="N2">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="application-name" content="N2 Study Journal">
+    <link rel="canonical" href="https://zitiuzan.vercel.app/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="N2 Study Journal">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:url" content="https://zitiuzan.vercel.app/">
+    <meta property="og:title" content="日本語総まとめ N2 – Học & theo dõi tiến độ JLPT N2">
+    <meta property="og:description" content="Lộ trình tự học N2 mỗi ngày: ngữ pháp, từ vựng, hán tự, đọc, nghe — ôn lỗi sai đúng lúc, thi thử và gia sư AI.">
+    <meta property="og:image" content="https://zitiuzan.vercel.app/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="日本語総まとめ N2 Study Journal — lộ trình tự học JLPT N2">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="日本語総まとめ N2 – Học & theo dõi tiến độ JLPT N2">
+    <meta name="twitter:description" content="Lộ trình tự học N2 mỗi ngày, ôn lỗi sai đúng lúc, thi thử và gia sư AI.">
+    <meta name="twitter:image" content="https://zitiuzan.vercel.app/og-image.png">
+    <link rel="icon" href="favicon.ico" sizes="32x32">
+    <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
     <title>日本語総まとめ N2 – Học & Theo Dõi Tiến Độ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,900;1,9..144,400&family=Space+Grotesk:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script src="js/boot.js?v=47"></script>
     <link rel="stylesheet" href="css/styles.css?v=47">
-    <link rel="manifest" href="manifest.webmanifest">
-    <link rel="icon" sizes="192x192" href="icons/app-icon-192.png" type="image/png">
-    <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/ux.css?v=47">
 </head>
 <body>
 
-<button id="btn-account" class="account-avatar-btn" type="button" aria-label="Hồ sơ của bạn" data-route="profile"></button>
-
 <header class="masthead container">
+    <button id="btn-account" class="account-avatar-btn" type="button" aria-label="Hồ sơ của bạn" data-route="profile"></button>
     <div class="masthead-bar">
         <span class="masthead-brand"><span lang="ja">日本語総まとめ</span> · N2 STUDY JOURNAL</span>
         <span class="masthead-date" id="current-date"></span>
     </div>
     <h1 class="masthead-title"><span class="mt-jp" lang="ja">日本語総まとめ</span> <span class="mt-n2">N2</span></h1>
     <p class="masthead-sub">Học &amp; theo dõi tiến độ N2 — ngữ pháp · từ vựng · hán tự · đọc · nghe, cùng gia sư AI.</p>
-    <div class="masthead-tools"><div id="profile-mount"></div><button id="btn-settings" class="settings-btn" type="button" aria-label="Mở cài đặt">⚙ <span>Cài đặt</span></button></div>
+    <div class="masthead-tools"><button id="btn-settings" class="settings-btn" type="button" aria-label="Mở cài đặt"><span class="settings-btn__icon" aria-hidden="true">⚙</span> <span class="settings-btn__label">Cài đặt</span></button></div>
 </header>
 
 <main id="app" class="container" tabindex="-1"></main>

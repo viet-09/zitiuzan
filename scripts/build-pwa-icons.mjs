@@ -7,16 +7,23 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const source = await readFile(join(root, 'icons/app-icon.svg'), 'utf8');
+const sources = {
+  any: await readFile(join(root, 'icons/app-icon.svg'), 'utf8'),
+  // Full-bleed, with the page inside the 80% safe zone that Android masks to a circle.
+  maskable: await readFile(join(root, 'icons/app-icon-maskable.svg'), 'utf8'),
+};
 const images = [
-  ['app-icon-192.png', 192],
-  ['app-icon-512.png', 512],
-  ['apple-touch-icon.png', 180],
+  ['app-icon-192.png', 192, 'any'],
+  ['app-icon-512.png', 512, 'any'],
+  ['apple-touch-icon.png', 180, 'any'],
+  ['app-icon-maskable-192.png', 192, 'maskable'],
+  ['app-icon-maskable-512.png', 512, 'maskable'],
 ];
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 
 try {
-  for (const [filename, size] of images) {
+  for (const [filename, size, kind] of images) {
+    const source = sources[kind];
     const page = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
     try {
       await page.setContent(`<!DOCTYPE html><html><head><style>
