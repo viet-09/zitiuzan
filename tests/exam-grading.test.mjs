@@ -1,12 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
-import { transformSync } from 'esbuild';
+import { loadEdgeFunction } from './helpers/edge-function.mjs';
 
 // Run the actual Edge handler with isolated authentication and in-memory tables.
-const source = readFileSync('supabase/functions/exam-review/index.ts', 'utf8');
-const { code } = transformSync(source.replace(/^import .*createClient.*$/m, ''), { loader: 'ts' });
 const first = { section: 'listening', part: '問題1', number: 1 };
 const question = { number: 1, options: ['一', '二'], answerIndex: 0 };
 
@@ -22,11 +18,7 @@ async function submit(questions, answers) {
     insert(row) { writes.push(row); return this; },
     single: () => ({ data: { id: 'attempt' } }),
   };
-  let handle;
-  runInNewContext(code, {
-    Response, createClient: () => client,
-    Deno: { env: { get: () => 'fixture' }, serve: fn => { handle = fn; } },
-  });
+  const handle = loadEdgeFunction('exam-review', { createClient: () => client });
   const response = await handle(new Request('https://example.invalid/', {
     method: 'POST', headers: { Authorization: 'Bearer fixture' },
     body: JSON.stringify({ level: 'N2', sitting: '2099-07', answers }),

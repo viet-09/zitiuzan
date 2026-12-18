@@ -3,8 +3,8 @@
 // exam_content table has no client-facing RLS policy at all (see
 // supabase/schema.sql §11), specifically so the answer key can never reach
 // the browser before/during the test. This function is the only reader,
-// using the service-role key, and always removes answerIndex/referenceNote
-// before responding.
+// using the service-role key, and responds only with an allowlist of fields
+// (sanitizeExamContent) — never answerIndex/referenceNote or anything else.
 //
 // POST /functions/v1/exam-fetch
 // Body: {} or {list:true}                    -> { exams: [{level, sitting}] }
@@ -14,6 +14,9 @@
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (both auto-injected).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
+// An explicit allowlist of the fields the exam screen renders — see
+// _shared/exam-rules.js. Nothing else stored with a sitting reaches the client.
+import { sanitizeExamContent } from '../_shared/exam-rules.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -35,24 +38,6 @@ function jsonResponse(body: unknown, status = 200) {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
-}
-
-/** Strip every question's answerIndex/referenceNote before it can reach the client. */
-function sanitizeContent(content: Record<string, unknown>) {
-  const sections = Array.isArray(content.sections) ? content.sections : [];
-  const safeSections = sections.map((section: Record<string, unknown>) => ({
-    ...section,
-    parts: (Array.isArray(section.parts) ? section.parts : []).map((part: Record<string, unknown>) => ({
-      ...part,
-      questions: (Array.isArray(part.questions) ? part.questions : []).map((q: Record<string, unknown>) => ({
-        number: q.number,
-        passageId: q.passageId,
-        prompt: q.prompt,
-        options: q.options,
-      })),
-    })),
-  }));
-  return { level: content.level, sitting: content.sitting, sections: safeSections };
 }
 
 Deno.serve(async (req) => {
@@ -77,7 +62,8 @@ Deno.serve(async (req) => {
 
   let raw: { level?: unknown; sitting?: unknown; list?: unknown } = {};
   try {
-    raw = await req.json();
+    const parsed = await req.json();
+    if (parsed && typeof parsed === 'object') raw = parsed;
   } catch {
     // empty body is valid — treated as a list request below
   }
@@ -86,8 +72,8 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const level = typeof raw.level === 'string' ? raw.level : '';
-  const sitting = typeof raw.sitting === 'string' ? raw.sitting : '';
+  const level = typeof raw.level === 'string' ? raw.level.slice(0, 8) : '';
+  const sitting = typeof raw.sitting === 'string' ? raw.sitting.slice(0, 16) : '';
 
   if (!level || !sitting) {
     const { data, error } = await serviceClient.from('exam_content').select('jlpt_level,sitting');
@@ -108,6 +94,6 @@ Deno.serve(async (req) => {
   // Listening audio is not served from here any more: it lives on a public
   // GitHub Release and the client derives its URLs (see js/audio-source.js),
   // which saves a Storage list plus one signing round trip per exam load.
-  return jsonResponse(sanitizeContent(data.content as Record<string, unknown>));
+  return jsonResponse(sanitizeExamContent(data.content as Record<string, unknown>));
 });
 

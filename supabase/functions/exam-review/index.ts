@@ -15,12 +15,17 @@
 //          answers: [{ section, part, number, selectedIndex }] }
 // Response: { session_id, timestamp, jlpt_level, source_file, score, detailed_review }
 //   detailed_review rows have empty explanation/remediation_rule until
-//   exam-review-explain fills them in.
+//   exam-review-explain fills them in. Each row also carries `answered`.
+//
+// A submission with no answers at all (a timed-out blank sheet) is graded as
+// all-unanswered rather than refused. Attempts are capped per learner by the
+// exam_attempts_rate_limit trigger (20 per rolling 24 h) — answered here as 429.
 //
 // Auth: Supabase verifies the Authorization JWT automatically. Anonymous → 401.
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (auto-injected).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
+import { UNANSWERED_LABEL } from '../_shared/exam-rules.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -105,13 +110,21 @@ Deno.serve(async (req) => {
   } catch {
     return jsonResponse({ error: 'Body must be JSON' }, 400);
   }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return jsonResponse({ error: 'Body must be a JSON object' }, 400);
+  }
 
   const level = typeof raw.level === 'string' ? raw.level.slice(0, 8) : '';
   const sitting = typeof raw.sitting === 'string' ? raw.sitting.slice(0, 16) : '';
-  const submitted = Array.isArray(raw.answers) ? raw.answers : [];
   if (!level || !sitting) return jsonResponse({ error: 'level and sitting are required' }, 400);
-  if (submitted.length === 0 || submitted.length > 200) {
-    return jsonResponse({ error: 'answers must be a non-empty array (max 200)' }, 400);
+  // Missing or empty answers are a blank sheet — the timer ran out before the
+  // learner chose anything — and grade as all-unanswered.
+  if (raw.answers !== undefined && raw.answers !== null && !Array.isArray(raw.answers)) {
+    return jsonResponse({ error: 'answers must be an array' }, 400);
+  }
+  const submitted = Array.isArray(raw.answers) ? raw.answers : [];
+  if (submitted.length > 200) {
+    return jsonResponse({ error: 'answers must have at most 200 entries' }, 400);
   }
 
   const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
@@ -169,7 +182,8 @@ Deno.serve(async (req) => {
     if (isCorrect) bucket.correct += 1;
     sectionTotals.set(q.section, bucket);
 
-    const userAnswerText = selectedIndex >= 0 && selectedIndex < q.options.length ? q.options[selectedIndex] : '(không trả lời)';
+    const wasAnswered = selectedIndex >= 0 && selectedIndex < q.options.length;
+    const userAnswerText = wasAnswered ? q.options[selectedIndex] : UNANSWERED_LABEL;
     // The response only explains the questions the learner actually got
     // wrong. Returning the key for every question turned a single throwaway
     // submission into a full answer key: post one answer, read all 200. The
@@ -181,6 +195,7 @@ Deno.serve(async (req) => {
       user_answer: userAnswerText,
       correct_answer: revealedAnswer,
       is_correct: isCorrect,
+      answered: wasAnswered,
       explanation: '',
       remediation_rule: '',
     });
@@ -214,6 +229,9 @@ Deno.serve(async (req) => {
     .select('id, created_at')
     .single();
   if (insertErr) {
+    if (String(insertErr.message ?? '').includes('exam_attempt_rate_limited')) {
+      return jsonResponse({ error: 'Bạn đã nộp quá nhiều bài thi trong 24 giờ qua. Vui lòng thử lại sau.' }, 429);
+    }
     console.error('exam_attempts insert failed:', insertErr);
     return jsonResponse({ error: 'Failed to save attempt' }, 500);
   }
