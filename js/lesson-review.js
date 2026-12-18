@@ -37,12 +37,50 @@ export function lessonDigest(lesson, content) {
 }
 
 /**
+ * When the shared set may be replaced again, if the response says so. The
+ * function may give it as an ISO time or as seconds to wait; it is optional.
+ * @returns {Date|null}
+ */
+export function nextRefreshTime(data, now = Date.now()) {
+  const at = data?.nextRefreshAt ?? data?.refreshAvailableAt ?? data?.next_refresh_at;
+  if (typeof at === 'string' || typeof at === 'number') {
+    const time = new Date(at);
+    if (Number.isFinite(time.getTime())) return time;
+  }
+  const seconds = Number(data?.retryAfterSeconds ?? data?.retry_after_seconds ?? data?.retryAfter);
+  if (Number.isFinite(seconds) && seconds > 0) return new Date(now + seconds * 1000);
+  return null;
+}
+
+function formatRefreshTime(time, now) {
+  const sameDay = new Date(now).toDateString() === time.toDateString();
+  const clock = time.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  return sameDay ? clock : `${clock} ngày ${time.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`;
+}
+
+/**
+ * What to tell the learner about a "Làm mới" request. A refresh inside the
+ * shared set's cooldown is answered with the current set (`cached: true,
+ * refreshAvailable: false`): those questions are not new, and saying nothing
+ * made the old set look like a fresh one.
+ */
+export function refreshNotice(data, { refresh = false, now = Date.now() } = {}) {
+  if (!refresh || data?.refreshAvailable !== false) return '';
+  const next = nextRefreshTime(data, now);
+  return next && next.getTime() > now
+    ? `Bộ câu ôn của bài này vừa được làm mới gần đây nên đây vẫn là bộ hiện tại. Bạn có thể làm mới lại sau ${formatRefreshTime(next, now)}.`
+    : 'Bộ câu ôn của bài này vừa được làm mới gần đây nên đây vẫn là bộ hiện tại. Hãy thử làm mới lại sau vài giờ.';
+}
+
+/**
  * Fetch (or trigger generation of) the review set for a lesson.
- * @returns {Promise<{questions: Array, error: string}>}
+ * @returns {Promise<{questions: Array, error: string, refreshed: boolean, notice: string}>}
+ *   `refreshed` is true only when a refresh really produced a new set;
+ *   `notice` is a sentence for the learner when it did not.
  */
 export async function fetchLessonReview({ lessonId, lesson, content, practice, refresh = false }) {
   const sb = await getClient();
-  if (!sb || !lessonId) return { questions: [], error: 'offline' };
+  if (!sb || !lessonId) return { questions: [], error: 'offline', refreshed: false, notice: '' };
 
   try {
     const { data, error } = await sb.functions.invoke('lesson-review-quiz', {
@@ -57,8 +95,13 @@ export async function fetchLessonReview({ lessonId, lesson, content, practice, r
     });
     if (error) throw error;
     const questions = Array.isArray(data?.questions) ? data.questions : [];
-    return { questions, error: questions.length ? '' : 'empty' };
+    return {
+      questions,
+      error: questions.length ? '' : 'empty',
+      refreshed: Boolean(refresh) && data?.cached === false,
+      notice: refreshNotice(data, { refresh }),
+    };
   } catch (err) {
-    return { questions: [], error: err?.message || 'failed' };
+    return { questions: [], error: err?.message || 'failed', refreshed: false, notice: '' };
   }
 }
