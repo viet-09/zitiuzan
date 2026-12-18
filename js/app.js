@@ -16,6 +16,8 @@ import { isSessionResumable, readExamSession, setExamSessionOwner } from './exam
 import { renderProfilePage } from './profile-page.js';
 import { renderReview } from './review.js';
 import { renderPlacement, renderStudySession } from './session-page.js';
+import { renderStatsPage } from './stats-page.js';
+import { installStudyFeatures } from './feature-runtime.js';
 import {
     mountProfile,
     markProfilePromptSeen,
@@ -162,6 +164,7 @@ async function bootstrap() {
     wirePetWidget();
     wireReviewSync();
     wireAnswerKeys();
+    installStudyFeatures();
     // Account setup is handled by the mandatory Google sign-in gate below.
     mountProfile('#profile-mount', { promptOnFirstVisit: false });
 
@@ -295,6 +298,7 @@ async function bootstrap() {
             review: renderReview,
             session: renderStudySession,
             placement: renderPlacement,
+            stats: renderStatsPage,
         },
         rootEl
     );

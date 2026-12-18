@@ -3,9 +3,11 @@ import { currentUser } from './supabase.js';
 import { queueCompletionMutation, setLessonCompletionRemote } from './sync.js';
 import { createCompletionService } from './completion-service.js';
 import { openSignInGate } from './auth.js';
+import { activityLog } from './activity-log.js';
 
 const service = createCompletionService({
-  toggleLocal: toggleDone,
+  // The activity log dates each completion (the progress map stores no date).
+  toggleLocal: (lessonId) => activityLog.noteLessonToggle(lessonId, toggleDone(lessonId)),
   getCurrentUser: currentUser,
   syncRemote: setLessonCompletionRemote,
   queueMutation: queueCompletionMutation,

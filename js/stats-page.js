@@ -1,0 +1,299 @@
+// js/stats-page.js — #/stats: activity heatmap, mistakes by skill, accuracy
+// trend and the 7-day review forecast. Charts are plain HTML/CSS and inline
+// SVG; each has a text summary and a data table for screen readers.
+
+import { learningState } from './learning-state.js';
+import { activityLog } from './activity-log.js';
+import {
+  HEATMAP_WEEKS, SKILL_ORDER, TREND_WEEKS, activeStreak, buildHeatmap, dailySeries, recentAccuracy, reviewForecast, weeklyBuckets,
+} from './study-stats.js';
+import { dayKey, longDate, shortDate, weekdayLong, weekdayShort } from './local-days.js';
+
+const SKILL_NAME = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu', other: 'Khác' });
+const SKILL_ABBR = Object.freeze({ kanji: 'HT', vocabulary: 'TV', grammar: 'NP', reading: 'ĐH', listening: 'NH', other: 'Khác' });
+const LEVEL_TEXT = ['Chưa học', 'Học ít', 'Học vừa', 'Học khá nhiều', 'Học nhiều'];
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]));
+}
+
+export function formatDuration(minutes) {
+  const total = Math.max(0, Math.round(minutes));
+  if (total < 60) return `${total} phút`;
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  return rest ? `${hours} giờ ${rest} phút` : `${hours} giờ`;
+}
+
+/** "Thứ Ba, 9/12: 25 phút · 2 bài · 14 câu (đúng 11)". */
+export function describeDay(cell) {
+  const parts = [];
+  if (cell.minutes) parts.push(`${cell.minutes} phút`);
+  if (cell.lessons) parts.push(`${cell.lessons} bài`);
+  if (cell.answered) parts.push(`${cell.answered} câu (đúng ${cell.correct})`);
+  const head = `${weekdayLong(cell.day)}, ${shortDate(cell.day)}`;
+  return `${head}: ${parts.length ? parts.join(' · ') : 'chưa học'}${cell.estimated ? ' — ước tính' : ''}`;
+}
+
+// --- heatmap ------------------------------------------------------------------
+
+function monthLabels(columns) {
+  let previous = '';
+  return columns.map((column, index) => {
+    // Label a column when a month starts inside it (or the first column).
+    const firstOfMonth = column.cells.find((cell) => cell.day.endsWith('-01'));
+    const month = firstOfMonth ? firstOfMonth.day.slice(5, 7) : index === 0 ? column.start.slice(5, 7) : '';
+    if (!month || month === previous) return '<span></span>';
+    previous = month;
+    return `<span>Th${Number(month)}</span>`;
+  }).join('');
+}
+
+function renderHeatmap(heatmap) {
+  const cells = heatmap.columns.flatMap((column) => column.cells);
+  const activeCells = cells.filter((cell) => !cell.future);
+  const { totals } = heatmap;
+  const summary = totals.activeDays
+    ? `Bạn có hoạt động học ${totals.activeDays} trên ${totals.days} ngày, tổng ${formatDuration(totals.minutes)}, ${totals.lessons} bài và ${totals.answered} câu trả lời.`
+    : 'Chưa có hoạt động nào trong 16 tuần qua. Hoàn thành một bài hoặc một phiên ôn để bắt đầu ghi nhật ký.';
+  const todayIndex = cells.findIndex((cell) => cell.day === dayKey());
+  const rows = heatmap.columns.map((column) => {
+    const days = column.cells.filter((cell) => !cell.future);
+    return `<tr><th scope="row">${shortDate(column.start)}</th><td>${days.filter((cell) => cell.level).length}/${days.length}</td><td>${days.reduce((s, c) => s + (c.minutes || 0), 0)}</td><td>${days.reduce((s, c) => s + (c.lessons || 0), 0)}</td><td>${days.reduce((s, c) => s + (c.answered || 0), 0)}</td></tr>`;
+  }).reverse().join('');
+  return `
+    <section class="stats-section stats-heatmap" aria-labelledby="stats-heatmap-title">
+      <header class="stats-section__head">
+        <h2 id="stats-heatmap-title">Lịch hoạt động <span class="stats-section__sub">16 tuần</span></h2>
+        <p class="stats-section__summary" id="stats-heatmap-summary">${escapeHtml(summary)}</p>
+      </header>
+      <div class="heatmap">
+        <div class="heatmap__months" aria-hidden="true">${monthLabels(heatmap.columns)}</div>
+        <div class="heatmap__weekdays" aria-hidden="true">${['T2', '', 'T4', '', 'T6', '', 'CN'].map((d) => `<span>${d}</span>`).join('')}</div>
+        <div class="heatmap__grid" role="group" tabindex="0" data-heatmap
+          aria-label="Lịch 16 tuần, mỗi ô là một ngày. Dùng phím mũi tên để nghe từng ngày."
+          aria-describedby="stats-heatmap-summary">
+          ${cells.map((cell, index) => `<span class="heatmap__cell" data-level="${cell.level}"${cell.future ? ' data-future' : ''}${cell.estimated ? ' data-estimated' : ''} data-index="${index}"${cell.future ? '' : ` title="${escapeHtml(describeDay(cell))}"`}${index === todayIndex ? ' data-today' : ''}></span>`).join('')}
+        </div>
+      </div>
+      <div class="heatmap__foot">
+        <p class="heatmap__readout" aria-live="polite" data-heatmap-readout>${escapeHtml(activeCells.length ? describeDay(cells[todayIndex] || activeCells.at(-1)) : '')}</p>
+        <p class="heatmap__legend" aria-hidden="true"><span>Ít</span>${[0, 1, 2, 3, 4].map((level) => `<span class="heatmap__cell" data-level="${level}"></span>`).join('')}<span>Nhiều</span></p>
+      </div>
+      <details class="stats-table">
+        <summary>Xem dạng bảng theo tuần</summary>
+        <div class="stats-table__scroll" tabindex="0" role="region" aria-label="Bảng hoạt động theo tuần">
+          <table>
+            <caption class="sr-only">Hoạt động học theo tuần, tuần mới nhất trước</caption>
+            <thead><tr><th scope="col">Tuần từ</th><th scope="col">Ngày có học</th><th scope="col">Phút</th><th scope="col">Bài</th><th scope="col">Câu trả lời</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </details>
+    </section>`;
+}
+
+// --- mistakes + accuracy -------------------------------------------------------
+
+function renderMistakes(buckets) {
+  const max = Math.max(1, ...buckets.map((bucket) => bucket.wrong));
+  const totalWrong = buckets.reduce((sum, bucket) => sum + bucket.wrong, 0);
+  const bySkill = {};
+  for (const bucket of buckets) for (const [skill, count] of Object.entries(bucket.wrongBy)) bySkill[skill] = (bySkill[skill] || 0) + count;
+  const top = Object.entries(bySkill).sort((a, b) => b[1] - a[1])[0];
+  const skills = [...SKILL_ORDER, ...Object.keys(bySkill).filter((skill) => !SKILL_ORDER.includes(skill))];
+  const summary = totalWrong
+    ? `${totalWrong} câu sai trong 8 tuần; nhiều nhất ở ${SKILL_NAME[top[0]] || top[0]} (${top[1]} câu). Ôn đúng chỗ sai là cách lên điểm nhanh nhất.`
+    : 'Chưa có câu sai nào trong 8 tuần qua.';
+  const columns = buckets.map((bucket) => `
+    <li class="mistake-col" data-bar="${Math.round((bucket.wrong / max) * 100)}">
+      <span class="mistake-col__value">${bucket.wrong || ''}</span>
+      <span class="mistake-col__stack">
+        ${skills.filter((skill) => bucket.wrongBy[skill]).map((skill) => `<span data-cat="${skill}" data-grow="${bucket.wrongBy[skill]}"></span>`).join('')}
+      </span>
+      <span class="mistake-col__label">${shortDate(bucket.start)}</span>
+    </li>`).join('');
+  return `
+    <section class="stats-section" aria-labelledby="stats-mistakes-title">
+      <header class="stats-section__head">
+        <h2 id="stats-mistakes-title">Lỗi sai theo kỹ năng <span class="stats-section__sub">8 tuần</span></h2>
+        <p class="stats-section__summary">${escapeHtml(summary)}</p>
+      </header>
+      ${totalWrong ? `<ol class="mistake-chart" aria-hidden="true">${columns}</ol>
+      <ul class="skill-legend" aria-hidden="true">${SKILL_ORDER.map((skill) => `<li data-cat="${skill}">${SKILL_NAME[skill]}</li>`).join('')}</ul>` : ''}
+    </section>`;
+}
+
+function renderAccuracy(buckets) {
+  const width = 360;
+  const height = 170;
+  const pad = { left: 38, right: 14, top: 12, bottom: 28 };
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const x = (index) => pad.left + (buckets.length > 1 ? (index / (buckets.length - 1)) * plotW : plotW / 2);
+  const y = (value) => pad.top + plotH - (value / 100) * plotH;
+  const points = buckets.map((bucket, index) => ({ ...bucket, index })).filter((bucket) => bucket.accuracy != null);
+  // Connect only consecutive weeks; a week without answers is a gap, not a slope.
+  const segments = [];
+  let current = [];
+  buckets.forEach((bucket, index) => {
+    if (bucket.accuracy == null) { if (current.length) segments.push(current); current = []; return; }
+    current.push(`${x(index).toFixed(1)},${y(bucket.accuracy).toFixed(1)}`);
+  });
+  if (current.length) segments.push(current);
+  const latest = points.at(-1);
+  const first = points[0];
+  const summary = points.length
+    ? `Tuần gần nhất có dữ liệu: đúng ${latest.accuracy}%${points.length > 1 ? ` (${latest.accuracy - first.accuracy >= 0 ? 'tăng' : 'giảm'} ${Math.abs(latest.accuracy - first.accuracy)} điểm so với tuần ${shortDate(first.start)})` : ''}.`
+    : 'Chưa có câu trả lời nào trong 8 tuần qua.';
+  const label = points.length
+    ? `Độ chính xác theo tuần: ${points.map((point) => `tuần ${shortDate(point.start)} ${point.accuracy}%`).join(', ')}.`
+    : 'Biểu đồ độ chính xác trống.';
+  return `
+    <section class="stats-section" aria-labelledby="stats-accuracy-title">
+      <header class="stats-section__head">
+        <h2 id="stats-accuracy-title">Độ chính xác <span class="stats-section__sub">theo tuần</span></h2>
+        <p class="stats-section__summary">${escapeHtml(summary)}</p>
+      </header>
+      ${points.length ? `<svg class="accuracy-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(label)}">
+        ${[0, 50, 100].map((value) => `<line class="accuracy-chart__grid" x1="${pad.left}" x2="${width - pad.right}" y1="${y(value)}" y2="${y(value)}" /><text class="accuracy-chart__axis" x="${pad.left - 6}" y="${y(value) + 4}" text-anchor="end">${value}%</text>`).join('')}
+        ${segments.map((segment) => segment.length > 1 ? `<polyline class="accuracy-chart__line" points="${segment.join(' ')}" />` : '').join('')}
+        ${points.map((point) => `<circle class="accuracy-chart__dot" cx="${x(point.index).toFixed(1)}" cy="${y(point.accuracy).toFixed(1)}" r="${point === latest ? 4.5 : 3}"${point.estimated ? ' data-estimated' : ''} />`).join('')}
+        ${buckets.map((bucket, index) => (index % 2 === buckets.length % 2 || index === buckets.length - 1 ? `<text class="accuracy-chart__axis" x="${x(index).toFixed(1)}" y="${height - 6}" text-anchor="middle">${shortDate(bucket.start)}</text>` : '')).join('')}
+      </svg>` : ''}
+    </section>`;
+}
+
+function renderWeeklyTable(buckets) {
+  const skills = SKILL_ORDER;
+  return `
+    <details class="stats-table">
+      <summary>Xem bảng số liệu 8 tuần</summary>
+      <div class="stats-table__scroll" tabindex="0" role="region" aria-label="Bảng lỗi sai và độ chính xác theo tuần">
+        <table>
+          <caption class="sr-only">Câu trả lời, độ chính xác và số câu sai theo kỹ năng, mỗi hàng một tuần</caption>
+          <thead><tr><th scope="col">Tuần từ</th><th scope="col">Câu</th><th scope="col">Đúng</th>${skills.map((skill) => `<th scope="col"><abbr title="Sai · ${SKILL_NAME[skill]}">${SKILL_ABBR[skill]}</abbr></th>`).join('')}</tr></thead>
+          <tbody>${[...buckets].reverse().map((bucket) => `<tr><th scope="row">${shortDate(bucket.start)}${bucket.estimated ? '*' : ''}</th><td>${bucket.answered}</td><td>${bucket.accuracy == null ? '—' : `${bucket.accuracy}%`}</td>${skills.map((skill) => `<td>${bucket.wrongBy[skill] || 0}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </details>`;
+}
+
+// --- forecast -------------------------------------------------------------------
+
+function forecastLabel(day, index) {
+  if (index === 0) return { top: 'Hôm nay', bottom: shortDate(day) };
+  if (index === 1) return { top: 'Mai', bottom: shortDate(day) };
+  return { top: weekdayShort(day), bottom: shortDate(day) };
+}
+
+function renderForecast(forecast) {
+  const total = forecast.reduce((sum, day) => sum + day.count, 0);
+  const max = Math.max(1, ...forecast.map((day) => day.count));
+  const peak = forecast.reduce((best, day) => (day.count > best.count ? day : best), forecast[0]);
+  const summary = total
+    ? `${total} mục đến hạn trong 7 ngày (hôm nay ${forecast[0].count}, gồm cả mục quá hạn); ngày nhiều nhất là ${weekdayLong(peak.day)} ${shortDate(peak.day)} với ${peak.count} mục.`
+    : 'Không có mục nào đến hạn ôn trong 7 ngày tới.';
+  return `
+    <section class="stats-section" aria-labelledby="stats-forecast-title">
+      <header class="stats-section__head">
+        <h2 id="stats-forecast-title">Lịch ôn 7 ngày tới</h2>
+        <p class="stats-section__summary">${escapeHtml(summary)}</p>
+      </header>
+      ${total ? `<ol class="forecast" aria-label="Số mục đến hạn ôn mỗi ngày">
+        ${forecast.map((day, index) => {
+          const label = forecastLabel(day.day, index);
+          return `<li class="forecast__day${index === 0 ? ' is-today' : ''}" data-bar="${Math.round((day.count / max) * 100)}">
+            <span class="sr-only">${index === 0 ? 'Hôm nay' : index === 1 ? 'Ngày mai' : weekdayLong(day.day)} ${shortDate(day.day)}: ${day.count} mục</span>
+            <span class="forecast__count" aria-hidden="true">${day.count}</span>
+            <span class="forecast__bar" aria-hidden="true"></span>
+            <span class="forecast__label" aria-hidden="true"><strong>${label.top}</strong>${label.bottom}</span>
+          </li>`;
+        }).join('')}
+      </ol>` : ''}
+      ${forecast[0].count ? '<a class="complete-modal-btn stats-forecast__cta" href="#/review">Ôn các mục hôm nay</a>' : ''}
+    </section>`;
+}
+
+// --- page ------------------------------------------------------------------------
+
+/** Apply data-bar / data-grow values through the CSSOM (the CSP allows no inline style attributes). */
+function applyBars(root) {
+  root.querySelectorAll('[data-bar]').forEach((el) => el.style.setProperty('--bar', `${el.dataset.bar}%`));
+  root.querySelectorAll('[data-grow]').forEach((el) => { el.style.flexGrow = el.dataset.grow; });
+}
+
+function bindHeatmap(root, cells) {
+  const grid = root.querySelector('[data-heatmap]');
+  const readout = root.querySelector('[data-heatmap-readout]');
+  if (!grid || !readout) return;
+  const past = cells.map((cell, index) => (cell.future ? -1 : index)).filter((index) => index >= 0);
+  let selected = past.includes(cells.findIndex((cell) => cell.day === dayKey())) ? cells.findIndex((cell) => cell.day === dayKey()) : past.at(-1);
+  const select = (index) => {
+    if (index == null || cells[index]?.future) return;
+    selected = index;
+    grid.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected'));
+    grid.querySelector(`[data-index="${index}"]`)?.classList.add('is-selected');
+    readout.textContent = describeDay(cells[index]);
+  };
+  grid.addEventListener('keydown', (event) => {
+    const steps = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7, Home: -Infinity, End: Infinity };
+    if (!(event.key in steps)) return;
+    event.preventDefault();
+    const step = steps[event.key];
+    if (step === -Infinity) return select(past[0]);
+    if (step === Infinity) return select(past.at(-1));
+    const next = selected + step;
+    if (next >= 0 && next < cells.length && !cells[next].future) select(next);
+  });
+  grid.addEventListener('focus', () => select(selected));
+  grid.addEventListener('blur', () => grid.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected')));
+  grid.addEventListener('click', (event) => {
+    const index = Number(event.target.closest('[data-index]')?.dataset.index);
+    if (Number.isInteger(index)) select(index);
+  });
+}
+
+export function renderStatsPage(root) {
+  const now = new Date();
+  const log = activityLog.read(now);
+  const reviews = learningState.getReviews();
+  const series = dailySeries(log, reviews, { now, days: HEATMAP_WEEKS * 7 });
+  const heatmap = buildHeatmap(series, { now, weeks: HEATMAP_WEEKS });
+  const buckets = weeklyBuckets(series, { now, weeks: TREND_WEEKS });
+  const forecast = reviewForecast(reviews, { now });
+  const accuracy = recentAccuracy(series, 30);
+  const streak = activeStreak(series, now);
+  const estimated = series.some((day) => day.estimated);
+  const { totals } = heatmap;
+
+  root.innerHTML = `
+    <article class="stats-page">
+      <header class="stats-page__head">
+        <a class="back-btn" href="#/"><span aria-hidden="true">←</span> Hôm nay</a>
+        <p class="eyebrow"><span lang="ja">学習記録</span> · Thống kê học tập</p>
+        <h1 class="stats-page__title" data-route-heading>Nhịp học của bạn</h1>
+        <p class="stats-page__lede">16 tuần gần nhất, tính theo giờ trên thiết bị này.</p>
+      </header>
+      <dl class="stats-summary">
+        <div><dt>Ngày có học</dt><dd>${totals.activeDays}<small>/${totals.days}</small></dd></div>
+        <div><dt>Chuỗi ngày học</dt><dd>${streak}<small> ngày</small></dd></div>
+        <div><dt>Thời gian học</dt><dd>${escapeHtml(formatDuration(totals.minutes))}</dd></div>
+        <div><dt>Đúng · 30 ngày</dt><dd>${accuracy.accuracy == null ? '—' : `${accuracy.accuracy}%`}${accuracy.answered ? `<small> ${accuracy.answered} câu</small>` : ''}</dd></div>
+      </dl>
+      ${renderHeatmap(heatmap)}
+      <div class="stats-grid">
+        ${renderMistakes(buckets)}
+        ${renderAccuracy(buckets)}
+      </div>
+      ${renderWeeklyTable(buckets)}
+      ${renderForecast(forecast)}
+      <p class="stats-note">Số liệu ghi trên thiết bị này từ ${escapeHtml(longDate(log.since))}${estimated ? '. Những ngày trước đó (đánh dấu * hoặc ô viền chấm) được ước tính từ lần trả lời gần nhất của từng câu, nên có thể thiếu' : ''}. Thời gian học chỉ tính khi trang bài học, ôn tập, thi thử hoặc gia sư đang mở và bạn đang thao tác.</p>
+    </article>`;
+  applyBars(root);
+  bindHeatmap(root, heatmap.columns.flatMap((column) => column.cells));
+  return { preserveScroll: false };
+}
+
