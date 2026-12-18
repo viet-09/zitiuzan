@@ -12,6 +12,7 @@ import { ensureLessonContent } from './book-content.js?v=48';
 import { accountRoute } from './auth-gate.js';
 import { clearExamSession, isSessionResumable, readExamSession, setExamSessionOwner } from './exam-session.js';
 import { installStudyFeatures } from './feature-runtime.js';
+import { installLearningFeatures } from './learning-features.js';
 import {
     markProfilePromptSeen,
     getProfile,
@@ -52,6 +53,7 @@ const renderReview = accountRoute('review', lazyRoute(() => import('./review.js'
 const renderStudySession = accountRoute('session', lazyRoute(loadSessionPage, 'renderStudySession'));
 const renderPlacement = lazyRoute(loadSessionPage, 'renderPlacement');
 const renderStatsPage = accountRoute('stats', lazyRoute(() => import('./stats-page.js'), 'renderStatsPage'));
+const renderNotebook = accountRoute('mistakes', lazyRoute(() => import('./notebook-page.js'), 'renderNotebook', { skeleton: 'list' }));
 function resetExamAccount() {
     if (examModule) examModule.resetExamAccount();
     else clearExamSession();
@@ -189,6 +191,7 @@ async function bootstrap() {
     wireReviewSync();
     wireAnswerKeys();
     installStudyFeatures();
+    installLearningFeatures();
 
     // Auth sync — pull config, enforce the mandatory sign-in gate, listen
     // for sign-in, migrate legacy localStorage once, then pull cloud state
@@ -288,6 +291,7 @@ async function bootstrap() {
             const route = location.hash || '#/';
             if (['#/', '#/curriculum'].includes(route)
                 || (route === '#/review' && document.querySelector('.review-session--empty'))
+                || (route === '#/mistakes' && document.querySelector('.notebook'))
                 || (route === '#/session' && document.querySelector('[data-session-start]'))) {
                 navigate(route);
             }
@@ -347,6 +351,7 @@ async function bootstrap() {
             session: renderStudySession,
             placement: renderPlacement,
             stats: renderStatsPage,
+            mistakes: renderNotebook,
         },
         rootEl
     );

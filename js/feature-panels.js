@@ -13,6 +13,9 @@ import {
 import { celebrateIfMet, checkReminder, notificationPermission, GOAL_REACHED_EVENT } from './feature-runtime.js';
 import { dayKey, isDayKey, longDate, shortDate } from './local-days.js';
 import { requireAccount } from './auth-gate.js';
+import { isPreview } from './preview-mode.js';
+import { learningState } from './learning-state.js';
+import { buildNotebook, notebookStore, summarizeNotebook } from './mistake-notebook.js';
 
 const SKILL_SHORT = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' });
 const STATUS = Object.freeze({
@@ -123,7 +126,7 @@ function sessionAdvice(plan, settings) {
 
 function planActions(plan) {
   if (plan.status === 'complete' || plan.status === 'crunch') {
-    return `<div class="plan-actions"><a class="study-btn" href="#/review">Ôn lỗi sai</a><a class="study-btn" href="#/exam">Mở thi thử</a></div>`;
+    return `<div class="plan-actions"><a class="study-btn" href="#/mistakes">Ôn lỗi sai</a><a class="study-btn" href="#/exam">Mở thi thử</a></div>`;
   }
   return '';
 }
@@ -289,6 +292,14 @@ export async function saveTargetDate(value) {
   }
 }
 
+/** The way into Sổ lỗi sai, with how many items are still being fixed ('' while there are none). */
+function notebookLink() {
+  if (isPreview()) return '';
+  const { active } = summarizeNotebook(buildNotebook(learningState.getReviews(), notebookStore.read()));
+  if (!active) return '';
+  return `<a class="study-btn" href="#/mistakes" aria-label="Sổ lỗi sai: ${active} câu đang sửa">Sổ lỗi sai <span class="plan-band__count" aria-hidden="true">${active}</span></a>`;
+}
+
 /** Render the plan + goal band into `container` (re-renders itself on every change). */
 let activeBand = null;
 let goalListener = false;
@@ -315,7 +326,10 @@ export function renderPlanBand(container, { animate = false, announce = '', focu
         <p class="eyebrow"><span lang="ja">計画と目標</span> · Kế hoạch</p>
         <h2 id="plan-band-title">Đường tới ngày thi</h2>
       </div>
-      <a class="study-btn plan-band__stats" href="#/stats">Thống kê học tập <span aria-hidden="true">→</span></a>
+      <div class="plan-band__links">
+        ${notebookLink()}
+        <a class="study-btn plan-band__stats" href="#/stats">Thống kê học tập <span aria-hidden="true">→</span></a>
+      </div>
     </header>
     <div class="plan-band__grid">
       ${renderPlanCard(plan, settings)}

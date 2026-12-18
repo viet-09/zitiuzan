@@ -2,9 +2,10 @@
 // focused check, records the result back into SRS, and immediately recalculates
 // JLPT readiness from the same evidence model used by the dashboard.
 
-import { findLesson, getLessons, getProgressMap, setTutorContext, clearTutorHistory } from './store.js';
+import { getLessons, getProgressMap, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
 import { buildMiniTest, buildWeaknessProfile, calculateReadiness, formatWeaknessContext, getContextReviews, getLegacyReviews } from './learning-engine.js';
+import { CLEAR_AFTER, buildNotebook, notebookStore, summarizeNotebook } from './mistake-notebook.js';
 import { examHistoryStore } from './exam-history.js';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
@@ -27,31 +28,20 @@ function readiness() {
   });
 }
 
-const PRACTICE_SIZE = 10;
-const practiceQuestions = () => buildMiniTest(learningState.getReviews(), { limit: PRACTICE_SIZE });
-
-/** Every recorded mistake by skill. Shown only outside a running test, since it prints the answers. */
+/**
+ * The Sổ lỗi sai card: how many mistakes are still being fixed, and the way into the notebook
+ * and its drill (js/notebook-page.js). Shown only outside a running test.
+ */
 function mistakeBookMarkup() {
-  const { top } = buildWeaknessProfile(learningState.getReviews(), { limit: Infinity });
-  if (!top.length) return '';
-  const row = (item) => {
-    const isWrong = item.lastResult === 'wrong';
-    const isCard = item.source === 'flashcard';
-    const chosen = isWrong && !isCard && item.selectedAnswer ? `<span>Bạn chọn: <span lang="ja">${renderFurigana(item.selectedAnswer)}</span></span>` : '';
-    return `<li>
-      <p class="mistake-prompt" lang="ja">${renderFurigana(item.prompt)}</p>
-      <p>Đáp án: <strong lang="ja">${renderFurigana(item.correctAnswer)}</strong></p>
-      <p class="mistake-meta">${chosen}<span>${isCard ? 'Quên' : 'Sai'} ${Math.max(1, Number(item.lapses) || 0)} lần · ${isWrong ? 'chưa sửa được' : 'lần gần nhất đã đúng'}</span>
-        <button type="button" class="study-btn" data-review-lesson="${escapeHtml(item.lessonId)}">Mở bài <span lang="ja">${renderFurigana(findLesson(item.lessonId)?.lesson.title || item.lessonId)}</span></button></p>
-    </li>`;
-  };
-  const groups = Object.keys(CATEGORY_NAME).map((categoryId) => {
-    const items = top.filter((item) => item.categoryId === categoryId);
-    return items.length ? `<details><summary>${CATEGORY_NAME[categoryId]} (${items.length})</summary><ul>${items.map(row).join('')}</ul></details>` : '';
-  }).join('');
-  const practice = practiceQuestions().length;
-  return `<section class="mistake-book"><h2 class="subheading">Sổ lỗi sai</h2>${groups}
-    ${practice ? `<button type="button" class="study-btn" data-review-practice>Luyện lại ${practice} câu</button>` : ''}</section>`;
+  const entries = buildNotebook(learningState.getReviews(), notebookStore.read());
+  if (!entries.length) return '';
+  const summary = summarizeNotebook(entries);
+  const round = Math.min(10, summary.drillable);
+  return `<section class="notebook-card mistake-book" aria-labelledby="mistake-book-title">
+    <div class="notebook-card__head"><h2 class="subheading" id="mistake-book-title">Sổ lỗi sai</h2><a class="learn-link" href="#/mistakes">Mở sổ lỗi sai <span aria-hidden="true">→</span></a></div>
+    <p class="notebook-card__counts"><strong>${summary.active}</strong> câu đang sửa · ${summary.learned} câu đã thuộc${summary.leeches ? ` · ${summary.leeches} câu khó` : ''}. Đúng ${CLEAR_AFTER} lần liên tiếp thì câu chuyển sang “Đã thuộc”.</p>
+    ${round ? `<div class="notebook-card__actions"><button type="button" class="study-btn" data-review-practice>Luyện đến khi thuộc · ${round} câu</button></div>` : ''}
+  </section>`;
 }
 
 export function renderReview(root) {
@@ -71,7 +61,6 @@ export function renderReview(root) {
   let score = 0;
   let mistakes = [];
   let finished = false;
-  let isPractice = false;
   let memoryRecorded = false;
 
   const paintEmpty = () => {
@@ -133,7 +122,7 @@ export function renderReview(root) {
           <span>Câu ${index + 1}/${questions.length}</span>
         </header>
         <progress class="review-session__progress" max="${questions.length}" value="${index + (answered ? 1 : 0)}" aria-label="Tiến độ mini-test"></progress>
-        <p class="eyebrow">${escapeHtml(CATEGORY_NAME[question.categoryId] || question.categoryId)} · ${isPractice ? 'luyện lại lỗi sai' : 'ôn đến hạn'}</p>
+        <p class="eyebrow">${escapeHtml(CATEGORY_NAME[question.categoryId] || question.categoryId)} · ôn đến hạn</p>
         <h1 class="section-heading" data-route-heading>Mini-test điểm yếu</h1>
         <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
           <div class="quiz-q-text" lang="ja">${renderFurigana(question.prompt)}</div>
@@ -166,17 +155,7 @@ export function renderReview(root) {
       return;
     }
     if (event.target.closest('[data-review-practice]')) {
-      questions = practiceQuestions();
-      initialReadiness = readiness();
-      index = 0;
-      selectedIndex = -1;
-      score = 0;
-      mistakes = [];
-      finished = false;
-      memoryRecorded = false;
-      isPractice = true;
-      repaint();
-      root.querySelector('.review-session')?.scrollIntoView({ block: 'start' });
+      navigate('#/mistakes/drill');
       return;
     }
     if (event.target.closest('[data-review-restart]')) {

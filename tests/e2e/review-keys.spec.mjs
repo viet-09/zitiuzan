@@ -39,8 +39,10 @@ test('a mini-test runs from the keyboard and ends in the mistake notebook', asyn
     await page.keyboard.press('Enter');
   }
   await expect(page.getByRole('heading', { name: /\/2 câu đúng/ })).toBeFocused();
-  await page.locator('.mistake-book summary').click();
-  await expect(page.locator('.mistake-book li')).toHaveCount(2);
+  // Both were wrong before; the notebook card counts what is still being fixed.
+  await expect(page.locator('.mistake-book')).toContainText(/\d câu đang sửa/);
+  await page.locator('.mistake-book').getByRole('link', { name: /Mở sổ lỗi sai/ }).click();
+  await expect(page.locator('.nb-item')).toHaveCount(2);
   await page.setViewportSize({ width: 375, height: 812 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   await page.screenshot({ path: testInfo.outputPath('mistakes-375.png'), fullPage: true });
@@ -50,11 +52,12 @@ test('a mini-test runs from the keyboard and ends in the mistake notebook', asyn
 });
 
 test('corrected mistakes can be practised again before they are due', async ({ page }) => {
-  await open(page, '#/review', { lastResult: 'correct', attempts: 2, correctAttempts: 1, intervalDays: 60, dueAt: '2099-01-01T00:00:00Z' });
+  // Right once since the mistake (interval 1 day): still in Sổ lỗi sai, which wants three in a row.
+  await open(page, '#/review', { lastResult: 'correct', attempts: 2, correctAttempts: 1, intervalDays: 1, dueAt: '2099-01-01T00:00:00Z' });
   await expect(page.getByRole('heading', { name: 'Chưa có câu đến hạn ôn' })).toBeVisible();
-  await page.getByRole('button', { name: 'Luyện lại 2 câu' }).click();
-  await expect(page.locator('.eyebrow').filter({ hasText: 'Hán tự · luyện lại lỗi sai' })).toBeVisible();
-  await expect(page.locator('[data-review-option]').first()).toBeFocused();
+  await page.getByRole('button', { name: 'Luyện đến khi thuộc · 2 câu' }).click();
+  await expect(page.locator('.eyebrow').filter({ hasText: 'Hán tự · Sổ lỗi sai' })).toBeVisible();
+  await expect(page.locator('[data-nb-option]').first()).toBeFocused();
 });
 
 test('reloading after an answer does not let the session count it twice', async ({ page }) => {
