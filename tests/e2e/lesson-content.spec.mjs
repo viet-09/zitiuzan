@@ -76,9 +76,11 @@ for (const lessonId of ['r1d3', 'r1d4', 'r1d7', 'r5d5']) {
       const boxes = await region.evaluate((node) => {
         const frame = node.getBoundingClientRect();
         // Full-width remark rows (colspan) span the whole table; the last column is what must show.
-        const cells = [...node.querySelectorAll('tr')].map((row) => row.lastElementChild)
-          .filter((cell) => !cell.hasAttribute('colspan')).map((cell) => cell.getBoundingClientRect());
-        return { left: frame.left, right: frame.right, cells: cells.map((cell) => [cell.left, cell.right]) };
+        const rows = [...node.querySelectorAll('tr')].filter((row) => !row.querySelector('[colspan]'));
+        // The pinned first column covers what scrolls under it, so the last column must start after it.
+        const pinned = Math.max(...rows.map((row) => row.firstElementChild.getBoundingClientRect().right));
+        const cells = rows.map((row) => row.lastElementChild.getBoundingClientRect());
+        return { left: pinned, right: frame.right, cells: cells.map((cell) => [cell.left, cell.right]) };
       });
       for (const [left, right] of boxes.cells) {
         expect(right).toBeLessThanOrEqual(boxes.right + 1);

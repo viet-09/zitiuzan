@@ -5038,6 +5038,13 @@ body.modal-open { overflow: hidden; }
     background: var(--bg-card);
 }
 .passage-table.is-wide tr:first-child > th:first-child { background: var(--paper-2); }
+/* On a phone, the pinned column plus any one other column fit side by side, so no column ever
+   hides under the pinned one, even at the far end. */
+@media (max-width: 560px) {
+    .passage-table.is-wide tr > :first-child:not([colspan]) { max-width: 6.5em; }
+    .passage-table.is-wide th,
+    .passage-table.is-wide td { max-width: 12em; }
+}
 .passage-table-scroller.can-scroll-left .passage-table.is-wide tr > :first-child:not([colspan]) { box-shadow: 6px 0 8px -6px rgba(20, 18, 16, .45); }
 .passage-table-scroller.is-wide::after {
     content: '';
@@ -5183,3 +5190,10 @@ body.modal-open { overflow: hidden; }
 /* The book's own Japanese instruction for a CD track, with the Vietnamese gloss under it. */
 .listening-task-ja { margin: 0 0 4px; font-weight: 600; line-height: 1.9; }
 .listening-task-ja + .listening-task { font-weight: 400; color: var(--text-muted); }
+.passage-table-scroller.is-wide .passage-table-remark > span {
+    position: sticky;
+    left: 12px;
+    display: inline-block;
+    max-width: calc(100vw - 80px);
+}
+.missing-page-note { margin-bottom: 18px; }

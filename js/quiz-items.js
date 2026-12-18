@@ -168,7 +168,8 @@ export function renderPassageTable(rows) {
   const hasHeader = width > 2 && rows.length > 1;
   const isWide = width >= WIDE_TABLE_COLUMNS;
   const body = rows.map((row, index) => {
-    if (row.length === 1) return `<tr><td colspan="${width}">${renderFurigana(row[0])}</td></tr>`;
+    // A ※ remark printed between rows spans the table; its text stays in view while it scrolls.
+    if (row.length === 1) return `<tr><td colspan="${width}" class="passage-table-remark"><span>${renderFurigana(row[0])}</span></td></tr>`;
     const cells = row.map((text, column) => {
       if (index === 0 && hasHeader) {
         return text ? `<th scope="col">${renderFurigana(text)}</th>` : '<td class="passage-table-blank"></td>';

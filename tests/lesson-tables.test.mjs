@@ -113,3 +113,8 @@ test('a table that fits shows no hint and no edge shading', () => {
   updateTableScroll(null);
   updateTableScroll(fakeScroller({ scrollWidth: 680, clientWidth: 320, hasHint: false }));
 });
+
+test('a ※ remark row spans the table and keeps its text pinned while it scrolls', () => {
+  const html = renderPassageTable([['', 'a', 'b', 'c'], ['1', 'x', 'y', 'z'], ['※角部屋'], ['2', 'x', 'y', 'z']]);
+  assert.match(html, /<td colspan="4" class="passage-table-remark"><span>※角部屋<\/span><\/td>/);
+});
