@@ -70,7 +70,7 @@
 :root[data-theme='dark'] .word-popup-overlay { background: var(--overlay); }
 :root[data-theme='dark'] img.profile-avatar__photo { filter: none; }
 /* The pixel pets are drawn for paper; a soft paper halo keeps their dark outlines readable. */
-:root[data-theme='dark'] :is(.pixel-pet__sprite, .pet-art) { filter: drop-shadow(0 0 1px rgba(239, 233, 222, .55)); }
+:root[data-theme='dark'] .pixel-pet__sprite { filter: drop-shadow(0 0 1px rgba(239, 233, 222, .55)); }
 
 /* Theme switches swap every token at once; no transition storm. */
 :root.theme-switching *, :root.theme-switching *::before, :root.theme-switching *::after { transition: none !important; }
