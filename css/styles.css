@@ -435,7 +435,7 @@ a {
 
 .lessons-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
     gap: 12px;
     min-width: 0;
 }
@@ -2558,7 +2558,7 @@ body.furigana-off rt {
 .profile-button__label,
 .profile-modal__eyebrow {
     font-family: var(--font-sans);
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.1em;
     color: var(--text-muted);
@@ -2736,7 +2736,7 @@ body.furigana-off rt {
     .exam-timer-bar { padding: 8px 10px; gap: 8px; }
     .exam-timer-phase { font-size: 11px; }
     .exam-timer-clock { font-size: 16px; }
-    .exam-advance-top { padding: 6px 10px; min-height: 30px; font-size: 9px; }
+    .exam-advance-top { padding: 6px 10px; min-height: 36px; font-size: 11px; }
 }
 
 /* --- Whole-lesson writing sheet ---------------------------------------- */
@@ -4526,7 +4526,7 @@ body.modal-open { overflow: hidden; }
 .session-step-body strong { font: 700 1rem/1.3 var(--font-serif); }
 .session-step-body small { color: var(--text-muted); font-size: .85rem; overflow-wrap: anywhere; }
 .session-step-min { font: 600 .78rem/1 var(--font-sans); color: var(--text-muted); white-space: nowrap; }
-.session-steps li.is-done { opacity: .5; }
+.session-steps li.is-done { opacity: .66; }
 .session-steps li.is-done .session-step-num::after { content: " \2713"; }
 .session-steps li.is-current .session-step-num,
 .session-steps li.is-current strong { color: var(--accent-red); }
@@ -4547,7 +4547,7 @@ body.modal-open { overflow: hidden; }
 .session-preview li { display: inline-flex; align-items: baseline; gap: 6px; font-size: .9rem; counter-increment: session-step; }
 .session-preview li::before { content: counter(session-step, decimal-leading-zero); color: var(--accent-red); font: 700 .74rem/1 var(--font-sans); }
 .session-preview li span { color: var(--text-muted); }
-.session-preview li.is-done { opacity: .55; text-decoration: line-through; }
+.session-preview li.is-done { opacity: .66; text-decoration: line-through; }
 .session-cta-actions { display: flex; flex: 0 0 auto; flex-direction: column; gap: 8px; }
 @media (max-width: 640px) {
   .session-bar { flex-direction: column; align-items: stretch; }

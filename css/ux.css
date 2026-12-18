@@ -457,3 +457,10 @@ a.study-btn { text-decoration: none; }
     .signin-nudge { animation: none; }
     .route-skeleton > div { animation: none; }
 }
+
+/* Leaderboard on a phone: columns keep their words whole and the table scrolls sideways. */
+@media (max-width: 600px) {
+    .lb-table { min-width: 460px; }
+    .lb-table th { white-space: nowrap; letter-spacing: .02em; }
+    .lb-table th, .lb-table td { padding: 8px 8px; }
+}
