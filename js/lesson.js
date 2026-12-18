@@ -22,7 +22,7 @@ import {
   renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions,
 } from './quiz-items.js';
 import {
-  exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, readingBlocks, readingIntro, withoutFigureLines,
+  aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, readingBlocks, readingIntro,
 } from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
 import { lessonContentForTutor } from './tutor-prompt.js';
@@ -322,14 +322,15 @@ function renderReading(lessonId, content) {
   // A title that is a whole sentence introduces the examples: a paragraph, not a heading.
   const renderPassage = ({ title, text, figure }) => {
     const lead = title && isLeadSentence(title);
-    const shownText = withoutFigureLines(text, figure);
-    const examples = exampleGroups(shownText);
+    const { before, after } = aroundFigure(text, figure);
+    const examples = before ? null : exampleGroups(after);
     return `
     <article class="passage-block${lead ? ' has-lead' : ''}">
       <div class="passage-title-row">${title && !lead ? `<h4 class="passage-title" lang="ja">${renderFurigana(title)}</h4>` : ''}${lead ? `<p class="passage-lead" lang="ja">${renderFurigana(title)}</p>` : ''}${isNotes(text) ? '' : ttsButton(text)}</div>
       ${renderPagePointer(`${title}\n${text}`)}
+      ${before ? renderPassageBody(before) : ''}
       ${renderFigure(figure)}
-      ${examples ? renderPassageExamples(examples) : renderPassageBody(shownText)}
+      ${examples ? renderPassageExamples(examples) : renderPassageBody(after)}
     </article>`;
   };
   // A 練習 page the source scans lost still has its place in the lesson, said once.

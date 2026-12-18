@@ -53,11 +53,26 @@ const FIGURES = {
   'l5d1:q0': listeningFigure('l5d1_p64_1', '274 392 510 308', 'Màn hình máy ATM: いらっしゃいませ, ご希望のボタンを押してください。 Sáu nút: お預け入れ (nhãn 1), お引き出し (nhãn 2), お振り替え (nhãn 3), お振り込み, 通帳記入, 残高照会 (nhãn 4)'),
 };
 
+const isHidden = (figure, line) => listOf(figure?.hides).some((start) => plain(line).trim().startsWith(start));
+
 /** The passage without the lines its figure already shows (the stored text keeps them). */
 export function withoutFigureLines(text, figure) {
-  const hides = listOf(figure?.hides);
-  if (!hides.length) return text;
-  return linesOf(text).filter((line) => !hides.some((start) => plain(line).trim().startsWith(start))).join('\n');
+  if (!listOf(figure?.hides).length) return text;
+  return linesOf(text).filter((line) => !isHidden(figure, line)).join('\n');
+}
+
+/**
+ * The passage split where its figure stands: a figure that replaces caption lines goes where
+ * those lines were printed ({ before, after }); any other figure goes above the text.
+ */
+export function aroundFigure(text, figure) {
+  const lines = linesOf(text);
+  const at = listOf(figure?.hides).length ? lines.findIndex((line) => isHidden(figure, line)) : -1;
+  if (at < 0) return { before: '', after: withoutFigureLines(text, figure) };
+  return {
+    before: lines.slice(0, at).join('\n'),
+    after: lines.slice(at).filter((line) => !isHidden(figure, line)).join('\n'),
+  };
 }
 
 const numbered = (lessonId, questions) => listOf(questions).map((question, index) => {

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  exampleGroups, isLeadSentence, listeningBlocks, pagePointer, readingBlocks, withoutFigureLines,
+  aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, pagePointer, readingBlocks, withoutFigureLines,
 } from '../js/book-layout.js';
 import { renderPagePointer } from '../js/quiz-items.js';
 
@@ -52,6 +52,13 @@ test('a chart crop hides the caption lines it already prints, never anything els
   assert.doesNotMatch(plain(kept), /円グラフ|14,948件/);
   assert.match(plain(kept), /行為者\(注3\)の年齢/, 'the table stays');
   assert.match(r5d5.figure.alt, /17,160件 \(53%\).*14,948件 \(47%\)/, 'the hidden numbers live on in the alt text');
+  // The pie goes where its captions were printed: under the [図] title, above the [表] table.
+  const { before, after } = aroundFigure(r5d5.text, r5d5.figure);
+  assert.match(plain(before), /^\[図\] 火遊びによる火災/);
+  assert.match(plain(before), /（平成11～20年 全国（全年齢））$/);
+  assert.match(plain(after), /^\[表\]/);
+  assert.equal(aroundFigure(r5d4.text, r5d4.figure).before, '', 'r5d4 opens with its charts');
+  assert.deepEqual(aroundFigure('a\nb', undefined), { before: '', after: 'a\nb' });
   // Passages without a figure are untouched.
   assert.equal(withoutFigureLines('a\nb', undefined), 'a\nb');
 });
