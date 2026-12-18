@@ -88,6 +88,9 @@ test('lesson outline reports local quiz progress and book modal contains focus',
   await expect(page.locator('#app')).toHaveAttribute('inert', '');
   const close = page.getByRole('button', { name: 'Đóng trình đọc sách' });
   await expect(close).toBeFocused();
+  // The scrolling page strip is the dialog's only other stop (keyboard scrolling); Tab wraps inside.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.book-viewer-body')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(close).toBeFocused();
   await page.keyboard.press('Escape');
