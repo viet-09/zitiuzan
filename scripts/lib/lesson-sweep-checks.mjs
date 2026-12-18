@@ -44,9 +44,9 @@ const MARKUP_PATTERNS = [
   // The book labels a figure or table "[図] 題" / "[表] 題"; a bare [表] glued to text is an extraction leftover.
   ['[表]', /\[表\](?![ 　])|(?<!^|\n)\[表\]/u],
   // Markdown bold. A run of asterisks on its own (a printed separator line, a ** footnote mark) is the book's.
-  ['**', /\*\*[^*\s][^*\n]*?\*\*/u],
+  ['**', /\*\*[^*\s][^*\n]*?\p{L}[^*\n]*?\*\*/u],
   ['<br>', /<\s*br\s*\/?>/iu],
-  ['html tag', /<\/?(?:ruby|rt|rp|span|div|p|b|i|u|s|em|strong|sup|sub|table|tr|td|th)\b[^>]*>/iu],
+  ['html tag', /<\/?(?:ruby|rt|rp|span|div|p|b|i|u|s|em|strong|small|sup|sub|table|tr|td|th)\b[^>]*>/iu],
   ['\\n', /\\[nrt]/u],
   ['html entity', /&(?:[a-z]{2,8}|#\d{2,6}|#x[\da-f]{2,6});/iu],
   ['{base|reading}', /\{[^{}|]*\|[^{}]*\}/u],
@@ -79,7 +79,7 @@ const PAIRS = [['「', '」'], ['（', '）'], ['『', '』'], ['【', '】']];
  */
 export function bracketIssues(text) {
   // A label like 例題） or 1） closes nothing it opened.
-  const value = String(text ?? '').replace(/(^|\n|\s)\s*(?:[0-9０-９]{1,2}|[a-zA-Zａ-ｚ]|例題|例)）/gu, '$1');
+  const value = String(text ?? '').replace(/例題?）/gu, '').replace(/(^|\n|\s)\s*(?:[0-9０-９]{1,2}|[a-zA-Zａ-ｚ])）/gu, '$1');
   const issues = [];
   for (const [open, close] of PAIRS) {
     const opens = value.split(open).length - 1;
@@ -127,22 +127,29 @@ export function dataIssues(lesson) {
     for (const issue of furiganaDataIssues(text)) issues.push({ ...issue, detail: `${path}: ${issue.detail}` });
     // Furigana braces are the data's own markup; only what is left after them counts.
     // A grammar box's "} ending" line is the book's bracket, drawn as an arrow (js/lesson.js).
-    const shown = text.replace(/\{([^{}|]*)\|([^{}]*)\}/gu, '$1').replace(/(^|\n)\s*\}\s/gu, '$1');
+    const shown = text.replace(/\{([^{}|]*)\|([^{}]*)\}/gu, '$1').replace(/(^|\n|\s)\}\s/gu, '$1');
     for (const issue of textIssues(shown)) {
       // A printed table's cells are stored as "a | b | c" rows.
       if (issue.detail === 'stray |') continue;
       // 《…》 underline marks and <s> strike marks are rendered, not leftovers.
-      if (issue.detail === 'html tag' && /<\/?s>/u.test(shown) && !/<(?!\/?s>)[^>]+>/u.test(shown)) continue;
+      if (issue.detail === 'html tag' && !/<(?!\/?[su]>)[^>]+>/u.test(shown)) continue;
       issues.push({ ...issue, detail: `${path}: ${issue.detail}` });
     }
   }
   for (const [path, text] of walkStrings(lesson)) {
     // A word's English gloss: the book prints Chinese and Korean beside it, which the extraction sometimes kept.
-    if (/words\[\d+\]\.en$/u.test(path) && /[\u3040-\u30ff\u3400-\u9fff]/u.test(text)) {
+    // 〈地名〉, (人名), (＝来たとき) and ☞ cross references are printed in Japanese on purpose.
+    const english = text.replace(/[〈(（][^〉)）]*[〉)）]|☞\s*\S+(?:\s*\d+)?/gu, '');
+    if (/words\[\d+\]\.en$/u.test(path) && /[\u3040-\u30ff\u3400-\u9fff]/u.test(english)) {
       issues.push({ type: 'gloss-language', detail: path, sample: text.slice(0, 80) });
     }
-    if (/words\[\d+\]\.reading$/u.test(path) && /[\u3400-\u9fff々「」。]/u.test(text)) {
-      issues.push({ type: 'reading-garbled', detail: path, sample: text.slice(0, 80) });
+    // A reading in kana: kanji left in it, or a quotation the headword does not have, is something else.
+    if (/words\[\d+\]\.reading$/u.test(path)) {
+      const jp = String(path.replace(/\.reading$/u, '.jp').split(/\.|\[|\]/u).filter(Boolean)
+        .reduce((node, key) => node?.[key], lesson) ?? '');
+      if (/[\u3400-\u9fff々]/u.test(text) || (/[「」]/u.test(text) && !/[「」]/u.test(jp))) {
+        issues.push({ type: 'reading-garbled', detail: path, sample: text.slice(0, 80) });
+      }
     }
   }
   const questions = [

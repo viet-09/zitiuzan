@@ -61,7 +61,7 @@ function renderGrammarNotation(value) {
   return renderFurigana(value)
     .replace(/&lt;s&gt;/g, '<s>')
     .replace(/&lt;\/s&gt;/g, '</s>')
-    .replace(/(^|<br>)\s*\}\s*/g, '$1<span class="grammar-join" aria-hidden="true">→</span> ');
+    .replace(/(^|<br>|\s)\}\s*/g, '$1<span class="grammar-join" aria-hidden="true">→</span> ');
 }
 
 let voices = [];
@@ -97,9 +97,10 @@ function wordButton(word, reading = '', label = null) {
   return `<button type="button" class="explain-word-btn" data-action="explain-word" data-word="${escapeHtml(word)}" data-reading="${escapeHtml(reading)}" lang="ja">${inner}</button>`;
 }
 
-function renderJapaneseLine(text, className = 'jp-sentence', { tts = true } = {}) {
+// `mark` may decorate the rendered text (never the attributes around it).
+function renderJapaneseLine(text, className = 'jp-sentence', { tts = true, mark = (html) => html } = {}) {
   const ttsMarkup = tts ? ttsButton(text) : '';
-  return `<div class="${className}" lang="ja"><button type="button" class="jp-text explain-word-btn" data-action="explain-sentence" data-jp="${escapeHtml(text || '')}" aria-label="Dịch câu này sang tiếng Việt">${renderFurigana(text || '')}</button>${ttsMarkup}</div>`;
+  return `<div class="${className}" lang="ja"><button type="button" class="jp-text explain-word-btn" data-action="explain-sentence" data-jp="${escapeHtml(text || '')}" aria-label="Dịch câu này sang tiếng Việt">${mark(renderFurigana(text || ''))}</button>${ttsMarkup}</div>`;
 }
 
 function answerIndex(question) {
@@ -306,7 +307,7 @@ function renderTextLines(text, isDocument) {
   return passageParts(text).map(({ line, rows }) => {
     if (rows) return renderPassageTable(rows);
     const isPill = isDocument && DOC_HEADING_WORDS.test(plainJapanese(line));
-    return markBlanks(renderJapaneseLine(line, isPill ? 'passage-line is-pill' : 'passage-line', { tts: false }));
+    return renderJapaneseLine(line, isPill ? 'passage-line is-pill' : 'passage-line', { tts: false, mark: markBlanks });
   }).join('');
 }
 

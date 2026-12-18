@@ -4060,7 +4060,7 @@
           },
           {
             "jp": "プライドが高い",
-            "reading": "プライドが高い",
+            "reading": "プライドがたかい",
             "en": "be very proud",
             "note": ""
           },
@@ -4102,13 +4102,13 @@
           },
           {
             "jp": "気が強い",
-            "reading": "気がつよい",
+            "reading": "きがつよい",
             "en": "aggressive",
             "note": ""
           },
           {
             "jp": "気が弱い",
-            "reading": "気がよわい",
+            "reading": "きがよわい",
             "en": "timid",
             "note": ""
           },
@@ -6371,165 +6371,190 @@
         "words": [
           {
             "jp": "たびたび/しばしば",
-            "reading": "「たびたび田話しておすみません。」",
+            "reading": "",
             "en": "Sorry for phoning you so many times.",
-            "note": ""
+            "note": "",
+            "example": "「たびたびお{電話|でんわ}してすみません。」"
           },
           {
             "jp": "いよいよ",
-            "reading": "いよいよ明日出発します。",
+            "reading": "",
             "en": "I will finally depart tomorrow.",
-            "note": ""
+            "note": "",
+            "example": "いよいよ{明日|あした}{出発|しゅっぱつ}します。"
           },
           {
             "jp": "いちいち",
-            "reading": "いちいち文句を言う",
+            "reading": "",
             "en": "Complain about everything",
-            "note": ""
+            "note": "",
+            "example": "いちいち{文句|もんく}を{言|い}う"
           },
           {
             "jp": "ふわふわ(する)",
-            "reading": "このタオルはふわふわしている。",
+            "reading": "",
             "en": "This towel is very soft.",
-            "note": ""
+            "note": "",
+            "example": "このタオルはふわふわしている。"
           },
           {
             "jp": "ふわふわと浮かぶ雲",
-            "reading": "ふわふわと浮かぶ雲",
+            "reading": "ふわふわとうかぶくも",
             "en": "floating clouds in the sky",
             "note": ""
           },
           {
             "jp": "まごまご(する)",
-            "reading": "わからなくてまごまごする",
+            "reading": "",
             "en": "be at a loss",
-            "note": ""
+            "note": "",
+            "example": "わからなくてまごまごする"
           },
           {
             "jp": "それぞれ/めいめい\nひとりひとり/各々",
-            "reading": "それぞれ意見を述べる\nひとりひとり/各々",
+            "reading": "それぞれ/めいめい\nひとりひとり/おのおの",
             "en": "each person voices his/her opinions",
-            "note": ""
+            "note": "",
+            "example": "それぞれ{意見|いけん}を{述|の}べる"
           },
           {
             "jp": "ばったり",
-            "reading": "友達にばったり会う",
+            "reading": "",
             "en": "bump into a friend",
-            "note": ""
+            "note": "",
+            "example": "{友達|ともだち}にばったり{会|あ}う"
           },
           {
             "jp": "こっそり",
-            "reading": "こっそり逃げる",
+            "reading": "",
             "en": "sneak out",
-            "note": ""
+            "note": "",
+            "example": "こっそり{逃|に}げる"
           },
           {
             "jp": "ぴったり",
-            "reading": "計算がぴったり合う",
+            "reading": "",
             "en": "the calculation comes up exactly right",
-            "note": ""
+            "note": "",
+            "example": "{計算|けいさん}がぴったり{合|あ}う"
           },
           {
             "jp": "ぴったりくっつく",
-            "reading": "ぴったりくっつく",
+            "reading": "",
             "en": "stick tightly",
             "note": ""
           },
           {
             "jp": "ぎっしり",
-            "reading": "みかんがぎっしりつたまっている。",
+            "reading": "",
             "en": "It is packed with tangerines.",
-            "note": ""
+            "note": "",
+            "example": "みかんがぎっしりつまっている。"
           },
           {
             "jp": "ぎっしり",
-            "reading": "予定がぎっしり入っている。",
+            "reading": "",
             "en": "The schedule is tight.",
-            "note": ""
+            "note": "",
+            "example": "{予定|よてい}がぎっしり{入|はい}っている。"
           },
           {
             "jp": "じっくり",
-            "reading": "じっくり読む",
+            "reading": "",
             "en": "read slowly and carefully",
-            "note": ""
+            "note": "",
+            "example": "じっくり{読|よ}む"
           },
           {
             "jp": "↔ちらっと/ちらりと",
-            "reading": "ちらっと見る",
+            "reading": "",
             "en": "glance at ..",
-            "note": ""
+            "note": "",
+            "example": "ちらっと{見|み}る"
           },
           {
             "jp": "うんざり(する)",
-            "reading": "親の説教にうんざりする",
+            "reading": "",
             "en": "get fed up with your parents' lectures",
-            "note": ""
+            "note": "",
+            "example": "{親|おや}の{説教|せっきょう}にうんざりする"
           },
           {
             "jp": "びっしょり\nびしょびしょ",
-            "reading": "急に雨が降ってびっしょりぬれた。\n=びしょぬれになった。\n=びしょびしょになった。",
+            "reading": "",
             "en": "I got soaked in a sudden rain.",
-            "note": ""
+            "note": "",
+            "example": "{急|きゅう}に{雨|あめ}が{降|ふ}ってびっしょりぬれた。\n＝びしょぬれになった。\n＝びしょびしょになった。"
           },
           {
             "jp": "しいんと(する)",
-            "reading": "しいんと/シーンと静かになる\nしいんとする/シーンとする",
+            "reading": "",
             "en": "it falls silent\nbe quiet",
-            "note": ""
+            "note": "",
+            "example": "しいんと/シーンと{静|しず}かになる\nしいんとする/シーンとする"
           },
           {
             "jp": "ずらりと/ずらっと",
-            "reading": "本がずらりと並んでいる。",
+            "reading": "",
             "en": "Books are lined up",
-            "note": ""
+            "note": "",
+            "example": "{本|ほん}がずらりと{並|なら}んでいる。"
           },
           {
             "jp": "さっさと",
-            "reading": "さっさと帰える",
+            "reading": "",
             "en": "leave at once",
-            "note": ""
+            "note": "",
+            "example": "さっさと{帰|かえ}る"
           },
           {
             "jp": "せっせと",
-            "reading": "せっせと働く",
+            "reading": "",
             "en": "work steadily",
-            "note": ""
+            "note": "",
+            "example": "せっせと{働|はたら}く"
           },
           {
             "jp": "どっと",
-            "reading": "客がどっと来る",
+            "reading": "",
             "en": "customers pour into ...",
-            "note": ""
+            "note": "",
+            "example": "{客|きゃく}がどっと{来|く}る"
           },
           {
             "jp": "どっと",
-            "reading": "どっと疲れる",
+            "reading": "",
             "en": "suddenly feel exhausted",
-            "note": ""
+            "note": "",
+            "example": "どっと{疲|つか}れる"
           },
           {
             "jp": "すっと(する)",
-            "reading": "すっと立ち上がる",
+            "reading": "",
             "en": "stand up abruptly",
-            "note": ""
+            "note": "",
+            "example": "すっと{立|た}ち{上|あ}がる"
           },
           {
             "jp": "すっと(する)",
-            "reading": "気分がすっとする",
+            "reading": "",
             "en": "feel refreshed",
-            "note": ""
+            "note": "",
+            "example": "{気分|きぶん}がすっとする"
           },
           {
-            "jp": "ひとりでにと",
-            "reading": "ドアがひとりでにと開く",
+            "jp": "ひとりでに",
+            "reading": "",
             "en": "the door opens by itself",
-            "note": ""
+            "note": "",
+            "example": "ドアがひとりでに{開|あ}く"
           },
           {
-            "jp": "いっせいにと",
-            "reading": "いっせいに立ち上がる",
+            "jp": "いっせいに",
+            "reading": "",
             "en": "stand up at once",
-            "note": ""
+            "note": "",
+            "example": "いっせいに{立|た}ち{上|あ}がる"
           }
         ]
       }
@@ -14054,7 +14079,7 @@
           },
           {
             "jp": "書き留める 会議の内容を書き留める",
-            "reading": "かきとめる かいぎの内容をかきとめる",
+            "reading": "かきとめる かいぎのないようをかきとめる",
             "en": "jot down the details of the meeting",
             "note": ""
           },

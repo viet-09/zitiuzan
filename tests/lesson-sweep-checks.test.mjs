@@ -252,3 +252,17 @@ test('the Vietnamese gloss check finds count gaps, empty or untranslated entries
   assert.deepEqual(kinds(shifted), ['shifted:0', 'shifted:1', 'shifted:2']);
   assert.deepEqual(kinds({ items: ['禁止', '安全', '注意'], glosses: ['cấm chỉ', 'an toàn', 'chú ý'] }), []);
 });
+
+test('v4d3 prints each adverb with its example, as v4d1 does; readings are kana', () => {
+  const list = words(vocabulary.v4d3);
+  assert.equal(list.length, 27);
+  assert.equal(list[0].example, '「たびたびお{電話|でんわ}してすみません。」');
+  assert.equal(list[11].example, 'みかんがぎっしりつまっている。');
+  assert.equal(list[19].example, 'さっさと{帰|かえ}る');
+  assert.deepEqual([list[25].jp, list[26].jp], ['ひとりでに', 'いっせいに']);
+  assert.equal(list[6].reading, 'それぞれ/めいめい\nひとりひとり/おのおの');
+  for (const [id, lesson] of Object.entries(vocabulary)) {
+    for (const word of words(lesson)) assert.doesNotMatch(word.reading, /[\u3400-\u9fff々]/u, `${id} ${word.jp}: ${word.reading}`);
+  }
+  assert.doesNotMatch(JSON.stringify(kanji), /<\/?small>/u);
+});

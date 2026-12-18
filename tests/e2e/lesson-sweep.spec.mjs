@@ -22,7 +22,7 @@ for (const [category, entry] of Object.entries(manifest.categories)) {
 
 // One lesson of each renderer and form: kanji cards, a vocabulary list with examples, the
 // vocabulary 実戦 with underlined phrases, grammar notation, a reading table and figure, listening.
-const FIXED = ['k7d3', 'v4d1', 'v8d7', 'g4d5', 'r1d4', 'r5d5', 'l2d1'];
+const FIXED = ['k7d3', 'v4d1', 'v8d7', 'g4d1', 'r1d4', 'r5d5', 'r6d5', 'l2d1'];
 const ids = allLessons().map((lesson) => lesson.id);
 const day = Math.floor(Date.now() / 86_400_000);
 const ROTATING = [0, 1, 2].map((step) => ids[(day * 3 + step * 79) % ids.length]).filter((id) => !FIXED.includes(id));
