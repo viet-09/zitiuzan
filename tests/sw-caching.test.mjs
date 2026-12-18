@@ -222,8 +222,11 @@ function moduleGraph() {
       visit(`.${target.pathname}${target.search}`);
     }
   };
-  const entry = fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<script type="module" src="([^"]+)"/)[1];
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const entry = index.match(/<script type="module" src="([^"]+)"/)[1];
   visit(`./${entry}`);
+  // Classic scripts in <head> (js/boot.js) run before the module graph and are shell too.
+  for (const [, src] of index.matchAll(/<script src="([^"]+)"><\/script>/g)) found.add(`./${src}`);
   return found;
 }
 
@@ -237,8 +240,9 @@ test('the app shell holds the whole module graph, so the app starts offline afte
   for (const url of shell) {
     assert.ok(fs.existsSync(path.join(root, url === './' ? 'index.html' : url.split('?')[0])), `${url} does not exist`);
   }
-  const stylesheet = fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/rel="stylesheet" href="(css\/[^"]+)"/)[1];
-  assert.ok(shell.includes(`./${stylesheet}`));
+  const stylesheets = [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/rel="stylesheet" href="(css\/[^"]+)"/g)].map((match) => match[1]);
+  assert.ok(stylesheets.length >= 1);
+  for (const stylesheet of stylesheets) assert.ok(shell.includes(`./${stylesheet}`), `${stylesheet} is not precached`);
 });
 
 test('the app shell stays small: no book data, page scans or cosmetic skins', () => {

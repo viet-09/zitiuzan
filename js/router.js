@@ -10,8 +10,9 @@
 //   `#/session`        -> routes.session(rootEl)   guided daily session
 //   `#/placement`      -> routes.placement(rootEl) placement check
 //   `#/stats`          -> routes.stats(rootEl)     study statistics
-// Renderers may return `{ cleanup, preserveScroll }`. Cleanup runs before the next
-// route so microphone/audio and event resources cannot outlive their page.
+// Renderers may return `{ cleanup, preserveScroll }`, or a promise of it (a route
+// whose module loads on demand, see js/route-loader.js). Cleanup runs before the
+// next route so microphone/audio and event resources cannot outlive their page.
 
 let _routes = null;
 let _rootEl = null;
@@ -108,57 +109,76 @@ function runCleanup() {
   _cleanup = null;
 }
 
+function callRoute(name, params) {
+  if (name === 'lesson' && typeof _routes.lesson === 'function') return _routes.lesson(_rootEl, params[0]);
+  if (name === 'curriculum' && typeof _routes.curriculum === 'function') return _routes.curriculum(_rootEl, params[0]);
+  if (name !== 'dashboard' && typeof _routes[name] === 'function') return _routes[name](_rootEl);
+  if (typeof _routes.dashboard === 'function') return _routes.dashboard(_rootEl);
+  return null;
+}
+
+function adoptCleanup(result) {
+  if (typeof result === 'function') _cleanup = result;
+  else if (result && typeof result.cleanup === 'function') _cleanup = result.cleanup;
+}
+
+function focusRouteHeading() {
+  requestAnimationFrame(() => {
+    const target = _rootEl.querySelector('h1, h2, [data-route-heading]') || _rootEl;
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  });
+}
+
+function settle(result) {
+  adoptCleanup(result);
+  _rootEl.setAttribute('aria-busy', 'false');
+  if (!(result && result.preserveScroll)) {
+    scrollAppToTop();
+    focusRouteHeading();
+  }
+}
+
 function render() {
   if (!_routes || !_rootEl) return;
   const { name, params } = parseHash(location.hash);
   runCleanup();
   _currentRoute = { name, params: [...params] };
   _renderEpoch += 1;
+  const epoch = _renderEpoch;
   let result = null;
 
   _rootEl.setAttribute('aria-busy', 'true');
 
   try {
-    if (name === 'lesson' && typeof _routes.lesson === 'function') {
-      result = _routes.lesson(_rootEl, params[0]);
-    } else if (name === 'tutor' && typeof _routes.tutor === 'function') {
-      result = _routes.tutor(_rootEl);
-    } else if (name === 'voice' && typeof _routes.voice === 'function') {
-      result = _routes.voice(_rootEl);
-    } else if (name === 'leaderboard' && typeof _routes.leaderboard === 'function') {
-      result = _routes.leaderboard(_rootEl);
-    } else if (name === 'exam' && typeof _routes.exam === 'function') {
-      result = _routes.exam(_rootEl);
-    } else if (name === 'profile' && typeof _routes.profile === 'function') {
-      result = _routes.profile(_rootEl);
-    } else if (name === 'review' && typeof _routes.review === 'function') {
-      result = _routes.review(_rootEl);
-    } else if (name === 'curriculum' && typeof _routes.curriculum === 'function') {
-      result = _routes.curriculum(_rootEl, params[0]);
-    } else if ((name === 'session' || name === 'placement' || name === 'stats') && typeof _routes[name] === 'function') {
-      result = _routes[name](_rootEl);
-    } else if (typeof _routes.dashboard === 'function') {
-      result = _routes.dashboard(_rootEl);
-    }
+    result = callRoute(name, params);
   } catch (err) {
     console.error('[router] failed to render route:', name, err);
   }
 
-  if (typeof result === 'function') _cleanup = result;
-  else if (result && typeof result.cleanup === 'function') _cleanup = result.cleanup;
-
   updateActiveNav(name);
   updateRouteMetadata(name);
-  _rootEl.setAttribute('aria-busy', 'false');
 
-  if (!(result && result.preserveScroll)) {
+  // A lazily loaded route answers with a promise of its renderer's result. It
+  // shows its own loading state meanwhile; a route left before it settles has
+  // its cleanup run at once instead of adopted.
+  if (result && typeof result.then === 'function') {
     scrollAppToTop();
-    requestAnimationFrame(() => {
-      const target = _rootEl.querySelector('h1, h2, [data-route-heading]') || _rootEl;
-      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-      target.focus({ preventScroll: true });
+    result.then((resolved) => {
+      if (epoch !== _renderEpoch) {
+        const stale = typeof resolved === 'function' ? resolved : resolved?.cleanup;
+        if (typeof stale === 'function') { try { stale(); } catch (err) { /* already gone */ } }
+        return;
+      }
+      settle(resolved);
+    }, (err) => {
+      console.error('[router] failed to load route:', name, err);
+      if (epoch === _renderEpoch) _rootEl.setAttribute('aria-busy', 'false');
     });
+    return;
   }
+
+  settle(result);
 }
 
 /**

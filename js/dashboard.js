@@ -33,8 +33,17 @@ import { currentUser } from './supabase.js';
 import { pushProfile } from './sync.js';
 import { ensureAllBookContent } from './book-content.js?v=47';
 import { buildStudySession, sessionStore } from './study-session.js';
-import { hasNoEvidence } from './session-page.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
+import { renderOnboarding } from './onboarding.js';
+import { getResume, installResumeTracking, isResumeFresh, openResume, relativeTimeVi, resumePlaceLabel } from './resume.js';
+import { requireAccount } from './auth-gate.js';
+
+installResumeTracking();
+
+/** Nothing recorded yet: no exam, no answer with evidence, no finished lesson. */
+function hasNoEvidence() {
+  return !examHistoryStore.get().length && summarizeMastery(learningState.getReviews()).assessed === 0 && !Object.values(getProgressMap()).some(Boolean);
+}
 
 const dashboardState = {
   activeCategory: 'all',
@@ -101,6 +110,7 @@ export function renderDashboard(root) {
 
   root.innerHTML = `
     <h2 class="sr-only" data-route-heading>Tổng quan học tập</h2>
+    <section class="onboarding" id="onboarding" aria-labelledby="onboarding-title" hidden></section>
     <section class="learning-hub" id="learning-hub" aria-labelledby="learning-hub-title"></section>
     <section class="plan-band" id="plan-band" aria-labelledby="plan-band-title"></section>
     <section class="stats-bar" id="dash-stats" aria-label="Tiến độ học"></section>
@@ -108,6 +118,14 @@ export function renderDashboard(root) {
   `;
 
   renderStats();
+  const onboarding = document.getElementById('onboarding');
+  renderOnboarding(onboarding, {
+    onClose: () => {
+      renderLearningHub(data);
+      renderPlanBand(document.getElementById('plan-band'));
+      document.getElementById('learning-hub-title')?.focus({ preventScroll: true });
+    },
+  });
   renderLearningHub(data);
   renderPlanBand(document.getElementById('plan-band')); // features: exam plan + daily goal band
   renderCurriculumOverview(data);
@@ -154,6 +172,28 @@ function lessonButton(item, label = 'Học ngay') {
       </div>
       <button type="button" class="study-btn" ${item.type === 'review' && !item.requiresLesson ? 'data-learning-review' : `data-learning-open="${escapeHtml(item.lessonId)}"`}>${item.type === 'review' ? 'Ôn tập' : label}</button>
     </article>`;
+}
+
+const UNIT_LABEL = (categoryId) => (categoryId === 'listening' ? 'Chương' : 'Tuần');
+
+/** "Học tiếp": the lesson and the part of it the learner was last in (js/resume.js). */
+function resumeCard() {
+  const resume = getResume();
+  if (!isResumeFresh(resume)) return '';
+  const found = findLesson(resume.lessonId);
+  if (!found?.lesson) return '';
+  const { lesson, category, week } = found;
+  const where = [CATEGORY_SHORT[category?.id] || category?.name, week ? `${UNIT_LABEL(category?.id)} ${week.week}` : '', lesson.day ? `Ngày ${lesson.day}` : '']
+    .filter(Boolean).map(escapeHtml).join(' · ');
+  return `
+    <section class="resume-card" aria-labelledby="resume-card-title">
+      <div class="resume-card__text">
+        <p class="eyebrow"><span lang="ja">続き</span> · Học tiếp</p>
+        <h3 class="resume-card__title" id="resume-card-title" lang="ja">${renderFurigana(lesson.title || resume.lessonId)}</h3>
+        <p class="resume-card__meta">${where}<span aria-hidden="true"> — </span><span>dừng ở <strong>${escapeHtml(resumePlaceLabel(resume))}</strong> · ${escapeHtml(relativeTimeVi(resume.at))}</span></p>
+      </div>
+      <button type="button" class="resume-card__btn" data-resume aria-describedby="resume-card-title">Học tiếp <span aria-hidden="true">→</span></button>
+    </section>`;
 }
 
 function trendLabel(trend) {
@@ -208,9 +248,10 @@ function renderLearningHub(data) {
 
   hub.innerHTML = `
     <header class="learning-hub-head">
-      <div><p class="eyebrow">Lộ trình thích ứng</p><h2 id="learning-hub-title">Hôm nay học gì?</h2></div>
+      <div><p class="eyebrow">Lộ trình thích ứng</p><h2 id="learning-hub-title" tabindex="-1">Hôm nay học gì?</h2></div>
       ${isNewLearner ? '' : `<div class="readiness-score" aria-label="Độ chính xác trên kỹ năng đã đo"><span>Đúng trên kỹ năng đã đo</span><strong>${readiness.measuredCategories ? `${readiness.overall}%` : '—'}</strong><span>${readiness.measuredCategories}/5 kỹ năng · Tin cậy ${escapeHtml(CONFIDENCE_LABEL[readiness.confidence])}</span></div>`}
     </header>
+    ${resumeCard()}
     <div class="hub-columns">
       <div class="hub-main">
         <section class="today-primary-action session-cta" aria-label="Phiên học hôm nay">
@@ -227,7 +268,7 @@ function renderLearningHub(data) {
             ${isNewLearner ? '<button type="button" class="study-btn" data-learning-route="#/placement">Kiểm tra đầu vào</button>' : ''}
           </div>
         </section>
-        ${isNewLearner ? '<p class="hub-onboarding">Mới bắt đầu? <strong>Kiểm tra đầu vào</strong> (12 câu, khoảng 5 phút) gợi ý tuần bắt đầu cho từng kỹ năng, hoặc bắt đầu ngay từ tuần 1. Chỉ số năng lực chỉ hiện khi bạn đã trả lời câu có đáp án in trong sách.</p>' : ''}
+        ${isNewLearner && document.getElementById('onboarding')?.hidden !== false ? '<p class="hub-onboarding">Mới bắt đầu? <strong>Kiểm tra đầu vào</strong> (12 câu, khoảng 5 phút) gợi ý tuần bắt đầu cho từng kỹ năng, hoặc bắt đầu ngay từ tuần 1. Chỉ số năng lực chỉ hiện khi bạn đã trả lời câu có đáp án in trong sách.</p>' : ''}
         <div class="study-preferences">
           <label>Thời lượng<select data-study-minutes>${[15, 30, 60, 90].map((minutes) => `<option value="${minutes}"${Number(settings.studyMinutes) === minutes ? ' selected' : ''}>${minutes} phút</option>`).join('')}</select></label>
           <label>Ưu tiên<select data-study-focus><option value="">Tự động</option>${Object.entries(CATEGORY_SHORT).map(([id, name]) => `<option value="${id}"${settings.studyFocus === id ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
@@ -287,6 +328,11 @@ function bindLearningHub(data, hub) {
   let fullIndexPending = false;
   const results = hub.querySelector('[data-learning-results]');
   hub.onclick = (event) => {
+    if (event.target.closest('[data-resume]')) {
+      captureDashboardState();
+      openResume();
+      return;
+    }
     const route = event.target.closest('[data-learning-route]')?.dataset.learningRoute;
     if (route) {
       if (route.startsWith('#/lesson/')) captureDashboardState();
@@ -577,6 +623,7 @@ function bindEvents(data) {
 
     const completionButton = event.target.closest('.complete-btn');
     if (!completionButton) return;
+    if (!requireAccount('đánh dấu bài đã học')) return;
     const result = await toggleLessonCompletion({
       lessonId: id,
       categoryId: item.closest('.category-block')?.getAttribute('data-cat-id') || '',

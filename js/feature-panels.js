@@ -12,6 +12,7 @@ import {
 } from './daily-goal.js';
 import { celebrateIfMet, checkReminder, notificationPermission, GOAL_REACHED_EVENT } from './feature-runtime.js';
 import { dayKey, isDayKey, longDate, shortDate } from './local-days.js';
+import { requireAccount } from './auth-gate.js';
 
 const SKILL_SHORT = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' });
 const STATUS = Object.freeze({
@@ -277,7 +278,7 @@ function downloadIcs(settings) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-async function saveTargetDate(value) {
+export async function saveTargetDate(value) {
   setSettings({ examTargetDate: value });
   try {
     const user = await currentUser();
@@ -325,7 +326,11 @@ export function renderPlanBand(container, { animate = false, announce = '', focu
   if (focus) container.querySelector(focus)?.focus();
 
   const rerender = (options) => renderPlanBand(container, options);
+  // In preview the plan and the goal are shown but not set: they belong to an account.
+  const ACCOUNT_CONTROLS = '[data-plan-date], [data-plan-clear], [data-plan-minutes], [data-reminder-ics], [data-reminder-notify]';
   container.onclick = async (event) => {
+    const control = event.target.closest(ACCOUNT_CONTROLS);
+    if (control && !requireAccount(control.closest('.goal-card') ? 'đặt mục tiêu mỗi ngày' : 'lập kế hoạch tới ngày thi')) return;
     const pick = event.target.closest('[data-plan-date]');
     if (pick) {
       await saveTargetDate(pick.dataset.planDate);
@@ -376,6 +381,11 @@ export function renderPlanBand(container, { animate = false, announce = '', focu
   };
   container.onchange = async (event) => {
     const target = event.target;
+    if (target.matches('[data-plan-date-input], [data-goal-unit], [data-goal-value], [data-reminder-time]')
+        && !requireAccount(target.closest('.goal-card') ? 'đặt mục tiêu mỗi ngày' : 'lập kế hoạch tới ngày thi')) {
+      rerender({});
+      return;
+    }
     if (target.matches('[data-plan-date-input]')) {
       const value = isDayKey(target.value) ? target.value : '';
       await saveTargetDate(value);
