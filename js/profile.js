@@ -423,7 +423,7 @@ export function mountProfile(target, options = {}) {
   function render(profile = getProfile()) {
     const displayName = profile.name || 'Hồ sơ';
     mount.innerHTML = `
-      <button type="button" class="profile-button" aria-label="Chỉnh hồ sơ của ${escapeHtml(displayName)}">
+      <button type="button" class="profile-button" aria-label="${profile.name ? `Chỉnh hồ sơ của ${escapeHtml(profile.name)}` : 'Chỉnh hồ sơ'}">
         ${renderAvatar(profile)}
         <span class="profile-button__copy">
           <span class="profile-button__label">NGƯỜI HỌC</span>
