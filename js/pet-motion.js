@@ -286,6 +286,27 @@ export function getClipOffsets(state, elapsed = 0, skinId = 'classic') {
   };
 }
 
+// The rig is sub-pixel motion on pixel art: written at most this often, and
+// only when a value moves by a visible step, so an idle companion costs the
+// page a handful of style updates a second instead of five every frame.
+export const PET_RIG_FRAME_MS = 1000 / 30;
+
+/**
+ * The rig offsets as the CSS values the sprite reads, rounded to steps that
+ * can be seen: a quarter pixel of lift, a tenth of a degree of rock and a
+ * fifth of a percent of breath.
+ */
+export function petRigStyle({ bob = 0, tilt = 0, stretch = 1, squash = 1 } = {}) {
+  const step = (value, size) => Math.round(value / size) * size;
+  // `+ 0` folds -0 into 0 so a still rig always writes the same text.
+  return {
+    '--pet-bob': `${(step(bob, 0.25) + 0).toFixed(2)}px`,
+    '--pet-tilt': `${(step(tilt, 0.1) + 0).toFixed(1)}deg`,
+    '--pet-stretch': (step(stretch, 0.002) + 0).toFixed(3),
+    '--pet-squash': (step(squash, 0.002) + 0).toFixed(3),
+  };
+}
+
 /**
  * Drive one sprite host. Frame stepping and rig offsets share a single
  * animation frame loop, so the pose and its in-between motion never drift apart.
@@ -303,6 +324,9 @@ export function mountPetMotion(host, options = {}) {
   let paintedFrame = '';
   let announcedEnd = false;
   let destroyed = false;
+  let rigPaintedAt = -Infinity;
+  let onScreen = true;
+  const rigPainted = {};
 
   function paintFrame(frame, sheet = null) {
     const paintKey = `${sheet || ''}:${frame}`;
@@ -316,12 +340,13 @@ export function mountPetMotion(host, options = {}) {
     host.style.setProperty('--pet-frame-y', position.y);
   }
 
-  function paintOffsets({ bob, tilt, stretch, squash, lift }) {
-    host.style.setProperty('--pet-bob', `${bob.toFixed(2)}px`);
-    host.style.setProperty('--pet-tilt', `${tilt.toFixed(2)}deg`);
-    host.style.setProperty('--pet-stretch', stretch.toFixed(4));
-    host.style.setProperty('--pet-squash', squash.toFixed(4));
-    host.style.setProperty('--pet-lift', lift.toFixed(3));
+  function paintOffsets(offsets) {
+    const style = petRigStyle(offsets);
+    for (const name of Object.keys(style)) {
+      if (rigPainted[name] === style[name]) continue;
+      rigPainted[name] = style[name];
+      host.style.setProperty(name, style[name]);
+    }
   }
 
   function render(timestamp) {
@@ -331,7 +356,10 @@ export function mountPetMotion(host, options = {}) {
     const elapsed = timestamp - startedAt;
     const step = getClipStep(state, elapsed, skinId);
     paintFrame(step.frame, step.sheet);
-    paintOffsets(getClipOffsets(state, elapsed, skinId));
+    if (timestamp - rigPaintedAt >= PET_RIG_FRAME_MS) {
+      rigPaintedAt = timestamp;
+      paintOffsets(getClipOffsets(state, elapsed, skinId));
+    }
     const clipState = state;
     if (!getPetClip(state, skinId).loop && !announcedEnd && elapsed >= getClipDuration(state, skinId)) {
       announcedEnd = true;
@@ -348,7 +376,7 @@ export function mountPetMotion(host, options = {}) {
   }
 
   function start() {
-    if (destroyed || reduced || document.hidden || frameRequest) return;
+    if (destroyed || reduced || document.hidden || !onScreen || frameRequest) return;
     frameRequest = window.requestAnimationFrame(render);
   }
 
@@ -357,6 +385,7 @@ export function mountPetMotion(host, options = {}) {
     if (!restart && target === state) return;
     state = target;
     startedAt = 0;
+    rigPaintedAt = -Infinity;
     announcedEnd = false;
     paintedFrame = '';
     host.dataset.petClip = state;
@@ -386,6 +415,16 @@ export function mountPetMotion(host, options = {}) {
     else start();
   }
 
+  // A sprite scrolled out of view (the profile preview) or not laid out needs no frames.
+  const visibility = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      if (onScreen) start();
+      else stop();
+    })
+    : null;
+  visibility?.observe(host);
+
   motionQuery.addEventListener('change', onMotionPreference);
   document.addEventListener('visibilitychange', onVisibility);
   host.dataset.motion = reduced ? 'reduced' : 'active';
@@ -404,6 +443,7 @@ export function mountPetMotion(host, options = {}) {
     destroy() {
       destroyed = true;
       stop();
+      visibility?.disconnect();
       motionQuery.removeEventListener('change', onMotionPreference);
       document.removeEventListener('visibilitychange', onVisibility);
     },
