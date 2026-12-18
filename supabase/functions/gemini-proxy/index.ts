@@ -23,7 +23,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-pool.ts';
-import { REQUEST_TIMEOUT_MS, textFromResponse } from '../_shared/gemini-models.js';
+import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -190,11 +190,11 @@ Deno.serve(async (req) => {
   }
 
   const result = await withGeminiModelFallback<string>(CHAT_MODEL, async (attemptModel, key) => {
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(attemptModel)}:generateContent?key=${key}`;
     try {
-      const geminiRes = await fetch(geminiUrl, {
+      // The key rides in the x-goog-api-key header, never in the URL.
+      const geminiRes = await fetch(generateContentUrl(attemptModel), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: geminiHeaders(key),
         body: JSON.stringify({
           system_instruction: { parts: [{ text: system }] },
           contents,

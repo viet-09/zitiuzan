@@ -20,7 +20,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-pool.ts';
-import { textFromResponse } from '../_shared/gemini-models.js';
+import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
 import { AI_BUDGET_MESSAGE, spendAiCall } from '../_shared/ai-budget.js';
 
 declare const Deno: {
@@ -101,16 +101,23 @@ function forClient(detailedReview: unknown) {
 
 async function callGemini(systemInstruction: string, prompt: string, schema: Record<string, unknown>) {
   const attempt = await withGeminiModelFallback<unknown>(GEMINI_MODEL, async (model, key) => {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${key}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.3, responseMimeType: 'application/json', responseSchema: schema },
-      }),
-    });
+    let res: Response;
+    try {
+      // The key rides in the x-goog-api-key header, never in the URL.
+      res = await fetch(generateContentUrl(model), {
+        method: 'POST',
+        headers: geminiHeaders(key),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.3, responseMimeType: 'application/json', responseSchema: schema },
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (err) {
+      const timedOut = (err as { name?: string })?.name === 'TimeoutError';
+      return { ok: false, status: timedOut ? 504 : 502, errorText: String(err).slice(0, 200) };
+    }
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
       return { ok: false, status: res.status, errorText: detail.slice(0, 300) };

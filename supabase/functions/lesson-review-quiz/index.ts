@@ -21,7 +21,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-pool.ts';
 import { MIN_QUESTIONS, sanitiseQuestions, targetQuestionCount } from '../_shared/lesson-review-rules.js';
-import { textFromResponse } from '../_shared/gemini-models.js';
+import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
 import { AI_BUDGET_MESSAGE, spendAiCall } from '../_shared/ai-budget.js';
 
 declare const Deno: {
@@ -208,11 +208,12 @@ Deno.serve(async (req) => {
   let usedModel = '';
   const attempt = await withGeminiModelFallback<ReturnType<typeof sanitiseQuestions>>(GEMINI_MODEL, async (model, key) => {
     usedModel = model;
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${key}`;
     try {
-      const res = await fetch(url, {
+      // The key rides in the x-goog-api-key header, never in the URL.
+      const res = await fetch(generateContentUrl(model), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: geminiHeaders(key),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: {
