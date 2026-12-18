@@ -27,6 +27,8 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_pet_memories_v1',
   'n2_kanji_sheet_v1',
   'n2_study_session_v1',
+  // Per-day study activity behind the stats page, the exam plan's pace and the daily goal.
+  'n2_activity_log_v1',
 ]);
 
 export function shouldRunLegacyMigration(markerValue) {
