@@ -404,6 +404,8 @@ function validateVocabularyLesson(value, id, location) {
         requireString(word.reading, `${wordLocation}.reading`);
         requireString(word.en, `${wordLocation}.en`);
         requireString(word.note, `${wordLocation}.note`);
+        // Optional: the example sentence(s) the book prints beside the entry (v4d1), one per line.
+        if (word.example !== undefined) requireString(word.example, `${wordLocation}.example`, { nonEmpty: true });
         if (typeof word.jp === 'string' && typeof word.reading === 'string') {
           const visibleJapanese = word.jp.replace(/<[^>]{1,8}>/gu, '');
           if (/[一-龯㐀-䶿々]/u.test(visibleJapanese) && word.reading.trim() === '') {

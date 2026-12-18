@@ -51,6 +51,9 @@ CONVENTIONS (locked from proof run — apply to every week):
   "sections":[                                            // one per おぼえましょう block (may be 1-3)
     { "heading":"アパート／マンションのチラシの情報",     // "" if none
       "words":[ {"jp":"賃貸アパート","reading":"ちんたいアパート","en":"a rental apartment","note":""} ] }
+      // optional "example": the Japanese example sentence(s) printed beside the entry, one per line
+      // (furigana markup allowed); "en" then holds their English, line for line. English only:
+      // the Chinese/Korean translations printed beside it are left out.
   ],
   "practice":[ {"prompt":"...","options":["...","..."],"answerIndex":0} ]
 }

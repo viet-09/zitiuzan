@@ -713,7 +713,7 @@
       {
         "form": "{飲|の}まずにはいられない",
         "meaningEn": "cannot help but... / can't help doing...",
-        "connection": "V<s>ない</s>ずには いられない\n❶しない→せず\n◆「〜ないではいられない」の{硬|かた}い{表現|ひょうげん}。",
+        "connection": "V<s>ない</s>ずには いられない\n! しない→せず\n◆「〜ないではいられない」の{硬|かた}い{表現|ひょうげん}。",
         "examples": [
           {
             "jp": "{職場|しょくば}でいやなことがあると、{酒|さけ}を{飲|の}まずにはいられない。 (={飲|の}むことをやめられない)",
@@ -3890,7 +3890,7 @@
       {
         "form": "N向け\nN向き",
         "meaningEn": "when using N <noun>\nsuitable for N <noun>",
-        "connection": "N (名詞) - だ / に / の N\n◆N向け=Nを対象とした\nwhen using N <noun>\n以 N (名词) 为对象\nN ()   \n◆N向き=Nに向いている\nsuitable for N <noun>\n适合 N N ",
+        "connection": "N向け／N向き } だ／に／のN\n◆N{向|む}け＝Nを{対象|たいしょう}とした\nwhen using N <noun>\n◆N{向|む}き＝Nに{向|む}いている\nsuitable for N <noun>",
         "examples": [
           {
             "jp": "それは、初心者向けの教科書です。(=初心者のための)",
@@ -3924,7 +3924,7 @@
       {
         "form": "Vます形 次第",
         "meaningEn": "",
-        "connection": "◆過去のことには使えない。",
+        "connection": "V<s>ます</s> 次第\n◆{過去|かこ}のことには{使|つか}えない。",
         "examples": [
           {
             "jp": "では、田中が戻り次第、お電話させていただきます。(=戻ったらすぐに)",
@@ -3937,9 +3937,9 @@
         ]
       },
       {
-        "form": "Vる\nVた\nVている} 次第です",
+        "form": "次第です",
         "meaningEn": "",
-        "connection": "",
+        "connection": "Vる\nVた\nVている\n} 次第です",
         "examples": [
           {
             "jp": "このたび担当が替わりましたので、あいさつに伺った次第です。(=来たわけです)",
@@ -4358,7 +4358,7 @@
       {
         "form": "べきではない",
         "meaningEn": "You should not do that.",
-        "connection": "Vるべき\n❶すべき\n= するべき\nnaであるべき\nAくあるべき\n[\nだ\nではない\nだった\nN\n]",
+        "connection": "Vるべき\n! すべき\n= するべき\nnaであるべき\nAくあるべき\n[\nだ\nではない\nだった\nN\n]",
         "examples": [
           {
             "jp": "そんなことをすべきではない。(=してはいけない)",
@@ -4377,7 +4377,7 @@
       {
         "form": "ざるをえない",
         "meaningEn": "In order to earn a living, I have to continue my unpleasant job.",
-        "connection": "Vないざるをえない\n❶しない→ざるをえない",
+        "connection": "V<s>ない</s>ざるをえない\n! しない→せざるをえない",
         "examples": [
           {
             "jp": "いやな{仕事|しごと}でも、{生活|せいかつ}のためには{続|つづ}けざるをえない。(=続けるしかない)",
@@ -4407,7 +4407,7 @@
       {
         "form": "にすぎない",
         "meaningEn": "It was only a simple slip of the tongue.",
-        "connection": "V/A/na/N普に\n❶naだ/であるに\nNだに\n} すぎない\nれい 単に…にすぎない\nあくまでも(も)…にすぎない\nただのNにすぎない\nほんのNにすぎない",
+        "connection": "V/A/na/N普に\n! na<s>だ</s>であるに\nN<s>だ</s>に\n} すぎない\n[れい] 単に…にすぎない\nあくまで(も)…にすぎない\nただのNにすぎない\nほんのNにすぎない",
         "examples": [
           {
             "jp": "{単|たん}なる{言|い}い{間違|まちが}いにすぎない。(=言い間違いをしただけだ)",
@@ -5036,7 +5036,7 @@
       {
         "form": "ことから",
         "meaningEn": "",
-        "connection": "V/A/na/N普\n! naだな\n  Nだである\n} ことから",
+        "connection": "V/A/na/N普\n! na<s>だ</s>な\nN<s>だ</s>である\n} ことから",
         "examples": [
           {
             "jp": "富士山が見えることから、この町は富士見町という名前がついた。(=見えるという理由で)",
@@ -8409,14 +8409,14 @@
       {
         "form": "それがまだなんです。",
         "meaningEn": "",
-        "connection": "反する内容を予想外の結果を言うときに使う。",
+        "connection": "❶「a。」「それがb〈aと反する内容〉」\n◆予想外の結果を言うときに使う。\n❷a〈予定・予想〉。それがb〈aと異なる結果〉。(=ところが／それなのに)",
         "examples": [
           {
-            "jp": "「お嬢さん、もう大学をご卒業されましたでしょう?」「それが、まだなんです。」(=そう思うでしょうが)",
+            "jp": "「お嬢さん、もう大学をご卒業されましたでしょう?」「それが、まだなんですよ。」(=そう思うでしょうが)",
             "en": "\"Your daughter must have graduated from university by now.\" \"No, unfortunately she hasn't yet.\""
           },
           {
-            "jp": "たばこをやめると誓った。それが、たった三日 でまた吸ってしまった。(=やめると誓ったのに)",
+            "jp": "たばこをやめると誓った。それが、たった三日でまた吸ってしまった。(=やめると誓ったのに)",
             "en": "I vowed to quit smoking but I gave up after 3 days."
           }
         ]
@@ -8424,7 +8424,7 @@
       {
         "form": "渋滞するらしい。そこで早く出発したい。",
         "meaningEn": "",
-        "connection": "〈事情の説明〉そこで〈解決方法・提案・依頼〉。(=そういうわけでお話を展開するときに使う。Used when wanting to develop the conversation.",
+        "connection": "a〈事情の説明〉。そこでb〈解決方法・提案・依頼〉。(=そういうわけで)\n◆話を展開するときに使う。Used when wanting to develop the conversation.",
         "examples": [
           {
             "jp": "明日は車が混むらしい。そこで我々は朝早く出発するつもりだ。(=そのことから判断して)",
@@ -8439,14 +8439,14 @@
       {
         "form": "そういえば田中君、元気?",
         "meaningEn": "",
-        "connection": "そういえば思い出話関連する話題。",
+        "connection": "a。そういえばb〈思い出した関連する話題〉。",
         "examples": [
           {
             "jp": "「そういえば、田中君、元気かな?」(=今思い出したけれど)",
             "en": "\"By the way, I wonder how Tanaka-kun is doing.\""
           },
           {
-            "jp": "「いい家ですね。そういえば、お父様は設計士さんでしたよね。」(=今思い出しましたか)",
+            "jp": "「いい家ですね。そういえば、お父様は設計士さんでしたよね。」(=今思い出しましたが)",
             "en": "\"It is a very nice house. When I think of it, isn't your father an architect?\""
           }
         ]
@@ -8454,10 +8454,10 @@
       {
         "form": "それはそうと試験はいつだっけ?",
         "meaningEn": "",
-        "connection": "それはそうとは関係ない話。(=ところで)話題を換えるときに使う。Used when changing the topic.",
+        "connection": "a。それはそうとb〈aと関係ない話〉。(=ところで)\n◆話題を換えるときに使う。Used when changing the topic.",
         "examples": [
           {
-            "jp": "「今日の授業、おもしろかったね。」「うん、すごくためになった。それはそうと、今後の試験いつだっけ?」(=話は変わりますが)",
+            "jp": "「今日の授業、おもしろかったね。」「うん、すごくためになった。それはそうと、今度の試験いつだっけ?」(=話は変わりますが)",
             "en": "\"Today's class was interesting, wasn't it?\" \"Yeah, I learned a lot. By the way, when is the next exam?\""
           },
           {
@@ -8893,7 +8893,7 @@
             "en": "I am finished explaining this matter. Please look at the handout for details."
           },
           {
-            "jp": "「今日はこれで終わります。なお次回の日時商品は……」",
+            "jp": "「今日はこれで終わります。なお次回の日時は……」",
             "en": "We are finished for today. Our next session will be ..."
           }
         ]
@@ -8916,8 +8916,12 @@
       {
         "form": "a〈きっかけ〉。するとb〈起こったこと〉。",
         "meaningEn": "",
-        "connection": "薬を塗った。すると痛みが治まった。(=薬を塗って、そのあとすぐに)",
+        "connection": "",
         "examples": [
+          {
+            "jp": "薬を塗った。すると痛みが治まった。(=薬を塗って、そのあとすぐに)",
+            "en": "The pain stopped as soon as I put some medicine on the wound."
+          },
           {
             "jp": "窓を開けた。すると、蛾が入ってきた。(=窓を開けて、そのあとすぐに)",
             "en": "A moth came in right after I opened the window."
@@ -8927,11 +8931,11 @@
       {
         "form": "a。するとb〈aから判断した内容〉。",
         "meaningEn": "",
-        "connection": "「私は外出していました。」「すると、家には誰もいなかったんですね。」(=そこから判断すると／ということは)",
+        "connection": "",
         "examples": [
           {
-            "jp": "「I was out.\" \"So, no one was at home. Is that right?\"",
-            "en": ""
+            "jp": "「私は外出していました。」「すると、家には誰もいなかったんですね。」(=そこから判断すると／ということは)",
+            "en": "\"I was out.\" \"So, no one was at home. Is that right?\""
           }
         ]
       }
