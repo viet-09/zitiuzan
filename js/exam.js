@@ -15,7 +15,11 @@ import {
   writeExamSession,
   clearExamSession,
   isSessionResumable,
+  isSessionSubmittable,
+  isExamSessionLive,
   answersFromSnapshot,
+  getExamSessionOwner,
+  onExamSessionOwnerChange,
 } from './exam-session.js';
 
 const SECTION_LABELS = {
@@ -49,6 +53,11 @@ const initialExamState = () => ({
   answers: new Map(), // `${section}:${part}:${number}` -> selectedIndex
   submitting: false,
   submitError: '',
+  // The last submission failed (offline, rate limit): the answers are kept,
+  // in RAM and in the saved snapshot, until a retry succeeds.
+  submitPending: false,
+  // Second click needed before an unfinished sitting is thrown away.
+  discardArmed: false,
   review: null,
   history: [],
   historyLoading: false,
@@ -112,9 +121,8 @@ function clearTimer() {
  *  the learner the whole sitting. Called on every answer, phase change, and
  *  page hide. The exam content itself is re-fetched on resume — only the
  *  answers, phase, and the absolute deadline are stored here. */
-function persistSession() {
-  if (state.view !== 'taking') return;
-  writeExamSession(toSessionSnapshot({
+function sittingSnapshot(extra = {}) {
+  return toSessionSnapshot({
     level: state.level,
     sitting: state.sitting,
     phaseIndex: state.phaseIndex,
@@ -122,7 +130,19 @@ function persistSession() {
     activeSectionId: state.activeSectionId,
     answers: state.answers,
     audioPartIndex: state.audioPartIndex,
-  }));
+    submitPending: state.submitPending,
+    ...extra,
+  });
+}
+
+function persistSession() {
+  if (state.view !== 'taking') return;
+  writeExamSession(sittingSnapshot());
+}
+
+/** True once the current phase's clock has run out: answers are frozen. */
+function phaseExpired() {
+  return state.view === 'taking' && state.phaseDeadline > 0 && state.phaseDeadline <= Date.now();
 }
 
 function resetForNewExam() {
@@ -132,6 +152,7 @@ function resetForNewExam() {
   state.answers = new Map();
   state.review = null;
   state.submitError = '';
+  state.submitPending = false;
   state.audioPartIndex = 0;
   state.audioMaxTime = 0;
   state.explainLoading = false;
@@ -202,8 +223,12 @@ async function restoreFromSession(snapshot, token) {
     state.activeSectionId = String(snapshot.activeSectionId || '') || firstSectionIdForPhase(state.phaseIndex);
     state.review = null;
     state.submitError = '';
+    state.submitPending = false;
+    state.discardArmed = false;
     state.view = 'taking';
     paint();
+    // This tab is taking the sitting now: a reload resumes it directly.
+    persistSession();
     startPhaseTimer(token);
     if (state.phaseIndex > 0) playFirstListeningPart();
   } catch (err) {
@@ -379,12 +404,20 @@ async function submitExam(token, auto = false) {
     const [section, part, number] = key.split(':');
     return { section, part, number: Number(number), selectedIndex };
   });
+  // Captured now: if the submission fails after the learner left the page,
+  // the answers must still be saved, and saved for this account only.
+  const owner = getExamSessionOwner();
+  const pendingSnapshot = sittingSnapshot({ submitPending: true, userId: owner });
   try {
     // exam-review only grades — instant, no AI call — so the score always
     // comes back right away. The AI explanation/weakness/retest is a
     // separate opt-in step (see requestDetailedReview), fetched only if the
-    // user clicks "Xem chi tiết" on the score screen.
+    // user clicks "Xem chi tiết" on the score screen. An empty answer sheet
+    // (the clock ran out first) is graded too.
     const review = await invokeExamFn('exam-review', { level: state.level, sitting: state.sitting, answers });
+    // The exam is graded and recorded — the resume snapshot is spent, even if
+    // the learner has already moved on to another page.
+    if (getExamSessionOwner() === owner) clearExamSession();
     if (token !== mountToken) return;
     state.review = review;
     examHistoryStore.add({
@@ -396,18 +429,39 @@ async function submitExam(token, auto = false) {
       created_at: new Date().toISOString(),
     });
     state.retest = { answers: new Map() };
+    state.submitPending = false;
     state.view = 'score';
-    // The exam is graded and recorded — the resume snapshot is spent.
-    clearExamSession();
   } catch (err) {
+    // Too many attempts today (429), offline, a server error: nothing the
+    // learner answered may be lost. Keep it all, saved, and let them retry.
+    if (owner && getExamSessionOwner() === owner) writeExamSession(pendingSnapshot);
     if (token !== mountToken) return;
-    state.submitError = err instanceof Error ? err.message : String(err);
+    state.submitPending = true;
+    const message = err instanceof Error ? err.message : String(err);
+    state.submitError = `${message} Các câu trả lời của bạn vẫn được giữ — bấm nộp bài để thử lại.`;
+    // Time left in the phase keeps counting; time already up stays up.
+    if (state.view === 'taking' && state.phaseDeadline > Date.now()) startPhaseTimer(token);
   } finally {
     if (token === mountToken) {
       state.submitting = false;
       paint();
     }
   }
+}
+
+/** Submit a sitting saved earlier whose clock ran out (or whose submission
+ *  failed), straight from its snapshot — the exam content is not needed. */
+function submitSavedSitting(snapshot, token) {
+  state.level = snapshot.level;
+  state.sitting = snapshot.sitting;
+  state.phaseIndex = Math.min(PHASES.length - 1, Math.max(0, Number(snapshot.phaseIndex) || 0));
+  state.phaseDeadline = Number(snapshot.phaseDeadline) || 0;
+  state.activeSectionId = String(snapshot.activeSectionId || '');
+  state.audioPartIndex = Math.max(0, Number(snapshot.audioPartIndex) || 0);
+  state.answers = answersFromSnapshot(snapshot);
+  state.submitPending = true;
+  state.discardArmed = false;
+  void submitExam(token, false);
 }
 
 async function requestDetailedReview(token) {
@@ -434,6 +488,37 @@ async function requestDetailedReview(token) {
 // ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
+
+/** The unfinished sitting this account left behind, if any, and what can be done with it. */
+function unfinishedSitting() {
+  const saved = readExamSession();
+  if (isSessionResumable(saved)) return { saved, kind: 'resume' };
+  if (isSessionSubmittable(saved)) return { saved, kind: 'submit' };
+  return null;
+}
+
+function renderUnfinishedBanner() {
+  const unfinished = unfinishedSitting();
+  if (!unfinished) return '';
+  const { saved, kind } = unfinished;
+  const answered = Array.isArray(saved.answers) ? saved.answers.length : 0;
+  const name = `${esc(saved.level)} · ${esc(saved.sitting)}`;
+  const phase = PHASES[Math.min(PHASES.length - 1, Math.max(0, Number(saved.phaseIndex) || 0))];
+  const minutesLeft = Math.max(1, Math.ceil((Number(saved.phaseDeadline) - Date.now()) / 60_000));
+  const text = kind === 'resume'
+    ? `Bạn có bài thi đang làm dở: <strong>${name}</strong> — đã trả lời ${answered} câu, phần ${esc(phase.label)} còn khoảng ${minutesLeft} phút. Đồng hồ vẫn chạy trong lúc bạn rời đi.`
+    : `Bài thi <strong>${name}</strong> chưa được nộp${saved.submitPending ? '' : ' và đã hết giờ khi bạn rời đi'} — ${answered} câu trả lời của bạn vẫn được giữ. Nộp bài để xem điểm.`;
+  const primary = kind === 'resume'
+    ? '<button type="button" class="complete-modal-btn" data-action="exam-resume">Tiếp tục bài thi đang làm</button>'
+    : `<button type="button" class="complete-modal-btn" data-action="exam-submit-saved"${state.submitting ? ' disabled' : ''}>${state.submitting ? 'Đang nộp bài…' : 'Nộp bài & xem kết quả'}</button>`;
+  const discard = `<button type="button" class="study-btn" data-action="exam-discard"${state.submitting ? ' disabled' : ''}>${state.discardArmed ? `Bấm lần nữa để bỏ ${answered} câu đã làm` : 'Bỏ bài này'}</button>`;
+  return `
+    <section class="exam-resume-banner" role="region" aria-label="Bài thi chưa hoàn thành">
+      <p>${text}</p>
+      ${kind === 'submit' && state.submitError ? `<p role="alert">${esc(state.submitError)}</p>` : ''}
+      <div class="exam-resume-actions">${primary}${discard}</div>
+    </section>`;
+}
 
 function renderPicker() {
   const listBody = state.listLoading
@@ -467,6 +552,7 @@ function renderPicker() {
         <h1 class="section-heading">📝 Thi thử JLPT</h1>
         <p class="exam-picker-sub">言語知識・読解 105 phút, 聴解 50 phút. Sau khi nộp, bạn nhận điểm ngay và có thể yêu cầu AI giải thích câu sai.</p>
       </header>
+      ${renderUnfinishedBanner()}
       ${state.listError ? `<p class="dash-empty-state" role="alert">${esc(state.listError)}</p>` : ''}
       ${listBody}
       ${state.historyError ? '<p role="status">Chưa đồng bộ được lịch sử thi. Dữ liệu đã lưu trên máy vẫn được giữ.</p>' : ''}
@@ -483,8 +569,13 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
   const selected = reveal ? question.selectedIndex ?? -1 : state.answers.get(key) ?? -1;
   const correct = reveal ? question.answerIndex : -1;
   const options = Array.isArray(question.options) ? question.options : [];
+  // exam-fetch's allowlist does not forward `audioOnly`, so a listening
+  // question printed nowhere on the paper arrives as one with no prompt. Treat
+  // it as audio-only rather than render an empty "(3)" with bare options.
+  const audioOnly = question.audioOnly === true
+    || (section === 'listening' && !String(question.prompt ?? '').trim());
 
-  if (question.audioOnly) {
+  if (audioOnly) {
     const buttonsHtml = options.map((option, idx) => {
       const classes = ['exam-audio-choice'];
       if (reveal) {
@@ -705,10 +796,12 @@ function renderReview() {
       <div class="stat-label">${esc(SECTION_LABELS[id] || id)}</div>
     </div>`).join('');
 
-  const wrongItems = (review.detailed_review || []).filter((r) => !r.is_correct);
-  const reviewHtml = wrongItems.length === 0
-    ? '<p class="dash-empty-state">🎉 Làm đúng hết! Không có câu nào cần xem lại.</p>'
-    : wrongItems.map((r) => `
+  // exam-review explains (and reveals the key for) only questions answered
+  // wrong; a question left blank carries no correct_answer or explanation.
+  const rows = (review.detailed_review || []).filter((r) => !r.is_correct);
+  const wrongItems = rows.filter(isAnsweredReviewRow);
+  const blankItems = rows.filter((r) => !isAnsweredReviewRow(r));
+  const wrongHtml = wrongItems.map((r) => `
         <article class="exam-review-item">
           <div class="exam-review-id">${esc(r.question_id)}</div>
           <div class="correction-original">Bạn chọn: ${esc(r.user_answer)}</div>
@@ -716,6 +809,16 @@ function renderReview() {
           ${r.explanation ? `<p class="exam-review-explain">${esc(r.explanation)}</p>` : ''}
           ${r.remediation_rule ? `<p class="exam-review-rule">📌 ${esc(r.remediation_rule)}</p>` : ''}
         </article>`).join('');
+  const blankHtml = blankItems.length ? `
+        <h4 class="subheading">Câu bỏ trống (${blankItems.length})</h4>
+        ${blankItems.map((r) => `
+        <article class="exam-review-item exam-review-item--blank">
+          <div class="exam-review-id">${esc(r.question_id)}</div>
+          <div class="correction-original">Bạn chưa trả lời câu này</div>
+        </article>`).join('')}` : '';
+  const reviewHtml = rows.length === 0
+    ? '<p class="dash-empty-state">🎉 Làm đúng hết! Không có câu nào cần xem lại.</p>'
+    : wrongHtml + blankHtml;
 
   const tagsHtml = (review.weakness_tags || []).length
     ? `<div class="exam-weakness-tags">${review.weakness_tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join('')}</div>`
@@ -741,6 +844,17 @@ function renderReview() {
         <button type="button" class="tts-btn back-btn" data-action="exam-exit">← Chọn đề khác</button>
       </footer>
     </section>`;
+}
+
+const UNANSWERED_LABEL = '(không trả lời)';
+
+/** Did the learner pick an answer for this graded row? Newer rows say so
+ *  (`answered`); older ones are read from the label exam-review writes. */
+export function isAnsweredReviewRow(row) {
+  if (!row || typeof row !== 'object') return false;
+  if (typeof row.answered === 'boolean') return row.answered;
+  const answer = typeof row.user_answer === 'string' ? row.user_answer.trim() : '';
+  return answer !== '' && answer !== UNANSWERED_LABEL;
 }
 
 function renderRetest() {
@@ -815,6 +929,36 @@ function onRootClick(event) {
     rootEl?.querySelector(`.quiz-question[data-key="${key}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
+  if (event.target.closest('[data-action="exam-resume"]')) {
+    const saved = readExamSession();
+    if (isSessionResumable(saved)) {
+      state.view = 'restoring';
+      paint();
+      void restoreFromSession(saved, token);
+    } else {
+      paint();
+    }
+    return;
+  }
+  if (event.target.closest('[data-action="exam-submit-saved"]')) {
+    const saved = readExamSession();
+    if (isSessionSubmittable(saved) && !state.submitting) submitSavedSitting(saved, token);
+    return;
+  }
+  if (event.target.closest('[data-action="exam-discard"]')) {
+    if (!state.discardArmed) {
+      state.discardArmed = true;
+      paint();
+      rootEl?.querySelector('[data-action="exam-discard"]')?.focus();
+      return;
+    }
+    state.discardArmed = false;
+    state.submitPending = false;
+    state.submitError = '';
+    clearExamSession();
+    paint();
+    return;
+  }
   const option = event.target.closest('[data-action="quiz-option"]');
   if (option && !option.disabled) {
     const key = option.getAttribute('data-key');
@@ -828,6 +972,9 @@ function onRootClick(event) {
       }
       return;
     }
+    // Time is up for this phase: the answers stand as they are (the timer is
+    // submitting them, or a failed submission waits for a retry).
+    if (phaseExpired() || state.submitting) return;
     state.answers.set(key, idx);
     paint();
     // Every answer is a resume point.
@@ -867,6 +1014,8 @@ function onRootClick(event) {
 export function renderExam(root) {
   const token = ++mountToken;
   rootEl = root;
+  // A restore abandoned by an earlier mount never finished: start over.
+  if (state.view === 'restoring') state.view = 'picker';
   root.addEventListener('click', onRootClick);
 
   // A closed tab, a backgrounded tab on mobile, or a swipe-away must still
@@ -875,6 +1024,22 @@ export function renderExam(root) {
   const onPageHide = () => persistSession();
   window.addEventListener('pagehide', onPageHide);
   window.addEventListener('visibilitychange', onPageHide);
+  // The account is often not known yet on a cold start (the exam route can
+  // paint before auth settles). Once it is, offer — or, after a reload of this
+  // same tab, resume — that account's unfinished sitting.
+  const unsubscribeOwner = onExamSessionOwnerChange(() => {
+    setTimeout(() => {
+      if (token !== mountToken || rootEl !== root || state.view !== 'picker') return;
+      const saved = readExamSession();
+      if (isSessionResumable(saved) && isExamSessionLive(saved)) {
+        state.view = 'restoring';
+        paint();
+        void restoreFromSession(saved, token);
+      } else {
+        paint();
+      }
+    }, 0);
+  });
   const cleanup = () => {
     clearTimer();
     // Late history and grading responses must not repaint the next route.
@@ -882,14 +1047,15 @@ export function renderExam(root) {
     root.removeEventListener('click', onRootClick);
     window.removeEventListener('pagehide', onPageHide);
     window.removeEventListener('visibilitychange', onPageHide);
+    unsubscribeOwner();
   };
 
-  // Resume path: if a previous sitting was saved and its clock has not run out,
-  // re-fetch the same sitting and put the learner back where they left off.
-  // We only restore when the deadline is still ahead — a reloaded page after
-  // the timer ran out should start the next sit fresh.
+  // Resume path: a reload of the tab that was taking the exam goes straight
+  // back to it, clock still running from its absolute deadline. A sitting left
+  // in an earlier visit is offered on the picker instead ("Tiếp tục bài thi
+  // đang làm"), and one whose time ran out can only be submitted.
   const saved = readExamSession();
-  if (isSessionResumable(saved)) {
+  if (state.view === 'picker' && isSessionResumable(saved) && isExamSessionLive(saved)) {
     // Convert the saved snapshot into state fields before painting, so the
     // very first render already shows the in-progress exam instead of the
     // picker. Fetching the content is async, so we show a "Đang phục hồi…”
@@ -901,6 +1067,7 @@ export function renderExam(root) {
     return { preserveScroll: false, cleanup };
   }
 
+  state.discardArmed = false;
   paint();
   if (state.view === 'picker') {
     if (state.examList.length === 0) void loadExamList(token);

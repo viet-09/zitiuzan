@@ -10,8 +10,20 @@
 // What is NOT saved: the exam content itself. It is re-fetched from the
 // exam-fetch Edge Function on resume, which keeps the answer key on the
 // server exactly where it was.
+//
+// Where: localStorage, stamped with the owner's account id (and listed in
+// USER_SCOPED_STORAGE_KEYS, so a sign-out or another account clears it).
+// sessionStorage died with the tab, so a phone that killed the tab in the
+// background — the case this exists for — lost the sitting anyway. A refresh
+// in the same tab resumes at once; a new visit asks first ("Tiếp tục bài thi
+// đang làm"), which the tab-scoped live marker below tells apart.
 
 export const EXAM_SESSION_STORAGE_KEY = 'n2_exam_session_v1';
+/** sessionStorage: which sitting this very tab was taking (refresh = resume). */
+export const EXAM_SESSION_LIVE_KEY = 'n2_exam_session_live_v1';
+
+const defaultStorage = () => globalThis.localStorage;
+const tabStorage = () => globalThis.sessionStorage;
 
 const MAX_ANSWERS = 400;
 
@@ -22,10 +34,28 @@ const MAX_ANSWERS = 400;
 // js/app.js) so the exam route can decide synchronously instead of awaiting
 // `currentUser()` before its first paint.
 let ownerId = '';
+const ownerListeners = new Set();
 
 /** Record which account is signed in; '' when signed out. */
 export function setExamSessionOwner(userId) {
-  ownerId = String(userId || '');
+  const next = String(userId || '');
+  if (next === ownerId) return;
+  ownerId = next;
+  for (const listener of [...ownerListeners]) {
+    try { listener(ownerId); } catch { /* a listener must not break auth wiring */ }
+  }
+}
+
+/** The account the exam snapshot is currently written for ('' = none). */
+export function getExamSessionOwner() {
+  return ownerId;
+}
+
+/** Be told when the signed-in owner changes (the exam route repaints its
+ *  resume prompt once the account is known). Returns an unsubscribe. */
+export function onExamSessionOwnerChange(listener) {
+  ownerListeners.add(listener);
+  return () => ownerListeners.delete(listener);
 }
 
 /**
@@ -40,7 +70,7 @@ export function toSessionSnapshot(state) {
   const answers = state.answers instanceof Map
     ? [...state.answers.entries()]
     : Array.isArray(state.answers) ? state.answers : [];
-  if (!answers.length) return null;
+  if (!answers.length && !state.submitPending) return null;
   return {
     // A snapshot with no owner is nobody's: it can be resumed by whoever
     // signs in next. When the account is unknown the snapshot is dropped
@@ -53,6 +83,9 @@ export function toSessionSnapshot(state) {
     activeSectionId: String(state.activeSectionId || ''),
     answers: answers.slice(0, MAX_ANSWERS),
     audioPartIndex: Math.max(0, Number(state.audioPartIndex) || 0),
+    // Set when a submission failed (offline, 429): the answers wait here,
+    // past the deadline if need be, until they are submitted.
+    ...(state.submitPending ? { submitPending: true } : {}),
   };
 }
 
@@ -63,12 +96,15 @@ export function toSessionSnapshot(state) {
  * @param {string} [userId] defaults to the signed-in owner; a snapshot
  *   belonging to another account is discarded (treated as absent).
  */
-export function readExamSession(userId = ownerId, storage = globalThis.sessionStorage) {
+export function readExamSession(userId = ownerId, storage = defaultStorage()) {
   try {
-    const parsed = JSON.parse(storage?.getItem(EXAM_SESSION_STORAGE_KEY) || 'null');
+    let raw = storage?.getItem(EXAM_SESSION_STORAGE_KEY);
+    // A sitting saved by the previous version lives in sessionStorage.
+    if (raw == null && storage === globalThis.localStorage) raw = tabStorage()?.getItem(EXAM_SESSION_STORAGE_KEY);
+    const parsed = JSON.parse(raw || 'null');
     if (!parsed || typeof parsed !== 'object') return null;
     if (!parsed.level || !parsed.sitting) return null;
-    if (!Array.isArray(parsed.answers) || !parsed.answers.length) return null;
+    if (!Array.isArray(parsed.answers) || (!parsed.answers.length && !parsed.submitPending)) return null;
     // A snapshot belongs to the account it names, and to no one else. With no
     // signed-in account there is nobody to attribute it to, so it is not
     // offered at all.
@@ -79,11 +115,14 @@ export function readExamSession(userId = ownerId, storage = globalThis.sessionSt
   }
 }
 
+const liveId = (snapshot) => [snapshot?.userId, snapshot?.level, snapshot?.sitting].join('|');
+
 /** Persist a snapshot. Silently does nothing when storage is unavailable. */
-export function writeExamSession(snapshot, storage = globalThis.sessionStorage) {
+export function writeExamSession(snapshot, storage = defaultStorage()) {
   if (!snapshot) return false;
   try {
     storage?.setItem(EXAM_SESSION_STORAGE_KEY, JSON.stringify(snapshot));
+    if (storage === globalThis.localStorage) tabStorage()?.setItem(EXAM_SESSION_LIVE_KEY, liveId(snapshot));
     return true;
   } catch {
     return false;
@@ -91,12 +130,40 @@ export function writeExamSession(snapshot, storage = globalThis.sessionStorage) 
 }
 
 /** Drop the stored snapshot — called once the exam has been submitted. */
-export function clearExamSession(storage = globalThis.sessionStorage) {
+export function clearExamSession(storage = defaultStorage()) {
   try {
     storage?.removeItem(EXAM_SESSION_STORAGE_KEY);
   } catch {
     /* storage may be blocked */
   }
+  try {
+    tabStorage()?.removeItem(EXAM_SESSION_LIVE_KEY);
+    tabStorage()?.removeItem(EXAM_SESSION_STORAGE_KEY); // the previous version's copy
+  } catch {
+    /* storage may be blocked */
+  }
+}
+
+/** Was this sitting being taken in this very tab (so a reload resumes it at
+ *  once), rather than left in an earlier visit (so the learner is asked)? */
+export function isExamSessionLive(snapshot, storage = tabStorage()) {
+  if (!snapshot) return false;
+  try {
+    return storage?.getItem(EXAM_SESSION_LIVE_KEY) === liveId(snapshot);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A sitting that can no longer be answered but still holds the learner's
+ * answers: its clock ran out while the app was closed, or its submission
+ * failed. It is submitted as it stands — never reopened for answering.
+ */
+export function isSessionSubmittable(snapshot, now = Date.now()) {
+  if (!snapshot || !Array.isArray(snapshot.answers)) return false;
+  if (snapshot.submitPending) return true;
+  return snapshot.answers.length > 0 && !isSessionResumable(snapshot, now);
 }
 
 /**
@@ -105,7 +172,7 @@ export function clearExamSession(storage = globalThis.sessionStorage) {
  * a learner keep answering after their time.
  */
 export function isSessionResumable(snapshot, now = Date.now()) {
-  if (!snapshot) return false;
+  if (!snapshot || snapshot.submitPending) return false;
   const deadline = Number(snapshot.phaseDeadline) || 0;
   if (!deadline) return false;
   return deadline > now;
