@@ -34,6 +34,7 @@ import { pushProfile } from './sync.js';
 import { ensureAllBookContent } from './book-content.js?v=47';
 import { buildStudySession, sessionStore } from './study-session.js';
 import { hasNoEvidence } from './session-page.js';
+import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
 
 const dashboardState = {
   activeCategory: 'all',
@@ -101,12 +102,14 @@ export function renderDashboard(root) {
   root.innerHTML = `
     <h2 class="sr-only" data-route-heading>Tổng quan học tập</h2>
     <section class="learning-hub" id="learning-hub" aria-labelledby="learning-hub-title"></section>
+    <section class="plan-band" id="plan-band" aria-labelledby="plan-band-title"></section>
     <section class="stats-bar" id="dash-stats" aria-label="Tiến độ học"></section>
     <section class="curriculum-overview" id="curriculum-overview" aria-labelledby="curriculum-overview-title"></section>
   `;
 
   renderStats();
   renderLearningHub(data);
+  renderPlanBand(document.getElementById('plan-band')); // features: exam plan + daily goal band
   renderCurriculumOverview(data);
   bindEvents(data);
   return {
@@ -151,18 +154,6 @@ function lessonButton(item, label = 'Học ngay') {
       </div>
       <button type="button" class="study-btn" ${item.type === 'review' && !item.requiresLesson ? 'data-learning-review' : `data-learning-open="${escapeHtml(item.lessonId)}"`}>${item.type === 'review' ? 'Ôn tập' : label}</button>
     </article>`;
-}
-
-function targetDateSummary(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return 'Chưa đặt ngày thi';
-  const target = new Date(`${value}T00:00:00`);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = Math.ceil((target.getTime() - today.getTime()) / 86_400_000);
-  if (!Number.isFinite(days)) return 'Chưa đặt ngày thi';
-  if (days < 0) return 'Ngày thi đã qua';
-  if (days === 0) return 'Ngày thi là hôm nay';
-  return `Còn ${days} ngày`;
 }
 
 function trendLabel(trend) {
@@ -259,10 +250,6 @@ function renderLearningHub(data) {
           <div><strong>${dueReviews.length}</strong><span>Đến hạn ôn</span></div>
         </div>
         <div class="readiness-trends"><span>7 ngày: <strong>${trendLabel(readiness.trend.days7)}</strong></span><span>30 ngày: <strong>${trendLabel(readiness.trend.days30)}</strong></span></div>`}
-        <label class="exam-target-field">Ngày thi mục tiêu
-          <input type="date" data-exam-target value="${escapeHtml(settings.examTargetDate || '')}">
-          <small>${escapeHtml(targetDateSummary(settings.examTargetDate))}</small>
-        </label>
       </aside>
     </div>
     ${isNewLearner ? '' : `<details class="learning-loop-details">
@@ -340,19 +327,6 @@ function bindLearningHub(data, hub) {
     results.innerHTML = matches.length
       ? `<p class="search-result-count">${matches.length} kết quả gần nhất</p><div class="search-result-grid">${matches.map((item) => lessonButton({ ...item, type: 'search' }, 'Mở')).join('')}</div>`
       : '<p class="dash-empty-state">Không tìm thấy nội dung phù hợp.</p>';
-  });
-  hub.querySelector('[data-exam-target]')?.addEventListener('change', async (event) => {
-    const value = /^\d{4}-\d{2}-\d{2}$/.test(event.target.value) ? event.target.value : '';
-    setSettings({ examTargetDate: value });
-    const helper = event.target.parentElement?.querySelector('small');
-    if (helper) helper.textContent = targetDateSummary(value);
-    try {
-      const user = await currentUser();
-      if (user?.id) await pushProfile(user.id, { examTargetDate: value });
-    } catch (error) {
-      // The local choice remains usable offline and will migrate on the next successful sync.
-      console.warn('[dashboard] target date sync deferred:', error?.message || error);
-    }
   });
   hub.querySelector('[data-study-minutes]')?.addEventListener('change', (event) => {
     setSettings({ studyMinutes: Number(event.target.value) });
