@@ -21,9 +21,13 @@ function fnBody(sql, name) {
   return sql.slice(start, sql.indexOf('$$;', open + 2));
 }
 
-test('the abuse-limit migration is the newest one', () => {
+test('the abuse-limit migration is applied before the later hardening only', () => {
   const files = fs.readdirSync(path.join(root, 'supabase/migrations')).sort();
-  assert.equal(files.at(-1), path.basename(MIGRATION));
+  const later = files.slice(files.indexOf(path.basename(MIGRATION)) + 1);
+  assert.ok(files.includes(path.basename(MIGRATION)));
+  // Later migrations may only tighten what this one set up (see
+  // tests/security-hardening-schema.test.mjs), never undo it.
+  assert.deepEqual(later, ['20261219090000_security_hardening.sql']);
 });
 
 test('a global daily AI budget is spent atomically with the per-learner one, service role only', () => {
