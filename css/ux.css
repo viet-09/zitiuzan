@@ -61,15 +61,13 @@
     color: #141210;
 }
 /* Scans stay unaltered (never inverted); a paper mat and a touch less glare. */
-:root[data-theme='dark'] :is(.book-viewer-strip img, .lesson-image-figure img, .quiz-figure img, .book-page img) {
+:root[data-theme='dark'] :is(.book-viewer-strip img, .lesson-image-figure img, .quiz-figure img) {
     filter: brightness(.92) contrast(1.04);
 }
 :root[data-theme='dark'] .lesson-image-figure { background: var(--scan-paper); border-color: transparent; }
-:root[data-theme='dark'] .lesson-image-caption { color: #5F594F; background: var(--scan-paper); }
 :root[data-theme='dark'] .quiz-q-type-badge { background: color-mix(in srgb, var(--cat-listening) 16%, transparent); border-color: color-mix(in srgb, var(--cat-listening) 40%, transparent); }
 :root[data-theme='dark'] .modal-overlay,
-:root[data-theme='dark'] .word-popup-overlay { background: var(--overlay); }
-:root[data-theme='dark'] img.profile-avatar__photo { filter: none; }
+:root[data-theme='dark'] .word-popup-backdrop { background: var(--overlay); }
 /* The pixel pets are drawn for paper; a soft paper halo keeps their dark outlines readable. */
 :root[data-theme='dark'] .pixel-pet__sprite { filter: drop-shadow(0 0 1px rgba(239, 233, 222, .55)); }
 
@@ -110,6 +108,10 @@
 .nav-btn:focus-visible { outline-offset: -3px; }
 
 /* ---------- Preview bar ---------- */
+/* Until the bar is mounted (js/boot.js sets data-preview-boot), its 48px stay free. */
+:root[data-preview-boot='true'] body:not(:has(> .preview-bar)) {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 42px + max(6px, env(safe-area-inset-top, 0px)));
+}
 .preview-bar {
     position: sticky;
     top: 0;
