@@ -62,6 +62,29 @@ function optionButtons(options, action, extra = '') {
   return options.map((option, index) => `<button type="button" class="quiz-option" data-action="${action}" data-idx="${index}"${extra} lang="ja">${renderFurigana(option)}</button>`).join('');
 }
 
+/**
+ * The choices of a one-answer question: a radio group, so it reads (and looks, with round
+ * markers) as "pick one". Only a choose-all question keeps square, pressable markers.
+ * Picking a choice still answers at once, as before.
+ */
+export function singleChoiceOptions(options, { className = 'quiz-options', hidden = false, label = 'Chọn một đáp án' } = {}) {
+  return `<div class="${className} is-single" role="radiogroup" aria-label="${escapeHtml(label)}"${hidden ? ' hidden' : ''}>${optionButtons(options, 'quiz-option', ' role="radio" aria-checked="false"')}</div>`;
+}
+
+/** Arrow keys move between the choices of a radio group, as they do between native radios. */
+export function handleQuizKeydown(event) {
+  const option = event?.target?.closest?.('[role="radio"]');
+  const group = option?.closest?.('[role="radiogroup"]');
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+  if (!group || !step) return false;
+  const radios = [...group.querySelectorAll('[role="radio"]')].filter((radio) => !radio.disabled);
+  if (radios.length < 2) return false;
+  const index = radios.indexOf(option);
+  radios[(index + step + radios.length) % radios.length].focus();
+  event.preventDefault();
+  return true;
+}
+
 // A "read the dialogue, then choose" item stores the whole dialogue inside
 // its prompt after one instruction line. The book prints that dialogue as
 // its own passage directly above the numbered choices, so split it back out:
@@ -236,19 +259,19 @@ function renderChoiceBody(options, { categoryId, verified, figure, isSpoken }) {
   const isPrice = options.length >= 2
     && options.every((o) => /[\d,]+円/.test(String(o).replace(/\{([^|}]+)\|[^}]+\}/g, '$1')));
   const priceTags = isPrice
-    ? `<div class="price-tag-row" aria-label="選択肢（金額）">${options.map((o, i) => `<button type="button" class="price-tag" data-action="quiz-option" data-idx="${i}" lang="ja">${renderFurigana(o)}</button>`).join('')}</div>`
+    ? `<div class="price-tag-row" role="radiogroup" aria-label="Chọn một mức giá">${options.map((o, i) => `<button type="button" class="price-tag" data-action="quiz-option" data-idx="${i}" role="radio" aria-checked="false" lang="ja">${renderFurigana(o)}</button>`).join('')}</div>`
     : '';
   return {
     suspectNumeric,
     isPrice,
-    html: `${hint}${priceTags}<div class="quiz-options"${isPrice ? ' hidden' : ''}>${optionButtons(options, 'quiz-option')}</div>`,
+    html: `${hint}${priceTags}${singleChoiceOptions(options, { hidden: isPrice })}`,
   };
 }
 
 function renderMultiBody(options) {
   return `
       <p class="quiz-instruction">Chọn <strong>tất cả</strong> đáp án đúng rồi bấm Kiểm tra.</p>
-      <div class="quiz-options" role="group" aria-label="Các lựa chọn">${optionButtons(options, 'quiz-toggle', ' aria-pressed="false"')}</div>
+      <div class="quiz-options is-multi" role="group" aria-label="Chọn tất cả đáp án đúng">${optionButtons(options, 'quiz-toggle', ' aria-pressed="false"')}</div>
       <button type="button" class="study-btn quiz-check" data-action="quiz-check" disabled>Kiểm tra</button>`;
 }
 
@@ -377,6 +400,7 @@ function gradeChoice(container, button) {
     ? `${answerLabel(container.dataset.answerSource)}: ${targets[correct].textContent.trim()}`
     : 'Đáp án của câu này chưa được xác minh.';
   container.dataset.selectedIdx = String(selected);
+  targets.forEach((option) => option.setAttribute('aria-checked', String(Number(option.dataset.idx) === selected)));
   finish(container, answer);
   return { kind: 'choice', selected, correctIndex: correct, isCorrect: !referenceOnly && correct >= 0 ? selected === correct : null };
 }

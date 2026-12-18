@@ -264,8 +264,22 @@ function shownListening(question, mark) {
   } else if (plain(prompt) === plain(options[0]).replace(/^1\s+/, '') || /^CDを聞いて/.test(plain(prompt))) {
     prompt = '';
   }
+  options = numberedChoices(options, question.prompt);
   return { prompt: /^質問/.test(plain(prompt)) ? prompt : [mark, prompt].filter(Boolean).join(' '), options };
 }
+
+/**
+ * The book numbers its printed choices 1–4 ("1 新館の本の売り場"); most listening options were
+ * stored without the number. Choices the book prints as a list inside the sentence to circle
+ * ("（男の人 女の人 森さん）が教えます。") have no numbers, and bare-number options are the numbers.
+ */
+export function numberedChoices(options, prompt = '') {
+  const texts = options.map((option) => plain(option).trim());
+  if (texts.length < 2 || texts.some((text) => /^(?:\d+(?:[\s.．]|$)|[①-⑳])/.test(text))) return options;
+  if (plain(prompt).replace(/\s+/g, ' ').includes(`(${texts.join(' ')})`)) return options;
+  return options.map((option, index) => `${index + 1} ${option}`);
+}
+
 
 /** Blocks of one CD track each: { title, label, task, track, questions, transcript, scriptPage }. */
 export function listeningBlocks(lessonId, content) {

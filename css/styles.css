@@ -5063,3 +5063,52 @@ body.modal-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .passage-table-scroller.is-wide::after { transition: none; }
 }
+
+/* Answer markers (js/quiz-items.js). A one-answer question is a radio group with round markers;
+   only a choose-all question (the book's □ items) keeps square ones. Same in every lesson. */
+.quiz-options.is-single > .quiz-option,
+.quiz-options.is-multi > .quiz-option { position: relative; padding-left: 42px; }
+.reading-section .quiz-options.is-single > .quiz-option::before,
+.listening-section .quiz-options.is-single > .quiz-option::before,
+.quiz-options.is-single > .quiz-option::before,
+.reading-section .quiz-options.is-multi > .quiz-option::before,
+.listening-section .quiz-options.is-multi > .quiz-option::before,
+.quiz-options.is-multi > .quiz-option::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    transform: translateY(-50%);
+    border: 1.5px solid currentColor;
+    background: var(--bg-card);
+    font-size: 0;
+}
+.reading-section .quiz-options.is-single > .quiz-option::before,
+.listening-section .quiz-options.is-single > .quiz-option::before,
+.quiz-options.is-single > .quiz-option::before { border-radius: 50%; }
+.reading-section .quiz-options.is-multi > .quiz-option::before,
+.listening-section .quiz-options.is-multi > .quiz-option::before,
+.quiz-options.is-multi > .quiz-option::before { border-radius: 2px; }
+.reading-section .quiz-options.is-single > .quiz-option[aria-checked='true']::before,
+.listening-section .quiz-options.is-single > .quiz-option[aria-checked='true']::before,
+.quiz-options.is-single > .quiz-option[aria-checked='true']::before {
+    background: radial-gradient(circle, currentColor 0 3.5px, var(--bg-card) 4px);
+}
+.reading-section .quiz-options.is-multi > .quiz-option[aria-pressed='true']::before,
+.listening-section .quiz-options.is-multi > .quiz-option[aria-pressed='true']::before,
+.quiz-options.is-multi > .quiz-option[aria-pressed='true']::before {
+    content: '\2713';
+    display: grid;
+    place-items: center;
+    font: 700 12px/1 var(--font-sans);
+    color: var(--bg-card);
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+}
+.quiz-options.is-single > .quiz-option.is-correct::before { border-color: var(--accent-green); }
+.quiz-options.is-single > .quiz-option.is-correct:not([aria-checked='true'])::before {
+    background: radial-gradient(circle, var(--accent-green) 0 3.5px, var(--bg-card) 4px);
+}

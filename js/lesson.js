@@ -18,8 +18,8 @@ import { renderTutor } from './tutor.js';
 import { getQuestionClassification, getLessonImages, getVietnameseExplanation, getKanjiWordVietnamese } from './store.js';
 import { questionTypeInfo } from './question-types.js';
 import {
-  QUIZ_ACTIONS, bindTableScroll, handleQuizAction, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer,
-  renderPassageTable, renderQuizItem, reviewEntry,
+  QUIZ_ACTIONS, bindTableScroll, handleQuizAction, handleQuizKeydown, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer,
+  renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions,
 } from './quiz-items.js';
 import { listeningBlocks, passageParts, readingBlocks, readingIntro } from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
@@ -449,9 +449,7 @@ function renderRevisionItem(question, lessonId, index) {
   return `
     <div class="quiz-question" data-revision data-kind="choice" data-answer-source="ai-solved" data-review-prompt="${escapeHtml(question?.prompt || '')}" data-review-options="${escapeHtml(JSON.stringify(options))}" data-correct-idx="${correct}" data-review-key="${escapeHtml(`${lessonId}:r${index}`)}"${note ? ` data-revision-note="${escapeHtml(note)}"` : ''}>
       <div class="quiz-q-text" lang="ja">${renderFurigana(question?.prompt || '')}</div>
-      <div class="quiz-options">
-        ${options.map((option, optionIndex) => `<button type="button" class="quiz-option" data-action="quiz-option" data-idx="${optionIndex}" lang="ja">${renderFurigana(option)}</button>`).join('')}
-      </div>
+      ${singleChoiceOptions(options)}
       <div class="quiz-explain" role="status" hidden></div>
     </div>`;
 }
@@ -965,6 +963,7 @@ export function renderLesson(root, id) {
   };
 
   root.addEventListener('click', onClick);
+  root.addEventListener('keydown', handleQuizKeydown);
 
   // The book payload is fetched per category on demand (see js/book-content.js),
   // so the first paint may not have this lesson's body yet. lessons.json carries
@@ -989,6 +988,7 @@ export function renderLesson(root, id) {
   return {
     cleanup() {
       root.removeEventListener('click', onClick);
+      root.removeEventListener('keydown', handleQuizKeydown);
       closePopup();
       closeTutorModal();
       closeBookViewer();
