@@ -32,6 +32,55 @@ node scripts/link-and-deploy.mjs
 
 Migration phát hành nằm trong `supabase/migrations/`. Browser chỉ có quyền đọc trực tiếp tiến độ; thay đổi hoàn thành bài và thời gian học đi qua RPC đã xác thực.
 
+### Đợt 2026-12-18: giới hạn chống lạm dụng (`20261218090000_abuse_limits.sql`)
+
+Thứ tự bắt buộc: **áp schema trước, deploy function sau.** Các Edge Function mới gọi `consume_ai_budget` và `claim_lesson_review_refresh`; thiếu hai RPC này thì mọi tính năng AI trả 503 (cố ý "fail closed"), không còn rơi về bộ đếm trong bộ nhớ.
+
+```powershell
+npm run check
+node scripts/apply-schema.mjs      # áp toàn bộ supabase/schema.sql (đã gồm migration này, chạy lại an toàn)
+node scripts/verify-schema.mjs     # has_ai_budget_rpc / has_review_refresh_rpc / has_leaderboard_avatar_rpc phải là true
+node scripts/link-and-deploy.mjs   # deploy lại cả 6 function
+```
+
+Chỉ deploy lại các function đã đổi (thay `<ref>` bằng `SUPABASE_PROJECT_REF`; `SUPABASE_ACCESS_TOKEN` = `SUPABASE_PAT`):
+
+```powershell
+supabase functions deploy gemini-proxy --project-ref <ref>
+supabase functions deploy mint-live-token --project-ref <ref>
+supabase functions deploy exam-fetch --project-ref <ref>
+supabase functions deploy exam-review --project-ref <ref>
+supabase functions deploy exam-review-explain --project-ref <ref>
+supabase functions deploy lesson-review-quiz --project-ref <ref>
+```
+
+Secret tuỳ chọn (không đặt thì dùng mặc định):
+
+```powershell
+supabase secrets set AI_GLOBAL_DAILY_CALLS=2000 LESSON_REVIEW_REFRESH_COOLDOWN_MINUTES=360 --project-ref <ref>
+```
+
+Những gì đợt này thêm:
+
+| Giới hạn | Ở đâu | Giá trị |
+|---|---|---|
+| Lượt AI mỗi học viên / ngày (giờ Tokyo) | `consume_ai_budget` | 240 (`AI_DAILY_CALLS` trong `_shared/ai-budget.js`) |
+| Lượt AI toàn hệ thống / ngày | bảng `ai_global_ledger` | `AI_GLOBAL_DAILY_CALLS`, mặc định 2000 |
+| Kích thước request `gemini-proxy` | `_shared/proxy-request.js` | body 9M ký tự, system/user 32k, history 2000 lượt, schema 8k, audio 8M base64 → 413/400 |
+| Token Live | `mint-live-token` | dùng 1 lần, 1 phút để mở, phiên tối đa 15 phút, tính vào cùng ngân sách |
+| Lượt nộp đề thi | trigger `exam_attempts_rate_limit` | 20 / 24 giờ / học viên |
+| Giải thích đề | `exam-review-explain` | chỉ câu đã trả lời và sai; tối đa 30 câu, 24k ký tự / lượt |
+| Làm mới bộ "Ôn lại" dùng chung | `claim_lesson_review_refresh` | mỗi bài 1 lần / `LESSON_REVIEW_REFRESH_COOLDOWN_MINUTES` (mặc định 360) |
+| Thời gian học | `heartbeat_study_session` | cộng tối đa 1 lần / 50 giây, tối đa 12 giờ / ngày |
+| Hoàn thành bài | `set_lesson_completion` | 40 bài mới / ngày (lỗi `lesson_completion_daily_limit`) |
+| Chuỗi ngày học | `touch_user_streak` | chỉ tăng khi hôm nay có bài hoàn thành hoặc ≥ 60 giây học thật |
+| Tên hiển thị | CHECK `user_profiles_display_name_len` | ≤ 40 ký tự (tên dài hơn bị cắt khi áp migration) |
+| Bảng xếp hạng | `get_leaderboard` | không còn gửi ảnh upload; cột mới `has_avatar_photo`, ảnh lấy riêng qua `get_leaderboard_avatar(p_user_id)` |
+
+Rollback riêng đợt này: chạy `supabase/rollback/20261218_abuse_limits.sql` (khôi phục heartbeat, leaderboard, streak, completion cũ; bỏ trigger đề thi; giữ bảng mới). Sau đó **phải** deploy lại function của commit trước, vì function mới cần `consume_ai_budget`.
+
+Việc còn lại (chưa làm, cố ý): `gemini-proxy` vẫn nhận system prompt do client gửi, nên người dùng đã đăng nhập vẫn có thể dùng proxy cho mục đích khác trong phạm vi ngân sách. Muốn chặn hẳn phải dựng system prompt hoàn toàn ở server (tutor, luyện nói, chấm bài) — một thiết kế lại lớn. Các script cục bộ trong `scripts/` vẫn gửi key qua `?key=`; chúng không chạy trên server nhưng nên chuyển sang header `x-goog-api-key` khi sửa tới.
+
 ## Mục "Ôn lại" trong bài học
 
 Câu ôn thêm do AI soạn từ nội dung từng bài, nằm dưới phần 練習. Sinh bởi Edge Function `lesson-review-quiz` và lưu ở bảng **`lesson_review_quiz` — dùng chung cho mọi học viên**, không cache theo user: câu hỏi thuộc về bài học, mà quota Gemini free chỉ vài chục lượt/ngày nên cache theo user sẽ nhân số lần gọi lên bằng số người dùng.
@@ -40,7 +89,7 @@ Client chỉ được `select`; chỉ Edge Function ghi (service role), nên kh�
 
 Luật lọc/chống trùng nằm ở `supabase/functions/_shared/lesson-review-rules.js` — file JS thuần, Deno bundle cho function và Node import trong `tests/lesson-review.test.mjs`, nên test chạy đúng logic server chạy.
 
-Muốn soạn lại một bài: xoá dòng tương ứng trong `lesson_review_quiz`, lần mở bài kế tiếp sẽ sinh lại.
+Muốn soạn lại một bài: xoá dòng tương ứng trong `lesson_review_quiz`, lần mở bài kế tiếp sẽ sinh lại. Học viên bấm "làm mới" chỉ thay được bộ dùng chung mỗi `LESSON_REVIEW_REFRESH_COOLDOWN_MINUTES` phút một lần cho mỗi bài (ghi trong bảng `lesson_review_refresh`); trong thời gian chờ, function trả lại bộ hiện có kèm `refreshAvailable: false`. Khi xuất bản cho mọi người, danh sách "câu đã có" lấy từ sách trên server, không lấy `existing_prompts` client gửi.
 
 ## Thứ tự model Gemini
 

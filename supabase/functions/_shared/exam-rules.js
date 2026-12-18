@@ -1,0 +1,145 @@
+// supabase/functions/_shared/exam-rules.js
+// What the mock-exam Edge Functions may reveal, and to whom.
+//
+// exam_content holds the answer key, so every path that turns it into a
+// response or an AI prompt goes through one of these functions. Plain
+// JavaScript on purpose: Deno bundles it into exam-fetch, exam-review and
+// exam-review-explain, and Node imports the same file from
+// tests/exam-rules.test.mjs, so the tests pin what the server actually runs.
+
+/** What exam-review records as the learner's answer to a question left blank. */
+export const UNANSWERED_LABEL = '(không trả lời)';
+
+/** At most this many wrong answers are explained per attempt. */
+export const MAX_EXPLAINED_QUESTIONS = 30;
+
+/** Ceiling on the JSON list of questions sent to the model, in characters. */
+export const MAX_EXPLAIN_PROMPT_CHARS = 24_000;
+
+/** Per-field ceilings inside one explained question. */
+export const EXPLAIN_FIELD_LIMITS = Object.freeze({ prompt: 1_200, option: 300, referenceNote: 800 });
+
+/**
+ * Did the learner actually pick an answer for this graded row?
+ *
+ * Rows written since this module exists carry `answered`; older rows are read
+ * from their user_answer text, which exam-review has always set to
+ * UNANSWERED_LABEL for a blank.
+ * @param {Record<string, unknown> | null | undefined} row
+ */
+export function isAnsweredRow(row) {
+  if (!row || typeof row !== 'object') return false;
+  if (typeof row.answered === 'boolean') return row.answered;
+  const answer = typeof row.user_answer === 'string' ? row.user_answer.trim() : '';
+  return answer !== '' && answer !== UNANSWERED_LABEL;
+}
+
+/**
+ * The rows the AI explains: answered AND wrong, in exam order, capped.
+ *
+ * Unanswered questions used to count as "wrong", so submitting a single
+ * answer and asking for the explanation got the correct answer and a worked
+ * explanation for nearly every question in the sitting — the whole key.
+ * @param {unknown} detailedReview
+ * @param {number} [max]
+ * @returns {Array<Record<string, unknown>>}
+ */
+export function rowsToExplain(detailedReview, max = MAX_EXPLAINED_QUESTIONS) {
+  if (!Array.isArray(detailedReview)) return [];
+  return detailedReview
+    .filter((row) => row && typeof row === 'object' && !row.is_correct && isAnsweredRow(row))
+    .slice(0, Math.max(0, max));
+}
+
+/**
+ * The stored review as the browser may see it. The live row keeps the answer
+ * key for the explanation step; the browser only ever gets the correct answer
+ * — and any explanation — for a question it answered and got wrong.
+ * @param {unknown} detailedReview
+ */
+export function forClient(detailedReview) {
+  if (!Array.isArray(detailedReview)) return [];
+  return detailedReview.map((row) => {
+    const entry = /** @type {Record<string, unknown>} */ (row ?? {});
+    if (!entry.is_correct && isAnsweredRow(entry)) return entry;
+    if (entry.is_correct) return { ...entry, correct_answer: '' };
+    return { ...entry, correct_answer: '', explanation: '', remediation_rule: '' };
+  });
+}
+
+const clip = (value, max) => String(value ?? '').slice(0, max);
+
+/**
+ * The question list for the explanation prompt, bounded in count and size.
+ * Items are added in exam order until the next one would push the JSON past
+ * `maxChars`; the ids that made it in are returned so only those rows are
+ * updated with the model's answer.
+ *
+ * @param {Array<Record<string, unknown>>} rows from rowsToExplain
+ * @param {Map<string, { prompt: string, options: string[], answerIndex: number, referenceNote: string }>} byId
+ * @param {number} [maxChars]
+ * @returns {{ items: Array<Record<string, unknown>>, ids: Set<string>, json: string }}
+ */
+export function buildExplainItems(rows, byId, maxChars = MAX_EXPLAIN_PROMPT_CHARS) {
+  const items = [];
+  const ids = new Set();
+  let size = 2; // "[]"
+  for (const row of rows) {
+    const id = String(row.question_id ?? '');
+    const q = byId.get(id);
+    if (!q) continue;
+    const options = (q.options || []).map((option) => clip(option, EXPLAIN_FIELD_LIMITS.option));
+    const item = {
+      questionId: id,
+      prompt: clip(q.prompt, EXPLAIN_FIELD_LIMITS.prompt),
+      options,
+      userAnswerText: clip(row.user_answer, EXPLAIN_FIELD_LIMITS.option),
+      // The key comes from exam_content, not the stored row.
+      correctAnswerText: options[q.answerIndex] ?? clip(row.correct_answer, EXPLAIN_FIELD_LIMITS.option),
+      referenceNote: clip(q.referenceNote, EXPLAIN_FIELD_LIMITS.referenceNote),
+    };
+    const encoded = JSON.stringify(item);
+    if (size + encoded.length + 1 > maxChars) break;
+    size += encoded.length + 1;
+    items.push(item);
+    ids.add(id);
+  }
+  return { items, ids, json: JSON.stringify(items) };
+}
+
+const str = (value) => (typeof value === 'string' ? value : undefined);
+const strings = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []);
+
+/**
+ * Exam content with every answer-bearing field removed, by allowlist.
+ *
+ * Spreading `...section` / `...part` forwarded whatever else the stored JSON
+ * carried — a transcript, an answer grid, a note — so the shape the browser
+ * sees is now spelled out field by field: what js/exam.js renders, nothing else.
+ * @param {Record<string, unknown>} content
+ */
+export function sanitizeExamContent(content) {
+  const sections = Array.isArray(content?.sections) ? content.sections : [];
+  return {
+    level: str(content?.level),
+    sitting: str(content?.sitting),
+    sections: sections.filter((s) => s && typeof s === 'object').map((section) => ({
+      id: str(section.id),
+      nameJa: str(section.nameJa),
+      parts: (Array.isArray(section.parts) ? section.parts : []).filter((p) => p && typeof p === 'object').map((part) => ({
+        part: str(part.part),
+        instructionJa: str(part.instructionJa),
+        passages: (Array.isArray(part.passages) ? part.passages : []).filter((p) => p && typeof p === 'object').map((passage) => ({
+          id: str(passage.id),
+          text: str(passage.text),
+        })),
+        questions: (Array.isArray(part.questions) ? part.questions : []).filter((q) => q && typeof q === 'object').map((q) => ({
+          number: typeof q.number === 'number' ? q.number : undefined,
+          passageId: str(q.passageId),
+          prompt: str(q.prompt),
+          options: strings(q.options),
+        })),
+      })),
+    })),
+  };
+}

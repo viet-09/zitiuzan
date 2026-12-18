@@ -60,3 +60,59 @@ export function targetQuestionCount(existingCount) {
   const scaled = Math.round((Number(existingCount) || 0) * 0.9);
   return Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, scaled));
 }
+
+/** How many printed prompts are listed as "do not repeat", and how long each may be. */
+export const MAX_EXISTING_PROMPTS = 120;
+export const MAX_PROMPT_CHARS = 400;
+
+/** Default per-lesson cooldown before the shared set may be replaced again. */
+export const DEFAULT_REFRESH_COOLDOWN_MINUTES = 360;
+
+const cleanPrompts = (list) => (Array.isArray(list) ? list : [])
+  .map((value) => (typeof value === 'string' ? value.trim().slice(0, MAX_PROMPT_CHARS) : ''))
+  .filter(Boolean);
+
+/**
+ * The prompts printed in one book lesson, read from the server's own copy of
+ * the book: its 練習 practice and, for reading/listening, its questions.
+ * @param {unknown} lesson one entry of data/book/<category>.json
+ * @returns {string[]}
+ */
+export function bookPrompts(lesson) {
+  if (!lesson || typeof lesson !== 'object') return [];
+  const questions = [
+    ...(Array.isArray(lesson.practice) ? lesson.practice : []),
+    ...(Array.isArray(lesson.questions) ? lesson.questions : []),
+  ];
+  return cleanPrompts(questions.map((q) => (q && typeof q === 'object' ? q.prompt : ''))).slice(0, MAX_EXISTING_PROMPTS);
+}
+
+/**
+ * Which prompts the generator is told not to repeat.
+ *
+ * When the result is published to the table every learner reads, nothing the
+ * caller sent may shape it: the list comes from the server's copy of the book
+ * plus the set being replaced. Only a private, unpublished generation (no
+ * server corpus configured) still uses the prompts the client listed.
+ *
+ * @param {{ publish: boolean, serverPrompts?: string[], clientPrompts?: unknown, previousPrompts?: string[] }} input
+ * @returns {{ fromBook: string[], existing: string[] }}
+ */
+export function promptsForGeneration({ publish, serverPrompts = [], clientPrompts = [], previousPrompts = [] }) {
+  const fromBook = publish ? cleanPrompts(serverPrompts) : cleanPrompts(clientPrompts);
+  const limited = fromBook.slice(0, MAX_EXISTING_PROMPTS);
+  return { fromBook: limited, existing: [...limited, ...cleanPrompts(previousPrompts)] };
+}
+
+/**
+ * The refresh cooldown from the LESSON_REVIEW_REFRESH_COOLDOWN_MINUTES secret,
+ * in seconds. Missing or invalid values fall back to the default; the
+ * database never accepts less than a minute.
+ * @param {unknown} raw
+ * @returns {number}
+ */
+export function refreshCooldownSeconds(raw) {
+  const minutes = Number(String(raw ?? '').trim());
+  const value = Number.isFinite(minutes) && minutes > 0 ? minutes : DEFAULT_REFRESH_COOLDOWN_MINUTES;
+  return Math.max(60, Math.round(Math.min(value, 30 * 24 * 60) * 60));
+}

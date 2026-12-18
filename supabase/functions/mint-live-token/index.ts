@@ -8,10 +8,14 @@
 // Response: { accessToken: string, expiresAt: string }
 //
 // Reference: https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens
-// The token is single-use (uses:1), must start a session within 1 minute
-// (newSessionExpireTime), and that session may run for up to 30 minutes
-// (expireTime). js/live.js connects with `?access_token=` against the
-// *v1alpha* "Constrained" WebSocket variant.
+// Every token is bounded three ways (TOKEN_LIMITS below): single-use
+// (uses: 1), it must open its session within 1 minute (newSessionExpireTime),
+// and that session ends after 15 minutes (expireTime) — the same ceiling
+// Google puts on an audio-only Live session, so no real call is cut short.
+// It is pinned to one allow-listed Live model, and minting it spends one call
+// from the same durable daily AI budget, per learner and shared, as every
+// other AI feature (consume_ai_budget). js/live.js connects with
+// `?access_token=` against the *v1alpha* "Constrained" WebSocket variant.
 //
 // The auth_tokens.create request schema constraining a token to a specific
 // Live model/config is `bidiGenerateContentSetup` (verified directly against
@@ -25,15 +29,18 @@
 //   GEMINI_API_KEYS      — comma-separated pool of Google AI Studio keys
 //                          (see _shared/gemini-key-pool.ts; falls back to
 //                          the single GEMINI_API_KEY secret if unset)
+//   AI_GLOBAL_DAILY_CALLS — optional; calls per Tokyo day across ALL learners
 //   SUPABASE_URL         — auto-injected
-//   SUPABASE_ANON_KEY    — auto-injected (used only to forward the user's JWT)
+//   SUPABASE_ANON_KEY    — auto-injected (used only to verify the user's JWT)
+//   SUPABASE_SERVICE_ROLE_KEY — auto-injected (charges the durable AI budget)
 //
 // Deploy:
 //   supabase functions deploy mint-live-token --project-ref <ref>
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiKeyFailover } from '../_shared/gemini-key-pool.ts';
-import { AI_BUDGET_MESSAGE, spendAiCall } from '../_shared/ai-budget.js';
+import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
+import { readJsonBody } from '../_shared/proxy-request.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -42,12 +49,21 @@ declare const Deno: {
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const AI_GLOBAL_DAILY_CALLS = configuredGlobalDailyCap();
 const DEFAULT_LIVE_MODEL = Deno.env.get('GEMINI_LIVE_MODEL') ?? 'gemini-3.1-flash-live-preview';
 
 const ALLOWED_LIVE_MODELS = new Set([
   'gemini-3.1-flash-live-preview',
   'gemini-2.5-flash-native-audio-latest',
 ]);
+
+/** How far one minted token reaches. */
+const TOKEN_LIMITS = Object.freeze({
+  uses: 1,
+  newSessionWindowMs: 60_000,
+  sessionMs: 15 * 60_000,
+});
 
 // Minting a session token happens once per call, not per message — a much
 // tighter window than the chat proxy's rate limit is appropriate.
@@ -84,7 +100,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405);
 
-  if (!hasGeminiKeys() || !SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  if (!hasGeminiKeys() || !SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
     return jsonResponse({ error: 'Server misconfigured: missing secrets' }, 500);
   }
 
@@ -104,19 +120,25 @@ Deno.serve(async (req) => {
   if (isRateLimited(user.id)) {
     return jsonResponse({ error: 'Rate limit exceeded, please slow down' }, 429);
   }
-  if (!(await spendAiCall(sb))) return jsonResponse({ error: AI_BUDGET_MESSAGE }, 429);
 
-  let raw: { model?: unknown } = {};
-  try {
-    raw = await req.json();
-  } catch {
-    // Body is optional — model falls back to DEFAULT_LIVE_MODEL below.
-  }
+  // Body is optional — model falls back to DEFAULT_LIVE_MODEL below — but it
+  // is tiny, so anything large is refused rather than parsed.
+  const body = await readJsonBody(req, 2_000);
+  if (!body.ok && body.status === 413) return jsonResponse({ error: body.error }, 413);
+  const raw = (body.ok && body.value && typeof body.value === 'object' ? body.value : {}) as { model?: unknown };
+
+  // Same durable budget as every other AI feature; fails closed.
+  const service = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const budget = await chargeAiBudget(service, user.id, { globalMax: AI_GLOBAL_DAILY_CALLS });
+  if (!budget.ok) return jsonResponse({ error: budget.message, reason: budget.reason }, budget.status);
+
   const model = typeof raw.model === 'string' && ALLOWED_LIVE_MODELS.has(raw.model) ? raw.model : DEFAULT_LIVE_MODEL;
 
   const now = Date.now();
-  const expireTime = new Date(now + 30 * 60_000).toISOString();
-  const newSessionExpireTime = new Date(now + 60_000).toISOString();
+  const expireTime = new Date(now + TOKEN_LIMITS.sessionMs).toISOString();
+  const newSessionExpireTime = new Date(now + TOKEN_LIMITS.newSessionWindowMs).toISOString();
 
   const attempt = await withGeminiKeyFailover<string>(async (key) => {
     try {
@@ -127,7 +149,7 @@ Deno.serve(async (req) => {
           'x-goog-api-key': key,
         },
         body: JSON.stringify({
-          uses: 1,
+          uses: TOKEN_LIMITS.uses,
           expireTime,
           newSessionExpireTime,
           bidiGenerateContentSetup: {

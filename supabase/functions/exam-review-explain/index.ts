@@ -13,6 +13,11 @@
 // Auth: Supabase verifies the Authorization JWT automatically. Anonymous → 401.
 // Idempotent: if the attempt was already explained (or has nothing wrong to
 // explain), returns the existing row without calling Gemini again.
+//
+// Only questions the learner ANSWERED and got wrong are explained, at most
+// MAX_EXPLAINED_QUESTIONS of them and within MAX_EXPLAIN_PROMPT_CHARS of prompt
+// (_shared/exam-rules.js). Blank questions used to count as wrong, so one
+// answered question unlocked the key and an explanation for the whole sitting.
 // Secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (auto-injected),
 //          GEMINI_API_KEYS — comma-separated pool of keys (see
 //          _shared/gemini-key-pool.ts; falls back to the single
@@ -20,8 +25,9 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-pool.ts';
-import { textFromResponse } from '../_shared/gemini-models.js';
-import { AI_BUDGET_MESSAGE, spendAiCall } from '../_shared/ai-budget.js';
+import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
+import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
+import { buildExplainItems, forClient, rowsToExplain } from '../_shared/exam-rules.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -33,6 +39,7 @@ const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 // Empty unless an operator pins one; the shared chain supplies the rest.
 const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? '';
+const AI_GLOBAL_DAILY_CALLS = configuredGlobalDailyCap();
 
 const COOLDOWN_MS = 15_000;
 const lastCallByUser = new Map<string, number>();
@@ -89,28 +96,25 @@ function questionId(q: { section: string; part: string; number: number }): strin
   return `${q.section}:${q.part}:${q.number}`;
 }
 
-/** Live rows keep the answer key for the explanation step; never hand it to
- *  the browser for a question the learner has not already got wrong. */
-function forClient(detailedReview: unknown) {
-  if (!Array.isArray(detailedReview)) return [];
-  return detailedReview.map((row) => {
-    const entry = (row ?? {}) as Record<string, unknown>;
-    return entry.is_correct ? { ...entry, correct_answer: '' } : entry;
-  });
-}
-
 async function callGemini(systemInstruction: string, prompt: string, schema: Record<string, unknown>) {
   const attempt = await withGeminiModelFallback<unknown>(GEMINI_MODEL, async (model, key) => {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${key}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.3, responseMimeType: 'application/json', responseSchema: schema },
-      }),
-    });
+    let res: Response;
+    try {
+      // The key rides in the x-goog-api-key header, never in the URL.
+      res = await fetch(generateContentUrl(model), {
+        method: 'POST',
+        headers: geminiHeaders(key),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.3, responseMimeType: 'application/json', responseSchema: schema },
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (err) {
+      const timedOut = (err as { name?: string })?.name === 'TimeoutError';
+      return { ok: false, status: timedOut ? 504 : 502, errorText: String(err).slice(0, 200) };
+    }
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
       return { ok: false, status: res.status, errorText: detail.slice(0, 300) };
@@ -194,7 +198,7 @@ Deno.serve(async (req) => {
   } catch {
     return jsonResponse({ error: 'Body must be JSON' }, 400);
   }
-  const attemptId = typeof raw.attempt_id === 'string' ? raw.attempt_id : '';
+  const attemptId = typeof raw?.attempt_id === 'string' ? raw.attempt_id : '';
   if (!attemptId) return jsonResponse({ error: 'attempt_id is required' }, 400);
 
   // RLS ("exam attempts read self") scopes this to the caller's own attempt —
@@ -208,11 +212,14 @@ Deno.serve(async (req) => {
   if (!attempt) return jsonResponse({ error: 'Attempt not found' }, 404);
 
   const detailedReview = Array.isArray(attempt.detailed_review) ? attempt.detailed_review : [];
-  const wrongRows = detailedReview.filter((r: Record<string, unknown>) => !r.is_correct);
+  // Answered AND wrong, in exam order, capped — never a blank question. A row
+  // already sent to the model once (explain_attempted) is not sent again, so a
+  // row the model skipped cannot make every later click call Gemini again.
+  const pending = rowsToExplain(detailedReview)
+    .filter((r: Record<string, unknown>) => !r.explanation && !r.explain_attempted);
 
   // Already explained (or nothing to explain) — return as-is, no Gemini call.
-  const alreadyExplained = wrongRows.length === 0 || wrongRows.every((r: Record<string, unknown>) => r.explanation);
-  if (alreadyExplained) {
+  if (pending.length === 0) {
     return jsonResponse({
       session_id: attempt.id,
       timestamp: attempt.created_at,
@@ -231,7 +238,6 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Cooldown active, please wait a moment' }, 429);
   }
   lastCallByUser.set(user.id, Date.now());
-  if (!(await spendAiCall(authedClient))) return jsonResponse({ error: AI_BUDGET_MESSAGE }, 429);
 
   const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -246,17 +252,16 @@ Deno.serve(async (req) => {
   if (examErr || !examRow) return jsonResponse({ error: 'Failed to load exam content' }, 500);
 
   const byId = new Map(flattenQuestions(examRow.content as Record<string, unknown>).map((q) => [questionId(q), q]));
-  const wrongForAi = wrongRows
-    .map((r: Record<string, unknown>) => {
-      const q = byId.get(String(r.question_id));
-      if (!q) return null;
-      // The answer key comes from exam_content, not from the stored row: the
-      // stored row only carries the answer for questions the learner answered
-      // wrongly, so an unanswered question would arrive with an empty key.
-      const correctAnswerText = q.options[q.answerIndex] ?? String(r.correct_answer ?? '');
-      return { ...q, id: String(r.question_id), userAnswerText: String(r.user_answer ?? ''), correctAnswerText };
-    })
-    .filter((w: unknown): w is NonNullable<typeof w> => w !== null);
+  // Bounded in count and in characters; `explainedIds` is what made it in, and
+  // the only rows the model's answer may write to. Rows that did not fit are
+  // left pending for the next request, which sends the next batch.
+  const { items: wrongForAi, ids: explainedIds, json: wrongJson } = buildExplainItems(pending, byId);
+  if (wrongForAi.length === 0) return jsonResponse({ error: 'Không tìm thấy câu cần giải thích trong đề.' }, 422);
+
+  // Durable per-learner + shared daily budget; fails closed. Charged only
+  // once the request is known to reach Gemini.
+  const budget = await chargeAiBudget(serviceClient, user.id, { globalMax: AI_GLOBAL_DAILY_CALLS });
+  if (!budget.ok) return jsonResponse({ error: budget.message, reason: budget.reason }, budget.status);
 
   let weaknessTags: string[] = [];
   let retestQuestions: unknown[] = [];
@@ -264,14 +269,7 @@ Deno.serve(async (req) => {
   try {
     const reviewPrompt = [
       'Danh sách câu sai (JSON), mỗi câu có prompt/options/userAnswerText/correctAnswerText/referenceNote (referenceNote là ghi chú tham khảo gốc, có thể tiếng Trung — chỉ dùng để tra cứu, không copy nguyên văn):',
-      JSON.stringify(wrongForAi.map((w) => ({
-        questionId: w.id,
-        prompt: w.prompt,
-        options: w.options,
-        userAnswerText: w.userAnswerText,
-        correctAnswerText: w.correctAnswerText,
-        referenceNote: w.referenceNote.slice(0, 800),
-      }))),
+      wrongJson,
     ].join('\n');
     const reviewResult = await callGemini(
       'Bạn là gia sư JLPT. Với mỗi câu sai, giải thích bằng tiếng Việt: vì sao lựa chọn của người học sai (lỗi/hiểu nhầm thường gặp) và quy tắc ngữ pháp/từ vựng đúng cho đáp án chính xác, có ví dụ minh họa ngắn. Dùng referenceNote làm tài liệu tra cứu, diễn giải lại bằng tiếng Việt — không sao chép nguyên văn tiếng Trung. remediationRule là một câu ngắn nêu quy tắc cần nhớ. Cuối cùng, tổng hợp weaknessTags: danh sách ngắn (tiếng Việt) các điểm yếu kỹ thuật cốt lõi rút ra từ toàn bộ câu sai (ví dụ: "Nhầm lẫn thể bị động-sai khiến", "Nhầm trợ từ に và で"). Trả về JSON đúng schema.',
@@ -280,14 +278,22 @@ Deno.serve(async (req) => {
     );
     const byQid = new Map((reviewResult.items ?? []).map((it: Record<string, unknown>) => [it.questionId, it]));
     for (const row of detailedReview) {
-      if (row.is_correct) continue;
+      // Only the rows that were actually sent; a hallucinated id for any other
+      // question (a blank one included) is ignored.
+      if (!explainedIds.has(String(row.question_id))) continue;
+      row.explain_attempted = true;
       const aiItem = byQid.get(row.question_id) as Record<string, unknown> | undefined;
       if (aiItem) {
-        row.explanation = aiItem.explanation ?? '';
-        row.remediation_rule = aiItem.remediationRule ?? '';
+        row.explanation = String(aiItem.explanation ?? '').slice(0, 4000);
+        row.remediation_rule = String(aiItem.remediationRule ?? '').slice(0, 1000);
       }
     }
-    weaknessTags = Array.isArray(reviewResult.weaknessTags) ? reviewResult.weaknessTags.slice(0, 10) : [];
+    const freshTags = Array.isArray(reviewResult.weaknessTags)
+      ? reviewResult.weaknessTags.map((tag: unknown) => String(tag).slice(0, 200))
+      : [];
+    // A later batch adds to what an earlier one diagnosed.
+    const earlierTags = Array.isArray(attempt.weakness_tags) ? attempt.weakness_tags.map(String) : [];
+    weaknessTags = [...new Set([...earlierTags, ...freshTags])].slice(0, 10);
   } catch (err) {
     console.error('AI review generation failed:', err);
     return jsonResponse({ error: 'Không thể tạo nhận xét AI lúc này, vui lòng thử lại.' }, 502);
@@ -305,10 +311,14 @@ Deno.serve(async (req) => {
       retestPrompt,
       RETEST_SCHEMA,
     );
-    retestQuestions = Array.isArray(retestResult.questions) ? retestResult.questions : [];
+    retestQuestions = Array.isArray(retestResult.questions) ? retestResult.questions.slice(0, retestCount) : [];
   } catch (err) {
     console.error('Retest generation failed:', err);
     // Explanations already succeeded — degrade gracefully, just no retest this time.
+  }
+  // A later batch whose retest failed keeps the one an earlier batch wrote.
+  if (retestQuestions.length === 0 && Array.isArray(attempt.retest_questions)) {
+    retestQuestions = attempt.retest_questions;
   }
 
   const { error: updateErr } = await serviceClient

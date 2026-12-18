@@ -36,43 +36,53 @@ test('exam-review only reveals the answer to the questions the learner got wrong
   );
 });
 
-test('exam-review-explain never hands the key of a correct answer to the browser', () => {
+test('exam-review-explain never hands the key of a correct or blank answer to the browser', () => {
   const source = read('supabase/functions/exam-review-explain/index.ts');
-  assert.match(source, /function forClient\(/);
-  assert.match(
-    source,
-    /entry\.is_correct \? \{ \.\.\.entry, correct_answer: '' \} : entry/,
-    'a correct question must not carry its answer to the client',
-  );
-  // The live key is re-read from exam_content, so an unanswered question
-  // still has the right answer when the AI explains it.
-  assert.match(
-    source,
-    /const correctAnswerText = q\.options\[q\.answerIndex\]/,
-    'the explanation step must take the key from exam_content',
-  );
+  assert.match(source, /import \{ buildExplainItems, forClient, rowsToExplain \} from '\.\.\/_shared\/exam-rules\.js';/);
+  assert.doesNotMatch(source, /function forClient\(/, 'one forClient, shared and tested (tests/exam-rules.test.mjs)');
+  // Only answered-and-wrong rows are explained, and only the rows actually
+  // sent may receive the model's answer.
+  assert.match(source, /const pending = rowsToExplain\(detailedReview\)/);
+  assert.match(source, /if \(!explainedIds\.has\(String\(row\.question_id\)\)\) continue;/);
+  assert.doesNotMatch(source, /filter\(\(r: Record<string, unknown>\) => !r\.is_correct\)/, 'unanswered rows must not count as wrong');
+  // The live key is re-read from exam_content.
+  const rules = read('supabase/functions/_shared/exam-rules.js');
+  assert.match(rules, /correctAnswerText: options\[q\.answerIndex\]/, 'the explanation step must take the key from exam_content');
 });
 
-test('the shared review-quiz table is not written from a client-supplied corpus', () => {
+test('the shared review-quiz table is not written from a client-supplied corpus or prompt list', () => {
   // The set is read by every learner, so a crafted corpus would seed it.
   const source = read('supabase/functions/lesson-review-quiz/index.ts');
   assert.match(source, /async function fetchLessonCorpus\(/, 'the corpus must come from the server');
   assert.match(
     source,
-    /if \(publish\) \{[\s\S]{0,200}from\('lesson_review_quiz'\)[\s\S]{0,120}upsert/,
+    /if \(publish\) \{[\s\S]{0,200}from\('lesson_review_quiz'\)[\s\S]{0,300}upsert/,
     'the shared row must only be written for a server-side corpus',
   );
-  assert.match(
-    source,
-    /const publish = serverCorpus !== null;/,
-    'a client-supplied corpus must not be published',
-  );
+  assert.match(source, /const publish = server !== null;/, 'a client-supplied corpus must not be published');
+  // The do-not-repeat list of a published set comes from the server's book.
+  assert.match(source, /promptsForGeneration\(\{\s+publish,\s+serverPrompts: server\?\.prompts \?\? \[\],\s+clientPrompts: raw\.existing_prompts,/);
+  assert.doesNotMatch(source, /const fromBook = Array\.isArray\(raw\.existing_prompts\)/);
 });
 
-test('the AI quota is enforced by a durable ledger, not an in-memory map', () => {
+test('replacing the shared review set waits out a per-lesson cooldown kept in the database', () => {
+  const source = read('supabase/functions/lesson-review-quiz/index.ts');
+  const handler = source.slice(source.indexOf('Deno.serve'));
+  assert.match(handler, /const replacesShared = publish && refresh && previous\.length > 0;/);
+  const dryRun = handler.indexOf("p_dry_run: true");
+  const spend = handler.indexOf('chargeAiBudget(');
+  const claim = handler.indexOf("rpc('claim_lesson_review_refresh'", dryRun + 1);
+  assert.ok(dryRun > 0 && dryRun < spend, 'the cooldown is checked before any budget is spent');
+  assert.ok(claim > spend, 'the slot is claimed atomically once the budget is paid');
+  assert.ok(claim < handler.indexOf('withGeminiModelFallback<'), 'and before Gemini is called');
+  assert.match(handler, /refreshAvailable: false/, 'inside the cooldown the current set comes back, not an error');
+  assert.match(source, /created_at: new Date\(\)\.toISOString\(\)/, 'a replaced set restarts the cooldown');
+});
+
+test('the AI quota is enforced by a durable ledger that fails closed', () => {
   const source = read('supabase/functions/gemini-proxy/index.ts');
-  assert.match(source, /consume_ai_calls/, 'the proxy must charge the durable ledger');
-  assert.match(source, /RATE_LIMIT_DAILY/);
+  assert.match(source, /chargeAiBudget\(service, user\.id/, 'the proxy must charge the durable ledger');
+  assert.doesNotMatch(source, /falling back to in-memory/);
 
   const schema = read('supabase/schema.sql');
   assert.match(schema, /create table if not exists public\.ai_call_ledger/);

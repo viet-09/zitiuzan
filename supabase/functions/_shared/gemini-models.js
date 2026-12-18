@@ -66,3 +66,49 @@ export function textFromResponse(body) {
   if (!Array.isArray(parts)) return '';
   return parts.map((part) => (typeof part?.text === 'string' ? part.text : '')).join('').trim();
 }
+
+/** Root of the Gemini REST API every Edge Function calls. */
+export const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+
+/**
+ * The generateContent endpoint for one model. Deliberately carries no API key:
+ * a `?key=` query string ends up in fetch error messages, proxy logs and stack
+ * traces, so the key travels in the x-goog-api-key header instead
+ * (see geminiHeaders).
+ * @param {string} model
+ * @returns {string}
+ */
+export function generateContentUrl(model) {
+  return `${GEMINI_API_BASE}/models/${encodeURIComponent(String(model || ''))}:generateContent`;
+}
+
+/**
+ * Request headers for a Gemini REST call, with the key in a header.
+ * @param {string} key
+ * @returns {Record<string, string>}
+ */
+export function geminiHeaders(key) {
+  return { 'Content-Type': 'application/json', 'x-goog-api-key': String(key || '') };
+}
+
+/**
+ * Replace every occurrence of a secret in a piece of text before it is logged
+ * or returned. Upstream error bodies and exception strings are copied into
+ * logs verbatim; this keeps an API key out of them even if a future endpoint
+ * starts echoing it back.
+ * @param {unknown} text
+ * @param {Iterable<string>} secrets
+ * @returns {string}
+ */
+export function redactSecrets(text, secrets) {
+  let out = String(text ?? '');
+  for (const secret of secrets || []) {
+    const value = String(secret || '');
+    // Very short values are not keys and would shred ordinary words.
+    if (value.length < 8) continue;
+    out = out.split(value).join('[redacted]');
+    const encoded = encodeURIComponent(value);
+    if (encoded !== value) out = out.split(encoded).join('[redacted]');
+  }
+  return out;
+}

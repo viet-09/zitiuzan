@@ -26,7 +26,11 @@ const verificationQuery = `
     'policies', (select count(*) from pg_policies where schemaname = 'public'),
     'curriculum_lessons', (select count(*) from public.curriculum_lessons),
     'has_completion_rpc', to_regprocedure('public.set_lesson_completion(text,text,boolean)') is not null,
-    'has_heartbeat_rpc', to_regprocedure('public.heartbeat_study_session(uuid,boolean)') is not null
+    'has_heartbeat_rpc', to_regprocedure('public.heartbeat_study_session(uuid,boolean)') is not null,
+    -- 20261218090000_abuse_limits: the Edge Functions fail closed (503) without these.
+    'has_ai_budget_rpc', to_regprocedure('public.consume_ai_budget(uuid,integer,integer)') is not null,
+    'has_review_refresh_rpc', to_regprocedure('public.claim_lesson_review_refresh(text,integer,boolean)') is not null,
+    'has_leaderboard_avatar_rpc', to_regprocedure('public.get_leaderboard_avatar(uuid)') is not null
   ) as verification;
 `;
 
@@ -63,5 +67,11 @@ if (env.SUPABASE_PAT) {
     select count(*)::int as n from pg_policies where schemaname = 'public';
   `);
   console.log('POLICIES:', polCount.rows[0].n);
+  const abuseLimits = await client.query(`
+    select to_regprocedure('public.consume_ai_budget(uuid,integer,integer)') is not null as has_ai_budget_rpc,
+           to_regprocedure('public.claim_lesson_review_refresh(text,integer,boolean)') is not null as has_review_refresh_rpc,
+           to_regprocedure('public.get_leaderboard_avatar(uuid)') is not null as has_leaderboard_avatar_rpc;
+  `);
+  console.log('ABUSE LIMITS (20261218090000):', JSON.stringify(abuseLimits.rows[0]));
   await client.end();
 }

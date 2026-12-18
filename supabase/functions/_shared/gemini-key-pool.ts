@@ -13,7 +13,7 @@
 //
 //   supabase secrets set GEMINI_API_KEYS="key1,key2,key3" --project-ref <ref>
 
-import { MODEL_FALLBACK_STATUSES, modelChain } from './gemini-models.js';
+import { MODEL_FALLBACK_STATUSES, modelChain, redactSecrets } from './gemini-models.js';
 import { createCooldownLedger } from './gemini-cooldown.js';
 
 declare const Deno: { env: { get(name: string): string | undefined } };
@@ -76,7 +76,19 @@ export async function withGeminiKeyFailover<T>(
     const key = KEY_POOL[idx];
     if (cooldowns.blocked(scope, key, now)) continue;
 
-    const result = await attempt(key);
+    let result: GeminiTry<T>;
+    try {
+      result = await attempt(key);
+    } catch (err) {
+      // An attempt that throws instead of reporting is a transient upstream
+      // fault; never let its message (which could carry a URL) escape raw.
+      result = { ok: false, status: 502, errorText: String(err) };
+    }
+    // Whatever upstream wrote back is logged and bubbled up; the key must not
+    // ride along with it. Keys go in the x-goog-api-key header, never the URL,
+    // but an error body or exception string is still scrubbed here so no
+    // caller has to remember to.
+    if (!result.ok) result = { ...result, errorText: redactSecrets(result.errorText, KEY_POOL).slice(0, 300) };
     if (result.ok) {
       cooldowns.clear(scope, key);
       stickyIndex = idx;

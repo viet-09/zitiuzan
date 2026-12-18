@@ -4,9 +4,18 @@
 //
 // POST /functions/v1/lesson-review-quiz
 // Body: { lesson_id: "g1d1", content: {...}, existing_prompts: ["…"], refresh?: true }
-// `content` is only used as a fallback corpus, and a set generated from it is
-// returned to the caller without being stored — see fetchLessonCorpus.
-// Response: { lessonId, questions: [{prompt, options, answerIndex, note}], cached }
+// `content` and `existing_prompts` are only used as a fallback, and a set
+// generated from them is returned to the caller without being stored — see
+// fetchLessonCorpus. A published set is shaped by the server's copy of the
+// book alone.
+// Response: { lessonId, questions: [{prompt, options, answerIndex, note}], cached,
+//             refreshAvailable?: false }
+//
+// `refresh` replaces the set every learner sees, so it is limited per lesson,
+// across all learners, by a cooldown stored in the database
+// (claim_lesson_review_refresh; LESSON_REVIEW_REFRESH_COOLDOWN_MINUTES,
+// default 6 h). A refresh inside the cooldown gets the current set back with
+// `refreshAvailable: false`.
 //
 // The result is stored in public.lesson_review_quiz, which is shared by every
 // learner rather than cached per user. That is the whole point: the questions
@@ -20,9 +29,17 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-pool.ts';
-import { MIN_QUESTIONS, sanitiseQuestions, targetQuestionCount } from '../_shared/lesson-review-rules.js';
-import { textFromResponse } from '../_shared/gemini-models.js';
-import { AI_BUDGET_MESSAGE, spendAiCall } from '../_shared/ai-budget.js';
+import {
+  MIN_QUESTIONS,
+  bookPrompts,
+  promptsForGeneration,
+  refreshCooldownSeconds,
+  sanitiseQuestions,
+  targetQuestionCount,
+} from '../_shared/lesson-review-rules.js';
+import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
+import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
+import { readJsonBody } from '../_shared/proxy-request.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -34,6 +51,8 @@ const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 // Empty unless an operator pins one; the shared chain supplies the rest.
 const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? '';
+const AI_GLOBAL_DAILY_CALLS = configuredGlobalDailyCap();
+const REFRESH_COOLDOWN_SECONDS = refreshCooldownSeconds(Deno.env.get('LESSON_REVIEW_REFRESH_COOLDOWN_MINUTES'));
 
 const COOLDOWN_MS = 20_000;
 const lastCallByUser = new Map<string, number>();
@@ -63,7 +82,7 @@ function jsonResponse(body: unknown, status = 200) {
  * to a table every learner reads, so a crafted corpus would seed the shared
  * practice set with whatever answers its author wanted.
  */
-async function fetchLessonCorpus(lessonId: string): Promise<string | null> {
+async function fetchLessonCorpus(lessonId: string): Promise<{ corpus: string; prompts: string[] } | null> {
   if (!CORPUS_BASE_URL) return null;
   try {
     const res = await fetch(`${CORPUS_BASE_URL}/data/book/manifest.json`, { signal: AbortSignal.timeout(8_000) });
@@ -78,7 +97,7 @@ async function fetchLessonCorpus(lessonId: string): Promise<string | null> {
     if (!bookRes.ok) return null;
     const book = await bookRes.json();
     const lesson = book?.[lessonId];
-    return lesson ? JSON.stringify(lesson) : null;
+    return lesson ? { corpus: JSON.stringify(lesson), prompts: bookPrompts(lesson) } : null;
   } catch {
     return null;
   }
@@ -144,12 +163,12 @@ Deno.serve(async (req) => {
   const { data: { user }, error: userErr } = await scoped.auth.getUser();
   if (userErr || !user) return jsonResponse({ error: 'Invalid session' }, 401);
 
-  let raw: { lesson_id?: unknown; content?: unknown; existing_prompts?: unknown; refresh?: unknown } = {};
-  try {
-    raw = await req.json();
-  } catch {
-    return jsonResponse({ error: 'Body must be JSON' }, 400);
-  }
+  // A lesson digest is ~15k characters; anything far beyond is not the app.
+  const body = await readJsonBody(req, 200_000);
+  if (!body.ok) return jsonResponse({ error: body.error }, body.status);
+  const raw = (body.value && typeof body.value === 'object' ? body.value : {}) as {
+    lesson_id?: unknown; content?: unknown; existing_prompts?: unknown; refresh?: unknown;
+  };
 
   const lessonId = typeof raw.lesson_id === 'string' ? raw.lesson_id.trim() : '';
   if (!/^[a-z0-9_-]{1,64}$/i.test(lessonId)) return jsonResponse({ error: 'Bad lesson id' }, 400);
@@ -160,8 +179,9 @@ Deno.serve(async (req) => {
 
   // Shared cache first: the overwhelming majority of requests end here, which
   // is what keeps this affordable on the free tier. `refresh` is the learner
-  // asking for a different set, so it skips the read — but it still pays the
-  // cooldown below, because it spends real quota on everyone's behalf.
+  // asking for a different set, so it skips the read — but it pays both the
+  // per-learner cooldown and the per-lesson one below, because it spends real
+  // quota and replaces what everyone else studies.
   const refresh = raw.refresh === true;
   const { data: cached } = await service
     .from('lesson_review_quiz')
@@ -185,22 +205,54 @@ Deno.serve(async (req) => {
   // Trusted corpus first. Without one the generator still runs for the caller
   // who asked, but its output is not published to the shared table — see the
   // `publish` flag where the row is written.
-  const serverCorpus = await fetchLessonCorpus(lessonId);
-  const publish = serverCorpus !== null;
-  const content = serverCorpus
+  const server = await fetchLessonCorpus(lessonId);
+  const publish = server !== null;
+  const content = server?.corpus
     ?? (typeof raw.content === 'string' ? raw.content : JSON.stringify(raw.content ?? ''));
   if (content.trim().length < 40) return jsonResponse({ error: 'Lesson content is empty' }, 400);
-  // Charged only once the request is known to reach Gemini.
-  if (!(await spendAiCall(scoped))) return jsonResponse({ error: AI_BUDGET_MESSAGE }, 429);
-  const fromBook = Array.isArray(raw.existing_prompts)
-    ? raw.existing_prompts.filter((p): p is string => typeof p === 'string').map((p) => p.slice(0, 400))
-    : [];
+
+  // Replacing a set every learner already has is limited per lesson, across
+  // all learners, by a cooldown kept in the database (an isolate's memory
+  // would forget it on every cold start). Inside the window the caller simply
+  // gets the current set back — no error, nothing spent.
+  const replacesShared = publish && refresh && previous.length > 0;
+  if (replacesShared) {
+    const { data: ready, error: readyErr } = await service.rpc('claim_lesson_review_refresh', {
+      p_lesson_id: lessonId, p_cooldown_seconds: REFRESH_COOLDOWN_SECONDS, p_dry_run: true,
+    });
+    if (readyErr || ready !== true) {
+      if (readyErr) console.error('claim_lesson_review_refresh (dry run) failed:', readyErr.message);
+      return jsonResponse({ lessonId, questions: previous, cached: true, refreshAvailable: false });
+    }
+  }
+
+  // Charged only once the request is known to reach Gemini. Fails closed.
+  const budget = await chargeAiBudget(service, user.id, { globalMax: AI_GLOBAL_DAILY_CALLS });
+  if (!budget.ok) return jsonResponse({ error: budget.message, reason: budget.reason }, budget.status);
+
+  if (replacesShared) {
+    // The atomic claim: of two refreshes that both passed the dry run, one wins.
+    const { data: claimed, error: claimErr } = await service.rpc('claim_lesson_review_refresh', {
+      p_lesson_id: lessonId, p_cooldown_seconds: REFRESH_COOLDOWN_SECONDS,
+    });
+    if (claimErr || claimed !== true) {
+      if (claimErr) console.error('claim_lesson_review_refresh failed:', claimErr.message);
+      return jsonResponse({ lessonId, questions: previous, cached: true, refreshAvailable: false });
+    }
+  }
+
   // A refresh has to differ from the set being replaced as well, or "làm mới"
-  // hands back the same questions in a new order.
+  // hands back the same questions in a new order. When the result is
+  // published, the client's list is ignored: the server's book decides.
   const previousPrompts = previous
     .map((question: unknown) => (question && typeof question === 'object' ? String((question as { prompt?: unknown }).prompt ?? '') : ''))
     .filter(Boolean);
-  const existing = [...fromBook, ...previousPrompts];
+  const { fromBook, existing } = promptsForGeneration({
+    publish,
+    serverPrompts: server?.prompts ?? [],
+    clientPrompts: raw.existing_prompts,
+    previousPrompts,
+  });
 
   const want = targetQuestionCount(fromBook.length);
   const prompt = buildPrompt(content, existing, want);
@@ -208,11 +260,12 @@ Deno.serve(async (req) => {
   let usedModel = '';
   const attempt = await withGeminiModelFallback<ReturnType<typeof sanitiseQuestions>>(GEMINI_MODEL, async (model, key) => {
     usedModel = model;
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${key}`;
     try {
-      const res = await fetch(url, {
+      // The key rides in the x-goog-api-key header, never in the URL.
+      const res = await fetch(generateContentUrl(model), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: geminiHeaders(key),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: {
@@ -247,7 +300,9 @@ Deno.serve(async (req) => {
   if (publish) {
     const { error: writeErr } = await service
       .from('lesson_review_quiz')
-      .upsert({ lesson_id: lessonId, questions: attempt.value, model: usedModel });
+      // created_at moves with every write: it is when the set everyone sees
+      // was last replaced, which the refresh cooldown reads.
+      .upsert({ lesson_id: lessonId, questions: attempt.value, model: usedModel, created_at: new Date().toISOString() });
     // A failed write only costs the next reader one more generation.
     if (writeErr) console.error('lesson-review-quiz cache write failed:', writeErr.message);
   }
