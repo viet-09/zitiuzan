@@ -11,6 +11,8 @@ import sys
 class RevalidatingHandler(http.server.SimpleHTTPRequestHandler):
     # Keep-alive: the app loads ~60 ES modules at once, one connection each under HTTP/1.0.
     protocol_version = "HTTP/1.1"
+    # Older Pythons (and some Windows registries) have no type for the WebP page scans.
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".webp": "image/webp"}
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")
