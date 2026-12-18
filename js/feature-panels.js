@@ -142,7 +142,7 @@ function renderPlanCard(plan, settings) {
       <div class="exam-plan__top">
         <div>
           <p class="eyebrow"><span lang="ja">試験日</span> · Ngày thi</p>
-          <h3 id="exam-plan-title" class="exam-plan__title">${hasDate ? escapeHtml(longDate(plan.targetDate)) : 'Bạn thi kỳ nào?'}</h3>
+          <h3 id="exam-plan-title" class="exam-plan__title" tabindex="-1">${hasDate ? escapeHtml(longDate(plan.targetDate)) : 'Bạn thi kỳ nào?'}</h3>
           ${status ? `<p class="plan-status" data-tone="${status.tone}">${status.label}</p>` : ''}
         </div>
         ${countdown}
@@ -299,6 +299,10 @@ export function renderPlanBand(container, { animate = false, announce = '', focu
     window.addEventListener(GOAL_REACHED_EVENT, () => {
       if (activeBand?.isConnected) renderPlanBand(activeBand, { animate: true });
     });
+    // The session length picked in "Hôm nay học gì?" changes the plan's session advice.
+    document.addEventListener('change', (event) => {
+      if (event.target.matches?.('[data-study-minutes]') && activeBand?.isConnected) queueMicrotask(() => renderPlanBand(activeBand));
+    });
   }
   const settings = getSettings();
   const plan = currentPlan();
@@ -341,7 +345,8 @@ export function renderPlanBand(container, { animate = false, announce = '', focu
       } else {
         setSettings({ studyMinutes: Number(minutes) });
       }
-      rerender({ focus: '#exam-plan-title' });
+      // After the re-render the change listener queued, so focus lands on the new card.
+      queueMicrotask(() => rerender({ focus: '#exam-plan-title', announce: `Đã đổi sang phiên ${minutes} phút.` }));
       return;
     }
     if (event.target.closest('[data-reminder-ics]')) {
