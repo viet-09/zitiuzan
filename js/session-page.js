@@ -261,7 +261,9 @@ export function renderStudySession(root) {
     paint();
   };
 
-  root.onclick = (event) => {
+  // #app is shared by every route: the handler must leave with this page, or a
+  // click on the next route would still run session logic (see cleanup below).
+  const onClick = (event) => {
     const target = event.target;
     const session = sessionStore.active();
     if (target.closest('[data-session-home]')) return navigate('#/');
@@ -326,8 +328,15 @@ export function renderStudySession(root) {
     }
     return undefined;
   };
+  root.onclick = onClick;
   paint();
-  return { preserveScroll: false, cleanup: () => { disposed = true; } };
+  return {
+    preserveScroll: false,
+    cleanup: () => {
+      disposed = true;
+      if (root.onclick === onClick) root.onclick = null;
+    },
+  };
 }
 
 /** The bar a lesson shows while it is the current step of today's session ('' otherwise). */
