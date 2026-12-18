@@ -569,9 +569,9 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
   const selected = reveal ? question.selectedIndex ?? -1 : state.answers.get(key) ?? -1;
   const correct = reveal ? question.answerIndex : -1;
   const options = Array.isArray(question.options) ? question.options : [];
-  // exam-fetch's allowlist does not forward `audioOnly`, so a listening
-  // question printed nowhere on the paper arrives as one with no prompt. Treat
-  // it as audio-only rather than render an empty "(3)" with bare options.
+  // exam-fetch forwards `audioOnly`; a listening question with no prompt is
+  // also treated as audio-only, for content served before that field was
+  // allowlisted, rather than render an empty "(3)" with bare options.
   const audioOnly = question.audioOnly === true
     || (section === 'listening' && !String(question.prompt ?? '').trim());
 

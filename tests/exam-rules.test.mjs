@@ -84,3 +84,17 @@ test('exam content reaches the browser by allowlist only', () => {
   assert.deepEqual(safe.sections[0].parts[0].passages[0], { id: 'p1', text: '本文' });
   assert.deepEqual(sanitizeExamContent(null).sections, []);
 });
+
+test('an audio-only listening stub keeps its flag and nothing answer-bearing', () => {
+  const safe = sanitizeExamContent({
+    sections: [{ id: 'listening', parts: [{ part: '1', questions: [
+      { number: 3, prompt: '', options: ['1', '2', '3', '4'], answerIndex: 2, referenceNote: 'x', audioOnly: true },
+      { number: 4, prompt: '問', options: ['a'], audioOnly: 'yes' },
+    ] }] }],
+  });
+  const [stub, other] = safe.sections[0].parts[0].questions;
+  assert.equal(stub.audioOnly, true);
+  assert.equal(stub.answerIndex, undefined);
+  assert.equal(stub.referenceNote, undefined);
+  assert.equal(Object.hasOwn(other, 'audioOnly'), false, 'only a real true is forwarded');
+});

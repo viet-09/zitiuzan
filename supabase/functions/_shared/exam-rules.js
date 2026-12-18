@@ -138,6 +138,9 @@ export function sanitizeExamContent(content) {
           passageId: str(q.passageId),
           prompt: str(q.prompt),
           options: strings(q.options),
+          // A listening item printed nowhere on the paper: the browser shows
+          // 1-4 answer buttons instead of an empty question. Not answer-bearing.
+          ...(q.audioOnly === true ? { audioOnly: true } : {}),
         })),
       })),
     })),
