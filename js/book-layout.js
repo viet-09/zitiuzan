@@ -99,6 +99,7 @@ const PAGE_POINTERS = [
   [/右の?ページ/, '右ページ', 'các bảng ngay bên dưới'],
   [/右の文章/, '右の文章', 'bài đọc ở phần 問題 bên dưới'],
   [/左の文章/, '左の文章', 'bài đọc ngay bên trên'],
+  [/左のように/, '左のように', 'sơ đồ bố cục ngay bên trên'],
   [/左ページの会話に続く/, '左ページの会話', 'hội thoại ở phần 練習 bên trên'],
   [/右の値札/, '右の値札', 'hình thẻ giá ngay bên dưới câu hỏi', 'in ở bên phải câu hỏi'],
 ];
@@ -162,6 +163,8 @@ export function readingBlocks(lessonId, content) {
       ...(isInstruction ? { instruction: withoutAnswerPage(first) } : {}),
       text: isInstruction ? rest.join('\n') : String(passage?.text ?? ''),
       figure: FIGURES[`${lessonId}:p${index}`],
+      layout: passageLayout(lessonId, index),
+      storedIndex: index,
     };
   });
   const questions = numbered(lessonId, content?.questions);
@@ -184,6 +187,35 @@ export function readingBlocks(lessonId, content) {
   const hasPractice = /^(練習|次の会話文)/.test(plain(questions[0]?.prompt));
   const stored = passages[0]?.label === '練習' ? passages.shift() : null;
   const practice = hasPractice ? practiceQuestion(questions.shift(), stored) : null;
+  // A passage of nothing but an asterisk note whose mark is in the 練習 conversation (r1d6) is that
+  // conversation's footnote: it goes under the conversation instead of after the 問題 texts.
+  if (practice) {
+    for (let index = passages.length - 1; index >= 0; index -= 1) {
+      const { title, label, text } = passages[index];
+      const lines = linesOf(text);
+      if (title || label || !lines.length || !lines.every((line) => STAR_NOTE.test(plain(line).trim()))) continue;
+      const placed = withNotesByMarks([...practice.conversation, ...lines]);
+      if (placed.at(-1) === lines.at(-1) && !practice.conversation.some((line) => /[*＊]/.test(plain(line)))) continue;
+      practice.conversation = placed;
+      practice.shown = { prompt: [linesOf(practice.shown.prompt)[0], ...placed].join('\n') };
+      practice.notesFrom = [...listOf(practice.notesFrom), passages[index].storedIndex];
+      passages.splice(index, 1);
+    }
+  }
+  // Footnotes stored as a passage of their own (r2d1) belong to the passage above them, where
+  // passageSegments sets each asterisk note under the line that carries its mark.
+  for (let index = passages.length - 1; index > 0; index -= 1) {
+    const { title, label, text } = passages[index];
+    const lines = linesOf(text);
+    const isNote = (line) => STAR_NOTE.test(plain(line).trim()) || /^[（(]注\d*[）)]/.test(plain(line).trim());
+    if (title || label || !lines.length || !lines.every(isNote) || passages[index - 1].figure) continue;
+    passages[index - 1] = {
+      ...passages[index - 1],
+      text: `${passages[index - 1].text}\n${text}`,
+      notesFrom: [...listOf(passages[index - 1].notesFrom), passages[index].storedIndex, ...listOf(passages[index].notesFrom)],
+    };
+    passages.splice(index, 1);
+  }
   const problem = Math.max(0, passages.findIndex(({ label }) => label === '問題'));
   return [
     toBlock(passages.slice(0, problem), []),
@@ -191,6 +223,153 @@ export function readingBlocks(lessonId, content) {
     toBlock(passages.slice(problem), questions.map((question) => (/左ページ/.test(plain(question.prompt))
       ? { ...question, leftPage: practice?.conversation || [] } : question))),
   ].filter((block) => block.passages.length || block.questions.length);
+}
+
+/* ---------- Intro boxes: diagrams, cartoon speech, the text inside a sample picture ---------- */
+
+/**
+ * What the week-5/6 intro boxes print beside their text, by passage ("lesson:pN"):
+ * - characters: lines spoken by the book's cartoon characters in speech bubbles;
+ * - structure: the box is a diagram of the article's parts ("第1段落：…", "結論①：…"), with
+ *   `group` for a bracket the book draws over several rows;
+ * - pictureText: how many first lines only spell out the text printed inside the sample picture.
+ */
+const PASSAGE_LAYOUTS = {
+  'r5d6:p0': { characters: ['ボクは『総まとめ』で勉強してるよ。', 'このページは「書評」っていうタイトルだよ！'] },
+  // The page that prints this box is not among the source scans; the line sits where the other
+  // intro pages print their character's speech bubble, so it is shown as one.
+  'r6d1:p0': { characters: ['切らないと食べにくい。'] },
+  'r6d2:p0': { pictureText: 6 },
+  'r6d3:p0': { structure: true, characters: ['ボクが言いたいことは…', 'あなたのことなんか聞いてない！'] },
+  'r6d4:p0': { structure: true, characters: ['結論の部分と説明の部分を区別して読めば難しくありません。', 'その区別ができないボクはどうするの？'] },
+  'r6d5:p0': { structure: true, characters: ['これ何？'] },
+  'r6d6:p0': {
+    structure: true,
+    group: { first: '第2段落', last: '第5段落', label: '（第2～第5段落 ＝ 話）', name: '話' },
+    characters: ['全体の構成がわかったら、問いを先に読むと効果的です。'],
+  },
+};
+
+/** The layout notes of one passage, or undefined. */
+export function passageLayout(lessonId, passageIndex) {
+  return PASSAGE_LAYOUTS[`${lessonId}:p${passageIndex}`];
+}
+
+const CIRCLED = /^[①-⑳]/;
+// "第1段落：…" — a label of a few characters, then the full-width colon.
+const STRUCTURE_ROW = /^([^：:]{1,12})：\s*(.*)$/;
+
+/** Where the visible character at `count` starts in a line with {base|reading} markup; -1 past the end. */
+function markupIndex(line, count) {
+  let visible = 0;
+  for (const token of String(line).matchAll(/\{([^{}|]+)\|[^{}]+\}|[\s\S]/g)) {
+    if (visible === count) return token.index;
+    visible += token[1] ? token[1].length : 1;
+  }
+  return visible === count ? String(line).length : -1;
+}
+
+/** The label and text of a "label：text" line, furigana kept on both sides. */
+function splitStructureRow(line) {
+  const match = STRUCTURE_ROW.exec(plain(line));
+  const cut = match ? markupIndex(line, match[1].length) : -1;
+  if (cut < 0) return null;
+  return { label: line.slice(0, cut).trim(), text: line.slice(cut).replace(/^[：:]\s*/, '').trim() };
+}
+
+/**
+ * A passage as the segments it is printed in: { type: 'text', text } for ordinary lines (tables
+ * included), 'tip' for a ★ remark with its English, 'choices' for a run of short ①②③ items,
+ * 'structure' ({ rows, flow, group }) for a diagram, 'characters' for cartoon speech and
+ * 'picture' for the lines that only transcribe a sample picture.
+ */
+// A footnote keyed by asterisks: "* …", "＊＊ …".
+const STAR_NOTE = /^([*＊]{1,3})\s*(?=\S)/;
+const starsOf = (value) => value.replace(/＊/g, '*');
+
+/**
+ * Lines with each asterisk footnote moved up to just after the line that carries its mark
+ * (the book prints them under the whole page, which on a phone is screens away).
+ */
+export function withNotesByMarks(lines) {
+  const body = [...lines];
+  const notes = body.filter((line) => STAR_NOTE.test(plain(line).trim()));
+  for (const note of notes) {
+    const mark = starsOf(STAR_NOTE.exec(plain(note).trim())[1]);
+    const without = body.filter((line) => line !== note);
+    const marked = (line) => {
+      const shown = starsOf(plain(line));
+      if (STAR_NOTE.test(plain(line).trim())) return false;
+      // The exact mark, not part of a longer run of asterisks.
+      return new RegExp(`(^|[^*])${mark.replace(/\*/g, '\\*')}(?!\\*)`).test(shown);
+    };
+    const at = without.findIndex(marked);
+    if (at < 0) continue;
+    without.splice(at + 1, 0, note);
+    body.splice(0, body.length, ...without);
+  }
+  return body;
+}
+
+export function passageSegments(text, layout = {}) {
+  const lines = withNotesByMarks(linesOf(text));
+  const characters = new Set(listOf(layout?.characters));
+  const segments = [];
+  const push = (type, line) => {
+    const last = segments.at(-1);
+    if (last?.type === type && type !== 'structure') last.lines.push(line);
+    else segments.push({ type, lines: [line] });
+  };
+  const pictureCount = Number(layout?.pictureText) || 0;
+  lines.forEach((line, index) => {
+    const shown = plain(line).trim();
+    if (index < pictureCount) return push('picture', line);
+    if (characters.has(shown)) return push('characters', line);
+    if (layout?.structure && (shown === '↓' || STRUCTURE_ROW.test(shown)) && !/^[（(]注/.test(shown)) {
+      let last = segments.at(-1);
+      if (last?.type !== 'structure') {
+        last = { type: 'structure', rows: [], flow: false, group: null };
+        segments.push(last);
+      }
+      if (shown === '↓') { last.flow = true; return undefined; }
+      const row = splitStructureRow(line);
+      const group = layout.group;
+      const at = group ? plain(row.text).indexOf(group.label) : -1;
+      if (at >= 0) {
+        // The bracket's label was read into the row beside it; it belongs to the bracket.
+        row.text = row.text.slice(0, markupIndex(row.text, at)).trim();
+        last.group = group;
+      }
+      last.rows.push(row);
+      return undefined;
+    }
+    if (STAR_NOTE.test(shown)) return push('note', line);
+    // A ★ remark, any Japanese line that goes with it, and the English that translates them.
+    const previous = segments.at(-1);
+    const english = (value) => /[A-Za-z]/.test(value) && !/[\u3040-\u30ff\u3400-\u9fff]/.test(value);
+    const tipOpen = previous?.type === 'tip' && (english(shown) || !previous.lines.some((entry) => english(plain(entry))));
+    const englishAhead = lines.slice(index + 1).find((next) => !CIRCLED.test(plain(next)));
+    if (/^★/.test(shown) || (tipOpen && (english(shown) || english(plain(englishAhead || ''))))) return push('tip', line);
+    if (CIRCLED.test(shown) && shown.length <= 20 && !/。/.test(shown)) return push('choices', line);
+    return push('text', line);
+  });
+  // A lone ①… line is ordinary text; only a run of three or more reads as a list of choices.
+  for (const segment of segments) {
+    if (segment.type === 'choices' && segment.lines.length < 3) segment.type = 'text';
+    if (segment.type === 'structure' && segment.group) {
+      const names = segment.rows.map((row) => plain(row.label).trim());
+      const from = names.indexOf(segment.group.first);
+      const to = names.indexOf(segment.group.last);
+      segment.rows.forEach((row, index) => { row.grouped = from >= 0 && index >= from && index <= to; });
+    }
+  }
+  // Merge text that a demoted list split in two.
+  return segments.reduce((merged, segment) => {
+    const last = merged.at(-1);
+    if (segment.type === 'text' && last?.type === 'text') last.lines.push(...segment.lines);
+    else merged.push(segment);
+    return merged;
+  }, []).map((segment) => (segment.type === 'structure' ? segment : { type: segment.type, text: segment.lines.join('\n'), lines: segment.lines }));
 }
 
 /** A passage's lines, with each run of "a | b | c" lines turned into { rows } of a table. */
@@ -403,7 +582,47 @@ export function numberedChoices(options, prompt = '') {
 }
 
 
-/** Blocks of one CD track each: { title, label, task, track, questions, transcript, scriptPage }. */
+/**
+ * The worked example (例をやってみよう) printed on chapter 2's day pages, one entry per example CD
+ * track: the step it goes with, the choices printed for it, and the script and answer the page
+ * prints under "スクリプトを読みながら確認しましょう" (none of which the stored script holds).
+ */
+const WORKED_EXAMPLES = {
+  l2d1: [{
+    label: '例',
+    step: '{最初|さいしょ}の{文|ぶん}を{注意|ちゅうい}して{聞|き}いて、そのあと、それに{対|たい}する3つの{返事|へんじ}の{中|なか}から、{最|もっと}もよいものを{一|ひと}つ{選|えら}んでください。',
+    script: [
+      'その{仕事|しごと}、{引|ひ}き{受|う}けないほうがいいんじゃないの？',
+      '1　そうだよね、やっぱり{引|ひ}き{受|う}けたほうがいいよね。',
+      '2　うん、でも、もう{引|ひ}き{受|う}けちゃったんだよ。',
+      '3　いや、どうしても{引|ひ}き{受|う}けることはできないよ。',
+    ],
+    answer: '{答|こた}えは2{番|ばん}です。',
+    notes: ['{引|ひ}き{受|う}ける：to take (a job)'],
+  }],
+  l2d3: [{
+    label: '例 ①',
+    step: '{最初|さいしょ}の{説明|せつめい}と{質問|しつもん}を{聞|き}いたあと、{選択肢|せんたくし}をじっくり{読|よ}みましょう。',
+    choices: ['1　{味|あじ}が{気|き}に{入|い}っているから', '2　{店員|てんいん}がかわいいから', '3　{栄養|えいよう}のある{野菜|やさい}を{使|つか}っているから', '4　{量|りょう}が{多|おお}いから'],
+  }, {
+    label: '例 ②',
+    step: '{話|はなし}を{聞|き}いて、{選択肢|せんたくし}の{中|なか}から{質問|しつもん}の{答|こた}えとして{最|もっと}もよいものを{一|ひと}つ{選|えら}んでください。',
+    script: [
+      '{昼休|ひるやす}みのあと、{男|おとこ}の{人|ひと}と{女|おんな}の{人|ひと}が{話|はな}しています。{男|おとこ}の{人|ひと}は、どうしてまた{同|おな}じラーメン{屋|や}に{行|い}きましたか。',
+      '{男|おとこ}：{今日|きょう}、またいつものラーメン{屋|や}へ{行|い}ったんだ。',
+      '{女|おんな}：えっ？　{昨日|きのう}{行|い}って、もう{二度|にど}と{行|い}かないって{怒|おこ}ってたじゃない。',
+      '{男|おとこ}：そう、あそこの{店員|てんいん}の{女|おんな}の{子|こ}、かわいいんだけど、{態度|たいど}がなってなくてね…。',
+      '{女|おんな}：{私|わたし}も{行|い}ったことあるけど、{味|あじ}だって、{値段|ねだん}だって{普通|ふつう}じゃない？',
+      '{男|おとこ}：うーん、おれにとっては、{味|あじ}より{何|なに}より、あの{量|りょう}が{魅力|みりょく}なんだよね。{大食|おおぐ}いだから…。',
+      '{女|おんな}：まあ、{野菜|やさい}が{多|おお}いところは{体|からだ}にはいいかも。',
+      '{男|おとこ}の{人|ひと}はどうしてまた{同|おな}じラーメン{屋|や}に{行|い}きましたか。',
+    ],
+    answer: '{答|こた}えは4{番|ばん}です。',
+    notes: ['{態度|たいど}がなってない＝{態度|たいど}が{悪|わる}い', '{量|りょう}が{魅力|みりょく}＝{量|りょう}が{多|おお}いのが{気|き}に{入|い}っている'],
+  }],
+};
+
+/** Blocks of one CD track each: { title, label, task, track, questions, transcript, scriptPage, example }. */
 export function listeningBlocks(lessonId, content) {
   const questions = numbered(lessonId, content?.questions);
   const tracks = [...listOf(content?.audioTracks)];
@@ -412,6 +631,7 @@ export function listeningBlocks(lessonId, content) {
   const script = splitScript(content?.script);
   const sections = LISTENING_SECTIONS[lessonId]
     || { '': [...Array(Math.max(0, tracks.length - questions.length)).fill(0), ...questions.map(() => 1)] };
+  const examples = [...(WORKED_EXAMPLES[lessonId] || [])];
   return Object.entries(sections).flatMap(([section, counts], sectionIndex) => {
     const form = SECTION_FORMS[lessonId]?.[sectionIndex] || '';
     const isNumbered = counts.filter(Boolean).length > 1;
@@ -422,11 +642,13 @@ export function listeningBlocks(lessonId, content) {
     return counts.map((count, position) => {
       if (count) number += 1;
       const task = count ? trackTasks.shift() || null : null;
+      const example = count ? null : examples.shift() || null;
       return {
+        example,
         title: position === 0 ? heading : '',
         instruction: position === 0 ? instruction : '',
         form: position === 0 ? LISTENING_FORMS[form] || '' : '',
-        label: !count ? '例' : isNumbered ? `${number}番` : '',
+        label: !count ? example?.label || '例' : isNumbered ? `${number}番` : '',
         task: task?.vi || '',
         taskJa: task?.ja || '',
         track: tracks.shift() || null,

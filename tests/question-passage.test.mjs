@@ -78,11 +78,12 @@ test('no listening question is mistaken for a dialogue prompt', () => {
 /* ---------- Reading: the book's printed order ---------- */
 
 // P = passage, Q = question, by stored index; " · " separates what the page prints in turn.
+// "P2+P3": passage 3 holds only footnotes, printed with the passage (or 練習 question) above it.
 const READING_ORDER = {
-  r1d1: 'P0 · Q0 · P1 P2 P3 · Q1 Q2', r1d2: 'P0 · Q0 · P1 P2 · Q1 Q2', r1d3: 'P0 P1 · Q0 Q1',
-  r1d4: 'P0 · Q0 · P1 P2 · Q1 Q2', r1d5: 'P0 · Q0 · P1 P2 · Q1 Q2', r1d6: 'P0 · Q0 · P1 P2 P3 · Q1 Q2',
+  r1d1: 'P0 · Q0 · P1 P2+P3 · Q1 Q2', r1d2: 'P0 · Q0 · P1+P2 · Q1 Q2', r1d3: 'P0 P1 · Q0 Q1',
+  r1d4: 'P0 · Q0 · P1 P2 · Q1 Q2', r1d5: 'P0 · Q0 · P1+P2 · Q1 Q2', r1d6: 'P0 · Q0+P3 · P1 P2 · Q1 Q2',
   r1d7: 'P0 P1 P2 · Q0 Q1 · P3 · Q2 Q3',
-  r2d1: 'P0 · Q0 · P1 P2 P3 P4 · Q1 Q2', r2d2: 'P0 · Q0 · P1 P2 P3 · Q1 Q2', r2d3: 'P0 · Q0 · P1 · Q1 Q2',
+  r2d1: 'P0 · Q0 · P1 P2 P3+P4 · Q1 Q2', r2d2: 'P0 · Q0 · P1 P2+P3 · Q1 Q2', r2d3: 'P0 · Q0 · P1 · Q1 Q2',
   r2d4: 'P0 P1 · Q0 · P2 P3 · Q1 Q2', r2d5: 'P0 P1 · Q0 · P2 P3 · Q1 Q2', r2d6: 'P0 P1 · Q0 · P2 · Q1 Q2',
   r2d7: 'P0 P1 · Q0 Q1 · P2 · Q2 Q3',
   // Weeks 3 and 4 store the 練習 conversation as passage 0; it is printed inside question 0.
@@ -98,15 +99,16 @@ const READING_ORDER = {
   r6d7: 'P0 · Q0 Q1 · P1 · Q2 Q3 · P2 · Q4 Q5 Q6 Q7',
 };
 
-/** Which stored passage a laid-out one is: its text, or its text after the instruction line. */
-const passageIndex = (lesson, passage) => lesson.passages.findIndex(({ text }) => text === passage.text || text.endsWith(`\n${passage.text}`));
+/** Which stored passage a laid-out one is (book-layout records it, and the footnote passages it took in). */
+const passageIndex = (lesson, passage) => passage.storedIndex;
+const withNotes = (label, item) => [label, ...(item.notesFrom || []).map((index) => `P${index}`)].join('+');
 
 test('every reading lesson prints each question right under the passages it needs', () => {
   assert.deepEqual(Object.keys(READING_ORDER).sort(), Object.keys(reading).sort());
   for (const [lessonId, lesson] of Object.entries(reading)) {
     const order = readingBlocks(lessonId, lesson).map(({ passages, questions }) => [
-      passages.map((passage) => `P${passageIndex(lesson, passage)}`).join(' '),
-      questions.map((question) => `Q${question._originalIndex}`).join(' '),
+      passages.map((passage) => withNotes(`P${passageIndex(lesson, passage)}`, passage)).join(' '),
+      questions.map((question) => withNotes(`Q${question._originalIndex}`, question)).join(' '),
     ].filter(Boolean).join(' · ')).join(' · ');
     assert.equal(order, READING_ORDER[lessonId], lessonId);
   }
@@ -117,7 +119,10 @@ test('no reading passage or question is lost or shown twice', () => {
     const blocks = readingBlocks(lessonId, lesson);
     const questions = blocks.flatMap((block) => block.questions.map((question) => question._originalIndex));
     assert.deepEqual([...questions].sort((a, b) => a - b), lesson.questions.map((_, index) => index), `${lessonId} questions`);
-    const shown = blocks.flatMap((block) => block.passages.map((passage) => passageIndex(lesson, passage)));
+    const shown = blocks.flatMap((block) => [
+      ...block.passages.flatMap((passage) => [passageIndex(lesson, passage), ...(passage.notesFrom || [])]),
+      ...block.questions.flatMap((question) => question.notesFrom || []),
+    ]);
     const carried = blocks.flatMap((block) => block.questions)
       .filter((question) => question.conversation && lesson.passages[0]?.text.endsWith(question.conversation.join('\n'))).map(() => 0);
     assert.deepEqual([...shown, ...carried].sort((a, b) => a - b), lesson.passages.map((_, index) => index), `${lessonId} passages`);
@@ -148,7 +153,8 @@ test('a question about the 左ページ reopens that conversation, or says the p
   const lines = (lessonId) => Object.fromEntries(readingBlocks(lessonId, reading[lessonId]).flatMap(({ questions }) => questions)
     .filter((question) => question.leftPage).map((question) => [question._originalIndex, question.leftPage.length]));
   assert.deepEqual(lines('r1d4'), { 1: 7, 2: 7 });
-  assert.deepEqual(lines('r1d6'), { 1: 7 });
+  // r1d6: the conversation's ＊ footnote now sits under the line that carries the mark.
+  assert.deepEqual(lines('r1d6'), { 1: 8 });
   assert.deepEqual(lines('r1d3'), { 0: 0, 1: 0 });
   const [lost] = readingBlocks('r1d3', reading.r1d3).flatMap(({ questions }) => questions);
   assert.match(renderQuizItem(lost, { reviewKey: 'r1d3:q0', categoryId: 'reading' }), /thiếu đúng trang đó/);

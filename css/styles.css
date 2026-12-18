@@ -5264,3 +5264,47 @@ body.modal-open { overflow: hidden; }
 .vocab-examples .vocab-example { font-size: 0.95rem; }
 /* The book's grouping bracket in a grammar box ("} ことから"): the shared ending, after an arrow. */
 .grammar-join { color: var(--text-muted); font-weight: 700; }
+/* Intro boxes of reading weeks 5–6 (js/book-layout.js passageSegments). Lines inside one of
+   these blocks are parts of one printed box, so they lose their own card. */
+.passage-tip .passage-line,
+.passage-choices .passage-line,
+.passage-structure .passage-line,
+.passage-speech .passage-line,
+.passage-picture-text .passage-line { margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
+/* ★ remark and its English, as the book sets it beside the box. */
+.passage-tip { margin: 8px 0; padding: 10px 14px; border-left: 3px solid var(--accent-red); background: var(--paper-2); border-radius: 0 var(--radius) var(--radius) 0; line-height: 1.7; }
+.passage-tip .passage-line + .passage-line { margin-top: 4px; }
+.passage-en { margin: 6px 0 0; font-size: .92rem; color: var(--text-muted); line-height: 1.5; }
+/* ①②③④ printed side by side under one question. */
+.passage-choices { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0; padding: 10px 14px; list-style: none; background: var(--paper-2); border: 1px solid var(--border-color); border-radius: var(--radius); }
+/* A diagram of the article's parts: label column and what that part says. */
+.passage-structure { display: grid; gap: 0; margin: 8px 0; padding: 0; list-style: none; border: 2px dotted var(--border-color); border-radius: var(--radius); }
+.passage-structure-row { display: grid; grid-template-columns: minmax(4.5em, 6.5em) minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 8px 12px; border-top: 1px dotted var(--border-color); }
+.passage-structure-row:first-child { border-top: 0; }
+.passage-structure-label { font-weight: 700; }
+.passage-structure.is-flow .passage-structure-row + .passage-structure-row { position: relative; margin-top: 18px; border-top: 0; }
+.passage-structure.is-flow .passage-structure-row + .passage-structure-row::before { content: '↓'; position: absolute; top: -20px; left: 2.5em; color: var(--text-muted); font-weight: 700; }
+.passage-structure-row.is-grouped { margin-left: 10px; border-left: 3px solid var(--text-muted); }
+.passage-structure-group { margin: -4px 0 8px; padding-left: 10px; font-weight: 700; color: var(--text-muted); }
+@media (max-width: 340px) {
+    .passage-structure-row { grid-template-columns: 1fr; }
+}
+/* Speech bubbles of the book's cartoon characters. */
+.passage-characters { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 10px 0; }
+.passage-speech { position: relative; margin: 0; padding: 8px 14px; max-width: 100%; border: 1.5px solid var(--text-primary); border-radius: 18px; background: var(--bg-card); }
+.passage-speech figcaption { font-size: .72rem; color: var(--text-muted); }
+/* The text printed inside a sample picture, kept for reading aloud and look-ups. */
+.passage-picture-text { margin: 8px 0; padding: 6px 12px; border: 1px dashed var(--border-color); border-radius: var(--radius); }
+.passage-picture-text summary { cursor: pointer; font-size: .88rem; color: var(--text-muted); }
+.passage-picture-text[open] .passage-line { padding: 2px 0; }
+/* A printed turn that runs onto an indented line (r6d6 父: …1/2 + 1/3 + 1/9…) stays one turn. */
+.quiz-passage.script-frame .line.is-continued { padding-top: 0; border-top: 0; }
+/* A printed gap in a passage, asked about by its questions. */
+.passage-blank { display: inline-block; margin: 0 2px; padding: 0 4px; border-bottom: 2px solid var(--text-primary); font-weight: 700; white-space: nowrap; }
+.passage-note { margin: -2px 0 8px; padding: 2px 0 2px 12px; border-left: 2px solid var(--border-color); font-size: .88rem; }
+.passage-note .passage-line { margin: 0; padding: 0; background: none; border: 0; }
+.passage-note .passage-en { margin: 0; }
+/* Chapter 2 worked examples: printed choices, then the script and answer to check against. */
+.listening-example-choices { margin: 6px 0 10px; padding: 8px 14px; list-style: none; background: var(--paper-2); border: 1px solid var(--border-color); border-radius: var(--radius); line-height: 1.9; }
+.listening-example-answer { margin: 10px 0 4px; font-weight: 700; }
+.listening-example-note { margin: 2px 0; font-size: .9rem; color: var(--text-muted); }

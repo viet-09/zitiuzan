@@ -124,6 +124,8 @@ export function renderDialogue(lines) {
     }
     // 《…》 around a whole line is a printed stage direction, not the underline markup.
     if (isStageLine(line)) return `<p class="line"><span class="line-text quiz-passage-stage">《${renderFurigana(line.trim().slice(1, -1))}》</span></p>`;
+    // An indented line goes on with the turn above it: it keeps the speaker's text column.
+    if (/^\s+\S/.test(line) && !isNoteLine(line)) return `<p class="line is-continued"><span class="speaker" aria-hidden="true"></span><span>${renderFurigana(line.trim())}</span></p>`;
     return `<p class="line"><span class="line-text${isNoteLine(line) ? ' quiz-passage-note' : ''}">${renderFurigana(line.trim())}</span></p>`;
   }).join('');
   return `<div class="quiz-passage script-frame" lang="ja">${body}</div>`;
