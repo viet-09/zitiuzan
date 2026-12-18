@@ -8,6 +8,7 @@ import { initFuriganaToggle } from './furigana.js';
 import { openAppSettings as openSettings } from './settings-dialog.js';
 import { renderDashboard, renderCurriculum } from './dashboard.js';
 import { lazyRoute } from './route-loader.js';
+import { ensureLessonContent } from './book-content.js';
 import { accountRoute } from './auth-gate.js';
 import { clearExamSession, isSessionResumable, readExamSession, setExamSessionOwner } from './exam-session.js';
 import { installStudyFeatures } from './feature-runtime.js';
@@ -34,7 +35,14 @@ import { mountAppViewportFit } from './viewport-fit.js?v=47';
 let examModule = null;
 const loadExam = () => import('./exam.js').then((loaded) => (examModule = loaded));
 const loadSessionPage = () => import('./session-page.js');
-const renderLesson = lazyRoute(() => import('./lesson.js'), 'renderLesson');
+const lessonRoute = lazyRoute(() => import('./lesson.js'), 'renderLesson');
+// The lesson's book category downloads alongside the lesson module, not after it.
+const renderLesson = (root, id) => { void ensureLessonContent(id); return lessonRoute(root, id); };
+// A lesson is the most likely next screen: fetch its module once the first one is up.
+window.addEventListener('load', () => {
+    const idle = window.requestIdleCallback || ((callback) => window.setTimeout(callback, 1500));
+    idle(() => { lessonRoute.preload(); });
+}, { once: true });
 const renderTutor = accountRoute('tutor', lazyRoute(() => import('./tutor.js'), 'renderTutor', { skeleton: 'chat' }));
 const renderVoice = accountRoute('voice', lazyRoute(() => import('./voice.js'), 'renderVoice', { skeleton: 'chat' }));
 const renderLeaderboard = accountRoute('leaderboard', lazyRoute(() => import('./leaderboard.js'), 'renderLeaderboard', { skeleton: 'list' }));

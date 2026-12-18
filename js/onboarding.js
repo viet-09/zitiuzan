@@ -168,6 +168,8 @@ export function renderOnboarding(container, { onClose } = {}) {
     onClose?.(mark);
   };
   const go = (next) => {
+    // The choices made so far would end eligibility; a card in progress stays until finished.
+    state.forced = true;
     state.step = next;
     renderOnboarding(container, { onClose });
     container.querySelector('#onboarding-title')?.focus({ preventScroll: true });

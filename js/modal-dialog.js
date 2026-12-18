@@ -31,7 +31,20 @@ export function activateModalDialog(overlay, { trigger = null, initialFocus = nu
   const lateArrivals = [];
   const isModalLayer = (element) => element.matches('.modal-overlay, [aria-modal="true"]')
     || Boolean(element.querySelector('[aria-modal="true"]'));
+  const restoreLateArrivals = () => {
+    lateArrivals.splice(0).forEach(({ element, ariaHidden }) => {
+      element.inert = false;
+      if (ariaHidden === null) element.removeAttribute('aria-hidden');
+      else element.setAttribute('aria-hidden', ariaHidden);
+    });
+  };
   const observer = typeof MutationObserver === 'function' ? new MutationObserver((records) => {
+    // A dialog taken out of the page without release() no longer guards anything.
+    if (!overlay.isConnected) {
+      observer.disconnect();
+      restoreLateArrivals();
+      return;
+    }
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (!(node instanceof HTMLElement) || node === overlay || node.inert || isModalLayer(node)) continue;
@@ -81,11 +94,7 @@ export function activateModalDialog(overlay, { trigger = null, initialFocus = nu
       released = true;
       observer?.disconnect();
       overlay.removeEventListener('keydown', onKeyDown);
-      lateArrivals.forEach(({ element, ariaHidden }) => {
-        element.inert = false;
-        if (ariaHidden === null) element.removeAttribute('aria-hidden');
-        else element.setAttribute('aria-hidden', ariaHidden);
-      });
+      restoreLateArrivals();
       background.forEach(({ element, inert, ariaHidden }) => {
         element.inert = inert;
         if (ariaHidden === null) element.removeAttribute('aria-hidden');
