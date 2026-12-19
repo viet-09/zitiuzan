@@ -63,11 +63,13 @@ export async function extractFunctionError(error) {
   const reason = typeof body?.reason === 'string' ? body.reason : '';
   const serverMessage = typeof body?.error === 'string' && body.error ? body.error : '';
   // The budget refusals (reason user/global/unavailable) always come with a
-  // Vietnamese message meant for the learner. Other 429/503s (the per-isolate
-  // burst brake, an upstream outage) speak English or nothing.
+  // Vietnamese message meant for the learner, and so does the proxy's 429 when
+  // every Gemini key is out of quota. Other 429/503s (the per-isolate burst
+  // brake, an upstream outage) speak English or nothing.
+  const forLearner = /[^\x00-\x7f]/.test(serverMessage);
   let message = serverMessage;
-  if (!reason && status === 429) message = RATE_LIMIT_MESSAGE;
-  else if (!reason && status === 503) message = UNAVAILABLE_MESSAGE;
+  if (!reason && status === 429 && !forLearner) message = RATE_LIMIT_MESSAGE;
+  else if (!reason && status === 503 && !forLearner) message = UNAVAILABLE_MESSAGE;
   else if (!reason && status === 502 && (!message || /^Gemini request failed$/i.test(message))) message = UPSTREAM_FAILED_MESSAGE;
   if (!message) message = (error && error.message) || 'Gemini request failed';
   return new GeminiProxyError(message, { status, reason });

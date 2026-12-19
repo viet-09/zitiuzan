@@ -107,6 +107,17 @@ test('the server\'s Vietnamese budget messages reach the learner as they are', a
   assert.ok(gemini.extractFunctionError.length === 1);
 });
 
+test('every Gemini key out of quota reads as the day\'s AI quota, not as "sending too fast"', async () => {
+  // gemini-proxy answers 429 with its own Vietnamese message and no reason
+  // when all upstream keys are exhausted; only the English burst brake (or a
+  // bare 429) becomes the "slow down" message.
+  const upstream = await gemini.extractFunctionError(httpError(429, { error: 'Đã hết lượt dùng AI hôm nay, vui lòng thử lại sau.' }));
+  assert.equal(upstream.message, 'Đã hết lượt dùng AI hôm nay, vui lòng thử lại sau.');
+  assert.match(tutorErrorHint(upstream.message, 'rate'), /hết lượt/);
+  assert.equal((await gemini.extractFunctionError(httpError(429, { error: 'Rate limit exceeded, please slow down' }))).message, gemini.RATE_LIMIT_MESSAGE);
+  assert.equal((await gemini.extractFunctionError(httpError(429, {}))).message, gemini.RATE_LIMIT_MESSAGE);
+});
+
 test('the tutor hint under an error fits the reason', () => {
   assert.match(tutorErrorHint('x', 'global'), /hết lượt/);
   assert.match(tutorErrorHint('x', 'user'), /hết lượt/);
