@@ -1,0 +1,323 @@
+// js/jp-compare.js — how close a dictation is to the transcript, for Japanese.
+// Pure module (no DOM): js/dictation.js and js/listening-practice.js build on it.
+//
+// What counts as the same thing heard:
+//   · kana or kanji: a word printed with furigana ({漢字|かんじ}) may be typed as its
+//     kanji, its kana or a common spelling with other okurigana (引越し for 引っ越し);
+//   · katakana and hiragana, full and half width (ｶﾀｶﾅ, ３), letter case;
+//   · punctuation and spaces are ignored; 々 repeats the kanji before it;
+//   · a long vowel written ー or as its vowel (コーヒー / こうひい, せんせい / せんせー);
+//   · romaji when no Japanese keyboard is at hand (kyou → きょう), if the line has no Latin.
+// Near misses, half an error each: a small kana written big (っ/つ, ゃ/や…), じ/ぢ and ず/づ,
+// and the particles は/わ, へ/え, を/お. Anything else is an error: a kana heard wrong, left
+// out, or added. The score is the share of the line's reading that was heard right.
+
+import { romajiToKana, toHiragana } from './search-index.js';
+
+const KANJI_DIGIT = Object.freeze({ 〇: '0', 一: '1', 二: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9' });
+const COMPARABLE = /[\p{L}\p{N}ー]/u;
+const HAN = /\p{Script=Han}/u;
+const KANA = /[\u3041-\u3096ー]/u;
+const MARKUP = /\{([^{}|]+)\|([^{}|]+)\}|《([^《》]+)》/g;
+/** How a digit standing alone may be heard and typed in kana. */
+const DIGIT_READINGS = Object.freeze({
+  0: ['ぜろ', 'れい'], 1: ['いち'], 2: ['に'], 3: ['さん'], 4: ['よん', 'し'], 5: ['ご'], 6: ['ろく'], 7: ['なな', 'しち'], 8: ['はち'], 9: ['きゅう', 'く'],
+});
+
+/** Small kana and the big kana they are mistaken for. */
+const SMALL_PAIRS = Object.freeze({ ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', っ: 'つ', ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ゎ: 'わ', ゕ: 'か', ゖ: 'け' });
+/** Kana that sound the same (or are the same particle), written differently. */
+const SAME_SOUND = Object.freeze([['じ', 'ぢ'], ['ず', 'づ'], ['は', 'わ'], ['へ', 'え'], ['を', 'お']]);
+export const NEAR_COST = 0.5;
+
+const VOWEL_OF = (() => {
+  const rows = {
+    あ: 'あかさたなはまやらわがざだばぱぁゃゎ', い: 'いきしちにひみりぎじぢびぴぃ', う: 'うくすつぬふむゆるぐずづぶぷぅゅゔ',
+    え: 'えけせてねへめれげぜでべぺぇ', お: 'おこそとのほもよろをごぞどぼぽぉょ',
+  };
+  const map = {};
+  for (const [vowel, chars] of Object.entries(rows)) for (const ch of chars) map[ch] = vowel;
+  return map;
+})();
+
+/** The vowels a long vowel after `previous` may be written with (ー too). */
+function longVowelSpellings(previous) {
+  const vowel = VOWEL_OF[previous];
+  if (!vowel) return [];
+  if (vowel === 'お') return ['お', 'う'];
+  if (vowel === 'え') return ['え', 'い'];
+  return [vowel];
+}
+
+/**
+ * Text as it is compared, character by character: NFKC (full/half width), lower case,
+ * katakana as hiragana, kanji digits as digits, dashes as ー, 々 as the kanji before it.
+ * Characters that are not letters or digits are kept here; isComparable() drops them.
+ */
+export function foldText(text) {
+  const folded = toHiragana(String(text ?? '').normalize('NFKC').toLowerCase())
+    .replace(/[〇一二三四五六七八九]/g, (digit) => KANJI_DIGIT[digit])
+    .replace(/[-‐‑‒–—―－─━]/g, 'ー');
+  let out = '';
+  for (const ch of folded) out += ch === '々' && out ? [...out].at(-1) : ch;
+  return out;
+}
+
+export const isComparable = (ch) => COMPARABLE.test(ch);
+
+/** The comparable characters of a text, folded. */
+export function comparableChars(text) {
+  return [...foldText(text)].filter(isComparable);
+}
+
+/**
+ * A transcript line in furigana markup as units: each {漢字|かな} group is one unit
+ * (surface and reading), every other character its own unit. `skip` units (punctuation,
+ * spaces) are shown but not compared. Underline marks 《》 are dropped.
+ */
+export function parseTarget(markup) {
+  const text = String(markup ?? '');
+  const units = [];
+  const plainUnits = (chunk) => {
+    for (const ch of chunk) {
+      const chars = comparableChars(ch);
+      units.push(chars.length ? { surface: ch, reading: chars.join(''), ruby: false } : { surface: ch, reading: '', ruby: false, skip: true });
+    }
+  };
+  let last = 0;
+  for (const match of text.matchAll(MARKUP)) {
+    plainUnits(text.slice(last, match.index));
+    const [, base, reading, underlined] = match;
+    if (underlined !== undefined) units.push(...parseTarget(underlined));
+    else {
+      const readingChars = comparableChars(reading);
+      if (readingChars.length) units.push({ surface: base, reading: readingChars.join(''), ruby: true, surfaceKey: comparableChars(base).join('') });
+      else plainUnits(base);
+    }
+    last = match.index + match[0].length;
+  }
+  plainUnits(text.slice(last));
+  // A single digit (not part of a longer number) may also be typed as it is read.
+  units.forEach((unit, index) => {
+    const isDigit = (other) => Boolean(other) && !other.skip && /^[0-9]$/.test(other.reading);
+    if (isDigit(unit) && !isDigit(units[index - 1]) && !isDigit(units[index + 1])) unit.alts = DIGIT_READINGS[unit.reading];
+  });
+  return units;
+}
+
+/** A line without furigana markup: the printed text. */
+export const plainOf = (markup) => String(markup ?? '').replace(/\{([^{}|]+)\|[^{}|]+\}/g, '$1').replace(/[《》]/g, '');
+/** A line read aloud: every furigana group replaced by its reading. */
+export const readingOf = (markup) => String(markup ?? '').replace(/\{[^{}|]+\|([^{}|]+)\}/g, '$1').replace(/[《》]/g, '');
+
+/**
+ * What the learner typed, as comparable characters. Latin letters are read as romaji when
+ * the line itself has none (so "kyou" is きょう, but an English word in a line stays itself).
+ */
+export function normalizeInput(input, { romaji = true } = {}) {
+  let text = String(input ?? '').normalize('NFKC');
+  if (romaji && /[a-z]/i.test(text)) {
+    text = text.replace(/[a-z'-]+/gi, (run) => {
+      const { kana, rest } = romajiToKana(run.toLowerCase());
+      return kana + rest;
+    });
+  }
+  return comparableChars(text);
+}
+
+function charCost(expected, typed, previousExpected) {
+  if (expected === typed) return { cost: 0, kind: 'ok' };
+  // A long vowel, written either way.
+  if (expected === 'ー' && longVowelSpellings(previousExpected).includes(typed)) return { cost: 0, kind: 'ok' };
+  if (typed === 'ー' && longVowelSpellings(previousExpected).includes(expected)) return { cost: 0, kind: 'ok' };
+  if (SMALL_PAIRS[expected] === typed || SMALL_PAIRS[typed] === expected) return { cost: NEAR_COST, kind: 'near' };
+  if (SAME_SOUND.some(([a, b]) => (a === expected && b === typed) || (b === expected && a === typed))) return { cost: NEAR_COST, kind: 'near' };
+  return { cost: 1, kind: 'wrong' };
+}
+
+const kanaOnly = (chars) => chars.filter((ch) => KANA.test(ch)).join('');
+const kanjiOnly = (chars) => chars.filter((ch) => HAN.test(ch)).join('');
+
+/** True when `chars` is in kana a subsequence of `of` (okurigana dropped, never invented). */
+function isKanaSubsequence(chars, of) {
+  let at = 0;
+  for (const ch of chars) {
+    at = of.indexOf(ch, at);
+    if (at < 0) return false;
+    at += 1;
+  }
+  return true;
+}
+
+/**
+ * A written form of a kanji word other than the printed one: the same kanji in the same
+ * order, and only okurigana the printed form has (引越し for 引っ越し, 申込 for 申し込み).
+ */
+function isSpellingVariant(typed, surfaceChars) {
+  const skeleton = kanjiOnly(surfaceChars);
+  if (!skeleton || kanjiOnly(typed) !== skeleton) return false;
+  if (typed.some((ch) => !HAN.test(ch) && !KANA.test(ch))) return false;
+  return isKanaSubsequence(kanaOnly(typed), kanaOnly(surfaceChars));
+}
+
+/**
+ * Compares a dictation with its line.
+ * Returns {
+ *   score: 0–100, cost, length (kana of the line's reading),
+ *   units: [{ surface, reading, ruby, skip, status: 'ok'|'near'|'wrong'|'missed', via: 'surface'|'reading',
+ *             chars: [{ ch, status, typed }], extraBefore: '' }],
+ *   extraAfter: '', issues: [{ expected, typed, kind }], perfect, empty
+ * }.
+ */
+export function compareDictation(targetMarkup, input) {
+  const units = parseTarget(targetMarkup);
+  const hasLatin = units.some((unit) => !unit.skip && /[a-z]/.test(unit.reading));
+  const typed = normalizeInput(input, { romaji: !hasLatin });
+  // The line's reading as positions, each pointing at its unit.
+  const target = [];
+  const starts = new Map();
+  units.forEach((unit, index) => {
+    if (unit.skip) return;
+    starts.set(target.length, index);
+    for (const ch of unit.reading) target.push({ ch, unit: index });
+  });
+  const n = target.length;
+  const m = typed.length;
+  const width = m + 1;
+  const cost = new Float64Array((n + 1) * width).fill(Infinity);
+  const from = new Int32Array((n + 1) * width).fill(-1);
+  const op = new Array((n + 1) * width);
+  cost[0] = 0;
+  const relax = (i, j, ni, nj, value, kind, extra = null) => {
+    const at = ni * width + nj;
+    // Ties favour a match over an edit, so the marks fall where a reader expects them.
+    if (value < cost[at] - 1e-9) {
+      cost[at] = value;
+      from[at] = i * width + j;
+      op[at] = extra ? { kind, ...extra } : kind;
+    }
+  };
+  for (let i = 0; i <= n; i += 1) {
+    for (let j = 0; j <= m; j += 1) {
+      const here = cost[i * width + j];
+      if (here === Infinity) continue;
+      const unitIndex = starts.get(i);
+      const unit = unitIndex === undefined ? null : units[unitIndex];
+      if (unit?.ruby && unit.surfaceKey && unit.surfaceKey !== unit.reading) {
+        const surface = [...unit.surfaceKey];
+        const end = i + unit.reading.length;
+        if (typed.slice(j, j + surface.length).join('') === unit.surfaceKey) relax(i, j, end, j + surface.length, here, 'surface');
+        // Another spelling of the same kanji word.
+        const skeleton = kanjiOnly(surface).length;
+        for (let size = Math.max(1, skeleton); size <= surface.length + 1 && j + size <= m; size += 1) {
+          const slice = typed.slice(j, j + size);
+          if (slice.join('') !== unit.surfaceKey && isSpellingVariant(slice, surface)) relax(i, j, end, j + size, here, 'surface');
+        }
+      }
+      for (const alt of unit?.alts || []) {
+        if (typed.slice(j, j + alt.length).join('') === alt) relax(i, j, i + unit.reading.length, j + alt.length, here, 'surface');
+      }
+      if (i < n && j < m) {
+        const { cost: step, kind } = charCost(target[i].ch, typed[j], target[i - 1]?.ch);
+        relax(i, j, i + 1, j + 1, here + step, kind, { typed: typed[j] });
+      }
+      if (i < n) relax(i, j, i + 1, j, here + 1, 'missed');
+      if (j < m) relax(i, j, i, j + 1, here + 1, 'extra', { typed: typed[j] });
+    }
+  }
+
+  // Walk back from the end to label every position.
+  const status = Array.from({ length: n }, () => ({ status: 'ok', typed: '' }));
+  const extras = Array.from({ length: n + 1 }, () => '');
+  const viaSurface = new Set();
+  let at = n * width + m;
+  while (at > 0 && from[at] >= 0) {
+    const previous = from[at];
+    const i = Math.floor(previous / width);
+    const ni = Math.floor(at / width);
+    const step = op[at];
+    const kind = typeof step === 'string' ? step : step.kind;
+    if (kind === 'surface') viaSurface.add(target[i].unit);
+    else if (kind === 'extra') extras[i] = step.typed + extras[i];
+    else if (kind === 'missed') status[i] = { status: 'missed', typed: '' };
+    else if (ni === i + 1) status[i] = { status: kind, typed: step.typed || '' };
+    at = previous;
+  }
+
+  let position = 0;
+  const shaped = units.map((unit, index) => {
+    if (unit.skip) return { ...unit, status: 'ok', chars: [], extraBefore: '' };
+    const span = [...unit.reading];
+    const chars = span.map((ch, offset) => ({ ch, ...status[position + offset] }));
+    const extraBefore = extras[position];
+    position += span.length;
+    if (viaSurface.has(index)) return { ...unit, status: 'ok', via: 'surface', chars: chars.map((entry) => ({ ...entry, status: 'ok', typed: '' })), extraBefore };
+    const statuses = chars.map((entry) => entry.status);
+    let overall = 'ok';
+    if (statuses.every((value) => value === 'missed')) overall = 'missed';
+    else if (statuses.some((value) => value === 'wrong' || value === 'missed')) overall = 'wrong';
+    else if (statuses.includes('near')) overall = 'near';
+    return { ...unit, status: overall, via: 'reading', chars, extraBefore };
+  });
+  const total = cost[n * width + m];
+  const score = !m || !n ? 0 : Math.round(Math.max(0, 1 - total / n) * 100);
+  return {
+    score,
+    cost: total,
+    length: n,
+    units: shaped,
+    extraAfter: extras[n],
+    issues: collectIssues(shaped, extras[n]),
+    perfect: Boolean(m) && total === 0,
+    empty: !m,
+  };
+}
+
+/**
+ * The misheard parts in reading order: each run of wrong, missing or near characters (and
+ * what was typed there, added characters included) as { expected, typed, kind }.
+ */
+export function collectIssues(units, extraAfter = '') {
+  const issues = [];
+  let run = null;
+  const close = () => {
+    if (run && (run.expected || run.typed)) issues.push(run);
+    run = null;
+  };
+  for (const unit of units) {
+    if (unit.skip) continue;
+    unit.chars.forEach((entry, offset) => {
+      const extra = offset === 0 ? unit.extraBefore : '';
+      if (extra) {
+        run ||= { expected: '', typed: '', kind: 'extra' };
+        run.typed += extra;
+      }
+      if (entry.status === 'ok') {
+        close();
+        return;
+      }
+      if (!run) run = { expected: '', typed: '', kind: entry.status };
+      else if (run.kind !== entry.status) run.kind = run.kind === 'near' && entry.status === 'near' ? 'near' : 'wrong';
+      run.expected += entry.ch;
+      run.typed += entry.typed || '';
+    });
+  }
+  if (extraAfter) {
+    run ||= { expected: '', typed: '', kind: 'extra' };
+    run.typed += extraAfter;
+  }
+  close();
+  return issues;
+}
+
+/** A word for the score. */
+export function scoreLabel(score) {
+  if (score >= 100) return 'Chính xác tuyệt đối';
+  if (score >= 90) return 'Rất tốt';
+  if (score >= 70) return 'Gần đúng';
+  if (score >= 40) return 'Nghe lại đoạn khó';
+  return 'Nghe lại từng đoạn ngắn';
+}
+
+/** A dictation this good counts as heard right (js/mistake-notebook.js listening marks). */
+export const HEARD_RIGHT = 90;
