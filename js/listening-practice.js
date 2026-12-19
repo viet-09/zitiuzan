@@ -36,6 +36,13 @@ const panels = new Set();
 let uid = 0;
 let globalsBound = false;
 
+/** notebookStore.listeningState() for a notebook already read: 'active', 'learned' or ''. */
+const listeningStateIn = (notebook, key) => {
+  const entry = notebook?.items?.[key];
+  if (!entry) return '';
+  return entry.c ? 'learned' : 'active';
+};
+
 function scoreTone(score) {
   if (score >= HEARD_RIGHT) return 'good';
   if (score >= 70) return 'near';
@@ -89,7 +96,9 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
 
   const records = () => trackSummary(dictationStore.read(), lessonId, track, lines.length);
   const markKey = (line) => markKeyFor(lessonId, track, line);
-  const bestOf = (line) => records().lines[line.id]?.[0];
+  // One summary per paint: every line's label and dot reads it.
+  let painting = null;
+  const bestOf = (line) => (painting || records()).lines[line.id]?.[0];
 
   const optionLabel = (line, position) => {
     const best = bestOf(line);
@@ -135,6 +144,14 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
   }).join('');
 
   const paint = ({ focus = '' } = {}) => {
+    painting = records();
+    try {
+      paintNow({ focus });
+    } finally {
+      painting = null;
+    }
+  };
+  const paintNow = ({ focus = '' } = {}) => {
     const line = lines[index];
     if (!line) {
       host.innerHTML = '<p class="lp-note">Phần này chưa có lời thoại để chép.</p>';
@@ -291,10 +308,10 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
   let popover = null;
   const name = `lp-tr-${(uid += 1)}`;
 
-  const lineItem = (line, position) => {
+  const lineItem = (line, position, bests, notebook) => {
     const hidden = mode === 'step' && position >= shown;
-    const state = notebookStore.listeningState(markKeyFor(lessonId, track, line));
-    const best = trackSummary(dictationStore.read(), lessonId, track).lines[line.id]?.[0];
+    const state = listeningStateIn(notebook, markKeyFor(lessonId, track, line));
+    const best = bests[line.id]?.[0];
     return `
       <li class="lp-line${hidden ? ' is-hidden' : ''}${state === 'active' ? ' is-marked' : ''}" data-lp-line-id="${escapeHtml(line.id)}">
         <span class="lp-line__num" aria-hidden="true">${position + 1}</span>
@@ -325,7 +342,12 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
           </fieldset>
           ${mode === 'step' && shown < lines.length ? '<button type="button" class="study-btn" data-lp-tr-more>Hiện câu tiếp</button>' : ''}
         </div>
-        <ol class="lp-lines">${lines.map(lineItem).join('')}</ol>
+        <ol class="lp-lines">${(() => {
+          // Read once for the whole list (the notebook holds up to 3,000 entries).
+          const bests = trackSummary(dictationStore.read(), lessonId, track).lines;
+          const notebook = notebookStore.read();
+          return lines.map((line, position) => lineItem(line, position, bests, notebook)).join('');
+        })()}</ol>
         <p class="lp-hint">Bấm một từ để xem cách đọc và tra nghĩa. <span aria-hidden="true">⚑</span> “Nghe khó” ghi câu vào Sổ lỗi sai; chép đúng câu đó 3 lần liên tiếp để gỡ.</p>
       </div>`;
     if (focus) host.querySelector(focus)?.focus({ preventScroll: true });

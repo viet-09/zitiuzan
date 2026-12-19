@@ -147,7 +147,22 @@ export function emptyRecords() {
 
 const clampScore = (value) => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
 
-/** A stored record made safe to read: { items: { track: { t, n, best, lines: { id: [best, attempts, last] } } } }. */
+/** Records already made safe by createDictationStore().read() (frozen): read as they are. */
+const SAFE = new WeakSet();
+const asRecords = (value) => (SAFE.has(value) ? value : normalizeRecords(value));
+
+function deepFreeze(records) {
+  for (const item of Object.values(records.items)) {
+    for (const row of Object.values(item.lines)) Object.freeze(row);
+    Object.freeze(item.lines);
+    Object.freeze(item);
+  }
+  Object.freeze(records.items);
+  SAFE.add(Object.freeze(records));
+  return records;
+}
+
+/** A stored record made safe to read (a new object): { items: { track: { t, n, best, lines: { id: [best, attempts, last] } } } }. */
 export function normalizeRecords(value) {
   const records = emptyRecords();
   if (!value || typeof value !== 'object' || !value.items || typeof value.items !== 'object') return records;
@@ -191,7 +206,7 @@ export function recordAttempt(records, { lessonId, track, line, score }, now = n
 
 /** What the records say of one track: { attempts, best, average (of lines tried), tried, lines }. */
 export function trackSummary(records, lessonId, track, lineCount = 0) {
-  const item = normalizeRecords(records).items[trackKey(lessonId, track)];
+  const item = asRecords(records).items[trackKey(lessonId, track)];
   if (!item) return { attempts: 0, best: 0, average: 0, tried: 0, lines: {}, lineCount };
   const bests = Object.values(item.lines).map((row) => row[0]);
   return {
@@ -206,8 +221,17 @@ export function trackSummary(records, lessonId, track, lineCount = 0) {
 }
 
 export function createDictationStore(storage = globalThis.localStorage, { notify = defaultNotify } = {}) {
+  // A transcript paints a chip per line from these records: the stored text is parsed again
+  // only when it changed, and what is read is frozen so every caller can share it.
+  const memo = { raw: undefined, records: null };
   const read = () => {
-    try { return normalizeRecords(JSON.parse(storage?.getItem(DICTATION_STORAGE_KEY) || 'null')); } catch { return emptyRecords(); }
+    let raw = null;
+    try { raw = storage?.getItem(DICTATION_STORAGE_KEY) ?? null; } catch { raw = null; }
+    if (memo.records && memo.raw === raw) return memo.records;
+    let records;
+    try { records = normalizeRecords(JSON.parse(raw || 'null')); } catch { records = emptyRecords(); }
+    Object.assign(memo, { raw, records: deepFreeze(records) });
+    return memo.records;
   };
   return {
     read,
@@ -246,7 +270,7 @@ export function addDictationStep(plan, { lessons, progress, records = emptyRecor
   if (!plan || !Array.isArray(plan.steps) || plan.steps.some((step) => step.kind === 'dictation')) return plan;
   const done = doneListeningLessons(lessons, progress);
   if (!done.length) return plan;
-  const items = normalizeRecords(records).items;
+  const items = asRecords(records).items;
   const last = (lessonId) => Math.max(0, ...Object.entries(items)
     .filter(([key]) => key.startsWith(`${lessonId}|`)).map(([, item]) => Date.parse(item.t) || 0));
   const offset = dayNumber(plan.day) % done.length;
@@ -269,7 +293,7 @@ export function pickSessionLines(lessonId, content, records = emptyRecords(), { 
     .map((block) => ({ block, lines: dictationLines(block.transcript || []) }))
     .filter((entry) => entry.block.track?.src && entry.lines.length);
   if (!blocks.length) return null;
-  const items = normalizeRecords(records).items;
+  const items = asRecords(records).items;
   const usedAt = (entry) => Date.parse(items[trackKey(lessonId, entry.block.track.src)]?.t || '') || 0;
   const offset = dayNumber(day) % blocks.length;
   const rotated = [...blocks.slice(offset), ...blocks.slice(0, offset)];

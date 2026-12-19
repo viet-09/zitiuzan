@@ -182,3 +182,36 @@ test('transcript words: furigana groups and katakana words are tappable', () => 
   assert.match(pop, /data-action="explain-word" data-word="窓口" data-reading="まどぐち"/);
   assert.doesNotMatch(popoverMarkup({ word: 'パソコン', reading: 'ぱそこん' }), /explain-word|lp-pop__reading/);
 });
+
+test('reading the records is parsed once per change, so a long transcript paints quickly (v54)', () => {
+  let parsed = 0;
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+  };
+  let records = emptyRecords();
+  for (let track = 0; track < 300; track += 1) {
+    for (let line = 0; line < 30; line += 1) records.items[`l${track}|cd/${track}`] ||= { t: new Date(track * 1000).toISOString(), n: 30, best: 70, lines: {} };
+    for (let line = 0; line < 30; line += 1) records.items[`l${track}|cd/${track}`].lines[`${line}.0`] = [70, 1, 70];
+  }
+  storage.setItem(DICTATION_STORAGE_KEY, JSON.stringify(records));
+  const realParse = JSON.parse;
+  JSON.parse = (...args) => { parsed += 1; return realParse(...args); };
+  try {
+    const store = createDictationStore(storage, { notify: () => {} });
+    const started = performance.now();
+    for (let i = 0; i < 80; i += 1) trackSummary(store.read(), 'l5', 'cd/5');
+    assert.equal(parsed, 1, 'parsed once for 80 reads');
+    assert.ok(performance.now() - started < 60, `80 summaries took ${Math.round(performance.now() - started)} ms`);
+    assert.equal(store.read(), store.read(), 'the same object while nothing changed');
+    store.record({ lessonId: 'l5', track: 'cd/5', line: '0.0', score: 95 });
+    assert.equal(trackSummary(store.read(), 'l5', 'cd/5').lines['0.0'][0], 95, 'a change is read again');
+    // What is read is shared, so it cannot be changed by a caller.
+    assert.throws(() => { store.read().items['l5|cd/5'].best = 1; }, TypeError);
+    assert.throws(() => { store.read().items['l5|cd/5'].lines['0.0'][0] = 1; }, TypeError);
+    assert.equal(trackSummary(store.read(), 'l5', 'cd/5').best, 95);
+  } finally {
+    JSON.parse = realParse;
+  }
+});
