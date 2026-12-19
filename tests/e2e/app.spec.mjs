@@ -51,10 +51,13 @@ test('adaptive dashboard search and lesson review work end to end', async ({ pag
   await expect(page.locator('.lessons-grid:visible')).toHaveCount(5);
   await expect(page.locator('.lesson-item')).toHaveCount(33);
 
-  await page.getByRole('button', { name: /Hôm nay/ }).click();
+  // v50: finding a lesson lives in Giáo trình; the dashboard keeps one search, the masthead's Tra cứu.
   const search = page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' });
   await search.fill('ngữ pháp');
   await expect(page.locator('.search-result-grid .plan-item').first()).toBeVisible();
+  await page.getByRole('button', { name: /Hôm nay/ }).click();
+  await expect(page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' })).toHaveCount(0);
+  await expect(page.locator('#learning-hub [data-learn-search]')).toBeVisible();
 
   await page.goto('/#/lesson/g1d1');
   await dismissAuthGateForComponentChecks(page);

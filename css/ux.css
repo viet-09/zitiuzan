@@ -468,3 +468,197 @@ a.study-btn { text-decoration: none; }
     .lb-table th { white-space: nowrap; letter-spacing: .02em; }
     .lb-table th, .lb-table td { padding: 8px 8px; }
 }
+
+/* ==========================================================================
+   v50 · Dashboard: one primary action, calm secondary information.
+   The session card holds the only filled button; "Học tiếp" is a quiet strip
+   above it, the session length/focus fold into one line inside it, an
+   unmeasured skill card is a sentence instead of five empty bars, and the
+   dashboard's search is the masthead's "Tra cứu" (lesson search moved to
+   Giáo trình).
+   ========================================================================== */
+.resume-card {
+    padding: 10px 12px 10px 16px;
+    border-left-width: 3px;
+    border-left-color: var(--accent-red);
+    background: transparent;
+}
+.resume-card__title { font-size: 1.02rem; }
+.resume-card__btn {
+    background: transparent;
+    color: var(--text-primary);
+    border-color: var(--border-dark);
+}
+.resume-card__btn:hover { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-card); }
+@media (max-width: 600px) {
+    /* Text and button side by side: the strip stays one calm row above the session. */
+    .resume-card { flex-direction: row; align-items: center; gap: 10px; }
+    .resume-card__meta { font-size: .76rem; }
+    .resume-card__btn { padding: 10px 12px; }
+}
+
+.session-settings { margin: 14px 0 0; border-top: 1px dashed var(--border-color); }
+.session-settings > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    list-style: none;
+    color: var(--text-muted);
+    font: 500 .8rem/1.35 var(--font-sans);
+    cursor: pointer;
+}
+.session-settings > summary::-webkit-details-marker { display: none; }
+.session-settings > summary strong { color: var(--text-primary); font-weight: 700; }
+.session-settings__change {
+    flex: none;
+    color: var(--text-primary);
+    font: 700 .72rem/1 var(--font-sans);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-decoration: underline;
+    text-decoration-color: var(--accent-red);
+    text-underline-offset: 4px;
+}
+.session-settings[open] .session-settings__change { text-decoration: none; }
+.session-settings[open] .session-settings__change::before { content: "✓ "; color: var(--accent-red); }
+.session-settings .study-preferences { margin: 0 0 4px; }
+
+.readiness-card.is-empty { display: grid; gap: 10px; align-content: start; }
+.readiness-card.is-empty .plan-heading { margin: 0; }
+.readiness-empty { margin: 0; font-size: .95rem; line-height: 1.55; }
+.readiness-empty__action { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.readiness-empty__action small,
+.readiness-unmeasured { color: var(--text-muted); font: 500 .78rem/1.4 var(--font-sans); }
+.readiness-unmeasured { margin: 8px 0 0; }
+
+.learning-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 6px 0 14px; }
+.learning-tools .saved-lessons { margin: 0; flex: 1 1 240px; }
+.learning-search-trigger {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 320px;
+    min-width: 0;
+    max-width: min(600px, 100%);
+    min-height: 48px;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font: 400 1rem/1.3 var(--font-serif);
+    text-align: left;
+    cursor: text;
+    transition: border-color .14s ease, box-shadow .14s ease;
+}
+.learning-search-trigger:hover { border-color: var(--accent-red); box-shadow: inset 0 -2px 0 var(--accent-red); }
+.learning-search-trigger:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
+.learning-search-trigger__icon { color: var(--text-primary); font-size: 1.3rem; line-height: 1; }
+.learning-search-trigger__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.learning-search-trigger__kbd {
+    flex: none;
+    padding: 3px 6px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    font: 600 .7rem/1 var(--font-sans);
+    letter-spacing: .04em;
+}
+@media (hover: none) and (pointer: coarse) { .learning-search-trigger__kbd { display: none; } }
+@media (max-width: 600px) { .learning-tools { flex-direction: column; align-items: stretch; } .learning-search-trigger { flex-basis: auto; width: 100%; } }
+.learning-loop-details .readiness-evidence { margin: 12px 0 4px; }
+
+/* Text-styled inline button (e.g. "Tra cứu" inside an empty search result). */
+.link-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--accent-red);
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.link-btn:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
+
+/* Giáo trình: the lesson finder sits above the skill tabs. */
+.curriculum-search-row { margin: 0 0 12px; }
+.curriculum-search-row .curriculum-search { display: block; max-width: 600px; }
+.curriculum-browser .learning-search-results:not(:empty) { margin: 0 0 18px; }
+
+/* Progress numbers are a summary line, not three posters: compact on every page and width. */
+.stats-bar { margin-bottom: 24px; }
+.stat-item { padding: 14px 18px; }
+.stat-value { font-size: clamp(1.25rem, 3vw, 1.9rem); margin-bottom: 4px; }
+@media (max-width: 600px) {
+    .stats-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stat-item { padding: 12px 8px; border-bottom: 0; border-right: 1px solid var(--border-color); }
+    .stat-streak { border-right: 0; }
+    .stat-value { font-size: clamp(1rem, 5vw, 1.4rem); }
+    .stat-label { font-size: .68rem; letter-spacing: .02em; }
+}
+
+/* ==========================================================================
+   v50 · Lesson flow. The top toggle is a quiet outline (reading comes first);
+   the filled action lives in "Kết thúc bài" at the end: mark it learned, then
+   "Bài tiếp theo". Done reads "✓ Đã học" (COPY_GLOSSARY), not "Bỏ đánh dấu".
+   ========================================================================== */
+.lesson-toolbar .complete-toggle-btn:not(.is-done) {
+    background: transparent;
+    color: var(--accent-red);
+    border-color: var(--accent-red);
+}
+.lesson-toolbar .complete-toggle-btn:not(.is-done):hover { background: var(--accent-red); color: var(--on-accent); }
+.complete-toggle-btn.is-done { color: var(--accent-green); border-color: var(--accent-green-border); background: var(--accent-green-bg); }
+.complete-toggle-btn.is-done:hover { color: var(--text-primary); border-color: var(--border-dark); }
+
+.lesson-finish {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 28px;
+    margin: 32px 0 8px;
+    padding: 22px 22px 22px 24px;
+    border: 1px solid var(--border-dark);
+    border-top-width: 3px;
+    background: var(--bg-card);
+}
+.lesson-finish__text { flex: 1 1 280px; min-width: 0; }
+.lesson-finish .eyebrow { margin: 0 0 4px; }
+.lesson-finish__title { margin: 0; font: 900 clamp(1.4rem, 3vw, 1.9rem)/1.1 var(--font-display); letter-spacing: -.01em; }
+.lesson-finish__note { margin: 6px 0 0; color: var(--text-muted); font-size: .95rem; line-height: 1.5; }
+.lesson-finish__actions { display: flex; flex-direction: column; align-items: stretch; gap: 10px; flex: 0 1 300px; min-width: 0; }
+.lesson-finish__complete { width: 100%; }
+.lesson-finish__next {
+    display: grid;
+    gap: 2px;
+    min-height: 52px;
+    padding: 9px 16px;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .14s ease, color .14s ease, border-color .14s ease;
+}
+.lesson-finish__next-label { font: 700 .72rem/1.2 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; }
+.lesson-finish__next-title { font: 500 1rem/1.4 var(--font-jp); overflow-wrap: anywhere; }
+.lesson-finish__next:hover { border-color: var(--accent-red); }
+.lesson-finish__next:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 3px; }
+/* Once the lesson counts, moving on is the one filled action. */
+.lesson-finish.is-done { border-top-color: var(--accent-green); }
+.lesson-finish.is-done .lesson-finish__next { background: var(--accent-red); border-color: var(--accent-red); color: var(--on-accent); }
+.lesson-finish.is-done .lesson-finish__next:hover { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-card); }
+.lesson-finish.is-done .lesson-finish__next rt { color: inherit; opacity: .85; }
+/* The tutor is help, not the page's last word: ghost, beside "Quay lại". */
+.lesson-finish ~ .lesson-footer-actions .tutor-lesson-btn { background: transparent; color: var(--text-primary); border-width: 1px; }
+.lesson-finish ~ .lesson-footer-actions .tutor-lesson-btn:hover { background: var(--text-primary); color: var(--bg-card); }
+@media (max-width: 600px) {
+    .lesson-finish { padding: 18px 16px; margin-top: 24px; }
+    .lesson-finish__actions { flex-basis: 100%; }
+}
