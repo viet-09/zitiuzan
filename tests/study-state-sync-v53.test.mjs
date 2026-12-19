@@ -176,3 +176,12 @@ test('a slot written by an older app is re-read as it is, not sent as fresh edit
   assert.deepEqual(sync.captureStudyState(USER.id), ['studyMinutes']);
   assert.ok(slotOf(storage).pending.studyMinutes.t > 1);
 });
+
+test('coming back to the tab: after 10 minutes away everything is fetched again, after a minute the study state', () => {
+  const { returnAction } = sync;
+  assert.equal(returnAction(11 * 60_000, 11 * 60_000, { full: true }), 'full');
+  assert.equal(returnAction(5 * 60_000, 5 * 60_000, { full: true }), 'state');
+  assert.equal(returnAction(0, 61_000, { full: true }), 'state', 'a window focused again after a minute');
+  assert.equal(returnAction(0, 10_000, { full: true }), '');
+  assert.equal(returnAction(11 * 60_000, 11 * 60_000, { full: false }), 'state', 'without js/sync.js, the study state alone');
+});

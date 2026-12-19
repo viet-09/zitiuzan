@@ -27,7 +27,7 @@ import { learningState, REVIEW_CAPACITY } from './learning-state.js';
 import { mergeReviewCollections, reviewFromRow, reviewToRow } from './review-sync.js';
 import { applyAnswerKeyMigration } from './learning-engine.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
-import { flushStudyState, noteCloudSync, pullStudyState, studyStatePendingCount } from './study-state-sync.js';
+import { flushStudyState, noteCloudSync, onAppReturn, pullStudyState, redrawIfIdle, studyStatePendingCount } from './study-state-sync.js';
 
 const COMPLETION_QUEUE_KEY = 'n2_completion_queue_v1';
 // Known offline: skip a flush that could only fail item by item.
@@ -472,20 +472,47 @@ export function queuedSyncCount(userId) {
 }
 
 /**
- * "Đồng bộ ngay": push this learner's queues and study state now and take the account's
- * study state. Resolves with { pending, offline }; never throws.
+ * "Đồng bộ ngay": push this learner's queues and study state now, then take what the
+ * account's other devices did (lessons, answers, study state, activity), as on sign-in.
+ * Resolves with { pending, offline }; never throws.
  */
 export async function syncNow(userId) {
   if (!userId) return { pending: 0, offline: isOffline() };
+  try {
+    await refreshFromAccount(userId);
+  } catch (error) {
+    console.warn('[sync] refresh failed:', error?.message || error);
+  }
+  // Past the old-schema back-off, and whatever is still waiting goes now.
+  await flushStudyState(userId);
+  return { pending: pendingSyncCount(userId), offline: isOffline() };
+}
+
+/** Queues out first (a pull rewrites the local copies), then the account's data in. */
+export async function refreshFromAccount(userId) {
+  if (!userId || isOffline()) return false;
   try {
     await flushCompletionQueue(userId);
     await flushReviewQueue(userId);
   } catch (error) {
     console.warn('[sync] queue flush failed:', error?.message || error);
   }
-  await flushStudyState(userId);
-  return { pending: pendingSyncCount(userId), offline: isOffline() };
+  if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return false;
+  await pullFromCloud(userId);
+  return localStorage.getItem(STORAGE_OWNER_KEY) === userId;
 }
+
+// Back in the app after a while (js/study-state-sync.js): the other devices' lessons and
+// answers too, then the page drawn again where that is safe — the same pages the sign-in
+// pull redraws (js/app.js).
+onAppReturn(async (userId) => {
+  if (!(await refreshFromAccount(userId))) return;
+  await redrawIfIdle({
+    when: (route) => (route === '#/review' && Boolean(document.querySelector('.review-session--empty')))
+      || (route === '#/mistakes' && Boolean(document.querySelector('.notebook')))
+      || (route === '#/session' && Boolean(document.querySelector('[data-session-start]'))),
+  });
+});
 
 /**
  * The learner's completed lessons after a pull: the server's set, with this

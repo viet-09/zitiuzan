@@ -667,13 +667,54 @@ function scheduleRetry() {
  */
 function refreshQuietly(keys, reason) {
   if (reason === 'cloud-pull' || typeof document === 'undefined' || typeof location === 'undefined') return;
+  if (!keys.some((key) => ['bookmarks', 'resume', 'scheduler', 'studyMinutes', 'studyFocus', 'startWeeks', 'onboarding', 'activity'].includes(key))) return;
+  void redrawIfIdle();
+}
+
+/**
+ * Draws the page again after data arrived on its own, unless the learner is busy (a dialog,
+ * a field being typed in). The dashboard and the curriculum keep their scroll position and
+ * focus; `when` adds pages that are safe to draw again in their current state.
+ */
+export async function redrawIfIdle({ routes = ['#/', '#/curriculum'], when = () => false } = {}) {
+  if (typeof document === 'undefined' || typeof location === 'undefined') return false;
   const route = location.hash || '#/';
-  const onStats = route === '#/stats' && keys.includes('activity');
-  if (!onStats && !keys.some((key) => ['bookmarks', 'resume', 'scheduler', 'studyMinutes', 'studyFocus', 'startWeeks', 'onboarding'].includes(key))) return;
-  if (!onStats && !['#/', '#/curriculum'].includes(route)) return;
+  const keepsPlace = routes.includes(route);
+  if (!keepsPlace && !when(route)) return false;
   const active = document.activeElement;
-  if (document.querySelector('.modal-overlay') || (active && active !== document.body && active.matches?.('input, select, textarea'))) return;
+  if (document.querySelector('.modal-overlay') || (active && active !== document.body && active.matches?.('input, select, textarea'))) return false;
+  if (keepsPlace) {
+    try { (await import('./dashboard.js')).captureDashboardState(); } catch { /* drawn from the top instead */ }
+  }
+  if ((location.hash || '#/') !== route) return false;
   navigate(route);
+  return true;
+}
+
+/**
+ * Coming back to the app after a while (RETURN_REFRESH_AFTER_MS hidden): js/sync.js fetches
+ * what the other devices did — lessons and answers too, not only the study state.
+ */
+const RETURN_REFRESH_AFTER_MS = 10 * 60_000;
+let returnHandler = null;
+export function onAppReturn(handler) { returnHandler = typeof handler === 'function' ? handler : null; }
+
+/** What coming back to the tab calls for: 'full' (everything), 'state' (the study state), or ''. */
+export function returnAction(awayMs, sinceCycleMs, { full = Boolean(returnHandler) } = {}) {
+  if (full && awayMs >= RETURN_REFRESH_AFTER_MS) return 'full';
+  return sinceCycleMs > VISIBLE_PULL_EVERY_MS ? 'state' : '';
+}
+
+function onReturn(awayMs) {
+  const userId = runtime.activeUserId;
+  if (!userId || !canSyncFor(userId)) return;
+  const action = returnAction(awayMs, Date.now() - runtime.lastCycleAt);
+  if (action === 'full') {
+    runtime.lastCycleAt = Date.now();
+    Promise.resolve().then(() => returnHandler(userId)).catch((error) => console.warn('[sync] refresh on return failed:', error?.message || error));
+  } else if (action === 'state') {
+    void syncStudyState(userId, { reason: 'visible' });
+  }
 }
 
 async function runCycle(userId, { reason = 'sync', force = false } = {}) {
@@ -855,8 +896,11 @@ async function syncActivity(sb, userId, { reason = 'sync', force = false } = {})
 }
 
 function markActivityMissing() {
+  const first = !runtime.activityMissing;
   runtime.activityMissing = true;
   runtime.activityMissingUntil = Date.now() + MISSING_RETRY_MS;
+  // Thống kê says it shows this device alone.
+  if (first) dispatch(ACTIVITY_CHANGED_EVENT, { kind: 'remote', day: dayKey() });
 }
 
 async function pullActivity(sb, userId, reason) {
@@ -898,7 +942,8 @@ function scheduleActivityPush(delay = ACTIVITY_PUSH_DELAY_MS) {
   if (runtime.timers.activity) return;
   runtime.timers.activity = later(() => {
     runtime.timers.activity = 0;
-    void syncStudyState(runtime.activeUserId, { reason: 'activity' });
+    const userId = runtime.activeUserId || storedSessionUser(storageOf())?.id;
+    if (userId && canSyncFor(userId)) void syncStudyState(userId, { reason: 'activity' });
   }, delay);
 }
 
@@ -961,7 +1006,7 @@ function scheduleCheck() {
  * the browser finishes after the page is gone. Its answer is never read, so the changes
  * stay pending and the next sync sends them again (merging them twice changes nothing).
  */
-export function flushWithKeepalive(userId = runtime.activeUserId, { fetchImpl = globalThis.fetch } = {}) {
+export function flushWithKeepalive(userId = runtime.activeUserId || storedSessionUser(storageOf())?.id, { fetchImpl = globalThis.fetch } = {}) {
   if (!canSyncFor(userId) || runtime.missing || isOffline() || typeof fetchImpl !== 'function') return false;
   captureStudyState(userId);
   const storage = storageOf();
@@ -994,7 +1039,9 @@ export function flushWithKeepalive(userId = runtime.activeUserId, { fetchImpl = 
   let sentActivity = false;
   if (!runtime.activityMissing) {
     try {
-      const local = runtime.activityLog.readLocal();
+      let local = runtime.activityLog.readLocal();
+      // A log kept from before v53 gets its id here, so its days can go out.
+      if (!local.id && Object.keys(local.days).length) local = { ...local, id: runtime.activityLog.ensureId() };
       const record = isPlainObject(slot?.activity) && slot.activity.log === local.id ? slot.activity : null;
       const days = local.id ? unsentActivityDays(local, record).slice(0, KEEPALIVE_ACTIVITY_DAYS) : [];
       if (days.length) {
@@ -1023,18 +1070,23 @@ export function installStudyStateSync({ storage } = {}) {
   window.addEventListener(NOTEBOOK_CHANGED_EVENT, (event) => { if (!event.detail?.synced) scheduleCheck(); });
   // Study time and answers go out at most once a minute (and when the page is hidden).
   window.addEventListener(ACTIVITY_CHANGED_EVENT, (event) => {
-    if (event.detail?.kind !== 'remote' && runtime.activeUserId && !runtime.activityMissing) scheduleActivityPush();
+    if (event.detail?.kind !== 'remote' && !runtime.activityMissing) scheduleActivityPush();
   });
   document.addEventListener('click', scheduleCheck, { capture: true, passive: true });
   document.addEventListener('change', scheduleCheck, { capture: true, passive: true });
   window.addEventListener('pagehide', () => { flushWithKeepalive(); });
+  let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
+      hiddenAt = Date.now();
       flushWithKeepalive();
-    } else if (runtime.activeUserId && Date.now() - runtime.lastCycleAt > VISIBLE_PULL_EVERY_MS) {
-      void syncStudyState(runtime.activeUserId, { reason: 'visible' });
+    } else {
+      onReturn(hiddenAt ? Date.now() - hiddenAt : 0);
+      hiddenAt = 0;
     }
   });
+  // A computer's window often stays visible behind another one: coming back to it is a focus.
+  window.addEventListener('focus', () => { if (document.visibilityState === 'visible') onReturn(0); });
 }
 
 /** For tests: a fresh runtime (storage, settings and adapters may be replaced). */

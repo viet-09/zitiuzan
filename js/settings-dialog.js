@@ -23,7 +23,7 @@ let active = null;
 
 // --- "Đồng bộ": one calm line, a manual button, and plain words when it cannot sync ---
 
-const SYNC_HINT = 'Dấu trang, Sổ lỗi sai, chỗ đang học dở, tốc độ nghe và cài đặt học tập theo tài khoản sang mọi máy. Giao diện sáng/tối giữ riêng từng máy.';
+const SYNC_HINT = 'Dấu trang, Sổ lỗi sai, chỗ đang học dở, thời gian học trong Thống kê, tốc độ nghe và cài đặt học tập theo tài khoản sang mọi máy. Giao diện sáng/tối giữ riêng từng máy.';
 const SYNC_HINT_LOCAL = 'Bài đã học và lịch ôn đã theo tài khoản. Dấu trang, Sổ lỗi sai và cài đặt học tập hiện được lưu trên máy này.';
 
 /** The sync panel (closed, its summary says where the sync stands), or '' in preview or signed out. */
@@ -62,17 +62,22 @@ export function wireSyncStatus(root) {
     line.textContent = syncStatusText(status, { queued: queuedSyncCount(status.userId) });
     hint.textContent = status.serverSupportsState === false ? SYNC_HINT_LOCAL : SYNC_HINT;
   };
+  // Busy is aria-disabled, not disabled: a disabled button drops the focus to the page,
+  // where Escape and Tab no longer reach the dialog.
+  let busy = false;
   const onClick = async () => {
     const { userId } = getStudySyncStatus();
-    if (!userId || button.disabled) return;
-    button.disabled = true;
+    if (!userId || busy) return;
+    busy = true;
+    button.setAttribute('aria-disabled', 'true');
     result.textContent = '';
     line.textContent = 'Đang đồng bộ…';
     try {
       const outcome = await syncNow(userId);
       if (panel.isConnected) result.textContent = syncResultText(outcome, getStudySyncStatus());
     } finally {
-      button.disabled = false;
+      busy = false;
+      button.removeAttribute('aria-disabled');
       paint();
     }
   };

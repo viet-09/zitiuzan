@@ -3,7 +3,7 @@
 // SVG; each has a text summary and a data table for screen readers.
 
 import { learningState } from './learning-state.js';
-import { activityLog } from './activity-log.js';
+import { activityLog, ACTIVITY_CHANGED_EVENT } from './activity-log.js';
 import {
   HEATMAP_WEEKS, SKILL_ORDER, TREND_WEEKS, buildHeatmap, dailySeries, recentAccuracy, weeklyBuckets,
 } from './study-stats.js';
@@ -286,6 +286,24 @@ export function activityScope({ state = getStudySyncStatus().state, available = 
 }
 
 export function renderStatsPage(root) {
+  paintStats(root);
+  // Another device's days arrive after the page is drawn (the sign-in pull, coming back to
+  // the tab): drawn again in place, where the reader was, unless they are on the heatmap.
+  const onActivity = (event) => {
+    if (event.detail?.kind !== 'remote' || !root.isConnected) return;
+    const active = document.activeElement;
+    const onHeading = active?.matches?.('[data-route-heading]') && root.contains(active);
+    if (root.contains(active) && !onHeading) return;
+    const y = window.scrollY;
+    paintStats(root);
+    window.scrollTo(0, y);
+    if (onHeading) root.querySelector('[data-route-heading]')?.focus({ preventScroll: true });
+  };
+  window.addEventListener(ACTIVITY_CHANGED_EVENT, onActivity);
+  return { preserveScroll: false, cleanup: () => window.removeEventListener(ACTIVITY_CHANGED_EVENT, onActivity) };
+}
+
+function paintStats(root) {
   const now = new Date();
   const scope = activityScope();
   const log = activityLog.read(now);
@@ -327,6 +345,5 @@ export function renderStatsPage(root) {
     </article>`;
   applyBars(root);
   bindHeatmap(root, heatmap.columns.flatMap((column) => column.cells));
-  return { preserveScroll: false };
 }
 
