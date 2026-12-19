@@ -247,7 +247,7 @@ for (const viewport of [{ name: 'desktop', width: 1440, height: 900 }, { name: '
 
       await expect(page.locator('.mistake-chart > li')).toHaveCount(8);
       await expect(page.getByRole('img', { name: /Độ chính xác theo tuần/ })).toBeVisible();
-      const forecast = page.getByRole('list', { name: 'Số mục đến hạn ôn mỗi ngày' });
+      const forecast = page.getByRole('list', { name: 'Số mục ôn theo kế hoạch mỗi ngày' });
       await expect(forecast.locator('li')).toHaveCount(7);
       await expect(forecast.locator('li').first()).toContainText('Hôm nay');
       await expect(forecast.locator('li').first().locator('.sr-only')).toHaveText(/Hôm nay .*: 3 mục/);

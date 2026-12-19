@@ -654,10 +654,10 @@ export async function refreshStreakStatus(userId) {
   }
   let status = null;
   const { data, error } = await sb.rpc('get_streak_status');
-  if (!error) {
-    const row = Array.isArray(data) ? data[0] : data;
-    if (row) status = statusFromServer(row, { userId });
-  } else if (isMissingFunction(error)) {
+  const row = error ? null : (Array.isArray(data) ? data[0] : data);
+  if (row) status = statusFromServer(row, { userId });
+  else if (!error || isMissingFunction(error)) {
+    // An older database (no rest days yet): the profile's streak, as the app read it before.
     const { data: profile, error: profileError } = await sb.from('user_profiles').select('streak,last_study_date').eq('user_id', userId).maybeSingle();
     if (!profileError && profile) status = statusFromServer(profile, { userId, legacy: true });
   } else {

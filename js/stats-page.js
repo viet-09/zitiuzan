@@ -198,7 +198,11 @@ function renderForecast(forecast, { plan, recall, scheduler }) {
   const max = Math.max(1, ...forecast.map((day) => day.count));
   const peak = forecast.reduce((best, day) => (day.count > best.count ? day : best), forecast[0]);
   const parts = [];
-  if (total) parts.push(`${total} mục ôn theo kế hoạch trong 7 ngày (hôm nay ${forecast[0].count}); ngày nhiều nhất là ${weekdayLong(peak.day)} ${shortDate(peak.day)} với ${peak.count} mục.`);
+  if (total) {
+    parts.push(peak.count > forecast[0].count
+      ? `${total} mục ôn theo kế hoạch trong 7 ngày (hôm nay ${forecast[0].count}); ngày nhiều nhất là ${weekdayLong(peak.day)} ${shortDate(peak.day)} với ${peak.count} mục.`
+      : `${total} mục ôn theo kế hoạch trong 7 ngày, hôm nay ${forecast[0].count} mục.`);
+  }
   else parts.push('Không có mục nào cần ôn trong 7 ngày tới.');
   if (plan.spread) parts.push(`Có ${plan.backlog} mục tồn từ trước, được chia khoảng ${plan.perDay} mục mỗi ngày trong ${plan.daysToClear} ngày.`);
   else if (plan.deferred.length) parts.push(`${plan.deferred.length} mục vượt giới hạn ${scheduler.reviewsPerDay} mục mỗi ngày được dời sang các ngày sau.`);

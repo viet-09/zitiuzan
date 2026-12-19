@@ -102,7 +102,7 @@ export function streakView({ status = null, ownerId = '', deviceStreak = 0, stud
   if (!mine) {
     return { value: int(deviceStreak), source: 'estimate', freezes: 0, freezeProgress: 0, freezeUsedOn: '', restDays: false, note: 'ước tính, chưa đồng bộ' };
   }
-  const extra = { freezes: int(mine.freezes), freezeProgress: int(mine.freezeProgress), freezeUsedOn: day(mine.freezeUsedOn), restDays: mine.restDays === true };
+  const extra = { freezes: int(mine.freezes), freezeProgress: int(mine.freezeProgress), freezeUsedOn: day(mine.freezeUsedOn), restDays: mine.restDays === true, hasGoal: Boolean(mine.goalUnit) };
   const studiedNotSent = studiedToday && !mine.studiedToday;
   if (mine.today === today) {
     if (!studiedNotSent) return { value: int(mine.streak), source: 'server', ...extra, note: '' };
@@ -120,13 +120,13 @@ export function streakView({ status = null, ownerId = '', deviceStreak = 0, stud
 }
 
 /** The explanation behind the rest-day badge, in plain words. */
-export function restDayText(view, { now = new Date(), hasGoal = true } = {}) {
+export function restDayText(view, { now = new Date(), hasGoal = view.hasGoal !== false } = {}) {
   const lines = ['Ngày nghỉ giữ nguyên chuỗi học khi bạn lỡ một ngày, và được dùng tự động.'];
   lines.push(hasGoal
-    ? `Đạt mục tiêu ngày ${FREEZE_TARGET} ngày liền thì có thêm 1 ngày nghỉ, giữ tối đa ${FREEZE_MAX}.`
-    : `Học ${FREEZE_TARGET} ngày liền thì có thêm 1 ngày nghỉ, giữ tối đa ${FREEZE_MAX}.`);
+    ? `Cứ ${FREEZE_TARGET} ngày liền đạt mục tiêu hằng ngày, bạn có thêm 1 ngày nghỉ (giữ tối đa ${FREEZE_MAX}).`
+    : `Cứ ${FREEZE_TARGET} ngày liền có học, bạn có thêm 1 ngày nghỉ (giữ tối đa ${FREEZE_MAX}).`);
   if (view.freezes >= FREEZE_MAX) lines.push(`Bạn đang giữ đủ ${FREEZE_MAX} ngày nghỉ.`);
-  else lines.push(`Hiện được ${view.freezeProgress}/${FREEZE_TARGET} ngày liền.`);
+  else lines.push(`Hiện đã được ${view.freezeProgress}/${FREEZE_TARGET} ngày liền.`);
   const used = view.freezeUsedOn;
   if (used && diffDays(used, tokyoDay(now)) <= 7) lines.push(`Ngày ${shortDate(used)} đã dùng 1 ngày nghỉ, chuỗi học vẫn được giữ.`);
   return lines.join(' ');

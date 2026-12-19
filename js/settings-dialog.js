@@ -21,11 +21,14 @@ const percent = (value) => `${Math.round(value * 100)}%`;
 const selectMarkup = (options, current, label = (value) => String(value)) => options
   .map((value) => `<option value="${value}"${value === current ? ' selected' : ''}>${label(value)}</option>`).join('');
 
+/** One short line under the closed section: "FSRS 90% · 100 mục/ngày". */
+const schedulerSummary = (scheduler) => `${scheduler.fsrs ? `FSRS ${percent(scheduler.retention)}` : 'Cách cũ'} · ${scheduler.reviewsPerDay} mục/ngày`;
+
 /** "Lịch ôn": the scheduler and the daily load (js/review-load.js). */
 function schedulerMarkup(scheduler) {
   return `
-        <fieldset class="settings-group settings-scheduler" data-scheduler>
-          <legend class="settings-group__title"><span lang="ja">復習</span> · Lịch ôn</legend>
+        <details class="settings-group settings-scheduler" data-scheduler>
+          <summary class="settings-group__title"><span lang="ja">復習</span> · Lịch ôn <span class="settings-summary__hint">${schedulerSummary(scheduler)}</span></summary>
           <label class="settings-check">
             <input type="checkbox" data-scheduler-field="fsrs"${scheduler.fsrs ? ' checked' : ''}>
             <span>Lịch ôn thông minh (FSRS)</span>
@@ -61,7 +64,7 @@ function schedulerMarkup(scheduler) {
             </select>
           </div>
           <p class="settings-group__hint">Ví dụ: 300 mục tồn chia trong 7 ngày thành khoảng 43 mục mỗi ngày, cùng với các mục đến hạn của ngày đó. Lịch ôn của từng mục không đổi.</p>
-        </fieldset>`;
+        </details>`;
 }
 
 /** Saves one changed scheduler control; returns the status line to announce. */
@@ -144,6 +147,8 @@ export function openAppSettings() {
       overlay.querySelector('[data-scheduler-field="retention"]').disabled = !next.fsrs;
       overlay.querySelector('[data-scheduler-field="backlogDays"]').disabled = !next.spreadBacklog;
       live.textContent = message;
+      const hint = overlay.querySelector('.settings-summary__hint');
+      if (hint) hint.textContent = schedulerSummary(next);
       return;
     }
     if (!event.target.matches('[data-theme-choice]')) return;

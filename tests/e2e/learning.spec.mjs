@@ -154,7 +154,12 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
       expect(stored.c).toBeTruthy();
       // The scheduler still decides when it comes back for review.
       const review = await page.evaluate(() => JSON.parse(localStorage.getItem('n2_reviews_v1'))[0]);
-      expect(review).toMatchObject({ lastResult: 'correct', intervalDays: 1, source: 'lesson-book' });
+      expect(review).toMatchObject({ lastResult: 'correct', source: 'lesson-book' });
+      // FSRS (v51): the first right answer after the old mistake sets the interval; the two
+      // re-drills the same day do not move it.
+      expect(review.intervalDays).toBeGreaterThanOrEqual(1);
+      expect(Date.parse(review.dueAt)).toBeGreaterThan(Date.now());
+      expect(review.fsrs.run).toBe(3);
       await page.locator('[data-nb-exit]').click();
       await expect(page.locator('.notebook__stats')).toContainText('Đã thuộc1');
     });

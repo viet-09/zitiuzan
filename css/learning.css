@@ -351,3 +351,9 @@ kbd {
 .recall-actions .recall-easy { min-inline-size: 3.5em; }
 @media (prefers-reduced-motion: reduce) { .streak-rest__tip { transition: none; } }
 .streak-rest[data-tip-dismissed] .streak-rest__tip { opacity: 0; visibility: hidden; }
+@media (max-width: 420px) {
+    .stat-streak .streak-rest__badge { gap: 4px; padding: 3px 8px; font-size: .72rem; }
+}
+.settings-scheduler > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; cursor: pointer; list-style-position: inside; }
+.settings-summary__hint { color: var(--text-muted); font: 500 .76rem/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
+.settings-scheduler[open] > summary { margin-bottom: 8px; }

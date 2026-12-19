@@ -74,11 +74,11 @@ test('rest-day copy is calm and specific', () => {
   assert.equal(restDayLabel({ freezes: 0, freezeProgress: 4 }), `Ngày nghỉ 4/${FREEZE_TARGET}`);
   const text = restDayText(view, { now });
   assert.match(text, /được dùng tự động/);
-  assert.match(text, /7 ngày liền thì có thêm 1 ngày nghỉ, giữ tối đa 2/);
+  assert.match(text, /Cứ 7 ngày liền đạt mục tiêu hằng ngày, bạn có thêm 1 ngày nghỉ \(giữ tối đa 2\)/);
   assert.match(text, /3\/7 ngày liền/);
   assert.match(text, /Ngày 15\/12 đã dùng 1 ngày nghỉ, chuỗi học vẫn được giữ\./);
   assert.match(restDayText({ ...view, freezes: 2 }, { now }), /đang giữ đủ 2 ngày nghỉ/);
-  assert.match(restDayText(view, { now, hasGoal: false }), /^Ngày nghỉ[\s\S]*Học 7 ngày liền/);
+  assert.match(restDayText(view, { now, hasGoal: false }), /^Ngày nghỉ[\s\S]*Cứ 7 ngày liền có học/);
   // No pressure words.
   for (const sample of [text, restDayLabel(view)]) assert.doesNotMatch(sample, /mất|sắp|nhanh lên|đừng|!|⚠|🔥/i);
 });
