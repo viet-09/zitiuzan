@@ -296,6 +296,8 @@ async function bootstrap() {
             if (syncedUserId !== authedUser.id) return;
             const route = location.hash || '#/';
             if (['#/', '#/curriculum'].includes(route)
+                // A dashboard shown for an unknown hash: its first-run card waited for this pull.
+                || document.getElementById('learning-hub')
                 || (route === '#/review' && document.querySelector('.review-session--empty'))
                 || (route === '#/mistakes' && document.querySelector('.notebook'))
                 || (route === '#/session' && document.querySelector('[data-session-start]'))) {

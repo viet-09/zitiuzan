@@ -33,19 +33,25 @@ export function sessionMinutesForGoal(minutes) {
 /**
  * Whether to offer the card: not in preview, never finished or skipped, and
  * nothing recorded yet — no lesson done, no answer, no exam, no plan or goal.
+ * `synced` is false until this account's data has been pulled on this device once
+ * (js/sync.js marks settings.cloudSynced): before that, a returning learner on a new
+ * device looks like a new one. Asked for again from Cài đặt, it shows regardless.
  */
-export function shouldOfferOnboarding({ preview = false, settings = {}, progress = {}, reviewCount = 0, examCount = 0 } = {}) {
+export function shouldOfferOnboarding({ preview = false, settings = {}, progress = {}, reviewCount = 0, examCount = 0, synced = true } = {}) {
   if (preview) return false;
   if (settings.onboarding === 'done' || settings.onboarding === 'skipped') return false;
+  if (!synced && settings.onboarding !== 'again') return false;
   if (settings.examTargetDate || normalizeGoal(settings.dailyGoal)) return false;
   if (Object.values(progress || {}).some(Boolean)) return false;
   return !(reviewCount > 0 || examCount > 0);
 }
 
 export function onboardingEligible() {
+  const settings = getSettings();
   return shouldOfferOnboarding({
     preview: isPreview(),
-    settings: getSettings(),
+    settings,
+    synced: settings.cloudSynced === true,
     progress: getProgressMap(),
     reviewCount: learningState.getStoredReviews().length,
     examCount: examHistoryStore.get().length,

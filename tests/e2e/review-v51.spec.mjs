@@ -69,3 +69,34 @@ test.describe('quick search headwords', () => {
     await expect(page.locator('.learn-result').first().locator('.learn-result__alt')).toHaveText('言語学者');
   });
 });
+
+test.describe('first-run card and a returning learner', () => {
+  async function watchOnboarding(page) {
+    await page.addInitScript(() => {
+      window.__onboardingShown = false;
+      new MutationObserver(() => {
+        const card = document.getElementById('onboarding');
+        if (card && !card.hidden && card.children.length) window.__onboardingShown = true;
+      }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    });
+  }
+
+  test('a returning learner on a new device never sees the first-run card while progress loads', async ({ page, baseURL }) => {
+    await account(page, baseURL, {
+      delay: 1200,
+      rows: { learning_progress: [{ lesson_id: 'k1d1' }], user_profiles: [{ display_name: 'Learner', avatar_type: 'fox', streak: 2 }] },
+    });
+    await watchOnboarding(page);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Hôm nay học gì?' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('n2_progress_v2') || '{}').k1d1 === true)).toBe(true);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.__onboardingShown)).toBe(false);
+  });
+
+  test('a new learner gets the card once the first pull confirms nothing is recorded', async ({ page, baseURL }) => {
+    await account(page, baseURL, { delay: 600, rows: { user_profiles: [{ display_name: '', avatar_type: 'fox', streak: 0 }] } });
+    await page.goto('/#/nowhere');
+    await expect(page.locator('#onboarding').getByRole('heading', { name: 'Bạn định thi JLPT N2 kỳ nào?' })).toBeVisible();
+  });
+});
