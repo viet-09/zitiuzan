@@ -14,6 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import pg from 'pg';
+import { ensureRoles } from './helpers/schema-db.mjs';
 
 const ADMIN_URL = process.env.SCHEMA_TEST_PG;
 const skip = ADMIN_URL ? false : 'set SCHEMA_TEST_PG to a scratch Postgres superuser URL';
@@ -84,6 +85,8 @@ test.before(async () => {
   if (skip) return;
   admin = new pg.Client({ connectionString: ADMIN_URL });
   await admin.connect();
+  // The other *.db.test.mjs files create the same cluster-wide roles in parallel.
+  await ensureRoles(admin);
   await admin.query(`drop database if exists ${DB}`);
   await admin.query(`create database ${DB}`);
   db = new pg.Client({ connectionString: dbUrl(DB) });

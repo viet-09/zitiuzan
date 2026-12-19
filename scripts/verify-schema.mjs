@@ -103,6 +103,45 @@ function reportFsrsStreak(state) {
   if (problems.length) process.exitCode = 1;
 }
 
+// 20261219150000_study_state: the study state that follows the learner, and a leaderboard
+// that shows only a standing streak. The v52 client works without it (it keeps the state on
+// the device), so missing pieces are reported; a browser able to write the table directly,
+// or to run the internal merge, is a problem either way.
+const studyStateQuery = `json_build_object(
+    'has_study_state_table', to_regclass('public.user_study_state') is not null,
+    'has_merge_rpc', to_regprocedure('public.merge_study_state(jsonb)') is not null,
+    'study_state_rls', coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.user_study_state')), false),
+    'browser_can_write_study_state', (select coalesce(json_agg(grant_row.role_priv order by grant_row.role_priv), '[]'::json)
+      from (select role || ':' || priv as role_priv
+        from unnest(array['anon', 'authenticated']) as role, unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) as priv
+        where coalesce(has_table_privilege(role, to_regclass('public.user_study_state'), priv), false)) as grant_row),
+    'anon_can_read_study_state', coalesce(has_table_privilege('anon', to_regclass('public.user_study_state'), 'SELECT'), false),
+    'browser_can_run_internal_merge', coalesce(has_function_privilege('authenticated', to_regprocedure('public.study_state_merge(jsonb,jsonb,bigint)'), 'execute'), false),
+    'leaderboard_streak_standing', coalesce((select pg_get_functiondef(to_regprocedure('public.get_leaderboard(integer)')) like '%streak_frozen_through%'), false)
+  )`;
+
+/** Human-readable problems in the `study_state` object; empty when all is well. */
+function studyStateProblems(state) {
+  if (!state) return ['study state checks missing from the result'];
+  const problems = [];
+  for (const key of ['has_study_state_table', 'has_merge_rpc', 'study_state_rls', 'leaderboard_streak_standing']) {
+    if (!state[key]) problems.push(`${key}: apply supabase/migrations/20261219150000_study_state.sql`);
+  }
+  if (Array.isArray(state.browser_can_write_study_state) && state.browser_can_write_study_state.length) {
+    problems.push(`browser_can_write_study_state: ${state.browser_can_write_study_state.join(', ')}`);
+  }
+  if (state.anon_can_read_study_state) problems.push('anon_can_read_study_state: revoke select on user_study_state from anon');
+  if (state.browser_can_run_internal_merge) problems.push('browser_can_run_internal_merge: revoke execute on study_state_merge from authenticated');
+  return problems;
+}
+
+function reportStudyState(state) {
+  const problems = studyStateProblems(state);
+  console.log('STUDY STATE + LEADERBOARD (20261219150000):', problems.length ? 'PROBLEMS' : 'OK');
+  for (const problem of problems) console.log('  -', problem);
+  if (problems.length) process.exitCode = 1;
+}
+
 function reportSecurity(security) {
   const problems = securityProblems(security);
   console.log('SECURITY (20261219090000):', problems.length ? 'PROBLEMS' : 'OK');
@@ -124,7 +163,8 @@ const verificationQuery = `
     'has_review_refresh_rpc', to_regprocedure('public.claim_lesson_review_refresh(text,integer,boolean)') is not null,
     'has_leaderboard_avatar_rpc', to_regprocedure('public.get_leaderboard_avatar(uuid)') is not null,
     'security', ${securityQuery},
-    'fsrs_streak', ${fsrsStreakQuery}
+    'fsrs_streak', ${fsrsStreakQuery},
+    'study_state', ${studyStateQuery}
   ) as verification;
 `;
 
@@ -142,6 +182,7 @@ if (env.SUPABASE_PAT) {
   const row = Array.isArray(parsed) ? parsed[0] : parsed;
   reportSecurity(row?.verification?.security);
   reportFsrsStreak(row?.verification?.fsrs_streak);
+  reportStudyState(row?.verification?.study_state);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -176,5 +217,7 @@ if (env.SUPABASE_PAT) {
   reportSecurity(security.rows[0].security);
   const fsrsStreak = await client.query(`select ${fsrsStreakQuery} as state;`);
   reportFsrsStreak(fsrsStreak.rows[0].state);
+  const studyState = await client.query(`select ${studyStateQuery} as state;`);
+  reportStudyState(studyState.rows[0].state);
   await client.end();
 }
