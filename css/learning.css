@@ -383,3 +383,10 @@ kbd {
     /* The narrowest phones: the stat column cannot hold "☾ Ngày nghỉ 2/7" on one line. */
     .stat-streak .streak-rest__badge { white-space: normal; text-align: start; line-height: 1.15; }
 }
+
+/* v52: a new lesson's session bar offers "Đã học xong, sang bước tiếp" and a quiet "Để sau". */
+.session-bar__actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.session-bar__later { min-height: 44px; }
+@media (max-width: 700px) {
+    .session-bar__actions { flex-direction: column; align-items: stretch; }
+}

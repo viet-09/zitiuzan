@@ -571,7 +571,7 @@ function pageHtml(found, lessonId, content) {
         </div>
         ${titleEn ? `<p class="lesson-title-en" lang="en">${escapeHtml(titleEn)}</p>` : ''}
       </header>
-      ${sessionLessonBar(lessonId)}
+      ${sessionLessonBar(lessonId, { done: isDone(lesson.id) })}
       <nav class="lesson-local-nav" aria-label="Mục lục bài học">
         <button type="button" data-action="jump-to" data-target="lesson-content">Nội dung</button>
         <button type="button" data-action="jump-to" data-target="lesson-practice" data-lesson-practice-link>Luyện tập</button>
@@ -589,7 +589,7 @@ function pageHtml(found, lessonId, content) {
         </header>
         <p class="lesson-revision-status" data-revision-status role="status" aria-live="polite">Luyện thêm với câu hỏi AI theo yêu cầu. Đáp án AI chỉ dùng tham khảo.</p>
       </section>
-      ${sessionLessonBar(lessonId)}
+      ${sessionLessonBar(lessonId, { done: isDone(lesson.id) })}
       ${renderLessonFinish(lessonId, isDone(lesson.id))}
       <div class="lesson-footer-actions">
         <button type="button" class="tutor-lesson-btn" data-action="ask-tutor">🎓 Hỏi gia sư AI</button>
@@ -966,6 +966,17 @@ export function renderLesson(root, id) {
     if (action === 'back') navigate(getLessonReturnRoute());
     else if (action === 'jump-to') jumpToSection(button.closest('.lesson-page'), button.dataset.target);
     else if (action === 'session-next') advanceSessionFromLesson(id);
+    else if (action === 'session-later') advanceSessionFromLesson(id, { learned: false });
+    else if (action === 'session-finish') {
+      // Mark the new lesson learned (never un-mark it), then go on with the session.
+      if (!isDone(id)) {
+        const found = findLesson(id);
+        const result = await toggleLessonCompletion({ lessonId: id, categoryId: found?.category?.id || '' });
+        if (result.requiresAuth) return;
+        if (isDone(id)) announceLessonCompleted({ id, done: true, streak: Number((getStreak() || {}).streak) || 0 });
+      }
+      advanceSessionFromLesson(id, { learned: isDone(id) });
+    }
     else if (action === 'practice-sheet') {
       const chars = (getBookContent(id)?.kanji || []).map((item) => item?.char || '');
       openKanjiSheet({ characters: chars, title: findLesson(id)?.lesson?.title || '', lessonId: id, trigger: button });
@@ -1000,6 +1011,8 @@ export function renderLesson(root, id) {
       if (result.requiresAuth) return;
       const done = isDone(id);
       paintCompletion(button.closest('.lesson-page'), done);
+      // The session bar's way out follows the mark ("Đã học xong" only while it is unmarked).
+      button.closest('.lesson-page')?.querySelectorAll('[data-session-bar]').forEach((bar) => { bar.outerHTML = sessionLessonBar(id, { done }); });
       if (done) announceLessonCompleted({ id, done, streak: Number((getStreak() || {}).streak) || 0 });
       // From the closing card, the next lesson is the natural next stop.
       if (done && action === 'finish-complete') button.closest('[data-lesson-finish]')?.querySelector('.lesson-finish__next')?.focus({ preventScroll: true });

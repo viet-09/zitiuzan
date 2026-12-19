@@ -351,24 +351,38 @@ export function renderStudySession(root) {
   };
 }
 
-/** The bar a lesson shows while it is the current step of today's session ('' otherwise). */
-export function sessionLessonBar(lessonId) {
+/**
+ * The bar a lesson shows while it is the current step of today's session ('' otherwise).
+ * A new lesson not marked learned yet offers to mark it on the way out ("Đã học xong"), so
+ * the summary's "Bài đã học" and the curriculum agree; "Để sau" moves on without it.
+ */
+export function sessionLessonBar(lessonId, { done = true } = {}) {
   const session = sessionStore.active();
   const step = session?.steps[session.stepIndex];
   if (step?.kind !== 'lesson' || step.lessonId !== lessonId) return '';
+  const unmarked = step.phase === 'new' && !done;
+  const actions = unmarked
+    ? `<span class="session-bar__actions">
+        <button type="button" class="complete-modal-btn" data-action="session-finish">Đã học xong, sang bước tiếp</button>
+        <button type="button" class="study-btn session-bar__later" data-action="session-later">Để sau</button>
+      </span>`
+    : '<button type="button" class="complete-modal-btn" data-action="session-next">Xong, sang bước tiếp</button>';
   return `
-    <aside class="session-bar" aria-label="Phiên học hôm nay">
+    <aside class="session-bar" aria-label="Phiên học hôm nay" data-session-bar>
       <div><span class="eyebrow">Phiên học · bước ${session.stepIndex + 1}/${session.steps.length}</span><strong>${escapeHtml(step.title)}</strong><small>${escapeHtml(LESSON_GUIDE[step.phase] || '')}</small></div>
-      <button type="button" class="complete-modal-btn" data-action="session-next">Xong, sang bước tiếp</button>
+      ${actions}
     </aside>`;
 }
 
-/** Called from the lesson's session bar: the lesson step is done, back to the session. */
-export function advanceSessionFromLesson(lessonId) {
+/**
+ * Called from the lesson's session bar: the lesson step is done, back to the session.
+ * `learned: false` ("Để sau") moves on without counting the lesson as learned today.
+ */
+export function advanceSessionFromLesson(lessonId, { learned = true } = {}) {
   const session = sessionStore.active();
   const step = session?.steps[session.stepIndex];
   if (step?.kind === 'lesson' && step.lessonId === lessonId) {
-    const lessons = session.results.lessons.includes(lessonId) || step.phase !== 'new' ? session.results.lessons : [...session.results.lessons, lessonId];
+    const lessons = !learned || session.results.lessons.includes(lessonId) || step.phase !== 'new' ? session.results.lessons : [...session.results.lessons, lessonId];
     sessionStore.update({ stepIndex: session.stepIndex + 1, itemIndex: 0, results: { ...session.results, lessons } });
   }
   navigate('#/session');
