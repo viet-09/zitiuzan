@@ -68,6 +68,12 @@ export function normalizeNotebook(value) {
       c: time(entry.c) ? new Date(time(entry.c)).toISOString() : null,
     };
   }
+  // The text of each "Câu này nghe khó" line, on this device only (the key finds it again).
+  if (value.marks && typeof value.marks === 'object') {
+    for (const [key, text] of Object.entries(value.marks)) {
+      if (isListeningMark(key) && typeof text === 'string' && text && notebook.items[key]) (notebook.marks ||= {})[key] = text.slice(0, 600);
+    }
+  }
   return notebook;
 }
 
@@ -76,7 +82,10 @@ function prune(notebook) {
   if (keys.length <= NOTEBOOK_CAPACITY) return notebook;
   keys.sort((a, b) => time(notebook.items[b].t) - time(notebook.items[a].t))
     .slice(NOTEBOOK_CAPACITY)
-    .forEach((key) => { delete notebook.items[key]; });
+    .forEach((key) => {
+      delete notebook.items[key];
+      if (notebook.marks) delete notebook.marks[key];
+    });
   return notebook;
 }
 
@@ -175,6 +184,7 @@ export function buildNotebook(reviews, stored = emptyNotebook(), now = new Date(
       drill: drillKind(review),
     });
   }
+  entries.push(...listeningMarkEntries(stored));
   return entries.sort(compareEntries);
 }
 
@@ -288,6 +298,98 @@ export function mergeNotebookItems(notebook, items) {
   return { notebook: changed.length ? prune(next) : next, changed };
 }
 
+// --- "Câu này nghe khó": listening lines (js/listening-practice.js) ------------------
+//
+// A line of a listening transcript the learner marked as hard to hear is an item of its
+// own, with no spaced-repetition record behind it: its entry lives in the same items under
+// a key of its own (so it follows the account like any entry), and it moves on like the
+// others, through dictations of that line (heard right: HEARD_RIGHT % or better).
+
+export const LISTENING_MARK_PREFIX = 'listen:';
+
+export const isListeningMark = (key) => typeof key === 'string' && key.startsWith(LISTENING_MARK_PREFIX);
+
+/** The key of one line: lesson, CD track, line id (js/dictation.js) and a fingerprint of its text. */
+export function listeningMarkKey({ lessonId, track, line, hash = '' }) {
+  return `${LISTENING_MARK_PREFIX}${lessonId}|${track}|${line}|${hash}`;
+}
+
+/** { lessonId, track, line, hash } of a listening key, or null. */
+export function parseListeningMarkKey(key) {
+  if (!isListeningMark(key)) return null;
+  const [lessonId, track, line, hash = ''] = key.slice(LISTENING_MARK_PREFIX.length).split('|');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(lessonId || '') || !track || !/^\d+\.\d+$/.test(line || '')) return null;
+  return { lessonId, track, line, hash };
+}
+
+/** Files a listening line: wrong once more, its streak back to 0 (learned or not). */
+export function markListeningLine(notebook, key, text = '', now = new Date()) {
+  if (!parseListeningMarkKey(key)) return notebook;
+  const entry = notebook.items[key];
+  notebook.items[key] = { s: 0, w: (entry?.w || 0) + 1, t: iso(now), c: null };
+  if (text) (notebook.marks ||= {})[key] = String(text).slice(0, 600);
+  return prune(notebook);
+}
+
+/** The learner says the line is clear now: it goes to "Đã thuộc" (and can be put back). */
+export function unmarkListeningLine(notebook, key, now = new Date()) {
+  const entry = notebook.items[key];
+  if (!entry || entry.c) return notebook;
+  notebook.items[key] = { ...entry, t: iso(now), c: iso(now) };
+  return notebook;
+}
+
+/**
+ * A dictation of a filed line. Lines never filed, or already learned, are left as they are;
+ * a miss counts as one more wrong time; CLEAR_AFTER right in a row moves it to "Đã thuộc".
+ */
+export function applyListeningResult(notebook, key, correct, now = new Date()) {
+  const entry = notebook.items[key];
+  if (!parseListeningMarkKey(key) || !entry || entry.c) return { notebook, cleared: false };
+  const at = iso(now);
+  if (!correct) {
+    notebook.items[key] = { s: 0, w: entry.w + 1, t: at, c: null };
+    return { notebook, cleared: false };
+  }
+  const s = entry.s + 1;
+  const cleared = s >= CLEAR_AFTER;
+  notebook.items[key] = { s, w: entry.w, t: at, c: cleared ? at : null };
+  return { notebook, cleared };
+}
+
+/**
+ * The listening lines of a stored notebook as notebook entries. Their `review` is not a
+ * spaced-repetition record: source 'listening-mark', the line's text as `prompt` when this
+ * device knows it ('' when it was marked on another one), never drilled outside its lesson.
+ */
+export function listeningMarkEntries(stored) {
+  const entries = [];
+  for (const [key, local] of Object.entries(stored?.items || {})) {
+    const parsed = parseListeningMarkKey(key);
+    if (!parsed || !local) continue;
+    const wrongTimes = Math.max(1, local.w || 0);
+    entries.push({
+      key,
+      review: {
+        key, lessonId: parsed.lessonId, categoryId: 'listening', source: 'listening-mark', prompt: stored.marks?.[key] || '',
+        correctAnswer: '', track: parsed.track, line: parsed.line, lastReviewedAt: local.t,
+      },
+      lessonId: parsed.lessonId,
+      categoryId: 'listening',
+      streak: Math.min(local.s || 0, CLEAR_AFTER),
+      learned: Boolean(local.c),
+      learnedAt: local.c,
+      wrongTimes,
+      leech: wrongTimes >= LEECH_LAPSES,
+      lastAt: time(local.t),
+      due: false,
+      drill: '',
+      listening: parsed,
+    });
+  }
+  return entries;
+}
+
 // --- storage -----------------------------------------------------------------
 
 export function createNotebookStore(storage = globalThis.localStorage, { notify = defaultNotify } = {}) {
@@ -314,6 +416,35 @@ export function createNotebookStore(storage = globalThis.localStorage, { notify 
     restore(key, now = new Date()) {
       write(restoreItem(read(), key, now));
       notify({ key, restored: true });
+    },
+    /** "Câu này nghe khó": files a listening line (again). */
+    markListening(key, text = '', now = new Date()) {
+      write(markListeningLine(read(), key, text, now));
+      notify({ key, listening: 'marked' });
+    },
+    /** "Đã nghe rõ": moves a marked line to "Đã thuộc". */
+    unmarkListening(key, now = new Date()) {
+      const before = read();
+      if (!before.items[key] || before.items[key].c) return;
+      write(unmarkListeningLine(before, key, now));
+      notify({ key, listening: 'cleared' });
+    },
+    /** A dictation of a marked line: right (score ≥ HEARD_RIGHT) or not. Returns true when it moved it to "Đã thuộc". */
+    listeningResult(key, correct, now = new Date()) {
+      const before = read();
+      const had = JSON.stringify(before.items[key] || null);
+      const { notebook, cleared } = applyListeningResult(before, key, correct, now);
+      if (JSON.stringify(notebook.items[key] || null) !== had) {
+        write(notebook);
+        notify({ key, cleared, listening: 'answered' });
+      }
+      return cleared;
+    },
+    /** 'active', 'learned' or '' for a listening line. */
+    listeningState(key) {
+      const entry = read().items[key];
+      if (!entry) return '';
+      return entry.c ? 'learned' : 'active';
     },
   };
 }
