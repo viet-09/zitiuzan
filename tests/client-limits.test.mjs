@@ -227,3 +227,25 @@ test('sign-out flushes first and asks before losing unsynced work', async () => 
   assert.match(source, /data-signout-confirm/);
   assert.ok(source.indexOf('flushBeforeSignOut(') < source.indexOf('finishSignOut();'), 'flush happens before the sign-out');
 });
+
+test('the tutor refreshes its memory note every few exchanges of a normal chat', async () => {
+  const { shouldRefreshTutorMemory } = await import('../js/tutor.js');
+  // A chat opens with the tutor's first challenge, then alternates learner/tutor:
+  // its length is always odd, so "every 6 messages" by length never came round.
+  const chat = [{ role: 'model', text: 'challenge' }];
+  const refreshedAt = [];
+  for (let exchange = 1; exchange <= 9; exchange += 1) {
+    chat.push({ role: 'user', text: `a${exchange}` }, { role: 'model', text: `b${exchange}` });
+    if (shouldRefreshTutorMemory(chat)) refreshedAt.push(exchange);
+  }
+  assert.deepEqual(refreshedAt, [3, 6, 9]);
+  // A chat whose opening challenge failed starts with the learner.
+  const noOpening = [];
+  const opened = [];
+  for (let exchange = 1; exchange <= 6; exchange += 1) {
+    noOpening.push({ role: 'user', text: `a${exchange}` }, { role: 'model', text: `b${exchange}` });
+    if (shouldRefreshTutorMemory(noOpening)) opened.push(exchange);
+  }
+  assert.deepEqual(opened, [3, 6]);
+  assert.equal(shouldRefreshTutorMemory([]), false);
+});

@@ -24,6 +24,17 @@ import { buildTutorSystemPrompt, firstTutorRequest, normalizeTutorReply } from '
 const MEMORY_REFRESH_EVERY = 6;
 let memoryRefreshInFlight = false;
 
+/**
+ * True after every MEMORY_REFRESH_EVERY / 2 learner messages. Counted in
+ * learner turns, not in messages: a chat opens with the tutor's challenge, so
+ * its length is always odd and "every 6 messages" by length never came round.
+ */
+export function shouldRefreshTutorMemory(chat) {
+  const learnerTurns = (Array.isArray(chat) ? chat : []).filter((message) => message?.role === 'user').length;
+  const every = MEMORY_REFRESH_EVERY / 2;
+  return learnerTurns >= every && learnerTurns % every === 0;
+}
+
 // Module state — one tutor view is mounted at a time.
 let rootEl = null;
 let history = [];
@@ -53,8 +64,7 @@ function systemPrompt() {
 // sessions (and other lesson-seeded chats) can pick up where this one left off.
 // Never blocks the visible conversation and never surfaces its own errors.
 async function maybeRefreshMemory() {
-  if (memoryRefreshInFlight) return;
-  if (history.length < MEMORY_REFRESH_EVERY || history.length % MEMORY_REFRESH_EVERY !== 0) return;
+  if (memoryRefreshInFlight || !shouldRefreshTutorMemory(history)) return;
   memoryRefreshInFlight = true;
   try {
     const priorMemory = getTutorMemory().trim();
