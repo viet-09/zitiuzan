@@ -6,6 +6,7 @@ import { buildDailyPlan, buildMiniTest, getDueReviews, isPracticeForm, isRetenti
 import { newLessonAllowance, planReviewLoad, visibleReviews } from './review-load.js';
 import { dueKanjiWordReviews } from './kanji-study.js';
 import { dueGrammarReviews } from './grammar-due.js';
+import { dueVocabReviews } from './vocab-due.js';
 
 export const SESSION_STORAGE_KEY = 'n2_study_session_v1';
 const WARMUP_SIZE = 3;
@@ -79,7 +80,8 @@ export function buildStudySession({ lessons, progress = {}, reviews: allReviews 
 /** v54: the session's "Hán tự" step asks at least this many due words, at most KANJI_STEP_MAX. */
 export const KANJI_STEP_MIN = 3;
 export const KANJI_STEP_MAX = 8;
-const KANJI_STEP_MINUTES = 3;
+/** Every optional step (Hán tự, Ngữ pháp, Từ vựng, Nghe chép) takes about 3 minutes. */
+const OPTIONAL_STEP_MINUTES = 3;
 
 /**
  * Adds a 3-minute "Hán tự" step (js/kanji-drills.js mountKanjiStep) when at least
@@ -89,17 +91,30 @@ const KANJI_STEP_MINUTES = 3;
  * cards are taken from the same capped view of the day's reviews the plan used.
  */
 export function addKanjiStep(plan, { reviews = [], now = new Date(), scheduler = null } = {}) {
-  if (!plan || !Array.isArray(plan.steps) || plan.steps.some((step) => step.kind === 'kanji')) return plan;
+  return addDueStep(plan, { kind: 'kanji', title: 'Hán tự', min: KANJI_STEP_MIN, max: KANJI_STEP_MAX, due: dueKanjiWordReviews }, { reviews, now, scheduler });
+}
+
+/**
+ * A 3-minute step that asks due recall cards in drills of their own (Hán tự, Ngữ pháp, Từ
+ * vựng): those cards leave the recall step (a recall step left empty goes); the step goes
+ * after the recall cards (or the reviews), before any lesson, the dictation and the summary.
+ * Due cards are taken from the same capped view of the day's reviews the plan used. The
+ * plan is returned as it is when the step is there already or fewer than `min` cards are due.
+ */
+function addDueStep(plan, { kind, title, min, max, due }, { reviews = [], now = new Date(), scheduler = null } = {}) {
+  if (!plan || !Array.isArray(plan.steps) || plan.steps.some((step) => step.kind === kind)) return plan;
   const visible = visibleReviews(reviews, planReviewLoad(reviews, { now, settings: scheduler }));
-  const due = dueKanjiWordReviews(visible, now).slice(0, KANJI_STEP_MAX);
-  if (due.length < KANJI_STEP_MIN) return plan;
-  const keys = due.map((review) => review.key);
-  const taken = new Set(keys);
-  const steps = plan.steps.map((step) => (step.kind === 'cards'
-    ? { ...step, items: step.items.filter((item) => !taken.has(item.reviewKey)) }
-    : step)).filter((step) => step.kind !== 'cards' || step.items.length)
-    .map((step) => (step.kind === 'cards' ? { ...step, minutes: Math.max(1, Math.ceil(step.items.length * PHASE_MINUTES_PER_ITEM.recall)) } : step));
-  const step = { kind: 'kanji', phase: 'kanji', title: 'Hán tự', minutes: KANJI_STEP_MINUTES, keys };
+  const cards = due(visible, now).slice(0, max);
+  if (cards.length < min) return plan;
+  return insertDueStep(plan, { kind, phase: kind, title, minutes: OPTIONAL_STEP_MINUTES, keys: cards.map((review) => review.key) });
+}
+
+function insertDueStep(plan, step) {
+  const taken = new Set(step.keys || []);
+  const steps = plan.steps.map((entry) => (entry.kind === 'cards'
+    ? { ...entry, items: entry.items.filter((item) => !taken.has(item.reviewKey)) }
+    : entry)).filter((entry) => entry.kind !== 'cards' || entry.items.length)
+    .map((entry) => (entry.kind === 'cards' ? { ...entry, minutes: Math.max(1, Math.ceil(entry.items.length * PHASE_MINUTES_PER_ITEM.recall)) } : entry));
   // After the recall cards (or the reviews), before any lesson and the summary.
   const firstLater = steps.findIndex((entry) => ['lesson', 'dictation', 'summary'].includes(entry.kind));
   steps.splice(firstLater < 0 ? steps.length : firstLater, 0, step);
@@ -109,7 +124,6 @@ export function addKanjiStep(plan, { reviews = [], now = new Date(), scheduler =
 /** v55: the session's "Ngữ pháp" step asks at least this many due patterns, at most GRAMMAR_STEP_MAX. */
 export const GRAMMAR_STEP_MIN = 2;
 export const GRAMMAR_STEP_MAX = 6;
-const GRAMMAR_STEP_MINUTES = 3;
 
 /**
  * Adds a 3-minute "Ngữ pháp" step (js/grammar-drills.js mountGrammarStep) when at least
@@ -119,20 +133,109 @@ const GRAMMAR_STEP_MINUTES = 3;
  * step, before the lessons, like addKanjiStep.
  */
 export function addGrammarStep(plan, { reviews = [], now = new Date(), scheduler = null } = {}) {
-  if (!plan || !Array.isArray(plan.steps) || plan.steps.some((step) => step.kind === 'grammar')) return plan;
-  const visible = visibleReviews(reviews, planReviewLoad(reviews, { now, settings: scheduler }));
-  const due = dueGrammarReviews(visible, now).slice(0, GRAMMAR_STEP_MAX);
-  if (due.length < GRAMMAR_STEP_MIN) return plan;
-  const keys = due.map((review) => review.key);
-  const taken = new Set(keys);
-  const steps = plan.steps.map((step) => (step.kind === 'cards'
-    ? { ...step, items: step.items.filter((item) => !taken.has(item.reviewKey)) }
-    : step)).filter((step) => step.kind !== 'cards' || step.items.length)
-    .map((step) => (step.kind === 'cards' ? { ...step, minutes: Math.max(1, Math.ceil(step.items.length * PHASE_MINUTES_PER_ITEM.recall)) } : step));
-  const step = { kind: 'grammar', phase: 'grammar', title: 'Ngữ pháp', minutes: GRAMMAR_STEP_MINUTES, keys };
-  const firstLater = steps.findIndex((entry) => ['lesson', 'dictation', 'summary'].includes(entry.kind));
-  steps.splice(firstLater < 0 ? steps.length : firstLater, 0, step);
-  return { ...plan, steps };
+  return addDueStep(plan, { kind: 'grammar', title: 'Ngữ pháp', min: GRAMMAR_STEP_MIN, max: GRAMMAR_STEP_MAX, due: dueGrammarReviews }, { reviews, now, scheduler });
+}
+
+/** v56: the session's "Từ vựng" step asks at least this many due words, at most VOCAB_STEP_MAX. */
+export const VOCAB_STEP_MIN = 3;
+export const VOCAB_STEP_MAX = 8;
+
+/**
+ * Adds a 3-minute "Từ vựng" step (js/vocab-drills.js mountVocabStep) when at least
+ * VOCAB_STEP_MIN word cards of the vocabulary book are due: those words are heard, typed
+ * and put back in their sentences instead of turned as plain recall cards. Placed like
+ * addKanjiStep.
+ */
+export function addVocabStep(plan, { reviews = [], now = new Date(), scheduler = null } = {}) {
+  return addDueStep(plan, { kind: 'vocab', title: 'Từ vựng', min: VOCAB_STEP_MIN, max: VOCAB_STEP_MAX, due: dueVocabReviews }, { reviews, now, scheduler });
+}
+
+// --- v56: the optional steps, together --------------------------------------------------------
+
+/** The 3-minute steps a session may add to its plan, in the order they rotate. */
+export const OPTIONAL_STEP_KINDS = Object.freeze(['vocab', 'kanji', 'grammar', 'dictation']);
+/** How strongly the "Nghe chép" step asks for a place: it has no due cards behind it. */
+export const DICTATION_NEED = 0.45;
+const STEP_MAX = { vocab: VOCAB_STEP_MAX, kanji: KANJI_STEP_MAX, grammar: GRAMMAR_STEP_MAX };
+const MIN_LESSON_MINUTES = 4;
+
+/** How many optional steps a session of `minutes` holds: 1 in 15 minutes, up to 4 in 90. */
+export function optionalStepCap(minutes) {
+  const budget = Number(minutes) || 30;
+  return budget <= 15 ? 1 : budget <= 30 ? 2 : budget <= 60 ? 3 : 4;
+}
+
+function dayNumber(day) {
+  const parsed = Date.parse(`${day}T00:00:00Z`);
+  return Number.isFinite(parsed) ? Math.floor(parsed / 86400000) : 0;
+}
+
+/**
+ * How much each optional step is needed today: a due step by its share of a full step (each
+ * of its `mistakes` counts half again), the dictation at DICTATION_NEED; plus a small turn of the day
+ * (at most 0.3) so that steps needed alike take turns from one day to the next.
+ */
+export function stepScore(step, day = '', mistakes = 0) {
+  const kindIndex = OPTIONAL_STEP_KINDS.indexOf(step.kind);
+  const need = step.kind === 'dictation' ? DICTATION_NEED
+    : ((step.keys?.length || 0) + 0.5 * mistakes) / (STEP_MAX[step.kind] || 8);
+  const turn = kindIndex < 0 ? 0 : ((kindIndex + dayNumber(day)) % OPTIONAL_STEP_KINDS.length) / (OPTIONAL_STEP_KINDS.length - 1);
+  return Math.round((need + 0.3 * turn) * 1000) / 1000;
+}
+
+/**
+ * v56: the day's optional 3-minute steps (Từ vựng, Hán tự, Ngữ pháp, Nghe chép) chosen
+ * together, so a session never grows by twelve minutes because everything is due at once:
+ *   · each step that applies is a candidate (the due steps as addVocabStep/addKanjiStep/
+ *     addGrammarStep build them; `dictation` is the step js/dictation.js addDictationStep
+ *     made, or null);
+ *   · the highest stepScore go first, at most optionalStepCap(plan.minutes), and only while
+ *     the lessons keep MIN_LESSON_MINUTES each (the first one always fits);
+ *   · a due step that is left out leaves its cards in the recall step, so nothing due is lost;
+ *   · lesson minutes are worked out again for the time that is left.
+ * The plan carries `optional: { cap, chosen: [kind], held: [kind] }`.
+ */
+export function withOptionalSteps(plan, { reviews = [], now = new Date(), scheduler = null, dictation = null } = {}) {
+  if (!plan || !Array.isArray(plan.steps)) return plan;
+  const base = { ...plan, steps: plan.steps.filter((step) => !OPTIONAL_STEP_KINDS.includes(step.kind)) };
+  const options = { reviews, now, scheduler };
+  const candidates = [
+    addVocabStep(base, options), addKanjiStep(base, options), addGrammarStep(base, options),
+  ].map((probe, i) => probe.steps.find((step) => step.kind === ['vocab', 'kanji', 'grammar'][i])).filter(Boolean);
+  if (dictation?.kind === 'dictation') candidates.push(dictation);
+  const wrong = new Set((Array.isArray(reviews) ? reviews : []).filter((review) => review?.lastResult && review.lastResult !== 'correct').map((review) => review.key));
+  const ranked = candidates.map((step) => ({ step, score: stepScore(step, plan.day, (step.keys || []).filter((key) => wrong.has(key)).length) }))
+    .sort((a, b) => b.score - a.score || OPTIONAL_STEP_KINDS.indexOf(a.step.kind) - OPTIONAL_STEP_KINDS.indexOf(b.step.kind));
+  const cap = optionalStepCap(plan.minutes);
+  const budget = Number(plan.minutes) || 30;
+  const lessons = base.steps.filter((step) => step.kind === 'lesson').length;
+  const fixed = (steps) => steps.filter((step) => step.kind !== 'lesson').reduce((sum, step) => sum + (Number(step.minutes) || 0), 0);
+  const chosen = [];
+  for (const { step } of ranked) {
+    if (chosen.length >= cap) break;
+    const minutes = fixed(base.steps) + [...chosen, step].reduce((sum, entry) => sum + entry.minutes, 0);
+    if (chosen.length && budget - minutes < lessons * MIN_LESSON_MINUTES) break;
+    chosen.push(step);
+  }
+  let next = base;
+  // The due steps in the order they were chosen, after the recall cards; the dictation before the summary.
+  for (const step of chosen.filter((entry) => entry.kind !== 'dictation')) next = insertDueStep(next, step);
+  const listen = chosen.find((entry) => entry.kind === 'dictation');
+  if (listen) {
+    const steps = [...next.steps];
+    const summaryAt = steps.findIndex((entry) => entry.kind === 'summary');
+    steps.splice(summaryAt < 0 ? steps.length : summaryAt, 0, listen);
+    next = { ...next, steps };
+  }
+  if (lessons) {
+    const left = budget - fixed(next.steps);
+    const each = Math.max(3, Math.floor(left / lessons));
+    next = { ...next, steps: next.steps.map((step) => (step.kind === 'lesson' ? { ...step, minutes: each } : step)) };
+  }
+  return {
+    ...next,
+    optional: { cap, chosen: chosen.map((step) => step.kind), held: ranked.map((entry) => entry.step.kind).filter((kind) => !chosen.some((step) => step.kind === kind)) },
+  };
 }
 
 const emptyResults = () => ({ answered: 0, correct: 0, cards: 0, remembered: 0, mistakes: [], lessons: [] });

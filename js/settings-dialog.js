@@ -12,6 +12,7 @@ import { BACKLOG_DAY_OPTIONS, NEW_LESSON_OPTIONS, RETENTION_OPTIONS, REVIEW_CAP_
 import { announceStudyStateChange } from './account-storage.js';
 import { STUDY_SYNC_STATUS_EVENT, getStudySyncStatus, syncStatusText } from './study-state-sync.js';
 import { queuedSyncCount, syncNow } from './sync.js';
+import { SPEAK_LABEL_NOTE, getSpeech } from './speech.js';
 
 const THEME_OPTIONS = Object.freeze([
   { value: 'light', label: 'Sáng', jp: '昼' },
@@ -20,6 +21,28 @@ const THEME_OPTIONS = Object.freeze([
 ]);
 
 let active = null;
+
+// --- v56 "Phát âm": what the 🔊 buttons read with, said once, here --------------------------
+
+/** The line about the device's Japanese voice (js/speech.js). */
+export function speechStatusText(status, voice = null) {
+  if (status === 'yes') {
+    return `Nút 🔊 cạnh từ vựng và câu ví dụ đọc bằng giọng tiếng Nhật của thiết bị${voice?.name ? ` (${voice.name})` : ''}: ${SPEAK_LABEL_NOTE}. Tốc độ đọc theo tốc độ nghe bạn chọn ở bài nghe.`;
+  }
+  if (status === 'no') {
+    return 'Thiết bị này chưa có giọng đọc tiếng Nhật, nên nút 🔊 và kiểu luyện “Nghe → chọn nghĩa” được ẩn. Có thể thêm giọng đọc tiếng Nhật: Windows — Cài đặt › Thời gian và ngôn ngữ › Giọng nói; iPhone, iPad, Mac — Trợ năng › Nội dung được đọc › Giọng nói; Android — Cài đặt › Chuyển văn bản thành giọng nói (tải dữ liệu tiếng Nhật). Sau đó tải lại trang.';
+  }
+  return 'Đang kiểm tra giọng đọc tiếng Nhật của thiết bị…';
+}
+
+function speechMarkup() {
+  const speech = getSpeech();
+  return `<section class="settings-group" aria-labelledby="app-settings-speech">
+          <h3 class="settings-group__title" id="app-settings-speech"><span lang="ja">発音</span> · Phát âm</h3>
+          <p class="settings-group__hint" data-settings-speech>${speechStatusText(speech.status, speech.voice())}</p>
+          <button type="button" class="study-btn speak-btn speak-btn--text" data-speak="日本語の勉強、一緒にがんばりましょう。" aria-label="Nghe thử giọng đọc (${SPEAK_LABEL_NOTE})"><span aria-hidden="true">🔊</span> Nghe thử</button>
+        </section>`;
+}
 
 // --- "Đồng bộ": one calm line, a manual button, and plain words when it cannot sync ---
 
@@ -200,6 +223,7 @@ export function openAppSettings() {
         </fieldset>
         ${schedulerMarkup(normalizeScheduler(getSettings().scheduler))}
         ${syncStatusMarkup()}
+        ${speechMarkup()}
         ${isPreview() ? '' : `
         <section class="settings-group" aria-labelledby="app-settings-start">
           <h3 class="settings-group__title" id="app-settings-start"><span lang="ja">はじめに</span> · Bắt đầu</h3>
@@ -267,6 +291,11 @@ export function openAppSettings() {
     initialFocus: overlay.querySelector('[data-theme-choice]:checked'),
     onEscape: () => closeAppSettings(),
   });
-  active = { overlay, dialog, stopSync: wireSyncStatus(overlay) };
+  const stopVoice = getSpeech().onChange((status, voice) => {
+    const line = overlay.querySelector('[data-settings-speech]');
+    if (line) line.textContent = speechStatusText(status, voice);
+  });
+  const stopSyncStatus = wireSyncStatus(overlay);
+  active = { overlay, dialog, stopSync: () => { stopVoice(); stopSyncStatus?.(); } };
   return overlay;
 }

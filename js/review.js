@@ -14,6 +14,7 @@ import { CATEGORY_NAME } from './session-page.js';
 import { recordPetMemory } from './pet.js?v=55';
 import { dueKanjiWordReviews } from './kanji-study.js';
 import { dueGrammarReviews } from './grammar-due.js';
+import { dueVocabReviews } from './vocab-due.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -66,6 +67,16 @@ function grammarCardMarkup() {
   </section>`;
 }
 
+/** v56: the way into the vocabulary drills (js/vocab-drills.js), with today's due words. */
+function vocabCardMarkup() {
+  const due = dueVocabReviews(learningState.getReviews()).length;
+  return `<section class="notebook-card vocab-card" aria-labelledby="vocab-card-title">
+    <div class="notebook-card__head"><h2 class="subheading" id="vocab-card-title"><span lang="ja">語彙</span> · Luyện từ vựng</h2><a class="learn-link" href="#/vocab">Mở <span aria-hidden="true">→</span></a></div>
+    <p class="notebook-card__counts">${due ? `<strong>${due}</strong> từ vựng đến hạn ôn.` : 'Không có từ vựng nào đến hạn hôm nay.'} Nghe từ, gõ lại theo nghĩa, chọn cách đọc và điền từ vào câu của sách — mỗi vòng 10 câu.</p>
+    <div class="notebook-card__actions"><a class="study-btn" href="#/vocab/${due ? 'type' : 'cloze'}">${due ? `Ôn ${Math.min(10, due)} từ đến hạn` : 'Luyện điền từ vào câu'}</a></div>
+  </section>`;
+}
+
 export function renderReview(root) {
   const contextLessons = () => [...new Map(getContextReviews(learningState.getReviews()).map((review) => [review.lessonId, review])).values()];
   const contextMarkup = () => {
@@ -93,6 +104,7 @@ export function renderReview(root) {
         <p>Hãy làm phần luyện tập trong một bài học. Các câu có đáp án trong dữ liệu bài học sẽ tự động xuất hiện ở đây đúng lịch ôn.</p>
         ${contextMarkup()}
         ${mistakeBookMarkup()}
+        ${vocabCardMarkup()}
         ${kanjiCardMarkup()}
         ${grammarCardMarkup()}
         <button type="button" class="complete-modal-btn" data-review-home>Về lộ trình hôm nay</button>
@@ -126,6 +138,7 @@ export function renderReview(root) {
         </div>
         ${contextMarkup()}
         ${mistakeBookMarkup()}
+        ${vocabCardMarkup()}
         ${kanjiCardMarkup()}
         ${grammarCardMarkup()}
       </section>`;

@@ -41,6 +41,7 @@ import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
 import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=55';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
+import { speakButton, spokenWord, stopSpeech } from './speech.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -65,29 +66,11 @@ function renderGrammarNotation(value) {
     .replace(/(^|<br>|\s)\}\s*/g, '$1<span class="grammar-join" aria-hidden="true">→</span> ');
 }
 
-let voices = [];
-function refreshVoices() {
-  if (typeof speechSynthesis !== 'undefined') voices = speechSynthesis.getVoices() || [];
-}
-if (typeof speechSynthesis !== 'undefined') {
-  refreshVoices();
-  speechSynthesis.addEventListener?.('voiceschanged', refreshVoices);
-}
-
-function speak(text) {
-  if (typeof speechSynthesis === 'undefined') return;
-  const clean = plainJapanese(text);
-  if (!clean) return;
-  speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(clean);
-  utterance.lang = 'ja-JP';
-  utterance.voice = voices.find((voice) => /^ja(?:-|$)/i.test(voice.lang || '')) || null;
-  speechSynthesis.speak(utterance);
-}
-
+// v56: pronunciation goes through js/speech.js (the device's ja-JP voice, at the listening
+// speed; the buttons hide while the device has no Japanese voice, and say it is synthetic).
 function ttsButton(text) {
   if (!String(text || '').trim()) return '';
-  return `<button type="button" class="tts-btn" data-action="speak" data-jp="${escapeHtml(text)}" aria-label="Nghe phát âm tiếng Nhật">🔊</button>`;
+  return speakButton(text, { className: 'tts-btn' });
 }
 
 function wordButton(word, reading = '', label = null) {
@@ -265,7 +248,7 @@ function renderVocabulary(lessonId, content) {
           wordIndex += 1;
           return `
           <article class="vocab-item">
-            <div class="vocab-word">${wordButton(word?.jp || '', word?.reading || '')}</div>
+            <div class="vocab-word">${wordButton(word?.jp || '', word?.reading || '')}${speakButton(String(word?.jp || '').split('\n')[0], { say: spokenWord(word?.jp, word?.reading), className: 'vocab-word__speak' })}</div>
             ${word?.example ? `<div class="vocab-examples">${String(word.example).split('\n').filter(Boolean).map((line) => renderJapaneseLine(line, 'jp-sentence vocab-example')).join('')}</div>` : ''}
             ${word?.en ? `<div class="vocab-meaning" lang="en">${escapeHtml(word.en).replace(/\n/g, '<br>')}</div>` : ''}
             ${vi ? `<div class="vocab-meaning-vi">${escapeHtml(vi)}</div>` : ''}
@@ -515,7 +498,14 @@ function renderLessonFinish(lessonId, done) {
         <a class="learn-link" href="#/grammar/cloze/${encodeURIComponent(lessonId)}">Chọn mẫu đúng</a>
         <a class="learn-link" href="#/grammar/order/${encodeURIComponent(lessonId)}">Sắp xếp câu ★</a>
         <a class="learn-link" href="#/grammar/connect/${encodeURIComponent(lessonId)}">Cách nối</a></p>`
-      : '';
+      // v56: a vocabulary lesson ends with its words in the vocabulary drills (js/vocab-drills.js).
+      : findLesson(lessonId)?.category?.id === 'vocabulary' && getBookContent(lessonId)?.sections?.length
+        ? `<p class="lesson-finish__drills"><span>Luyện từ của bài:</span>
+        <a class="learn-link speak-only" href="#/vocab/listen/${encodeURIComponent(lessonId)}">Nghe → chọn nghĩa</a>
+        <a class="learn-link" href="#/vocab/type/${encodeURIComponent(lessonId)}">Nghĩa → gõ từ</a>
+        <a class="learn-link" href="#/vocab/cloze/${encodeURIComponent(lessonId)}">Điền từ vào câu</a>
+        <a class="learn-link" href="#/vocab/reading/${encodeURIComponent(lessonId)}">Chọn cách đọc</a></p>`
+        : '';
   return `
       <section class="lesson-finish${done ? ' is-done' : ''}" data-lesson-finish aria-labelledby="lesson-finish-title">
         <div class="lesson-finish__text">
@@ -1040,7 +1030,6 @@ export function renderLesson(root, id) {
       button.textContent = saved ? '★' : '☆';
     }
     else if (action === 'view-book') void openBookViewer(button);
-    else if (action === 'speak') speak(button.dataset.jp || '');
     else if (QUIZ_ACTIONS.has(action)) handleQuiz(action, button, id, findLesson(id)?.category?.id || '');
     else if (action === 'explain-word') openExplanation(button);
     else if (action === 'kanji-detail') {
@@ -1229,7 +1218,7 @@ export function renderLesson(root, id) {
       closeTutorModal();
       closeBookViewer();
       writingPad?.close?.();
-      if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+      stopSpeech();
       studyTimer.flush();
     },
   };

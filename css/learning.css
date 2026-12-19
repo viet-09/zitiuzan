@@ -924,3 +924,145 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
     .gq-mode { transition: none; }
     .gq-mode:hover { transform: none; }
 }
+
+/* ==========================================================================================
+   v56 · Từ vựng: pronunciation (js/speech.js, the 🔊 buttons everywhere) and the vocabulary
+   drills (js/vocab-drills.js, #/vocab and the session step): nghe, gõ, nghĩa, cách đọc, điền từ.
+   ========================================================================================== */
+/* The 🔊 buttons read with the device's Japanese voice; without one (or until the device has
+   listed its voices) they are not shown at all, nor the listening drill's links. */
+:root:not([data-ja-voice='yes']) :is(.speak-btn, .speak-only) { display: none !important; }
+.speak-btn {
+    display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px;
+    min-width: 36px; min-height: 36px; margin-left: 6px; padding: 4px 8px; vertical-align: middle; cursor: pointer;
+    border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-card); color: var(--text-primary);
+    font: 600 .95rem/1 var(--font-sans); transition: transform .12s ease, background .12s ease;
+}
+.speak-btn:hover { border-color: var(--cat-vocabulary); }
+.speak-btn:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
+.speak-btn:active { transform: scale(.94); }
+.speak-btn.is-speaking { border-color: var(--cat-vocabulary); background: color-mix(in srgb, var(--cat-vocabulary) 14%, var(--bg-card)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cat-vocabulary) 22%, transparent); }
+/* The book's own round 🔊 beside passages and example sentences keeps its look. */
+.speak-btn.tts-btn { min-width: 44px; min-height: 44px; margin-left: 0; border-radius: 50%; background: var(--bg-page); }
+.speak-btn.study-btn { margin-left: 0; border-radius: var(--radius); }
+.vocab-word { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.vocab-word__speak { font-size: .85rem; }
+.kd-word { grid-template-columns: minmax(5.5em, auto) 1fr auto; grid-template-areas: 'jp reading speak' 'meaning meaning meaning' 'lesson lesson lesson'; }
+.kd-word__speak { grid-area: speak; align-self: center; }
+@media (min-width: 700px) {
+    .kd-word { grid-template-columns: minmax(6em, auto) minmax(7em, auto) 1fr auto auto; grid-template-areas: 'jp reading meaning speak lesson'; }
+}
+.learn-search__speak:empty { display: none; }
+.learn-search__speak .speak-btn { margin-left: 0; }
+
+/* --- the hub ---------------------------------------------------------------------------- */
+.vocab-drills .section-heading { margin-bottom: 8px; }
+.vq-muted { color: var(--text-muted); }
+.vq-lead { max-width: 640px; margin: 0; color: var(--text-secondary); font: 400 1rem/1.6 var(--font-serif); }
+.vq-due, .vq-focus { margin: 12px 0 0; font: 600 .88rem/1.5 var(--font-sans); }
+.vq-due strong { font: 900 1.3rem/1 var(--font-display); color: var(--cat-vocabulary); }
+.vq-focus__jp { font: 700 1.05rem/1.4 var(--font-jp); }
+.vq-voice { max-width: 640px; margin: 12px 0 0; padding: 8px 12px; border-left: 3px solid var(--cat-vocabulary); background: var(--paper-2); color: var(--text-secondary); font: 500 .85rem/1.5 var(--font-sans); }
+.vq-voice[data-vq-voice='no'] { border-left-color: var(--text-muted); }
+.vq-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; }
+.vq-mode {
+    display: flex; align-items: center; gap: 14px; width: 100%; height: 100%; min-height: 76px; padding: 12px 14px; text-align: left; text-decoration: none;
+    border: 1px solid var(--border-dark); border-left: 4px solid var(--cat-vocabulary); border-radius: var(--radius); background: var(--bg-card); color: var(--text-primary);
+    transition: transform .14s cubic-bezier(.2, .7, .2, 1), box-shadow .14s ease;
+}
+.vq-mode:hover { transform: translateY(-1px); box-shadow: 0 3px 0 var(--border-color); }
+.vq-mode:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
+.vq-mode__glyph { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--paper-2); color: var(--cat-vocabulary); font: 700 1.4rem/1 var(--font-jp); }
+.vq-mode__text { display: grid; gap: 4px; min-width: 0; }
+.vq-mode__text strong { font: 800 .95rem/1.25 var(--font-sans); }
+.vq-mode__text .vq-mode__jlpt { color: var(--cat-vocabulary); font: 700 .72rem/1.2 var(--font-jp); }
+.vq-mode__text small { color: var(--text-muted); font: 500 .8rem/1.4 var(--font-sans); }
+.vq-weak { margin-top: 26px; }
+.vq-weak__list { margin: 8px 0 0; padding: 0; list-style: none; }
+.vq-weak__item, .vq-missed li {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 0; border-bottom: 1px dashed var(--border-color); font: 500 .95rem/1.5 var(--font-sans);
+}
+.vq-weak__jp, .vq-missed__jp { font: 700 1.15rem/1.5 var(--font-jp); }
+.vq-weak__item .speak-btn, .vq-missed li .speak-btn { margin-left: 0; }
+.vq-weak__meaning, .vq-missed__meaning { flex: 1 1 12em; min-width: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.vq-weak .learn-link, .vq-missed .learn-link { min-height: 36px; }
+.vq-missed__links { display: inline-flex; flex-wrap: wrap; gap: 0 14px; }
+.vq-missed ul { margin: 0; padding: 0; list-style: none; }
+
+/* --- a round ------------------------------------------------------------------------------ */
+.vq-head { margin-bottom: 0; }
+.vq-item { margin-top: 10px; }
+.vq-instruction { margin: 0; color: var(--text-muted); font: 700 .72rem/1.4 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; }
+.vq-instruction span[lang='ja'] { letter-spacing: 0; text-transform: none; }
+.vq-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0 16px; }
+.vq-word { font: 700 clamp(1.9rem, 7vw, 2.8rem)/1.5 var(--font-jp); overflow-wrap: anywhere; }
+.vq-word--plain { line-height: 1.2; }
+.vq-prompt--meaning { display: grid; gap: 4px; }
+.vq-target { font: 700 clamp(1.25rem, 4vw, 1.6rem)/1.35 var(--font-serif); overflow-wrap: anywhere; }
+.vq-hint { color: var(--text-muted); font: 500 .88rem/1.45 var(--font-serif); }
+.vq-phrase { margin: 0 0 12px; font: 600 clamp(1.15rem, 3.6vw, 1.4rem)/2 var(--font-jp); overflow-wrap: anywhere; }
+.vq-listen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 12px 0 6px; }
+.vq-play {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 20px; cursor: pointer;
+    border: 2px solid var(--cat-vocabulary); border-radius: 999px; background: var(--bg-card); color: var(--text-primary); font: 800 1rem/1.2 var(--font-sans);
+}
+.vq-play__icon { font-size: 1.5rem; }
+.vq-play:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 3px; }
+.vq-play.is-speaking { background: color-mix(in srgb, var(--cat-vocabulary) 14%, var(--bg-card)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--cat-vocabulary) 22%, transparent); }
+.vq-listen__hidden { color: var(--text-muted); font: 700 2rem/1 var(--font-jp); }
+.vq-voice-note { margin: 0 0 14px; color: var(--text-muted); font: 500 .78rem/1.4 var(--font-sans); }
+.vq-sentence { margin: 12px 0 8px; font: 500 clamp(1.15rem, 3.6vw, 1.45rem)/2 var(--font-jp); overflow-wrap: anywhere; }
+.vq-blank {
+    display: inline-block; min-width: 4.5em; margin: 0 2px; padding: 0 6px; border-bottom: 2px solid var(--cat-vocabulary);
+    color: var(--text-muted); text-align: center; line-height: 1.5;
+}
+.vq-blank.is-filled { color: var(--text-primary); font-weight: 700; background: var(--paper-2); }
+.vq-blank.is-right { border-bottom-color: var(--accent-green); background: var(--accent-green-bg); color: var(--accent-green); }
+.vq-blank.is-wrong { border-bottom-color: var(--accent-red); }
+.vq-gloss { margin: 0 0 14px; color: var(--text-secondary); font: 500 .92rem/1.5 var(--font-serif); }
+.vq-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.vq-options .quiz-option { display: flex; align-items: center; gap: 10px; text-align: left; font: 600 1.08rem/1.5 var(--font-jp); }
+.vq-options--meaning .quiz-option { font: 600 .98rem/1.4 var(--font-sans); }
+.vq-option__num {
+    flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid currentColor; border-radius: 50%;
+    color: var(--text-muted); font: 800 .7rem/1 var(--font-sans);
+}
+.quiz-option.is-correct .vq-option__num, .quiz-option.is-incorrect .vq-option__num { color: inherit; }
+.vq-answer { margin-top: 4px; }
+.vq-status:empty { display: none; }
+
+/* feedback */
+.vq-feedback { margin-top: 14px; font: 500 .96rem/1.6 var(--font-serif); }
+.vq-feedback > p { margin: 0; }
+.vq-feedback > * + * { margin-top: 8px; }
+.vq-feedback.is-right { border-left-color: var(--accent-green); background: var(--accent-green-bg); }
+.vq-feedback span[lang='ja'] { font-family: var(--font-jp); }
+.vq-verdict span[lang='ja'] { font-weight: 700; }
+.vq-card { padding: 10px 12px; border-left: 3px solid var(--cat-vocabulary); background: var(--bg-card); }
+.vq-card p { margin: 4px 0 0; }
+.vq-card__word { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.vq-card__jp { font: 800 1.35rem/1.6 var(--font-jp); }
+.vq-card__meaning { font: 600 .95rem/1.45 var(--font-sans); }
+.vq-card__note { color: var(--text-muted); font: 500 .85rem/1.45 var(--font-serif); }
+.vq-meaning { color: var(--text-primary); }
+.vq-example { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font: 500 1.02rem/1.9 var(--font-jp); }
+.vq-example small { flex-basis: 100%; color: var(--text-muted); font: 500 .85rem/1.45 var(--font-serif); }
+.vq-example mark { padding: 0 2px; border-radius: 2px; background: var(--tint-warm); color: inherit; font-weight: 700; }
+.vq-example__key { color: var(--text-muted); font: 800 .66rem/1 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; }
+.vq-links .learn-link { min-height: 40px; }
+.vq-next { margin-top: 16px; }
+.vq-keys { margin-top: 12px; }
+.vq-step-done { margin: 8px 0 0; font: 600 .95rem/1.5 var(--font-sans); }
+.vocab-session { margin-top: 4px; }
+/* The session has its own progress bar; the step keeps only its "Câu 2/4". */
+.vocab-session .vq-round > .review-session__progress { display: none; }
+
+/* Entry point on Ôn tập. */
+.vocab-card { border-top-color: var(--cat-vocabulary); }
+.vocab-card .subheading span[lang='ja'] { font-family: var(--font-jp); }
+
+@media (prefers-reduced-motion: reduce) {
+    .vq-mode, .speak-btn { transition: none; }
+    .vq-mode:hover { transform: none; }
+    .speak-btn:active { transform: none; }
+}

@@ -64,7 +64,8 @@ test('the step asks at most KANJI_STEP_MAX words', () => {
 
 test('the session page shows and mounts the step', () => {
   const page = fs.readFileSync(new URL('../js/session-page.js', import.meta.url), 'utf8');
-  assert.match(page, /addKanjiStep\(addDictationStep\(/);
+  // v56: the optional steps are chosen together (js/study-session.js withOptionalSteps).
+  assert.match(page, /withOptionalSteps\(plan, \{ reviews, scheduler: settings\.scheduler, dictation \}\)/);
   assert.match(page, /step\.kind === 'kanji'/);
   assert.match(page, /mountKanjiStep\(kanjiHost, step/);
 });

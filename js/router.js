@@ -13,6 +13,7 @@
 //   `#/mistakes[/drill]` -> routes.mistakes(rootEl, 'drill'|'') mistake notebook
 //   `#/kanji[/<mode>[/<kanji>]]` -> routes.kanji(rootEl, mode, kanji) kanji drills
 //   `#/grammar[/<mode>[/<lesson|pattern>]]` -> routes.grammar(rootEl, mode, focus) grammar drills
+//   `#/vocab[/<mode>[/<lesson|word>]]` -> routes.vocab(rootEl, mode, focus) vocabulary drills
 // Renderers may return `{ cleanup, preserveScroll }`, or a promise of it (a route
 // whose module loads on demand, see js/route-loader.js). Cleanup runs before the
 // next route so microphone/audio and event resources cannot outlive their page.
@@ -49,13 +50,14 @@ function parseHash(hash) {
   if (parts[0] === 'curriculum') return { name: 'curriculum', params: [parts[1] || ''] };
   if (parts[0] === 'kanji') return { name: 'kanji', params: [parts[1] || '', parts[2] || ''] };
   if (parts[0] === 'grammar') return { name: 'grammar', params: [parts[1] || '', parts[2] || ''] };
+  if (parts[0] === 'vocab') return { name: 'vocab', params: [parts[1] || '', parts[2] || ''] };
   return { name: 'dashboard', params: [] };
 }
 
 function updateActiveNav(routeName) {
   try {
     const activeRoute = routeName === 'lesson' ? 'curriculum' : routeName === 'voice' ? 'tutor' : routeName === 'stats' ? 'dashboard'
-      : routeName === 'mistakes' || routeName === 'kanji' || routeName === 'grammar' ? 'review' : routeName;
+      : ['mistakes', 'kanji', 'grammar', 'vocab'].includes(routeName) ? 'review' : routeName;
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       const route = btn.getAttribute('data-route');
       const active = route === activeRoute;
@@ -106,6 +108,7 @@ function updateRouteMetadata(routeName) {
     mistakes: 'Sổ lỗi sai',
     kanji: 'Luyện Hán tự',
     grammar: 'Luyện ngữ pháp',
+    vocab: 'Luyện từ vựng',
   };
   const label = labels[routeName] || labels.dashboard;
   document.title = `${label} – 日本語総まとめ N2`;
@@ -125,6 +128,7 @@ function callRoute(name, params) {
   if (name === 'mistakes' && typeof _routes.mistakes === 'function') return _routes.mistakes(_rootEl, params[0]);
   if (name === 'kanji' && typeof _routes.kanji === 'function') return _routes.kanji(_rootEl, params[0], params[1]);
   if (name === 'grammar' && typeof _routes.grammar === 'function') return _routes.grammar(_rootEl, params[0], params[1]);
+  if (name === 'vocab' && typeof _routes.vocab === 'function') return _routes.vocab(_rootEl, params[0], params[1]);
   if (name !== 'dashboard' && typeof _routes[name] === 'function') return _routes[name](_rootEl);
   if (typeof _routes.dashboard === 'function') return _routes.dashboard(_rootEl);
   return null;
