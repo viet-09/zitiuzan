@@ -27,7 +27,8 @@ export function buildKnowledgeItems(lessonId, categoryId, content, getVietnamese
       const readings = [card.on, card.kun].flatMap((value) => splitKanjiReadings(value).map(formatKanjiReading)).join(' · ');
       add('kanji', card.char, [readings, getVietnamese(index)].filter(Boolean).join(' · '));
       for (const word of card.words || []) {
-        add('word', word.jp, [word.reading, word.en].filter(Boolean).join(' · '), `${word.jp}|${word.reading || ''}`);
+        // As for vocabulary below: a word corrected after learners had its card keeps the card.
+        add('word', word.jp, [word.reading, word.en].filter(Boolean).join(' · '), word.cardIdentity || `${word.jp}|${word.reading || ''}`);
       }
     }
   } else if (categoryId === 'vocabulary') {
