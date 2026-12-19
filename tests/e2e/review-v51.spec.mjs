@@ -191,3 +191,22 @@ test.describe('starting the day\'s session', () => {
     await expect(page.locator('#learning-hub').getByRole('button', { name: 'Tiếp tục phiên học' })).toBeVisible();
   });
 });
+
+test.describe('tutor chat', () => {
+  test('Xóa hội thoại asks once more before wiping what the learner wrote', async ({ page, baseURL }) => {
+    await account(page, baseURL, { rows: { user_profiles: [{ display_name: 'Learner', avatar_type: 'fox', streak: 1 }] } });
+    await page.route('**/functions/v1/gemini-proxy', (route) => route.fulfill({ json: { text: 'はい、どうぞ。' } }));
+    await page.goto('/#/tutor');
+    await expect(page.locator('.chat-msg.model').first()).toBeVisible();
+    await page.locator('#tutor-input').fill('わけにはいかない の意味は？');
+    await page.locator('#tutor-input').press('Enter');
+    await expect(page.locator('.chat-msg.user')).toHaveCount(1);
+    const clear = page.locator('#tutor-clear-btn');
+    await clear.click();
+    await expect(clear).toHaveText('Bấm lần nữa để xóa 1 câu đã hỏi');
+    await expect(page.locator('.chat-msg.user')).toHaveCount(1);
+    await clear.click();
+    await expect(page.locator('.chat-msg.user')).toHaveCount(0);
+    await expect(clear).toContainText('Xóa hội thoại');
+  });
+});

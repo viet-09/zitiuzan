@@ -743,3 +743,6 @@ a.study-btn { text-decoration: none; }
 
 /* v51: the step label beside "← Trang chính" wraps on a phone; line-height 1 stacked its lines. */
 .review-session__head > span { line-height: 1.35; min-width: 0; }
+
+/* v51: "Xóa hội thoại" asks once more before wiping a chat (js/tutor.js). */
+.chat-clear-btn.is-armed { border-color: var(--accent-red); color: var(--accent-red); }

@@ -37,6 +37,19 @@ export function shouldRefreshTutorMemory(chat) {
   return learnerTurns >= every && learnerTurns % every === 0;
 }
 
+const CLEAR_LABEL = '<span aria-hidden="true">🗑️ </span>Xóa hội thoại';
+
+/**
+ * The first press of "Xóa hội thoại" on a chat the learner has written in only asks again
+ * (the chat cannot be brought back); a chat with nothing of theirs clears at once.
+ * Returns the label for the armed button, or '' when it should clear now.
+ */
+export function clearConfirmLabel(chat, armed) {
+  const learnerTurns = (Array.isArray(chat) ? chat : []).filter((message) => message?.role === 'user').length;
+  if (armed || !learnerTurns) return '';
+  return `Bấm lần nữa để xóa ${learnerTurns} câu đã hỏi`;
+}
+
 // Module state — one tutor view is mounted at a time.
 let rootEl = null;
 let history = [];
@@ -140,9 +153,7 @@ function shellTemplate() {
       ${weaknessProfile?.total ? `<aside class="tutor-weakness-banner" aria-label="Điểm yếu đang ưu tiên"><strong>${weaknessProfile.due || weaknessProfile.total} điểm yếu ưu tiên</strong><span>Gia sư sẽ dùng đúng các lỗi đã ghi, không hỏi ngẫu nhiên.</span></aside>` : ''}
       <div class="chat-toolbar">
         ${lessonContext ? '' : '<a href="#/voice" class="chat-settings-btn">Luyện nói</a>'}
-        <button type="button" id="tutor-clear-btn" class="chat-clear-btn">
-          🗑️ Xóa hội thoại
-        </button>
+        <button type="button" id="tutor-clear-btn" class="chat-clear-btn">${CLEAR_LABEL}</button>
         <button type="button" id="tutor-settings-btn" class="chat-settings-btn">
           ⚙ Cài đặt
         </button>
@@ -188,13 +199,31 @@ function bindShellEvents() {
   }
 
   if (clearBtn) {
+    let clearArmed = false;
     clearBtn.addEventListener('click', () => {
       if (isLoading) return;
+      const ask = clearConfirmLabel(history, clearArmed);
+      if (ask) {
+        clearArmed = true;
+        clearBtn.textContent = ask;
+        clearBtn.classList.add('is-armed');
+        return;
+      }
+      clearArmed = false;
+      clearBtn.innerHTML = CLEAR_LABEL;
+      clearBtn.classList.remove('is-armed');
       clearTutorHistory();
       history = [];
       errorText = null;
       paintMessages();
       fetchFirstChallenge(mountToken);
+    });
+    // Anything else done meanwhile takes the question back.
+    clearBtn.addEventListener('blur', () => {
+      if (!clearArmed) return;
+      clearArmed = false;
+      clearBtn.innerHTML = CLEAR_LABEL;
+      clearBtn.classList.remove('is-armed');
     });
   }
 

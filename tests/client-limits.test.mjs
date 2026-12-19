@@ -285,3 +285,12 @@ test('lastLinesWithin keeps the newest whole lines, or the end of one line too l
   assert.equal(gemini.lastLinesWithin(['aaa', 'xxxxxxxxxx'], 4), 'xxxx');
   assert.equal(gemini.lastLinesWithin([], 10), '');
 });
+
+test('clearing a chat the learner wrote in asks once more; an untouched one clears at once', async () => {
+  const { clearConfirmLabel } = await import('../js/tutor.js');
+  const opening = [{ role: 'model', text: 'こんにちは' }];
+  assert.equal(clearConfirmLabel(opening, false), '');
+  const chat = [...opening, { role: 'user', text: 'a' }, { role: 'model', text: 'b' }, { role: 'user', text: 'c' }];
+  assert.equal(clearConfirmLabel(chat, false), 'Bấm lần nữa để xóa 2 câu đã hỏi');
+  assert.equal(clearConfirmLabel(chat, true), '');
+});
