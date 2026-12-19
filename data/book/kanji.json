@@ -1976,8 +1976,9 @@
           },
           {
             "jp": "〜の際",
-            "reading": "さい",
-            "en": "at the time of ..."
+            "reading": "〜のさい",
+            "en": "at the time of ...",
+            "cardIdentity": "〜の際|さい"
           }
         ]
       },
@@ -5607,9 +5608,10 @@
             "en": "fine/thin"
           },
           {
-            "jp": "心細かい",
+            "jp": "心細い",
             "reading": "こころぼそい",
-            "en": "lonely/helpless"
+            "en": "lonely/helpless",
+            "cardIdentity": "心細かい|こころぼそい"
           }
         ]
       },
@@ -6104,8 +6106,9 @@
         "words": [
           {
             "jp": "その他",
-            "reading": "ほか",
-            "en": "besides / the others"
+            "reading": "そのた／そのほか",
+            "en": "besides / the others",
+            "cardIdentity": "その他|ほか"
           },
           {
             "jp": "他方",
@@ -6995,8 +6998,9 @@
           },
           {
             "jp": "埋まる",
-            "reading": "うまると",
-            "en": "be buried"
+            "reading": "うまる",
+            "en": "be buried",
+            "cardIdentity": "埋まる|うまると"
           }
         ]
       },
@@ -9426,8 +9430,9 @@
         "words": [
           {
             "jp": "お歳暮",
-            "reading": "せいぼ",
-            "en": "a year-end gift"
+            "reading": "おせいぼ",
+            "en": "a year-end gift",
+            "cardIdentity": "お歳暮|せいぼ"
           },
           {
             "jp": "暮れ",
@@ -9706,8 +9711,9 @@
           },
           {
             "jp": "拝む",
-            "reading": "おが.む",
-            "en": "worship"
+            "reading": "おがむ",
+            "en": "worship",
+            "cardIdentity": "拝む|おが.む"
           }
         ]
       },
@@ -9724,8 +9730,9 @@
           },
           {
             "jp": "打つ",
-            "reading": "う.つ",
-            "en": "strike/hit"
+            "reading": "うつ",
+            "en": "strike/hit",
+            "cardIdentity": "打つ|う.つ"
           },
           {
             "jp": "打ち合わせ",
@@ -9742,8 +9749,9 @@
         "words": [
           {
             "jp": "伺う",
-            "reading": "うかが.う",
-            "en": "visit (humble form)"
+            "reading": "うかがう",
+            "en": "visit (humble form)",
+            "cardIdentity": "伺う|うかが.う"
           }
         ]
       },
@@ -9798,8 +9806,9 @@
           },
           {
             "jp": "失う",
-            "reading": "うしな.う",
-            "en": "lose"
+            "reading": "うしなう",
+            "en": "lose",
+            "cardIdentity": "失う|うしな.う"
           }
         ]
       },
@@ -9826,8 +9835,9 @@
           },
           {
             "jp": "突っ込む",
-            "reading": "つっこ.む",
-            "en": "thrust into / plunge"
+            "reading": "つっこむ",
+            "en": "thrust into / plunge",
+            "cardIdentity": "突っ込む|つっこ.む"
           }
         ]
       },
@@ -9938,8 +9948,9 @@
           },
           {
             "jp": "退く",
-            "reading": "しりぞ.く",
-            "en": "retreat/withdraw"
+            "reading": "しりぞく",
+            "en": "retreat/withdraw",
+            "cardIdentity": "退く|しりぞ.く"
           }
         ]
       },
@@ -12256,9 +12267,10 @@
             "en": "a yolk"
           },
           {
-            "jp": "(卵の)身黄",
+            "jp": "(卵の)黄身",
             "reading": "きみ",
-            "en": ""
+            "en": "",
+            "cardIdentity": "(卵の)身黄|きみ"
           },
           {
             "jp": "黄色",
@@ -13564,8 +13576,9 @@
         "words": [
           {
             "jp": "鳴る",
-            "reading": "な る",
-            "en": "ring/chime"
+            "reading": "なる",
+            "en": "ring/chime",
+            "cardIdentity": "鳴る|な る"
           },
           {
             "jp": "鳴らす",
@@ -14398,9 +14411,10 @@
             "en": "a profit/benefit"
           },
           {
-            "jp": "得ることが",
-            "reading": "え-る, う-る",
-            "en": "obtain"
+            "jp": "得る",
+            "reading": "える／うる",
+            "en": "obtain",
+            "cardIdentity": "得ることが|え-る, う-る"
           },
           {
             "jp": "納得",
@@ -14408,9 +14422,10 @@
             "en": "assent/understanding"
           },
           {
-            "jp": "心得得",
-            "reading": "こころえ",
-            "en": "understand / be well aware"
+            "jp": "心得る",
+            "reading": "こころえる",
+            "en": "understand / be well aware",
+            "cardIdentity": "心得得|こころえ"
           }
         ]
       },
@@ -14437,8 +14452,9 @@
           },
           {
             "jp": "告げる",
-            "reading": "つ-げる",
-            "en": "inform"
+            "reading": "つげる",
+            "en": "inform",
+            "cardIdentity": "告げる|つ-げる"
           }
         ]
       },
@@ -14519,8 +14535,9 @@
           },
           {
             "jp": "超える",
-            "reading": "こ-える",
-            "en": "get over / go over / exceed"
+            "reading": "こえる",
+            "en": "get over / go over / exceed",
+            "cardIdentity": "超える|こ-える"
           },
           {
             "jp": "超過",
@@ -14529,8 +14546,9 @@
           },
           {
             "jp": "超す",
-            "reading": "こ-す",
-            "en": "cross/pass/exceed"
+            "reading": "こす",
+            "en": "cross/pass/exceed",
+            "cardIdentity": "超す|こ-す"
           }
         ]
       },
@@ -14710,8 +14728,9 @@
           },
           {
             "jp": "募る",
-            "reading": "つ-のる",
-            "en": "collect/raise (money), recruit"
+            "reading": "つのる",
+            "en": "collect/raise (money), recruit",
+            "cardIdentity": "募る|つ-のる"
           }
         ]
       },
@@ -15031,8 +15050,9 @@
         "words": [
           {
             "jp": "贈り物",
-            "reading": "おくもの",
-            "en": "a gift"
+            "reading": "おくりもの",
+            "en": "a gift",
+            "cardIdentity": "贈り物|おくもの"
           },
           {
             "jp": "贈る",
@@ -15543,8 +15563,9 @@
           },
           {
             "jp": "畳む",
-            "reading": "たたみ",
-            "en": "fold"
+            "reading": "たたむ",
+            "en": "fold",
+            "cardIdentity": "畳む|たたみ"
           }
         ]
       },
@@ -18304,9 +18325,10 @@
             "en": "sand"
           },
           {
-            "jp": "沙漠",
+            "jp": "砂漠",
             "reading": "さばく",
-            "en": "desert"
+            "en": "desert",
+            "cardIdentity": "沙漠|さばく"
           }
         ]
       },
@@ -20209,11 +20231,6 @@
             "en": "the ruling party"
           },
           {
-            "jp": "候補(者)",
-            "reading": "こうほしゃ",
-            "en": "a candidate"
-          },
-          {
             "jp": "〜党",
             "reading": "とう",
             "en": "a party (political)"
@@ -20231,6 +20248,11 @@
         "on": "ホ",
         "kun": "おぎな-う",
         "words": [
+          {
+            "jp": "候補(者)",
+            "reading": "こうほしゃ",
+            "en": "a candidate"
+          },
           {
             "jp": "補助",
             "reading": "ほじょ",

@@ -1,16 +1,16 @@
 // js/weekly-report.js — "Báo cáo tuần": one Monday–Sunday week of study against the week
 // before it (pure, no DOM).
 //
-// Weeks run Monday to Sunday by the app's own day, Asia/Tokyo (js/streak.js tokyoDay): the
-// caller passes `today` as a Tokyo day key. The activity log (js/activity-log.js) files each
-// day under the calendar date it was studied on; a day is counted in the week its date
-// falls in. A week still in progress is compared with the same days of the week before
+// Weeks run Monday to Sunday by the app's day, the device's local calendar day
+// (js/local-days.js dayKey; `today` defaults to it): the activity log (js/activity-log.js)
+// files each day under the local date it was studied on, and a day is counted in the week
+// that date falls in, so study at 23:00 on a Sunday in Việt Nam stays in that Sunday's week.
+// Sổ lỗi sai fixes are dated the same way. A week still in progress is compared with the same days of the week before
 // (Monday–Wednesday against Monday–Wednesday), never with a whole week, so the comparison
 // is fair on any day. Nothing here shames a rest day: days without study are only counted.
 
-import { addDays, diffDays, isDayKey, shortDate, weekStart } from './local-days.js';
+import { addDays, dayKey, diffDays, isDayKey, shortDate, weekStart } from './local-days.js';
 import { activityLevel } from './study-stats.js';
-import { tokyoDay } from './streak.js';
 
 export const REPORT_SKILLS = Object.freeze(['kanji', 'vocabulary', 'grammar', 'reading', 'listening']);
 export const SKILL_LABEL = Object.freeze({
@@ -71,14 +71,14 @@ export function rangeTotals(days, start, end) {
   return totals;
 }
 
-/** Sổ lỗi sai items moved to "Đã thuộc" on a Tokyo day from `start` to `end`. */
+/** Sổ lỗi sai items moved to "Đã thuộc" on a (local) day from `start` to `end`. */
 export function mistakesFixed(entries, start, end) {
   let count = 0;
   for (const entry of Array.isArray(entries) ? entries : []) {
     if (!entry?.learned || !entry.learnedAt) continue;
     const at = Date.parse(entry.learnedAt);
     if (!Number.isFinite(at) || at <= 0) continue;
-    const day = tokyoDay(new Date(at));
+    const day = dayKey(new Date(at));
     if (day >= start && day <= end) count += 1;
   }
   return count;
@@ -137,9 +137,10 @@ export function nextFocus({ current, weakest, notebookActive = 0 }) {
 
 /**
  * The report of the week `offset` weeks from this one (0 = this week, -1 = last week).
- * @param {{ days?: object, notebookEntries?: object[], today: string, offset?: number, notebookActive?: number }} input
+ * @param {{ days?: object, notebookEntries?: object[], today?: string, offset?: number, notebookActive?: number, now?: Date }} input
  */
-export function buildWeeklyReport({ days = {}, notebookEntries = [], today, offset = 0, notebookActive = 0 } = {}) {
+export function buildWeeklyReport({ days = {}, notebookEntries = [], today: todayKey, offset = 0, notebookActive = 0, now = new Date() } = {}) {
+  const today = isDayKey(todayKey) ? todayKey : dayKey(now);
   const safeOffset = Math.max(-MAX_WEEKS_BACK, Math.min(0, Math.trunc(Number(offset) || 0)));
   const { start, end } = weekRange(today, safeOffset);
   const isCurrent = safeOffset === 0;

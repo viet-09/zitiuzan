@@ -7,10 +7,16 @@ npm ci
 npm run build:vendor
 npm run check
 npm run test:coverage
+$env:SCHEMA_TEST_PG = 'postgres://postgres@127.0.0.1:5432/postgres'   # Postgres 14+ trống, quyền superuser
+node --test tests/*.db.test.mjs
 npm run test:e2e
 ```
 
 Yêu cầu: Node.js 24+, Python 3 để phục vụ static site trong E2E, Chrome cài trên máy phát triển. CI dùng Chromium do Playwright quản lý.
+
+- `npm run check` = test đơn vị (`node --test tests/*.test.mjs`) + kiểm tra cú pháp + `validate:data` + `check:version`. Test đơn vị gồm cả các ngân sách chất lượng (`tests/quality-budgets-v60.test.mjs`: JS màn hình đầu < 1,06 MB, CSS < 370 KB, mọi trang tải lười có trong `APP_SHELL`, mỗi module một URL) và app shell < 2,9 MB (`tests/sw-caching.test.mjs`). Nâng một ngân sách thì ghi lý do ngay cạnh con số.
+- `tests/*.db.test.mjs` chạy trên Postgres thật và tự bỏ qua khi không có `SCHEMA_TEST_PG`. Mỗi file dựng một database tạm với các vai trò kiểu Supabase (`anon`, `authenticated`, `service_role`, `auth.uid()`), chạy **mọi migration theo thứ tự rồi `schema.sql` hai lần**, đúng như khi vận hành, rồi kiểm tra RLS và RPC.
+- E2E: mọi spec import `test` từ `tests/e2e/support/test.mjs` (backend giả, không chạm máy chủ thật). `a11y-sweep.spec.mjs` quét axe mọi trang ở 360px và 1440px, sáng và tối (lỗi serious/critical là trượt); `layout-overflow.spec.mjs` bắt mọi trang cuộn ngang ở 360/390/430/768px và mọi bài ở 360px.
 
 ## Supabase
 
@@ -31,6 +37,59 @@ node scripts/link-and-deploy.mjs
 ```
 
 Migration phát hành nằm trong `supabase/migrations/`. Browser chỉ có quyền đọc trực tiếp tiến độ; thay đổi hoàn thành bài và thời gian học đi qua RPC đã xác thực.
+
+`scripts/apply-schema.mjs` áp toàn bộ `supabase/schema.sql` (bản gộp của mọi migration, viết để chạy lại an toàn). `scripts/verify-schema.mjs` in một dòng cho mỗi đợt (xem bảng dưới); đặt `SUPABASE_DB_CA_CERT` (đường dẫn chứng chỉ CA của project) để nó kiểm tra chứng chỉ TLS. `scripts/link-and-deploy.mjs` đặt secret `GEMINI_API_KEY` (nếu có trong `.env.local`) rồi deploy cả 7 Edge Function bằng `--project-ref`, không cần `supabase link`.
+
+### Thiết lập đầy đủ: các migration theo thứ tự
+
+Một project mới chỉ cần `node scripts/apply-schema.mjs` (đã gồm tất cả). Áp từng file thì chạy theo đúng thứ tự dưới; mỗi file idempotent, có bản rollback, và được `schema.sql` phản chiếu. Các migration trước 2026-12-18 (`20260818150000_comprehensive_learning_upgrade` → `20261022120000_ai_call_ledger`) là nền móng (bảng tiến độ, phiên học, leaderboard, avatar, "Ôn lại", sổ AI).
+
+| # | Migration | Bản | Thêm gì | Kiểm tra (`verify-schema`) | Rollback (`supabase/rollback/`) |
+|---|---|---|---|---|---|
+| 1 | `20261218090000_abuse_limits.sql` | v48 | `consume_ai_budget` + `ai_global_ledger` (hạn mức AI theo học viên / toàn hệ thống, ngày Tokyo), `claim_lesson_review_refresh`, giới hạn nộp đề, heartbeat thời gian học, chuỗi ngày, 40 bài mới / ngày, độ dài tên, leaderboard không gửi ảnh | dòng `ABUSE LIMITS (20261218090000)`: `has_ai_budget_rpc`, `has_review_refresh_rpc`, `has_leaderboard_avatar_rpc` = true | `20261218_abuse_limits.sql` |
+| 2 | `20261219090000_security_hardening.sql` | v49 | `search_path` cố định cho hàm SECURITY DEFINER, bỏ quyền thừa của `anon`/`authenticated`, `user_profiles` không còn INSERT từ trình duyệt, giới hạn số dòng / kích thước mỗi học viên, 300 phiên học / giờ | `SECURITY (20261219090000): OK` | `20261219_security_hardening.sql` |
+| 3 | `20261219120000_fsrs_streak.sql` | v51 | `learning_reviews.fsrs` + khoảng ôn tới 10 năm, `study_day_tally`, mục tiêu ngày + ngày nghỉ trong `user_profiles`, `settle_user_streak()`, `get_streak_status()` | `FSRS + STREAK (20261219120000): OK` | `20261219_fsrs_streak.sql` |
+| 4 | `20261219150000_study_state.sql` | v52 | `user_study_state` + `merge_study_state()` (đồng bộ từng khoá, bản mới nhất thắng); leaderboard chỉ tính chuỗi còn hiệu lực | `STUDY STATE + LEADERBOARD (20261219150000): OK` | `20261219_study_state.sql` |
+| 5 | `20261219180000_activity_sync.sql` | v53 | `user_activity_days` + `merge_activity_days()` (hoạt động từng ngày của mỗi máy), gộp set một lượt, giữ dấu xoá | `ACTIVITY SYNC (20261219180000): OK` | `20261219_activity_sync.sql` |
+| 6 | `20261220090000_exam_scoring.sql` | v57 | `exam_attempts.estimate` / `mode` / `section_ms`, `exam_estimate_from_score()`, `consume_exam_checks()` | `EXAM SCORING (20261220090000): OK` | `20261220_exam_scoring.sql` |
+| 7 | `20261220120000_ai_tutor.sql` | v58 | `ai_explanation_cache` + `ai_cache_get` / `ai_cache_put` (chỉ service role) | `AI TUTOR (20261220120000): OK` | `20261220_ai_tutor.sql` |
+
+v54, v55, v56, v59 và v60 không có migration. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
+
+### Edge Functions
+
+Cả 7 function đều qua `_shared/http.js` (chỉ trả lời trang của app: `https://zitiuzan.vercel.app`, `http://localhost` / `http://127.0.0.1` mọi cổng, và các origin trong secret `ALLOWED_ORIGINS`; origin khác bị 403), yêu cầu JWT của học viên đã đăng nhập, và giới hạn kích thước request (`_shared/proxy-request.js`). `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` do Supabase tự cấp.
+
+| Function | Làm gì | Gọi Gemini / tính lượt AI |
+|---|---|---|
+| `gemini-proxy` | Gia sư, giải thích từ/câu, luyện nói (mode trong `_shared/tutor-modes.js`); máy chủ tự dựng prompt từ sách; cache lời giải thích dùng chung; `mode: 'status'` đọc số lượt còn lại | có |
+| `mint-live-token` | Token Gemini Live dùng một lần cho hội thoại giọng nói (`js/live.js`) | có |
+| `exam-fetch` | Phát đề thi thử từ `exam_content` đã bỏ đáp án | không |
+| `exam-review` | Chấm bài nộp theo đáp án trên máy chủ, tính điểm ước tính, lưu `exam_attempts` | không |
+| `exam-check` | Chế độ Luyện: đáp án của một câu đã chọn (`consume_exam_checks`, 300 lần / ngày Tokyo) | không |
+| `exam-review-explain` | Giải thích chi tiết bài thi đã chấm (chỉ câu sai, khi học viên bấm) | có |
+| `lesson-review-quiz` | Bộ "Ôn lại" dùng chung cho mỗi bài (`lesson_review_quiz`) | có |
+
+### Secret (`supabase secrets set NAME=value --project-ref <ref>`)
+
+| Secret | Bắt buộc | Dùng ở | Ý nghĩa |
+|---|---|---|---|
+| `GEMINI_API_KEYS` | một trong hai | 4 function gọi Gemini (`_shared/gemini-key-pool.ts`) | Danh sách key Google AI Studio, cách nhau dấu phẩy; thử lần lượt |
+| `GEMINI_API_KEY` | một trong hai | như trên | Một key (dùng khi `GEMINI_API_KEYS` trống); `link-and-deploy.mjs` đặt từ `.env.local` |
+| `ALLOWED_ORIGINS` | không | mọi function (`_shared/http.js`) | Origin thêm, chính xác, cách nhau dấu phẩy (tên miền riêng, bản preview Vercel) |
+| `AI_GLOBAL_DAILY_CALLS` | không | `gemini-proxy`, `mint-live-token`, `exam-review-explain`, `lesson-review-quiz` | Trần lượt AI / ngày Tokyo cho toàn hệ thống, mặc định 2000 |
+| `AI_LEGACY_PROMPTS` | không | `gemini-proxy` (`_shared/legacy-prompts.js`) | `off` = từ chối prompt kiểu v57; đặt khi mọi máy đã lên v58 trở lên |
+| `TUTOR_BOOK_BASE_URL` | không | `gemini-proxy` (`_shared/book-source.js`) | Nơi đọc `/data/book/*.json`; không đặt thì dùng `LESSON_CORPUS_BASE_URL`, rồi `https://zitiuzan.vercel.app` |
+| `LESSON_CORPUS_BASE_URL` | không | `lesson-review-quiz`, và dự phòng cho `gemini-proxy` | Nơi đọc nội dung sách khi soạn "Ôn lại" |
+| `LESSON_REVIEW_REFRESH_COOLDOWN_MINUTES` | không | `lesson-review-quiz` | Mỗi bài làm mới bộ "Ôn lại" dùng chung tối đa 1 lần / khoảng này, mặc định 360 |
+| `GEMINI_MODEL` | không | `exam-review-explain`, `lesson-review-quiz` | Đẩy một model lên đầu chuỗi dự phòng (xem "Thứ tự model Gemini") |
+| `GEMINI_LIVE_MODEL` | không | `mint-live-token` | Model Live mặc định, mặc định `gemini-3.1-flash-live-preview` |
+
+Hạn mức cố định trong mã (đổi phải sửa code và deploy lại): 240 lượt AI / học viên / ngày (`AI_DAILY_CALLS`, `_shared/ai-budget.js`), 300 lần xem đáp án / ngày (`EXAM_CHECKS_PER_DAY`, `_shared/exam-rules.js`).
+
+### Ngày trong app
+
+Chuỗi ngày học, hạn mức AI, lượt xem đáp án và `study_day_tally` tính theo **ngày Asia/Tokyo** trên máy chủ. Mọi thứ khác người học thấy (nhật ký hoạt động, kế hoạch và "còn N ngày", bản đồ ngày học, mục tiêu ngày, mức sẵn sàng thi, báo cáo tuần) tính theo **ngày lịch của máy** (`js/local-days.js`); `user_activity_days` lưu đúng ngày đó. `js/streak.js` (`tokyoDay`, `studiedThisStreakDay`) nối hai cách đếm cho chuỗi ngày.
 
 ### Đợt 2026-12-18: giới hạn chống lạm dụng (`20261218090000_abuse_limits.sql`)
 
@@ -80,7 +139,7 @@ Những gì đợt này thêm:
 
 Rollback riêng đợt này: chạy `supabase/rollback/20261218_abuse_limits.sql` (khôi phục heartbeat, leaderboard, streak, completion cũ; bỏ trigger đề thi; giữ bảng mới). Sau đó **phải** deploy lại function của commit trước, vì function mới cần `consume_ai_budget`.
 
-Việc còn lại (chưa làm, cố ý): `gemini-proxy` vẫn nhận system prompt do client gửi, nên người dùng đã đăng nhập vẫn có thể dùng proxy cho mục đích khác trong phạm vi ngân sách. Muốn chặn hẳn phải dựng system prompt hoàn toàn ở server (tutor, luyện nói, chấm bài) — một thiết kế lại lớn. Các script cục bộ trong `scripts/` vẫn gửi key qua `?key=`; chúng không chạy trên server nhưng nên chuyển sang header `x-goog-api-key` khi sửa tới.
+Việc còn lại khi đó — `gemini-proxy` nhận system prompt do client gửi — đã xong ở v58: máy chủ tự dựng prompt (xem "Đợt v58"). Các script cục bộ trong `scripts/` vẫn gửi key qua `?key=`; chúng không chạy trên server nhưng nên chuyển sang header `x-goog-api-key` khi sửa tới.
 
 ### Đợt v57: điểm ước tính thi thử và chế độ luyện (`20261220090000_exam_scoring.sql`)
 
@@ -124,6 +183,10 @@ supabase secrets set TUTOR_BOOK_BASE_URL=https://zitiuzan.vercel.app --project-r
 - Không stream: app gọi qua `functions.invoke` (đọc trọn body), model chat trả lời ~1 giây, và kiểm tra câu luyện + ghi cache cần trọn câu trả lời.
 - Gemini Live (hội thoại giọng nói trực tiếp) vẫn dùng prompt do trình duyệt đặt trong lúc mở WebSocket; token Live chỉ dùng một lần, gắn một model, tối đa 15 phút và tính vào hạn mức AI.
 - Rollback: `supabase/rollback/20261220_ai_tutor.sql` (chỉ mất cache của ngày).
+
+### Đợt v59 và v60
+
+Không có migration. v59 deploy lại `gemini-proxy`. v60 không đổi gì phía máy chủ.
 
 ## Mục "Ôn lại" trong bài học
 

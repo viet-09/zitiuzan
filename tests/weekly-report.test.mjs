@@ -60,10 +60,10 @@ test('totals: minutes, lessons once each, answers, accuracy, active days, per sk
   assert.equal(rangeTotals(null, '2027-03-08', '2027-03-08').accuracy, null);
 });
 
-test('mistakes fixed are counted on the Tokyo day they were learned', () => {
+test('mistakes fixed are counted on the local day they were learned (v60: the app\'s day)', () => {
   const entries = [
-    { learned: true, learnedAt: '2027-03-07T15:30:00Z' }, // Mon 8 March 00:30 Tokyo: this week
-    { learned: true, learnedAt: '2027-03-07T14:30:00Z' }, // Sun 7 March 23:30 Tokyo: last week
+    { learned: true, learnedAt: new Date(2027, 2, 8, 0, 30).toISOString() }, // Mon 8 March 00:30 local: this week
+    { learned: true, learnedAt: new Date(2027, 2, 7, 23, 30).toISOString() }, // Sun 7 March 23:30 local: last week
     { learned: true, learnedAt: 'nope' },
     { learned: false, learnedAt: '2027-03-09T00:00:00Z' },
     null,

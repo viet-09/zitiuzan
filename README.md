@@ -1,64 +1,124 @@
 # 日本語総まとめ N2 Study Journal
 
-Ứng dụng học N2 bằng HTML/CSS/JavaScript ES modules, triển khai tại [zitiuzan.vercel.app](https://zitiuzan.vercel.app/). Nội dung bài học được trích từ bộ sách người dùng sở hữu; giao diện không tự tạo nội dung thay thế sách.
+Ứng dụng tự học JLPT N2 theo bộ sách 日本語総まとめ (Hán tự, Từ vựng, Ngữ pháp, Đọc hiểu, Nghe hiểu), triển khai tại [zitiuzan.vercel.app](https://zitiuzan.vercel.app/). Giao diện tiếng Việt, cài được như một PWA, có giao diện sáng/tối. Nội dung bài học được trích từ bộ sách người dùng sở hữu; giao diện không tự tạo nội dung thay thế sách.
+
+Kỹ thuật: HTML/CSS/JavaScript ES modules thuần, **không có bước build** (trừ việc đóng gói thư viện Supabase vào `vendor/`), triển khai tĩnh trên Vercel; máy chủ là Supabase (Postgres + Edge Functions Deno). Đăng nhập bằng Google; có chế độ "Xem thử" không cần tài khoản.
+
+## Tính năng cho người học
+
+**Học theo sách**
+- 233 bài theo đúng cấu trúc 5 cuốn (Hán tự 56, Từ vựng 56, Ngữ pháp 56, Đọc hiểu 42, Nghe hiểu 23). Mỗi bài có furigana, nghĩa tiếng Việt, bài tập 練習 với đáp án đối chiếu từ sách đáp án, ảnh trang sách gốc (WebP) và nút 🔊 đọc bằng giọng tiếng Nhật có sẵn trên máy.
+- Trang **Hôm nay**: một nút chính "Bắt đầu phiên học", thẻ "Học tiếp" mở đúng chỗ đang học dở, kế hoạch đếm ngược tới ngày thi JLPT, mục tiêu hằng ngày, thẻ mức sẵn sàng thi và tóm tắt tuần trước.
+- **Phiên học hằng ngày** theo thời lượng chọn (15/30/60/90 phút): bài mới, mục đến hạn ôn và các bước ngắn (Từ vựng, Hán tự, Ngữ pháp, Nghe chép) chọn theo nhu cầu; không bao giờ dài hơn thời lượng đã chọn.
+- **Ôn tập FSRS-5**: lịch ôn theo độ nhớ của từng mục, tỉ lệ nhớ mục tiêu 80–95%, giới hạn mục ôn / bài mới mỗi ngày, tồn đọng được chia đều.
+- **Sổ lỗi sai**: gom mọi câu sai (bài học, phiên học, thẻ nhớ, thi thử), "Luyện đến khi thuộc", đánh dấu câu khó.
+- **Tra cứu nhanh** (Ctrl/⌘+K): Hán tự, từ vựng, mẫu ngữ pháp; gõ kanji, kana, romaji, âm Hán Việt hoặc nghĩa tiếng Việt.
+
+**Luyện từng kỹ năng**
+- **Hán tự** (`#/kanji`): thẻ chi tiết cho 683 chữ (thứ tự nét có hoạt hình, âm Hán Việt, On/Kun, mọi từ trong sách dùng chữ đó), chữ dễ nhầm, gõ/chọn cách đọc, chọn chữ cho từ theo vòng 10 câu, bảng luyện viết 3 chế độ.
+- **Ngữ pháp** (`#/grammar`): 並べ替え ★, điền chỗ trống, cách nối (接続), thẻ so sánh các mẫu dễ nhầm.
+- **Từ vựng** (`#/vocab`): nghe → nghĩa, nghĩa → gõ từ (kana, romaji hay kanji), từ → nghĩa, chọn cách đọc kiểu 問題1, điền từ vào câu.
+- **Nghe** (dưới mỗi bài nghe): Nghe chép chấm kiểu tiếng Nhật (kana/kanji, số, ー), lời thoại có tra từ, nhại theo (shadowing) — bản thu chỉ nằm trên máy.
+
+**Thi thử và tiến bộ**
+- **Thi thử** (`#/exam`): chế độ Thi thật (giờ như đề thật, nghe một lần) và Luyện (dừng, nghe lại, xem đáp án từng câu). Điểm ước tính kiểu JLPT (0–60 mỗi phần, tổng 180, đỗ khi ≥ 90 và không phần nào dưới 19) do máy chủ tính; kết quả theo từng dạng 問題, "Ôn lại các câu sai", biểu đồ điểm và dự đoán đỗ thận trọng.
+- **Thống kê** (`#/stats`): bản đồ ngày học 16 tuần, mức sẵn sàng thi từng kỹ năng (nói rõ "Chưa đủ dữ liệu" khi thiếu), báo cáo tuần Thứ Hai–Chủ Nhật so với cùng số ngày tuần trước.
+- **Hồ sơ** (`#/profile`): tên, ảnh đại diện, thú cưng đồng hành, chuỗi ngày học có "ngày nghỉ", 24 thành tích gắn với việc học thật. **Bảng xếp hạng** (`#/leaderboard`).
+
+**Gia sư AI (Gemini, qua máy chủ)**
+- "Hỏi gia sư về lỗi này" từ Sổ lỗi sai, kết quả thi thử, bài luyện và phiên học; chip "Gia sư đang xem" cho biết gia sư nhận được gì; "Giải thích thêm"; "Tạo 3 câu luyện tương tự" (được kiểm tra trước khi hiện); luyện nói (`#/voice`). App hiện "Còn N lượt hỏi AI hôm nay" (240 lượt / học viên / ngày giờ Tokyo).
+- Mọi prompt do máy chủ dựng từ nội dung sách; khoá Gemini chỉ nằm trong `supabase secrets`.
+
+**Dùng ở mọi nơi**
+- Tiến độ, lịch ôn, Sổ lỗi sai, cài đặt, thời gian học và kết quả nghe chép đồng bộ theo tài khoản giữa các máy; mất mạng vẫn học được và tự đồng bộ khi có mạng.
+- Kế hoạch, thống kê, mục tiêu ngày, mức sẵn sàng và báo cáo tuần tính theo **ngày lịch của máy** (học lúc 23:00 Chủ Nhật ở Việt Nam vẫn thuộc tuần đó); riêng chuỗi ngày học do máy chủ tính theo giờ Tokyo.
+- Lần đầu dùng có 3 bước làm quen (ngày thi, số phút mỗi ngày, kiểm tra đầu vào). Chế độ "Xem thử" không lưu gì.
+
+Các đợt thay đổi phía máy chủ theo từng bản: `docs/OPERATIONS.md`.
+
+## Cấu trúc thư mục
+
+| Thư mục / file | Nội dung |
+|---|---|
+| `index.html`, `sw.js`, `manifest.webmanifest` | Trang duy nhất, service worker (app shell `APP_SHELL`, cache ảnh và dữ liệu), manifest PWA |
+| `js/` | ~116 ES module. `app.js` là điểm vào; `router.js` + `route-loader.js` tải lười từng trang (`lesson.js`, `exam.js`, `tutor.js`, `voice.js`, `review.js`, `session-page.js`, `stats-page.js`, `profile-page.js`, `notebook-page.js`, `kanji-drills.js`, `grammar-drills.js`, `vocab-drills.js`, `leaderboard.js`). Các mô hình thuần (không DOM) có test riêng: `fsrs.js`, `learning-engine.js`, `readiness.js`, `weekly-report.js`, `achievements.js`, `exam-score.js`, `study-plan.js`, `local-days.js`, `jp-compare.js`, `furigana.js`, `kanji-study.js`, `grammar-study.js`, `vocab-study.js`… |
+| `css/` | `styles.css`, `ux.css`, `learning.css` (nạp từ `index.html`), `app-health.css` (nạp khi cần) |
+| `vendor/supabase.js` | `@supabase/supabase-js` đóng gói bằng `npm run build:vendor` |
+| `data/lessons.json` | Mục lục 233 bài |
+| `data/book/` | Nội dung sách: `{kanji,vocabulary,grammar,reading,listening}.json`, bản dịch `*.vietnamese.json`, `*.images.json` + `images/` (ảnh trang WebP), `listening.timings.json`, `verification/` (bằng chứng đáp án theo trang sách) |
+| `data/` | `jp-readings.json` (từ điển cách đọc lấy từ chính sách), `kanji-strokes.json` (KanjiVG), `kanji-similar.json`, `kanji-hanviet.json`, `ai-eval/` (bộ ca kiểm tra gia sư) |
+| `supabase/` | `migrations/` (theo thứ tự thời gian), `schema.sql` (gộp toàn bộ, chạy lại an toàn), `rollback/`, `functions/` (Edge Functions + `_shared/`) |
+| `scripts/` | Dựng dữ liệu, kiểm tra, triển khai (xem dưới) |
+| `tests/` | `*.test.mjs` (node --test), `*.db.test.mjs` (Postgres thật), `e2e/*.spec.mjs` (Playwright) |
+| `docs/` | `OPERATIONS.md` (vận hành), `EXTRACT_SPEC.md` (schema dữ liệu), `DESIGN_TYPO.md`, các báo cáo rà soát |
 
 ## Chạy cục bộ
 
 ```powershell
 npm ci
 npm run build:vendor
-python -m http.server 8000 --bind 127.0.0.1
+python scripts/dev-server.py 4173
 ```
 
-Mở `http://127.0.0.1:8000/`. Không mở bằng `file://`, vì trình duyệt cần tải ES modules và JSON qua HTTP.
+Mở `http://127.0.0.1:4173/`. Không mở bằng `file://` (trình duyệt cần tải ES modules và JSON qua HTTP). `scripts/dev-server.py` bắt trình duyệt kiểm tra lại mọi file như Vercel (`max-age=0, must-revalidate`); `python -m http.server` cũng chạy được nhưng Chrome có thể giữ JS cũ vài phút.
 
-## Tính năng
+`config.json` (được commit có chủ ý) trỏ tới project Supabase production bằng publishable key; muốn dùng project khác thì sửa trên máy mình và đừng commit. Bấm "Xem thử không đăng nhập" trên cổng đăng nhập để xem app không cần tài khoản.
 
-- Dashboard 233 bài theo cấu trúc thật của 5 sách, chỉ render tuần đang học để tải nhanh.
-- Vòng lặp học khép kín: ghi lỗi sai → SRS lên lịch ôn → gia sư bám đúng điểm yếu → mini-test → cập nhật JLPT readiness.
-- Kế hoạch học hôm nay thích ứng theo bài chưa hoàn thành và lỗi đến hạn; readiness giải thích rõ số bài, lượt ôn và đề thi dùng làm bằng chứng.
-- Sổ lỗi sai/SRS, tìm kiếm toàn bộ nội dung và lưu bài.
-- Renderer sách với furigana, nghĩa tiếng Anh nguyên bản, bài tập, TTS và trình xem ảnh dạng một dải trang liên tục.
-- Gia sư Gemini được seed bằng đúng ngữ cảnh của bài đang học.
-- Giải thích từ/Hán tự ngắn bằng tiếng Việt, lưu cache cục bộ.
-- Hồ sơ tên/avatar (avatar tải lên chỉ lưu cục bộ, không đồng bộ) và thú cưng streak cat/dog/dragon.
-- Gemini Live: mic PCM16 16 kHz, audio 24 kHz, barge-in, phụ đề và transcript; tự chuyển sang ghi-rồi-gửi nếu Live không dùng được.
-- Google OAuth bắt buộc để học, đồng bộ tiến độ/streak/điểm và xem bảng xếp hạng.
-- PWA cài được và cache nội dung đã học để tiếp tục khi kết nối chập chờn.
+## Dữ liệu sách và các script
 
-Mọi lời gọi Gemini (gia sư, giải thích Hán tự, luyện nói) đi qua Supabase Edge Functions (`gemini-proxy`, `mint-live-token`) — key thật chỉ nằm trong `supabase secrets`, không có trong mã nguồn client. Vì vậy các tính năng AI cần đăng nhập; mở **Cài đặt** chỉ để chọn model, không cần nhập key.
-
-## Dữ liệu sách
-
-- Index: `data/lessons.json`.
-- Nội dung canonical: `data/book/{kanji,vocabulary,grammar,reading,listening}.json`.
-- Schema: `docs/EXTRACT_SPEC.md`.
-- Validator nghiêm ngặt:
-
-```powershell
-node scripts/validate-book-data.mjs
-```
-
-Pipeline có checkpoint và hai lượt đối chiếu ảnh:
+- Schema: `docs/EXTRACT_SPEC.md`. Kiểm tra nghiêm ngặt: `npm run validate:data` (`scripts/validate-book-data.mjs`); kiểm tra ngữ nghĩa: `npm run audit:content`.
+- Trích từ PDF/ảnh (cần `GEMINI_API_KEY`; PDF/MP3 nguồn, ảnh OCR và checkpoint không nằm trong repo):
 
 ```powershell
 $env:GEMINI_API_KEY = '...'
-python scripts/extract_book.py --category grammar --jobs 2
-node scripts/finalize-book-data.mjs
+python scripts/extract_book.py --category grammar --jobs 2   # trích hai lượt, có checkpoint
+node scripts/finalize-book-data.mjs                            # đưa checkpoint đủ hai lượt vào data/book, dựng lại mục lục
 node scripts/validate-book-data.mjs
 ```
 
-Các PDF/MP3 nguồn sở hữu, ảnh OCR, checkpoint draft và file tạm được `.gitignore`; không đưa chúng lên bản deploy công khai.
+- Đáp án theo sách: `data/book/verification/*.json` ghi đáp án in trong sách đáp án kèm số trang; `node scripts/apply-source-verification.mjs` áp vào dữ liệu và sinh `js/review-migrations.js` để lượt ôn cũ được chấm lại.
+- Sửa cách đọc của một từ đã có thẻ nhớ: ghi `cardIdentity` (`"jp|reading"` cũ) vào từ đó để thẻ giữ nguyên khoá và lịch sử ôn (`js/knowledge-items.js`; ví dụ trong `tests/kanji-readings-v60.test.mjs`, `tests/vocab-readings-v59.test.mjs`).
+- Ảnh trang: `python scripts/convert-book-images.py` (PNG → WebP q85).
+- Dữ liệu dựng từ sách (chạy lại khi sách đổi; mỗi file có test bắt lệch):
+  - `npm run build:jp-readings` → `data/jp-readings.json` (cách đọc theo furigana và danh sách từ của sách, để chấm nghe chép khi gõ bằng kanji).
+  - `npm run build:kanji-strokes` → `data/kanji-strokes.json` (KanjiVG; `--refetch` bỏ cache).
+  - `npm run build:kanji-similar` → `data/kanji-similar.json` (chữ giống hình, từ đường nét KanjiVG).
+  - `npm run build:kanji-hanviet` → `data/kanji-hanviet.json` (`--unihan-only` không gọi AI).
+  - `node scripts/build-listening-timings.mjs` → `data/book/listening.timings.json` (cần ffmpeg).
+- Bản dịch tiếng Việt: `scripts/generate-vietnamese-explanations.mjs`, `scripts/generate-kanji-word-vietnamese.mjs`; `scripts/check-vietnamese-glosses.mjs` kiểm tra bản dịch còn đúng mục.
+- Đề thi thử nằm ở bảng `exam_content` trên máy chủ: `scripts/load-exam.mjs` (đưa lên), `scripts/export-exam-from-db.mjs` (lấy về).
+- Audio: `scripts/upload-audio-github.mjs` (GitHub Release `audio-v1`, xem `docs/OPERATIONS.md`).
+- Rà soát mọi bài trong trình duyệt: `node scripts/lesson-sweep.mjs`. Kiểm tra gia sư AI với Gemini thật: `node scripts/eval-tutor.mjs`.
+- Phiên bản cache (`?v=N` trong `index.html`, `sw.js`, mọi import): `node scripts/bump-version.mjs` khi phát hành; `npm run check:version` báo lệch.
 
-## Chất lượng và vận hành
+## Kiểm thử
 
 ```powershell
-npm run check
-npm run test:coverage
-npm run test:e2e
+npm run check            # test đơn vị + kiểm tra cú pháp + validate dữ liệu + đồng bộ ?v=
+npm run test:coverage    # test đơn vị kèm độ phủ
+npm run test:e2e         # Playwright (cổng 4173; trên máy dùng Chrome, CI dùng Chromium)
 ```
 
-Test hiện bao phủ đồng bộ an toàn giữa tài khoản, mutation hoàn thành bài, chống gian lận thời gian/điểm, learning engine, PWA/CSP và hành trình Chrome desktop/mobile. Xem [docs/OPERATIONS.md](docs/OPERATIONS.md) để triển khai Supabase/Vercel và rollback.
+- **Test đơn vị**: `node --test tests/*.test.mjs`. Gồm cả các ngân sách chất lượng: JS của màn hình đầu < 1,06 MB, tổng CSS < 370 KB, mọi trang tải lười có trong `APP_SHELL`, mỗi module chỉ một URL (`tests/quality-budgets-v60.test.mjs`); app shell < 2,9 MB (`tests/sw-caching.test.mjs`).
+- **Test trên Postgres thật** (`tests/*.db.test.mjs`): tự bỏ qua nếu không có biến `SCHEMA_TEST_PG`. Cần một Postgres 14+ trống với quyền superuser; test dựng các vai trò kiểu Supabase, chạy mọi migration theo thứ tự rồi `schema.sql` hai lần:
+
+```powershell
+$env:SCHEMA_TEST_PG = 'postgres://postgres@127.0.0.1:5432/postgres'
+node --test tests/*.db.test.mjs
+```
+
+- **E2E**: mọi `tests/e2e/*.spec.mjs` import `test` từ `tests/e2e/support/test.mjs` — fixture này trả lời `config.json` bằng một backend giả, nên không test nào chạm được máy chủ thật (`tests/e2e-isolation.test.mjs` kiểm tra). Có quét axe ở mọi trang (360px và 1440px, sáng và tối: `a11y-sweep.spec.mjs`) và kiểm tra không trang nào cuộn ngang ở 360/390/430/768px (`layout-overflow.spec.mjs`). Trong môi trường không ra được Internet, lỗi tải `fonts.googleapis.com` là bình thường.
+
+## Triển khai
+
+- **Web (Vercel)**: `npx vercel --prod` từ thư mục gốc. `.vercelignore` là danh sách cho phép: chỉ những gì app tải lúc chạy mới được đưa lên (`tests/vercelignore.test.mjs`). Header bảo mật và CSP nằm trong `vercel.json` (`tests/vercel-headers.test.mjs`).
+- **Supabase**: thứ tự migration, Edge Functions, secret và rollback ở [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
+## Giấy phép dữ liệu và ghi công
+
+- **Nét chữ kanji**: [KanjiVG](https://kanjivg.tagaini.net), Copyright (C) Ulrich Apel, giấy phép **CC BY-SA 3.0**. `data/kanji-strokes.json` trích nguyên văn đường nét; `data/kanji-similar.json` dựng từ đó; cả hai mang khối `license` trong file. App ghi công ở tờ luyện viết, bảng luyện viết, thẻ chi tiết Hán tự và trang luyện Hán tự.
+- **Âm Hán Việt**: `data/kanji-hanviet.json` chỉ dùng trường `kVietnamese` của Unihan (Unicode Character Database) để đối chiếu; một âm được giữ khi hai lượt AI khớp nhau hoặc một lượt khớp Unihan, chữ còn tranh chấp được kiểm tay theo từ điển Thiều Chửu (khối `sources` / `provenance` trong file).
+- **Nội dung sách, ảnh trang và audio**: trích từ bộ 日本語総まとめ N2 do người dùng sở hữu, để tự học; PDF/MP3 nguồn không nằm trong repo.
 
 ## Đặc tả có thẩm quyền
 

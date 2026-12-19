@@ -112,6 +112,8 @@ export function buildJpReadings(dir = root) {
     const reads = alternatives(reading);
     if (forms.length === reads.length) forms.forEach((form, index) => pair(form, reads[index]));
     else if (reads.length === 1) forms.forEach((form) => pair(form, reads[0]));
+    // One form the book reads two ways (その他 そのた／そのほか, 得る える／うる): each reading.
+    else if (forms.length === 1) reads.forEach((read) => pair(forms[0], read));
   };
   onWord.kanji = (card) => {
     const char = [...String(card.char || '')][0] || '';
