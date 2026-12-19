@@ -205,6 +205,29 @@ test('reviews are owner-scoped', { skip }, async () => {
   });
 });
 
+test('a batched review upsert keeps the newest answer of every row', { skip }, async () => {
+  // js/sync.js sends reviews 200 to a request: one INSERT … ON CONFLICT with many rows.
+  const cols = '(user_id, review_key, lesson_id, category_id, last_result, last_reviewed_at, due_at, attempts)';
+  const upsert = `insert into public.learning_reviews ${cols} values
+      ('${A}', 'k1d1:batch-old', 'k1d1', 'kanji', 'wrong', now() - interval '2 days', now(), 1),
+      ('${A}', 'k1d1:batch-new', 'k1d1', 'kanji', 'correct', now(), now(), 5)
+    on conflict (user_id, review_key) do update set last_result = excluded.last_result,
+      last_reviewed_at = excluded.last_reviewed_at, attempts = excluded.attempts`;
+  await as('authenticated', A, async (q) => {
+    await q(`insert into public.learning_reviews ${cols} values
+      ('${A}', 'k1d1:batch-old', 'k1d1', 'kanji', 'correct', now() - interval '1 day', now(), 4),
+      ('${A}', 'k1d1:batch-new', 'k1d1', 'kanji', 'wrong', now() - interval '1 day', now(), 4)`);
+    await q(upsert);
+    const { rows } = await q(`select review_key, last_result, attempts from public.learning_reviews
+      where user_id = '${A}' and review_key like 'k1d1:batch-%' order by review_key`);
+    assert.deepEqual(rows, [
+      { review_key: 'k1d1:batch-new', last_result: 'correct', attempts: 5 },
+      { review_key: 'k1d1:batch-old', last_result: 'correct', attempts: 4 },
+    ], 'the stale row of the batch did not overwrite the newer stored answer');
+    await q(`delete from public.learning_reviews where user_id = '${A}' and review_key like 'k1d1:batch-%'`);
+  });
+});
+
 test('the leaderboard projection exposes only its documented columns', { skip }, async () => {
   await as('authenticated', A, async (q) => {
     const { fields } = await q('select * from public.get_leaderboard(5)');
