@@ -21,9 +21,9 @@ function fnBody(sql, name) {
   return sql.slice(start, sql.indexOf('$$;', sql.indexOf('$$', start) + 2));
 }
 
-test('only the v52 study state migration comes after it', () => {
+test('only the v52 study state and v53 activity migrations come after it', () => {
   const files = fs.readdirSync(path.join(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  assert.deepEqual(files.slice(files.indexOf(path.basename(MIGRATION))), [path.basename(MIGRATION), '20261219150000_study_state.sql']);
+  assert.deepEqual(files.slice(files.indexOf(path.basename(MIGRATION))), [path.basename(MIGRATION), '20261219150000_study_state.sql', '20261219180000_activity_sync.sql']);
 });
 
 test('every statement of the migration is mirrored in schema.sql', () => {

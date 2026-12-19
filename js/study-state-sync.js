@@ -26,6 +26,9 @@ import { BOOKMARK_STORAGE_KEY } from './learning-state.js';
 import { normalizeScheduler } from './review-load.js';
 import { normalizeResume, relativeTimeVi } from './resume.js';
 import { navigate } from './router.js';
+import { ACTIVITY_CHANGED_EVENT, activityLog as defaultActivityLog, normalizeDay } from './activity-log.js';
+import { addDays, dayKey } from './local-days.js';
+import { goalProgress } from './daily-goal.js';
 
 export const STUDY_SYNC_STATUS_EVENT = 'n2:study-sync-status';
 /** Dispatched after state from another device was written to this one ({ keys }). */
@@ -33,13 +36,18 @@ export const STUDY_STATE_APPLIED_EVENT = 'n2:study-state-applied';
 /** Bytes of one key in a request (the server allows 40,000) and of a whole request. */
 export const KEY_BYTES_LIMIT = 36_000;
 export const REQUEST_BYTES_LIMIT = 60_000;
-/** A removal is remembered this long (the server's rule too). */
-export const TOMBSTONE_TTL_MS = 90 * 86_400_000;
 const CHECK_DELAY_MS = 1500;
 const PUSH_DELAY_MS = 3000;
 const VISIBLE_PULL_EVERY_MS = 60_000;
 const RETRY_DELAYS_MS = [30_000, 60_000, 120_000, 300_000, 600_000];
 const MISSING_RETRY_MS = 10 * 60_000;
+const KEEPALIVE_REPEAT_MS = 10_000;
+/** Activity: days per request (the server takes 62), days fetched back, how often it goes out. */
+export const ACTIVITY_DAYS_PER_REQUEST = 62;
+export const ACTIVITY_FETCH_DAYS = 125;
+const ACTIVITY_PUSH_DELAY_MS = 60_000;
+const ACTIVITY_PULL_EVERY_MS = 10 * 60_000;
+const KEEPALIVE_ACTIVITY_DAYS = 7;
 const STUDY_MINUTE_OPTIONS = [15, 30, 60, 90];
 
 // --- the merge (mirrors public.study_state_merge) ------------------------------------
@@ -49,12 +57,57 @@ const KEY_PATTERN = /^[a-z][A-Za-z0-9]{0,31}$/;
 const jsonText = (value) => JSON.stringify(value ?? null);
 const clampTime = (value, now) => Math.min(Math.max(Math.floor(Number(value)) || 0, 0), now);
 const isEntry = (entry) => isPlainObject(entry) && Number.isFinite(Number(entry.t)) && typeof entry.t === 'number';
-const byteLength = (value) => (typeof TextEncoder === 'function' ? new TextEncoder().encode(value).length : String(value).length);
+const encoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
+const byteLength = (value) => (encoder ? encoder.encode(value).length : String(value).length);
+
+/** A number as Postgres prints a numeric: never in exponent notation. */
+function numericText(number) {
+  if (!Number.isFinite(number)) return 'null';
+  const text = String(number);
+  const match = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(text);
+  if (!match) return text;
+  const [, sign, head, tail = '', exponentText] = match;
+  const digits = head + tail;
+  const point = 1 + Number(exponentText);
+  if (point <= 0) return `${sign}0.${'0'.repeat(-point)}${digits}`;
+  if (point >= digits.length) return sign + digits + '0'.repeat(point - digits.length);
+  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
+}
+
+function compareBytes(a, b) {
+  if (!encoder) return a < b ? -1 : a > b ? 1 : 0;
+  const x = encoder.encode(a);
+  const y = encoder.encode(b);
+  for (let i = 0; i < Math.min(x.length, y.length); i += 1) if (x[i] !== y[i]) return x[i] - y[i];
+  return x.length - y.length;
+}
 
 /**
- * One key merged: values by newest t (a tie goes to the larger JSON text), sets item by
- * item the same way. `now` clamps every t (the server passes its clock) and drops
- * removals older than TOMBSTONE_TTL_MS.
+ * A JSON value as Postgres prints jsonb (keys by length, then bytes; ", " and ": "), which
+ * is what public.study_state_merge compares on a tie, so both sides keep the same value.
+ */
+export function jsonbText(value) {
+  if (value === null || value === undefined) return 'null';
+  if (typeof value === 'number') return numericText(value);
+  if (typeof value === 'boolean') return String(value);
+  if (typeof value === 'string') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((item) => (item === undefined ? 'null' : jsonbText(item))).join(', ')}]`;
+  if (typeof value === 'object') {
+    const keys = Object.keys(value).filter((key) => value[key] !== undefined)
+      .sort((a, b) => byteLength(a) - byteLength(b) || compareBytes(a, b));
+    return `{${keys.map((key) => `${JSON.stringify(key)}: ${jsonbText(value[key])}`).join(', ')}}`;
+  }
+  return 'null';
+}
+
+/** True when `a` wins a tie against `b` (the larger jsonb text, compared byte by byte). */
+const winsTie = (a, b) => compareBytes(jsonbText(a), jsonbText(b)) > 0;
+
+/**
+ * One key merged: values by newest t (a tie goes to the larger jsonb text), sets item by
+ * item the same way. `now` clamps every t (the server passes its clock). A removal stays
+ * until the set runs out of room (the server's size cap), so a device that comes back
+ * after months cannot bring a removed item back.
  */
 export function mergeEntry(current, incoming, now = Number.MAX_SAFE_INTEGER) {
   if (!isEntry(incoming)) return current;
@@ -67,17 +120,14 @@ export function mergeEntry(current, incoming, now = Number.MAX_SAFE_INTEGER) {
       const itemT = clampTime(item.t, now);
       const value = item.v ?? null;
       const previous = items[id];
-      if (!previous || itemT > previous.t || (itemT === previous.t && jsonText(value) > jsonText(previous.v))) {
+      if (!previous || itemT > previous.t || (itemT === previous.t && winsTie(value, previous.v))) {
         items[id] = { t: itemT, v: value };
       }
-    }
-    if (now !== Number.MAX_SAFE_INTEGER) {
-      for (const [id, item] of Object.entries(items)) if (item.v === null && item.t < now - TOMBSTONE_TTL_MS) delete items[id];
     }
     return { t: Math.max(t, currentT ?? 0), s: items };
   }
   const value = incoming.v ?? null;
-  if (!isEntry(current) || isPlainObject(current.s) || t > currentT || (t === currentT && jsonText(value) > jsonText(current.v))) {
+  if (!isEntry(current) || isPlainObject(current.s) || t > currentT || (t === currentT && winsTie(value, current.v))) {
     return { t, v: value };
   }
   return current;
@@ -201,6 +251,8 @@ function dispatch(type, detail) {
   } catch { /* announcing is best effort */ }
 }
 
+const notebookMemo = { storage: null, raw: undefined, items: null };
+
 export const ADAPTERS = Object.freeze([
   {
     key: 'bookmarks',
@@ -229,9 +281,17 @@ export const ADAPTERS = Object.freeze([
     tombstones: false,
     // Item times are the entries' own (the last answer), on this device's clock.
     intrinsicTimes: true,
+    // Read after every click: the notebook holds up to 3,000 entries, so the newest are only
+    // worked out again when the stored text changed.
     readItems: (ctx) => {
-      const items = notebookSyncItems(readStoredJSON(ctx.storage, NOTEBOOK_STORAGE_KEY, null), NOTEBOOK_SYNC_LIMIT);
-      return Object.fromEntries(Object.entries(items).map(([key, item]) => [key, { t: item.t, v: item.v }]));
+      let raw = null;
+      try { raw = ctx.storage?.getItem(NOTEBOOK_STORAGE_KEY) ?? null; } catch { /* blocked: read as empty */ }
+      if (notebookMemo.storage === ctx.storage && notebookMemo.raw === raw) return notebookMemo.items;
+      let parsed = null;
+      try { parsed = JSON.parse(raw || 'null'); } catch { /* unreadable: empty */ }
+      const items = notebookSyncItems(parsed, NOTEBOOK_SYNC_LIMIT);
+      Object.assign(notebookMemo, { storage: ctx.storage, raw, items: Object.freeze(Object.fromEntries(Object.entries(items).map(([key, item]) => [key, { t: item.t, v: item.v }]))) });
+      return notebookMemo.items;
     },
     applyItems: (ctx, items) => {
       const local = {};
@@ -307,19 +367,50 @@ function itemSignature(adapter, item) {
 }
 
 /**
+ * How `seen` is written. Raise it whenever an adapter reads its store differently (a new
+ * normalisation, another signature): a slot written by an older app is then re-read as it
+ * stands instead of every difference being sent as an edit made "now", which would beat a
+ * newer choice made on another device.
+ */
+export const SLOT_FORMAT = 2;
+
+function sameSignatures(a, b) {
+  if (typeof a === 'string' || typeof b === 'string') return a === b;
+  if (!isPlainObject(a) || !isPlainObject(b)) return false;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((key) => a[key] === b[key]);
+}
+
+/**
  * Compares every synced store with what was last seen and records the differences in
  * slot.pending (stamped `now`, on the server's clock). A key seen for the first time on
  * this device seeds what it holds with an old time (1, or its own time), so it fills the
  * account's document without overriding a choice another device made. Returns the keys
- * that changed.
+ * that changed; `report.dirty` tells whether the slot changed at all (worth writing).
  */
-export function captureChanges(slot, ctx, now) {
+export function captureChanges(slot, ctx, now, report = {}) {
   const changedKeys = [];
   slot.pending ||= {};
   slot.seen ||= {};
+  report.dirty = false;
+  const rebaseline = slot.format !== SLOT_FORMAT && Object.keys(slot.seen).length > 0;
+  if (slot.format !== SLOT_FORMAT) {
+    slot.format = SLOT_FORMAT;
+    report.dirty = true;
+  }
+  const see = (key, signature) => {
+    if (!sameSignatures(slot.seen[key], signature)) report.dirty = true;
+    slot.seen[key] = signature;
+  };
   for (const adapter of ctx.adapters) {
     const { key } = adapter;
     try {
+      if (rebaseline && key in slot.seen) {
+        if (adapter.kind === 'value') see(key, jsonText(adapter.read(ctx)));
+        else see(key, Object.fromEntries(Object.entries(adapter.readItems(ctx)).map(([id, item]) => [id, itemSignature(adapter, item)])));
+        continue;
+      }
       if (adapter.kind === 'value') {
         const value = adapter.read(ctx);
         const signature = jsonText(value);
@@ -333,7 +424,7 @@ export function captureChanges(slot, ctx, now) {
           slot.pending[key] = mergeEntry(slot.pending[key], { t: now, v: value ?? null });
           changedKeys.push(key);
         }
-        slot.seen[key] = signature;
+        see(key, signature);
         continue;
       }
       const items = adapter.readItems(ctx);
@@ -354,11 +445,12 @@ export function captureChanges(slot, ctx, now) {
         slot.pending[key] = mergeEntry(slot.pending[key], { t, s: changes });
         changedKeys.push(key);
       }
-      slot.seen[key] = signatures;
+      see(key, signatures);
     } catch (error) {
       console.warn(`[study-state] ${key} not read:`, error?.message || error);
     }
   }
+  if (changedKeys.length) report.dirty = true;
   return changedKeys;
 }
 
@@ -406,6 +498,23 @@ export function readStudyStateStore(storage = globalThis.localStorage) {
   return isPlainObject(value) && isPlainObject(value.users) ? { v: 1, users: value.users } : { v: 1, users: {} };
 }
 
+/**
+ * The record as this tab knows it. When storage was full the last write failed and the
+ * record lives on in memory, for as long as nobody else has changed the stored one (a
+ * sign-out clears it): read back from storage, what this device just applied would look
+ * like fresh edits of its own.
+ */
+const unsaved = { storage: null, raw: undefined, store: null };
+function loadStore(storage) {
+  if (unsaved.store && unsaved.storage === storage) {
+    let raw = null;
+    try { raw = storage?.getItem(STUDY_STATE_STORAGE_KEY) ?? null; } catch { /* blocked */ }
+    if (raw === unsaved.raw) return unsaved.store;
+    Object.assign(unsaved, { storage: null, raw: undefined, store: null });
+  }
+  return readStudyStateStore(storage);
+}
+
 /** This learner's slot; other learners keep only their unsent changes. */
 function slotFor(store, userId) {
   for (const [id, slot] of Object.entries(store.users)) {
@@ -421,7 +530,14 @@ function slotFor(store, userId) {
 }
 
 function writeStore(storage, store) {
-  return writeDurably(storage, STUDY_STATE_STORAGE_KEY, JSON.stringify(store));
+  let before = null;
+  try { before = storage?.getItem(STUDY_STATE_STORAGE_KEY) ?? null; } catch { /* blocked */ }
+  if (writeDurably(storage, STUDY_STATE_STORAGE_KEY, JSON.stringify(store))) {
+    Object.assign(unsaved, { storage: null, raw: undefined, store: null });
+    return true;
+  }
+  Object.assign(unsaved, { storage, raw: unsaved.store && unsaved.storage === storage ? unsaved.raw : before, store });
+  return false;
 }
 
 // --- the runtime -----------------------------------------------------------------------
@@ -432,13 +548,20 @@ const runtime = {
   adapters: ADAPTERS,
   activeUserId: '',
   offset: 0,
+  offsetKnown: false,
   cycle: null,
   status: { state: 'idle', syncedAt: 0, cloudSyncedAt: 0, error: '' },
   missingUntil: 0,
   missing: false,
   failures: 0,
-  timers: { check: 0, push: 0, retry: 0 },
+  timers: { check: 0, push: 0, retry: 0, activity: 0 },
   lastCycleAt: 0,
+  lastKeepalive: { body: '', at: 0 },
+  lastActivityKeepalive: { body: '', at: 0 },
+  activityLog: defaultActivityLog,
+  activityMissing: false,
+  activityMissingUntil: 0,
+  activityPulledAt: 0,
   installed: false,
 };
 
@@ -474,8 +597,8 @@ export function getStudySyncStatus() {
   const userId = runtime.activeUserId;
   if (isPreview()) return { state: 'preview', syncedAt: 0, pending: 0 };
   if (!userId || !canSyncFor(userId)) return { state: 'signed-out', syncedAt: 0, pending: 0 };
-  const slot = readStudyStateStore(storageOf()).users[userId];
-  const pending = runtime.missing ? 0 : Object.keys(slot?.pending || {}).length;
+  const slot = loadStore(storageOf()).users[userId];
+  const pending = runtime.missing ? 0 : Object.keys(slot?.pending || {}).length + activityUnsentCount(slot);
   const syncedAt = Math.max(Number(slot?.syncedAt) || 0, runtime.status.cloudSyncedAt || 0);
   let state = runtime.status.state;
   if (state !== 'syncing' && isOffline()) state = 'offline';
@@ -485,18 +608,33 @@ export function getStudySyncStatus() {
 /** Unsent study state changes of this learner (0 while the server cannot take them). */
 export function studyStatePendingCount(userId) {
   if (!userId || runtime.missing) return 0;
-  return Object.keys(readStudyStateStore(storageOf()).users[userId]?.pending || {}).length;
+  const slot = loadStore(storageOf()).users[userId];
+  return Object.keys(slot?.pending || {}).length + activityUnsentCount(slot);
 }
 
 /** Records the other changes as they stand now; returns the keys that changed. */
 export function captureStudyState(userId = runtime.activeUserId) {
   if (!canSyncFor(userId)) return [];
   const storage = storageOf();
-  const store = readStudyStateStore(storage);
+  const store = loadStore(storage);
+  const others = JSON.stringify(Object.keys(store.users));
   const slot = slotFor(store, userId);
-  const changed = captureChanges(slot, context(), nowOnServerClock());
-  writeStore(storage, store);
+  adoptStoredOffset(slot);
+  const report = {};
+  const changed = captureChanges(slot, context(), nowOnServerClock(), report);
+  // Nothing new (the usual case after a click): no write of the whole record.
+  if (report.dirty || others !== JSON.stringify(Object.keys(store.users))) writeStore(storage, store);
   return changed;
+}
+
+/**
+ * Before this tab has heard the server, it stamps changes with the offset an earlier visit
+ * learnt, so a device whose clock is off and that starts offline is still corrected.
+ */
+function adoptStoredOffset(slot) {
+  if (runtime.offsetKnown) return;
+  const stored = Number(slot?.offset);
+  if (Number.isFinite(stored) && Math.abs(stored) < 365 * 86_400_000) runtime.offset = Math.round(stored);
 }
 
 function isMissingRpc(error, status) {
@@ -529,12 +667,54 @@ function scheduleRetry() {
  */
 function refreshQuietly(keys, reason) {
   if (reason === 'cloud-pull' || typeof document === 'undefined' || typeof location === 'undefined') return;
-  if (!keys.some((key) => ['bookmarks', 'resume', 'scheduler', 'studyMinutes', 'studyFocus', 'startWeeks', 'onboarding'].includes(key))) return;
+  if (!keys.some((key) => ['bookmarks', 'resume', 'scheduler', 'studyMinutes', 'studyFocus', 'startWeeks', 'onboarding', 'activity'].includes(key))) return;
+  void redrawIfIdle();
+}
+
+/**
+ * Draws the page again after data arrived on its own, unless the learner is busy (a dialog,
+ * a field being typed in). The dashboard and the curriculum keep their scroll position and
+ * focus; `when` adds pages that are safe to draw again in their current state.
+ */
+export async function redrawIfIdle({ routes = ['#/', '#/curriculum'], when = () => false } = {}) {
+  if (typeof document === 'undefined' || typeof location === 'undefined') return false;
   const route = location.hash || '#/';
-  if (!['#/', '#/curriculum'].includes(route)) return;
+  const keepsPlace = routes.includes(route);
+  if (!keepsPlace && !when(route)) return false;
   const active = document.activeElement;
-  if (document.querySelector('.modal-overlay') || (active && active !== document.body && active.matches?.('input, select, textarea'))) return;
+  if (document.querySelector('.modal-overlay') || (active && active !== document.body && active.matches?.('input, select, textarea'))) return false;
+  if (keepsPlace) {
+    try { (await import('./dashboard.js')).captureDashboardState(); } catch { /* drawn from the top instead */ }
+  }
+  if ((location.hash || '#/') !== route) return false;
   navigate(route);
+  return true;
+}
+
+/**
+ * Coming back to the app after a while (RETURN_REFRESH_AFTER_MS hidden): js/sync.js fetches
+ * what the other devices did — lessons and answers too, not only the study state.
+ */
+const RETURN_REFRESH_AFTER_MS = 10 * 60_000;
+let returnHandler = null;
+export function onAppReturn(handler) { returnHandler = typeof handler === 'function' ? handler : null; }
+
+/** What coming back to the tab calls for: 'full' (everything), 'state' (the study state), or ''. */
+export function returnAction(awayMs, sinceCycleMs, { full = Boolean(returnHandler) } = {}) {
+  if (full && awayMs >= RETURN_REFRESH_AFTER_MS) return 'full';
+  return sinceCycleMs > VISIBLE_PULL_EVERY_MS ? 'state' : '';
+}
+
+function onReturn(awayMs) {
+  const userId = runtime.activeUserId;
+  if (!userId || !canSyncFor(userId)) return;
+  const action = returnAction(awayMs, Date.now() - runtime.lastCycleAt);
+  if (action === 'full') {
+    runtime.lastCycleAt = Date.now();
+    Promise.resolve().then(() => returnHandler(userId)).catch((error) => console.warn('[sync] refresh on return failed:', error?.message || error));
+  } else if (action === 'state') {
+    void syncStudyState(userId, { reason: 'visible' });
+  }
 }
 
 async function runCycle(userId, { reason = 'sync', force = false } = {}) {
@@ -549,8 +729,14 @@ async function runCycle(userId, { reason = 'sync', force = false } = {}) {
   const sb = await getClient();
   if (!sb || !canSyncFor(userId)) return getStudySyncStatus();
 
-  let store = readStudyStateStore(storage);
+  let store = loadStore(storage);
   let slot = slotFor(store, userId);
+  if (reason === 'activity' && !Object.keys(slot.pending).length && !runtime.missing) {
+    // Only the activity changed: no need to read the whole study state back.
+    await syncActivity(sb, userId, { reason, force });
+    setStatus({ state: studyStatePendingCount(userId) ? 'pending' : 'synced', error: '' });
+    return getStudySyncStatus();
+  }
   const { changes, skipped } = boundChanges(slot.pending);
   for (const key of skipped) console.warn(`[study-state] ${key} is too large to sync; it stays on this device`);
   setStatus({ state: 'syncing' });
@@ -600,11 +786,15 @@ async function runCycle(userId, { reason = 'sync', force = false } = {}) {
   runtime.missing = false;
   runtime.failures = 0;
   const serverNow = Number(data?.now);
-  if (Number.isFinite(serverNow) && serverNow > 0) runtime.offset = Math.round(serverNow - (started + Date.now()) / 2);
+  if (Number.isFinite(serverNow) && serverNow > 0) {
+    runtime.offset = Math.round(serverNow - (started + Date.now()) / 2);
+    runtime.offsetKnown = true;
+  }
   const doc = isPlainObject(data?.doc) ? data.doc : {};
 
-  store = readStudyStateStore(storage);
+  store = loadStore(storage);
   slot = slotFor(store, userId);
+  if (runtime.offsetKnown) slot.offset = runtime.offset;
   // Whatever changed while the request was out is captured first, so it is laid over
   // the server's answer and sent next time instead of being overwritten.
   captureChanges(slot, context(), nowOnServerClock());
@@ -618,7 +808,148 @@ async function runCycle(userId, { reason = 'sync', force = false } = {}) {
     refreshQuietly(changedKeys, reason);
   }
   if (Object.keys(slot.pending).length) schedulePush();
+  await syncActivity(sb, userId, { reason, force });
+  if (!canSyncFor(userId)) return getStudySyncStatus();
+  if (runtime.status.state === 'synced' && studyStatePendingCount(userId)) setStatus({ state: 'pending' });
   return getStudySyncStatus();
+}
+
+// --- every device's activity (public.user_activity_days) -----------------------------------
+
+const daySignature = (entry) => jsonText(normalizeDay(entry));
+
+/** This slot's record of what the server holds of this log: { log, sent: { day: signature } }. */
+function activityRecord(slot, logId) {
+  if (!isPlainObject(slot.activity) || slot.activity.log !== logId || !isPlainObject(slot.activity.sent)) {
+    slot.activity = { log: logId, sent: {} };
+  }
+  return slot.activity;
+}
+
+/** This log's days the server does not hold as they are now, newest first: [[day, entry], …]. */
+export function unsentActivityDays(local, record) {
+  if (!local?.id || !record || record.log !== local.id) return Object.entries(local?.days || {}).sort(([a], [b]) => (a < b ? 1 : -1));
+  return Object.entries(local.days)
+    .filter(([day, entry]) => record.sent[day] !== daySignature(entry))
+    .sort(([a], [b]) => (a < b ? 1 : -1));
+}
+
+function activityUnsentCount(slot) {
+  if (runtime.activityMissing || runtime.missing) return 0;
+  try {
+    const local = runtime.activityLog.readLocal();
+    if (!Object.keys(local.days).length) return 0;
+    const record = isPlainObject(slot?.activity) && slot.activity.log === local.id ? slot.activity : null;
+    return unsentActivityDays(local, record).length ? 1 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Sends this log's changed days (62 at most a request; the rest go next time) and, unless
+ * this is a quick push, fetches the other logs' days of the last ACTIVITY_FETCH_DAYS days.
+ * A database without merge_activity_days leaves each device with its own activity.
+ */
+async function syncActivity(sb, userId, { reason = 'sync', force = false } = {}) {
+  if (runtime.activityMissing && !force && Date.now() < runtime.activityMissingUntil) return;
+  const log = runtime.activityLog;
+  const storage = storageOf();
+  try {
+    const local = log.readLocal();
+    if (Object.keys(local.days).length) {
+      const id = log.ensureId();
+      let store = loadStore(storage);
+      let slot = slotFor(store, userId);
+      const batch = unsentActivityDays({ ...local, id }, activityRecord(slot, id)).slice(0, ACTIVITY_DAYS_PER_REQUEST);
+      if (batch.length) {
+        const t = nowOnServerClock();
+        const payload = Object.fromEntries(batch.map(([day, entry]) => [day, { t, v: normalizeDay(entry) }]));
+        const { error, status } = await sb.rpc('merge_activity_days', { p_log: id, p_days: payload });
+        if (!canSyncFor(userId)) return;
+        if (error && isMissingRpc(error, status)) {
+          markActivityMissing();
+          return;
+        }
+        if (error && !isRefusal(error) && !/activity_(invalid|too_large)/.test(String(error.message || ''))) {
+          console.warn('[study-state] activity not sent:', error?.message || error);
+          return;
+        }
+        if (error) console.warn('[study-state] activity refused by the server:', error.message);
+        store = loadStore(storage);
+        slot = slotFor(store, userId);
+        const record = activityRecord(slot, id);
+        for (const [day, entry] of batch) record.sent[day] = daySignature(entry);
+        // Days this log no longer holds (older than its 400) need no record.
+        for (const day of Object.keys(record.sent)) if (!(day in local.days)) delete record.sent[day];
+        writeStore(storage, store);
+        runtime.activityMissing = false;
+        if (unsentActivityDays({ ...log.readLocal(), id }, record).length) scheduleActivityPush(PUSH_DELAY_MS);
+      }
+    }
+    const quick = reason === 'push' || reason === 'activity';
+    if (quick && Date.now() - runtime.activityPulledAt < ACTIVITY_PULL_EVERY_MS) return;
+    await pullActivity(sb, userId, reason);
+  } catch (error) {
+    console.warn('[study-state] activity sync failed:', error?.message || error);
+  }
+}
+
+function markActivityMissing() {
+  const first = !runtime.activityMissing;
+  runtime.activityMissing = true;
+  runtime.activityMissingUntil = Date.now() + MISSING_RETRY_MS;
+  // Thống kê says it shows this device alone.
+  if (first) dispatch(ACTIVITY_CHANGED_EVENT, { kind: 'remote', day: dayKey() });
+}
+
+async function pullActivity(sb, userId, reason) {
+  const log = runtime.activityLog;
+  const since = addDays(dayKey(), -ACTIVITY_FETCH_DAYS);
+  let result;
+  try {
+    result = await sb.from('user_activity_days').select('log_id,day,data').gte('day', since).order('day', { ascending: true }).limit(2000);
+  } catch (error) {
+    result = { data: null, error, status: 0 };
+  }
+  if (!canSyncFor(userId)) return;
+  const { data, error, status } = result || {};
+  if (error) {
+    if (isMissingRpc(error, status)) markActivityMissing();
+    else console.warn('[study-state] activity not read:', error?.message || error);
+    return;
+  }
+  runtime.activityMissing = false;
+  runtime.activityPulledAt = Date.now();
+  const own = log.readLocal().id;
+  const logs = {};
+  for (const row of Array.isArray(data) ? data : []) {
+    if (!row || row.log_id === own || typeof row.day !== 'string') continue;
+    (logs[row.log_id] ||= {})[row.day.slice(0, 10)] = row.data;
+  }
+  if (!log.writeRemote(logs)) return;
+  // A goal met with another device's minutes is not celebrated here as if it just happened.
+  try {
+    const today = dayKey();
+    const settings = runtime.settings.get();
+    if (goalProgress(settings.dailyGoal, log.today()).met && log.getMeta('celebrated') !== today) log.setMeta('celebrated', today);
+  } catch { /* the goal is best effort */ }
+  dispatch(ACTIVITY_CHANGED_EVENT, { kind: 'remote', day: dayKey() });
+  refreshQuietly(['activity'], reason);
+}
+
+function scheduleActivityPush(delay = ACTIVITY_PUSH_DELAY_MS) {
+  if (runtime.timers.activity) return;
+  runtime.timers.activity = later(() => {
+    runtime.timers.activity = 0;
+    const userId = runtime.activeUserId || storedSessionUser(storageOf())?.id;
+    if (userId && canSyncFor(userId)) void syncStudyState(userId, { reason: 'activity' });
+  }, delay);
+}
+
+/** True unless the account's database cannot hold every device's activity (shown on Thống kê). */
+export function activitySyncAvailable() {
+  return !runtime.activityMissing && !runtime.missing;
 }
 
 /**
@@ -675,31 +1006,53 @@ function scheduleCheck() {
  * the browser finishes after the page is gone. Its answer is never read, so the changes
  * stay pending and the next sync sends them again (merging them twice changes nothing).
  */
-export function flushWithKeepalive(userId = runtime.activeUserId, { fetchImpl = globalThis.fetch } = {}) {
+export function flushWithKeepalive(userId = runtime.activeUserId || storedSessionUser(storageOf())?.id, { fetchImpl = globalThis.fetch } = {}) {
   if (!canSyncFor(userId) || runtime.missing || isOffline() || typeof fetchImpl !== 'function') return false;
   captureStudyState(userId);
   const storage = storageOf();
-  const pending = readStudyStateStore(storage).users[userId]?.pending;
-  const { changes } = boundChanges(pending);
-  if (!Object.keys(changes).length) return false;
   const config = readStoredJSON(storage, CONFIG_CACHE_KEY, null);
   const session = readStoredJSON(storage, SESSION_STORAGE_KEY, null);
   if (!config?.url || !config?.anonKey || typeof session?.access_token !== 'string') return false;
   if (Number(session.expires_at) && Number(session.expires_at) * 1000 < Date.now()) return false;
-  const body = JSON.stringify({ p_changes: changes });
-  if (byteLength(body) > REQUEST_BYTES_LIMIT) return false;
-  try {
-    const request = fetchImpl(`${config.url.replace(/\/$/, '')}/rest/v1/rpc/merge_study_state`, {
-      method: 'POST',
-      keepalive: true,
-      headers: { apikey: config.anonKey, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-      body,
-    });
-    request?.catch?.(() => {});
-    return true;
-  } catch {
-    return false;
+  const post = (rpc, body, last, same = body) => {
+    if (byteLength(body) > REQUEST_BYTES_LIMIT) return false;
+    // Closing a page fires visibilitychange and then pagehide: the same changes go out once.
+    if (last.body === same && Date.now() - last.at < KEEPALIVE_REPEAT_MS) return true;
+    Object.assign(last, { body: same, at: Date.now() });
+    try {
+      const request = fetchImpl(`${config.url.replace(/\/$/, '')}/rest/v1/rpc/${rpc}`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { apikey: config.anonKey, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+        body,
+      });
+      request?.catch?.(() => {});
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const slot = loadStore(storage).users[userId];
+  const { changes } = boundChanges(slot?.pending);
+  const sentState = Object.keys(changes).length ? post('merge_study_state', JSON.stringify({ p_changes: changes }), runtime.lastKeepalive) : false;
+  // Today's study time is what a closing page most often has not sent yet.
+  let sentActivity = false;
+  if (!runtime.activityMissing) {
+    try {
+      let local = runtime.activityLog.readLocal();
+      // A log kept from before v53 gets its id here, so its days can go out.
+      if (!local.id && Object.keys(local.days).length) local = { ...local, id: runtime.activityLog.ensureId() };
+      const record = isPlainObject(slot?.activity) && slot.activity.log === local.id ? slot.activity : null;
+      const days = local.id ? unsentActivityDays(local, record).slice(0, KEEPALIVE_ACTIVITY_DAYS) : [];
+      if (days.length) {
+        const t = nowOnServerClock();
+        const body = JSON.stringify({ p_log: local.id, p_days: Object.fromEntries(days.map(([day, entry]) => [day, { t, v: normalizeDay(entry) }])) });
+        // The same days again within seconds (only the time stamp differs) go out once.
+        sentActivity = post('merge_activity_days', body, runtime.lastActivityKeepalive, JSON.stringify([local.id, days]));
+      }
+    } catch { /* best effort */ }
   }
+  return sentState || sentActivity;
 }
 
 /**
@@ -715,20 +1068,29 @@ export function installStudyStateSync({ storage } = {}) {
   if (signedIn?.id && canSyncFor(signedIn.id)) runtime.activeUserId = signedIn.id;
   window.addEventListener(STUDY_STATE_CHANGED_EVENT, scheduleCheck);
   window.addEventListener(NOTEBOOK_CHANGED_EVENT, (event) => { if (!event.detail?.synced) scheduleCheck(); });
+  // Study time and answers go out at most once a minute (and when the page is hidden).
+  window.addEventListener(ACTIVITY_CHANGED_EVENT, (event) => {
+    if (event.detail?.kind !== 'remote' && !runtime.activityMissing) scheduleActivityPush();
+  });
   document.addEventListener('click', scheduleCheck, { capture: true, passive: true });
   document.addEventListener('change', scheduleCheck, { capture: true, passive: true });
   window.addEventListener('pagehide', () => { flushWithKeepalive(); });
+  let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
+      hiddenAt = Date.now();
       flushWithKeepalive();
-    } else if (runtime.activeUserId && Date.now() - runtime.lastCycleAt > VISIBLE_PULL_EVERY_MS) {
-      void syncStudyState(runtime.activeUserId, { reason: 'visible' });
+    } else {
+      onReturn(hiddenAt ? Date.now() - hiddenAt : 0);
+      hiddenAt = 0;
     }
   });
+  // A computer's window often stays visible behind another one: coming back to it is a focus.
+  window.addEventListener('focus', () => { if (document.visibilityState === 'visible') onReturn(0); });
 }
 
 /** For tests: a fresh runtime (storage, settings and adapters may be replaced). */
-export function resetStudyStateSync({ storage = null, settings = null, adapters = null } = {}) {
+export function resetStudyStateSync({ storage = null, settings = null, adapters = null, activityLog = null } = {}) {
   for (const timer of Object.values(runtime.timers)) clearTimeout(timer);
   Object.assign(runtime, {
     storage,
@@ -736,14 +1098,23 @@ export function resetStudyStateSync({ storage = null, settings = null, adapters 
     adapters: adapters || ADAPTERS,
     activeUserId: '',
     offset: 0,
+    offsetKnown: false,
     cycle: null,
     status: { state: 'idle', syncedAt: 0, cloudSyncedAt: 0, error: '' },
     missingUntil: 0,
     missing: false,
     failures: 0,
-    timers: { check: 0, push: 0, retry: 0 },
+    timers: { check: 0, push: 0, retry: 0, activity: 0 },
     lastCycleAt: 0,
+    lastKeepalive: { body: '', at: 0 },
+    lastActivityKeepalive: { body: '', at: 0 },
+    activityLog: activityLog || defaultActivityLog,
+    activityMissing: false,
+    activityMissingUntil: 0,
+    activityPulledAt: 0,
   });
+  Object.assign(unsaved, { storage: null, raw: undefined, store: null });
+  Object.assign(notebookMemo, { storage: null, raw: undefined, items: null });
 }
 
 /** For tests: the offset to the server clock this tab has learnt. */

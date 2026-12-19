@@ -80,7 +80,7 @@ test('values: the newest time wins, ties go to the larger JSON text in any order
   assert.deepEqual(mergeDocs({}, { 'Bad Key': { t: 1, v: 1 }, good: { t: 1, v: 2 } }), { good: { t: 1, v: 2 } });
 });
 
-test('sets: items merge one by one, a removal beats an older add, old removals are forgotten, kinds replace by time', () => {
+test('sets: items merge one by one, a removal beats an older add and is not forgotten with age, kinds replace by time', () => {
   const now = 1_000;
   let entry = mergeEntry(undefined, { t: 10, s: { k1: { t: 10, v: 1 }, k2: { t: 10, v: 1 } } }, now);
   entry = mergeEntry(entry, { t: 20, s: { k1: { t: 20, v: null }, k3: { t: 20, v: 1 } } }, now);
@@ -88,7 +88,7 @@ test('sets: items merge one by one, a removal beats an older add, old removals a
   assert.deepEqual(entry.s, { k1: { t: 20, v: null }, k2: { t: 10, v: 1 }, k3: { t: 20, v: 1 } });
   assert.equal(entry.t, 20);
   const later = mergeEntry(entry, { t: now, s: {} }, 20 + 91 * DAY);
-  assert.equal('k1' in later.s, false, 'a removal is kept 90 days');
+  assert.deepEqual(later.s.k1, { t: 20, v: null }, 'since v53 a removal is kept until the set runs out of room');
   assert.deepEqual(mergeEntry({ t: 1, v: 5 }, { t: 2, s: { a: { t: 2, v: 1 } } }), { t: 2, s: { a: { t: 2, v: 1 } } });
   assert.deepEqual(mergeEntry({ t: 1, s: { a: { t: 1, v: 1 } } }, { t: 2, v: 'x' }), { t: 2, v: 'x' });
 });

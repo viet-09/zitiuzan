@@ -1460,6 +1460,8 @@ create policy "study state read self" on public.user_study_state
 -- Merges p_changes into p_doc and returns the result (pure; raises on a
 -- malformed change). p_now is the server clock in epoch milliseconds.
 -- Ties on "t" go to the larger JSON text (byte order), so every merge order agrees.
+-- Since v53 (20261219180000_activity_sync.sql) a set is merged in one pass and a
+-- removal is kept until the set runs out of room.
 create or replace function public.study_state_merge(p_doc jsonb, p_changes jsonb, p_now bigint)
 returns jsonb
 language plpgsql immutable set search_path = public, pg_temp as $$
@@ -1471,10 +1473,6 @@ declare
   v_t         bigint;
   v_old_t     bigint;
   v_items     jsonb;
-  v_item_key  text;
-  v_item      jsonb;
-  v_old_item  jsonb;
-  v_item_t    bigint;
   v_value     jsonb;
 begin
   if jsonb_typeof(v_doc) <> 'object' then v_doc := '{}'::jsonb; end if;
@@ -1489,27 +1487,37 @@ begin
     v_old := v_doc -> v_key;
     v_old_t := case when jsonb_typeof(v_old -> 't') = 'number' then floor((v_old ->> 't')::numeric)::bigint end;
     if v_in ? 's' then
-      if jsonb_typeof(v_in -> 's') <> 'object' then
+      if jsonb_typeof(v_in -> 's') <> 'object' or exists (
+        select 1 from jsonb_each(v_in -> 's') as item
+        where char_length(item.key) not between 1 and 160 or jsonb_typeof(item.value) <> 'object' or jsonb_typeof(item.value -> 't') is distinct from 'number'
+      ) then
         raise exception 'study_state_invalid: %', left(v_key, 40) using errcode = '22023';
       end if;
-      v_items := case when jsonb_typeof(v_old -> 's') = 'object' then v_old -> 's' else '{}'::jsonb end;
-      for v_item_key, v_item in select key, value from jsonb_each(v_in -> 's') loop
-        if char_length(v_item_key) not between 1 and 160 or jsonb_typeof(v_item) <> 'object' or jsonb_typeof(v_item -> 't') is distinct from 'number' then
-          raise exception 'study_state_invalid: %', left(v_key, 40) using errcode = '22023';
-        end if;
-        v_item_t := least(greatest(floor((v_item ->> 't')::numeric), 0), p_now)::bigint;
-        v_value := coalesce(v_item -> 'v', 'null'::jsonb);
-        v_old_item := v_items -> v_item_key;
-        if v_old_item is null
-          or v_item_t > floor((v_old_item ->> 't')::numeric)
-          or (v_item_t = floor((v_old_item ->> 't')::numeric) and v_value::text collate "C" > coalesce(v_old_item -> 'v', 'null'::jsonb)::text collate "C") then
-          v_items := v_items || jsonb_build_object(v_item_key, jsonb_build_object('t', v_item_t, 'v', v_value));
-        end if;
-      end loop;
-      -- A removal is remembered for 90 days, long enough for every device to hear of it.
-      select coalesce(jsonb_object_agg(item.key, item.value), '{}'::jsonb) into v_items
-        from jsonb_each(v_items) as item
-        where not (item.value -> 'v' = 'null'::jsonb and (item.value ->> 't')::numeric < p_now - 7776000000);
+      -- Item by item, newest "t" first; a tie goes to the larger JSON text (byte order).
+      -- A removal (null "v") stays until the set runs out of room.
+      select coalesce(jsonb_object_agg(merged.key, merged.value), '{}'::jsonb) into v_items
+        from (
+          select coalesce(incoming.key, stored.key) as key,
+            case
+              when incoming.key is null then stored.value
+              when stored.key is null
+                or incoming.t > floor((stored.value ->> 't')::numeric)
+                or (incoming.t = floor((stored.value ->> 't')::numeric)
+                    and incoming.v::text collate "C" > coalesce(stored.value -> 'v', 'null'::jsonb)::text collate "C")
+                then jsonb_build_object('t', incoming.t, 'v', incoming.v)
+              else stored.value
+            end as value
+          from (
+            select item.key, item.value
+            from jsonb_each(case when jsonb_typeof(v_old -> 's') = 'object' then v_old -> 's' else '{}'::jsonb end) as item
+          ) as stored
+          full join (
+            select item.key,
+              least(greatest(floor((item.value ->> 't')::numeric), 0), p_now)::bigint as t,
+              coalesce(item.value -> 'v', 'null'::jsonb) as v
+            from jsonb_each(v_in -> 's') as item
+          ) as incoming on incoming.key = stored.key
+        ) as merged;
       -- Over the key's cap, the newest items stay.
       if octet_length(v_items::text) > 40000 then
         select coalesce(jsonb_object_agg(ranked.key, ranked.value), '{}'::jsonb) into v_items
@@ -1576,3 +1584,95 @@ end;
 $$;
 revoke all on function public.merge_study_state(jsonb) from public, anon;
 grant execute on function public.merge_study_state(jsonb) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 17. user_activity_days — each activity log's own totals per day, so Thống kê,
+-- the daily goal and the exam plan count every device. See
+-- supabase/migrations/20261219180000_activity_sync.sql.
+-- ---------------------------------------------------------------------------
+create table if not exists public.user_activity_days (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  log_id  text not null,
+  day     date not null,
+  t       bigint not null,
+  data    jsonb not null,
+  primary key (user_id, log_id, day)
+);
+alter table public.user_activity_days drop constraint if exists user_activity_days_shape;
+alter table public.user_activity_days add constraint user_activity_days_shape
+  check (log_id ~ '^[A-Za-z0-9-]{8,40}$' and t >= 0 and jsonb_typeof(data) = 'object' and octet_length(data::text) <= 1024);
+create index if not exists user_activity_days_user_day_idx on public.user_activity_days (user_id, day);
+alter table public.user_activity_days enable row level security;
+revoke all on public.user_activity_days from public, anon, authenticated;
+grant select (log_id, day, t, data) on public.user_activity_days to authenticated;
+drop policy if exists "activity days read self" on public.user_activity_days;
+create policy "activity days read self" on public.user_activity_days
+  for select to authenticated using (auth.uid() = user_id);
+
+-- The browser's one way to write its activity: p_days is {"YYYY-MM-DD": {"t": ms, "v": {…}}}
+-- for the log p_log. Keeps the newest version of each day ("t" clamped to the server
+-- clock), skips days outside 400 days ago to tomorrow, and returns {"now": ms, "written": n}.
+create or replace function public.merge_activity_days(p_log text, p_days jsonb)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_user    uuid := auth.uid();
+  v_now     bigint := floor(extract(epoch from now()) * 1000)::bigint;
+  v_today   date := (now() at time zone 'UTC')::date;
+  v_written integer := 0;
+  v_rows    integer;
+begin
+  if v_user is null then raise exception 'Authentication required' using errcode = '42501'; end if;
+  if p_log is null or p_log !~ '^[A-Za-z0-9-]{8,40}$' then
+    raise exception 'activity_invalid: log id' using errcode = '22023';
+  end if;
+  if p_days is null or jsonb_typeof(p_days) <> 'object' then
+    raise exception 'activity_invalid: days must be an object' using errcode = '22023';
+  end if;
+  if (select count(*) from jsonb_object_keys(p_days)) > 62 then
+    raise exception 'activity_too_large: at most 62 days a request' using errcode = '54000';
+  end if;
+  if exists (
+    select 1 from jsonb_each(p_days) as entry
+    where entry.key !~ '^\d{4}-\d{2}-\d{2}$'
+      or jsonb_typeof(entry.value) <> 'object'
+      or jsonb_typeof(entry.value -> 't') is distinct from 'number'
+      or jsonb_typeof(entry.value -> 'v') is distinct from 'object'
+      or octet_length((entry.value -> 'v')::text) > 1024
+  ) then
+    raise exception 'activity_invalid: day' using errcode = '22023';
+  end if;
+  -- Days are each device's own calendar days, so "today" is wide enough for every time zone.
+  with incoming as (
+    select entry.key::date as day,
+      least(greatest(floor((entry.value ->> 't')::numeric), 0), v_now)::bigint as t,
+      entry.value -> 'v' as data
+    from jsonb_each(p_days) as entry
+    where entry.key::date between v_today - 401 and v_today + 1
+  ), written as (
+    insert into public.user_activity_days as stored (user_id, log_id, day, t, data)
+    select v_user, p_log, incoming.day, incoming.t, incoming.data from incoming
+    on conflict (user_id, log_id, day) do update set t = excluded.t, data = excluded.data
+      where excluded.t > stored.t
+        or (excluded.t = stored.t and excluded.data::text collate "C" > stored.data::text collate "C")
+    returning 1
+  )
+  select count(*) into v_written from written;
+  -- Old days go, and a learner keeps at most 1,200 rows (the oldest days first).
+  delete from public.user_activity_days where user_id = v_user and day < v_today - 401;
+  select count(*) into v_rows from public.user_activity_days where user_id = v_user;
+  if v_rows > 1200 then
+    delete from public.user_activity_days as stored
+      using (
+        select ranked.log_id, ranked.day from (
+          select log_id, day, row_number() over (order by day desc, t desc, log_id) as position
+          from public.user_activity_days where user_id = v_user
+        ) as ranked where ranked.position > 1200
+      ) as extra
+      where stored.user_id = v_user and stored.log_id = extra.log_id and stored.day = extra.day;
+  end if;
+  return jsonb_build_object('now', v_now, 'written', v_written);
+end;
+$$;
+revoke all on function public.merge_activity_days(text, jsonb) from public, anon;
+grant execute on function public.merge_activity_days(text, jsonb) to authenticated;

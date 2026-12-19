@@ -447,6 +447,8 @@
 /* Disabled controls were faded to 50%, below text contrast; keep them legible and plainly inactive. */
 .study-btn:disabled,
 .complete-modal-btn:disabled { opacity: .62; }
+/* Busy but still focused (Cài đặt › Đồng bộ ngay): looks inactive, keeps the dialog's focus. */
+.study-btn[aria-disabled="true"] { opacity: .62; cursor: progress; }
 .complete-modal-btn:focus-visible,
 .resume-card__btn:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 3px; }
 .complete-modal-btn:hover,

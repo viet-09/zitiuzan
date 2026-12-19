@@ -27,8 +27,10 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_pet_memories_v1',
   'n2_kanji_sheet_v1',
   'n2_study_session_v1',
-  // Per-day study activity behind the stats page, the exam plan's pace and the daily goal.
+  // Per-day study activity behind the stats page, the exam plan's pace and the daily goal,
+  // and the account's other devices' days as last fetched (js/activity-log.js).
   'n2_activity_log_v1',
+  'n2_activity_remote_v1',
   // An in-progress mock exam (answers and clock), stamped with its owner.
   'n2_exam_session_v1',
   // Sổ lỗi sai: right answers in a row since each item's last mistake (js/mistake-notebook.js).

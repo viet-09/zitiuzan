@@ -106,7 +106,7 @@ test('the pure merge: ties settle the same way in any order; kinds and bad input
   await assert.rejects(pure({}, big, now), /study_state_too_large/, 'the row as a whole stays under 64 KB');
 });
 
-test('sets merge item by item with removals; old removals are forgotten; over the cap the newest items stay', { skip }, async () => {
+test('sets merge item by item with removals; removals are kept; over the cap the newest items stay', { skip }, async () => {
   const now = 1_800_000_000_000;
   // Device A bookmarks k1 and k2; device B, offline, removes k1 later and adds k3.
   let doc = await pure({}, { bookmarks: { t: now - 50, s: { k1: { t: now - 60, v: 1 }, k2: { t: now - 50, v: 1 } } } }, now);
@@ -117,10 +117,11 @@ test('sets merge item by item with removals; old removals are forgotten; over th
   // A future item time is clamped too.
   doc = await pure(doc, { bookmarks: { t: now, s: { k4: { t: now + 10 * DAY, v: 1 } } } }, now);
   assert.equal(doc.bookmarks.s.k4.t, now);
-  // 91 days later the removal of k1 is gone; the bookmarks stay.
+  // 91 days later the removal of k1 is still there (since v53: kept until the set is full).
   const later = now + 91 * DAY;
   doc = await pure(doc, { bookmarks: { t: later, s: { k5: { t: later, v: 1 } } } }, later);
-  assert.deepEqual(Object.keys(doc.bookmarks.s).sort(), ['k2', 'k3', 'k4', 'k5']);
+  assert.deepEqual(Object.keys(doc.bookmarks.s).sort(), ['k1', 'k2', 'k3', 'k4', 'k5']);
+  assert.equal(doc.bookmarks.s.k1.v, null);
   // Over 40,000 bytes, the oldest items go first.
   const items = Object.fromEntries(Array.from({ length: 900 }, (_, index) => [`item-${String(index).padStart(4, '0')}`, { t: now - 1000 + index, v: [1, 2, 3, 'x'.repeat(20)] }]));
   const capped = await pure({}, { notebook: { t: now, s: items } }, now);

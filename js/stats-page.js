@@ -3,7 +3,7 @@
 // SVG; each has a text summary and a data table for screen readers.
 
 import { learningState } from './learning-state.js';
-import { activityLog } from './activity-log.js';
+import { activityLog, ACTIVITY_CHANGED_EVENT } from './activity-log.js';
 import {
   HEATMAP_WEEKS, SKILL_ORDER, TREND_WEEKS, buildHeatmap, dailySeries, recentAccuracy, weeklyBuckets,
 } from './study-stats.js';
@@ -12,6 +12,7 @@ import { getSettings } from './store.js';
 import { averageRecall, normalizeScheduler, planReviewLoad, plannedForecast } from './review-load.js';
 import { currentStreakView } from './streak-view.js';
 import { restDayBadge } from './streak.js';
+import { activitySyncAvailable, getStudySyncStatus } from './study-state-sync.js';
 
 const SKILL_NAME = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu', other: 'Khác' });
 const SKILL_ABBR = Object.freeze({ kanji: 'HT', vocabulary: 'TV', grammar: 'NP', reading: 'ĐH', listening: 'NH', other: 'Khác' });
@@ -270,8 +271,41 @@ function bindHeatmap(root, cells) {
   });
 }
 
+/**
+ * Whose activity the page adds up: every device of the account, or (preview, signed out, or
+ * a database without the v53 activity table) this device alone — said once, calmly.
+ */
+export function activityScope({ state = getStudySyncStatus().state, available = activitySyncAvailable() } = {}) {
+  const account = !['preview', 'signed-out'].includes(state);
+  if (account && available) return { everyDevice: true, lede: '16 tuần gần nhất, trên mọi thiết bị bạn đăng nhập.', where: 'trên mọi thiết bị của bạn' };
+  return {
+    everyDevice: false,
+    lede: account ? '16 tuần gần nhất, chỉ gồm việc học trên thiết bị này.' : '16 tuần gần nhất, trên thiết bị này.',
+    where: 'trên thiết bị này',
+  };
+}
+
 export function renderStatsPage(root) {
+  paintStats(root);
+  // Another device's days arrive after the page is drawn (the sign-in pull, coming back to
+  // the tab): drawn again in place, where the reader was, unless they are on the heatmap.
+  const onActivity = (event) => {
+    if (event.detail?.kind !== 'remote' || !root.isConnected) return;
+    const active = document.activeElement;
+    const onHeading = active?.matches?.('[data-route-heading]') && root.contains(active);
+    if (root.contains(active) && !onHeading) return;
+    const y = window.scrollY;
+    paintStats(root);
+    window.scrollTo(0, y);
+    if (onHeading) root.querySelector('[data-route-heading]')?.focus({ preventScroll: true });
+  };
+  window.addEventListener(ACTIVITY_CHANGED_EVENT, onActivity);
+  return { preserveScroll: false, cleanup: () => window.removeEventListener(ACTIVITY_CHANGED_EVENT, onActivity) };
+}
+
+function paintStats(root) {
   const now = new Date();
+  const scope = activityScope();
   const log = activityLog.read(now);
   const reviews = learningState.getReviews();
   const series = dailySeries(log, reviews, { now, days: HEATMAP_WEEKS * 7 });
@@ -292,7 +326,7 @@ export function renderStatsPage(root) {
         <a class="back-btn" href="#/"><span aria-hidden="true">←</span> Hôm nay</a>
         <p class="eyebrow"><span lang="ja">学習記録</span> · Thống kê học tập</p>
         <h1 class="stats-page__title" data-route-heading>Nhịp học của bạn</h1>
-        <p class="stats-page__lede">16 tuần gần nhất, tính theo giờ trên thiết bị này.</p>
+        <p class="stats-page__lede" data-activity-scope="${scope.everyDevice ? 'account' : 'device'}">${escapeHtml(scope.lede)}</p>
       </header>
       <dl class="stats-summary">
         <div><dt>Ngày có học</dt><dd>${totals.activeDays}<small>/${totals.days}</small></dd></div>
@@ -307,10 +341,9 @@ export function renderStatsPage(root) {
       </div>
       ${renderWeeklyTable(buckets)}
       ${renderForecast(forecast, { plan, recall, scheduler })}
-      <p class="stats-note">Số liệu ghi trên thiết bị này từ ${escapeHtml(longDate(log.since))}${estimated ? '. Những ngày trước đó (đánh dấu * hoặc ô viền chấm) được ước tính từ lần trả lời gần nhất của từng câu, nên có thể thiếu' : ''}. Thời gian học chỉ tính khi trang bài học, ôn tập, thi thử hoặc gia sư đang mở và bạn đang thao tác.</p>
+      <p class="stats-note">Số liệu ghi ${escapeHtml(scope.where)} từ ${escapeHtml(longDate(log.since))}${estimated ? '. Những ngày trước đó (đánh dấu * hoặc ô viền chấm) được ước tính từ lần trả lời gần nhất của từng câu, nên có thể thiếu' : ''}. Mỗi ngày tính theo giờ của thiết bị nơi bạn học. Thời gian học chỉ tính khi trang bài học, ôn tập, thi thử hoặc gia sư đang mở và bạn đang thao tác.</p>
     </article>`;
   applyBars(root);
   bindHeatmap(root, heatmap.columns.flatMap((column) => column.cells));
-  return { preserveScroll: false };
 }
 

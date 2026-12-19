@@ -20,18 +20,22 @@ function fnBody(sql, name) {
   return sql.slice(start, sql.indexOf('$$;', sql.indexOf('$$', start) + 2));
 }
 
-test('it is the newest migration', () => {
+test('it runs after the v51 migration, and only 20261219180000_activity_sync.sql comes after it', () => {
   const files = fs.readdirSync(path.join(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  assert.equal(files.at(-1), path.basename(MIGRATION));
+  const index = files.indexOf(path.basename(MIGRATION));
+  assert.ok(index > files.indexOf('20261219120000_fsrs_streak.sql'));
+  assert.deepEqual(files.slice(index + 1), ['20261219180000_activity_sync.sql']);
 });
 
 test('every statement of the migration is mirrored in schema.sql, function bodies included', () => {
   const statements = migration.split('\n').filter((line) => /^(alter|create|revoke|grant|drop) /.test(line));
   assert.ok(statements.length >= 15);
   for (const line of statements) assert.ok(schema.includes(line), `schema.sql lacks: ${line}`);
-  for (const name of ['study_state_merge', 'merge_study_state', 'get_leaderboard', 'get_leaderboard_avatar']) {
+  for (const name of ['merge_study_state', 'get_leaderboard', 'get_leaderboard_avatar']) {
     assert.equal(fnBody(schema, name), fnBody(migration, name), `${name} differs`);
   }
+  // study_state_merge is redefined by 20261219180000_activity_sync.sql; schema.sql holds that one.
+  assert.equal(fnBody(schema, 'study_state_merge'), fnBody(read('supabase/migrations/20261219180000_activity_sync.sql'), 'study_state_merge'));
   // schema.sql defines the leaderboard once, after the rest-day column it reads.
   assert.equal(schema.split('create or replace function public.get_leaderboard(').length, 2);
   assert.ok(schema.indexOf('add column if not exists streak_frozen_through') < schema.indexOf('create or replace function public.get_leaderboard('));
@@ -73,7 +77,7 @@ test('the merge clamps every timestamp to the server clock and caps sizes', () =
   assert.match(merge, /> 32 then/);
   assert.match(merge, /octet_length\(v_doc::text\) > 65536/);
   assert.match(migration, /octet_length\(doc::text\) <= 65536/);
-  assert.match(merge, /p_now - 7776000000/, 'removals are kept 90 days');
+  assert.match(merge, /p_now - 7776000000/, 'v52 kept removals 90 days (v53 keeps them until the set is full)');
 });
 
 test('the leaderboard counts a streak only while it covers yesterday (Tokyo), and only reads', () => {
