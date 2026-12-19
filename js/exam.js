@@ -18,6 +18,7 @@ import { getClient, currentUser, SESSION_EXPIRED_MESSAGE } from './supabase.js';
 import { examHistoryStore, fetchExamAttempt, fetchExamHistory } from './exam-history.js';
 import { examAudioUrls } from './audio-source.js';
 import { learningState } from './learning-state.js';
+import { activityLog } from './activity-log.js';
 import { attemptEstimate, estimateFromScore, isEstimate } from './exam-score.js';
 import { renderResults, renderLikelihood } from './exam-results.js';
 import { renderExamProgress } from './exam-chart.js';
@@ -800,7 +801,11 @@ function addWrongToReview() {
   const { items, skipped } = buildExamReviewItems({
     review: state.review, content: state.resultContent, level: meta.level, sitting: meta.sitting, existingKeys,
   });
-  for (const item of items) learningState.recordReview({ ...item, now: new Date() });
+  // Filed, not answered today: the cards sync and reach Sổ lỗi sai, but today's answers,
+  // mistakes and daily goal do not count them (v58).
+  activityLog.uncounted(() => {
+    for (const item of items) learningState.recordReview({ ...item, now: new Date() });
+  });
   state.reviewAdded = { count: items.length, skippedAudio: skipped.audio, existing: skipped.existing };
   paint();
   rootEl?.querySelector('.exam-review-added')?.focus?.();

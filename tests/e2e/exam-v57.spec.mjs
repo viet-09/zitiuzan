@@ -258,6 +258,9 @@ test.describe('results', () => {
       expect(Date.parse(card.dueAt)).toBeLessThan(Date.now() + 86_400_000);
     }
     expect(cards.find((card) => card.key.endsWith('問題1:2')).correctAnswer).toMatch(/^\(1\) きそく/);
+    // v58: filed, not answered today — no study answers or mistakes in today's activity.
+    const today = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('n2_activity_log_v1') || '{"days":{}}').days));
+    expect(today.reduce((sum, day) => sum + (day.a || 0), 0)).toBe(0);
     // Sổ lỗi sai groups them under the sitting.
     await page.getByRole('link', { name: 'Mở Sổ lỗi sai' }).click();
     await expect(page.locator('.notebook')).toBeVisible();
