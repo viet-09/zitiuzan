@@ -19,7 +19,7 @@ import { examHistoryStore, fetchExamAttempt, fetchExamHistory } from './exam-his
 import { examAudioUrls } from './audio-source.js';
 import { learningState } from './learning-state.js';
 import { attemptEstimate, estimateFromScore, isEstimate } from './exam-score.js';
-import { renderResults, renderLikelihood, formatMinutes } from './exam-results.js';
+import { renderResults, renderLikelihood } from './exam-results.js';
 import { renderExamProgress } from './exam-chart.js';
 import { buildExamReviewItems } from './exam-review-items.js';
 import {
