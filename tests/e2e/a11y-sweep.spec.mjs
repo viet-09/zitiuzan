@@ -1,5 +1,6 @@
 // Accessibility sweep: axe-core over every route and dialog, in the light and
-// the dark theme, on a phone (390px) and a desktop (1440px) viewport.
+// the dark theme, on a small phone (360px, v60; 390px until v59) and a desktop (1440px)
+// viewport.
 // Serious and critical violations fail; everything axe finds is written to
 // $A11Y_REPORT (JSON lines) when that variable is set, for the audit report.
 // Signed-in screens use an isolated Supabase fixture on a *.supabase.co host
@@ -10,6 +11,7 @@ import fs from 'node:fs';
 import { setUp } from './support/fixture-account.mjs';
 import { installFakeSpeech } from './support/speech.mjs';
 import { HISTORY, routeExam, startSitting, takeToResults } from './support/exam-fixture.mjs';
+import { fakeAudio, LESSON as LISTENING_LESSON } from './support/listening.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
@@ -22,6 +24,13 @@ const dialog = (name) => async (page) => {
 const lessonReady = async (page) => {
   await expect(page.locator('#lesson-content .content-section, .lesson-page .content-section').first()).toBeVisible();
 };
+/** A v58 gemini-proxy that answers every tutor turn with one short reply. */
+const stubTutor = (page) => page.route('**/functions/v1/gemini-proxy', (route) => {
+  const body = route.request().postDataJSON() || {};
+  const budget = { used: 2, limit: 240, remaining: 238 };
+  if (body.mode === 'status') return route.fulfill({ json: { protocol: 2, budget } });
+  return route.fulfill({ json: { protocol: 2, text: 'Câu này dùng {〜っぽい|っぽい}: nói khuynh hướng. Bạn thử đặt một câu nhé?', budget } });
+});
 
 export const SCENARIOS = [
   { name: 'sign-in gate', mode: 'gate', path: '/', ready: dialog('Bắt đầu học N2') },
@@ -207,9 +216,27 @@ export const SCENARIOS = [
       await page.locator('[data-settings-speech-group] summary').click();
       await expect(page.locator('[data-settings-speech]')).toBeVisible();
     } },
+  // v60: every route at 360px — listening with Nghe chép open, the tutor sheet over a lesson,
+  // a lesson and the stats page in preview mode.
+  { name: 'listening dictation', mode: 'account', path: `/#/lesson/${LISTENING_LESSON}`, init: fakeAudio, ready: lessonReady,
+    open: async (page) => {
+      const mode = page.locator('.lp [data-lp-mode="dictation"]').first();
+      await mode.click();
+      await expect(mode).toHaveAttribute('aria-expanded', 'true');
+    } },
+  { name: 'tutor sheet', mode: 'account', path: '/#/lesson/g1d1', init: stubTutor, ready: lessonReady,
+    open: async (page) => {
+      await page.locator('.tutor-lesson-btn').first().click();
+      const sheet = page.getByRole('dialog', { name: 'Hỏi gia sư AI' });
+      await expect(sheet.locator('.chat-msg.model').first()).toBeVisible();
+    } },
+  { name: 'preview lesson', mode: 'preview', path: '/#/lesson/v1d1', ready: lessonReady },
+  { name: 'preview stats', mode: 'preview', path: '/#/stats', ready: async (page) => {
+    await expect(page.locator('.account-required')).toBeVisible();
+  } },
 ];
 
-const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
+const VIEWPORTS = [{ width: 360, height: 780 }, { width: 1440, height: 900 }];
 
 async function scan(page) {
   await page.evaluate(axeCore.source);

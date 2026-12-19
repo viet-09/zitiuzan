@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { setUp } from './support/fixture-account.mjs';
 import { installFakeSpeech } from './support/speech.mjs';
 import { HISTORY, routeExam, startSitting, takeToResults } from './support/exam-fixture.mjs';
+import { fakeAudio, LESSON as LISTENING_LESSON } from './support/listening.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
@@ -109,7 +110,48 @@ const ROUTES = [
     await expect(page.locator('.exam-check-result').first()).toBeVisible();
   } },
   { name: 'preview account page', mode: 'preview', path: '/#/stats', ready: '.account-required' },
+  // v60: every route at 360/390/430 — a lesson of each part of the book, the dialogs and
+  // sheets, listening with Nghe chép open, the tutor sheet, preview lessons.
+  ...['k1d1', 'v1d1', 'g1d1', 'r1d4', 'l3d3'].map((id) => ({ name: `lesson ${id}`, mode: 'account', path: `/#/lesson/${id}`, ready: '.lesson-page .content-section' })),
+  { name: 'settings dialog', mode: 'account', path: '/', ready: '#learning-hub-title', then: async (page) => {
+    await page.locator('#btn-settings').click();
+    await expect(page.getByRole('dialog', { name: 'Cài đặt' })).toBeVisible();
+  } },
+  { name: 'profile dialog', mode: 'account', path: '/#/profile', ready: '[data-action="edit-profile"]', then: async (page) => {
+    await page.locator('[data-action="edit-profile"]').click();
+    await expect(page.locator('.profile-modal__card')).toBeVisible();
+  } },
+  { name: 'book viewer', mode: 'account', path: '/#/lesson/k1d2', ready: '.lesson-page .content-section', then: async (page) => {
+    await page.getByRole('button', { name: 'Xem trang sách' }).first().click();
+    await expect(page.locator('.book-viewer-strip')).toBeVisible();
+  } },
+  { name: 'kanji sheet', mode: 'account', path: '/#/lesson/k1d1', ready: '.kanji-item', then: async (page) => {
+    await page.locator('[data-action="practice-sheet"]').first().click();
+    await expect(page.locator('.kanji-sheet-card')).toBeVisible();
+  } },
+  { name: 'kanji writing pad', mode: 'account', path: '/#/lesson/k1d1', ready: '.kanji-item', then: async (page) => {
+    await page.locator('[data-action="practice-kanji"]').first().click();
+    await expect(page.locator('.kanji-writing-card')).toBeVisible();
+  } },
+  { name: 'listening dictation', mode: 'account', path: `/#/lesson/${LISTENING_LESSON}`, ready: '.lp [data-lp-mode="dictation"]', then: async (page) => {
+    const mode = page.locator('.lp [data-lp-mode="dictation"]').first();
+    await mode.click();
+    await expect(mode).toHaveAttribute('aria-expanded', 'true');
+  } },
+  { name: 'tutor sheet', mode: 'account', path: '/#/lesson/g1d1', ready: '.tutor-lesson-btn', then: async (page) => {
+    await page.locator('.tutor-lesson-btn').first().click();
+    await expect(page.getByRole('dialog', { name: 'Hỏi gia sư AI' }).locator('.chat-msg.model').first()).toBeVisible();
+  } },
+  { name: 'preview lesson', mode: 'preview', path: '/#/lesson/g1d1', ready: '.lesson-page .content-section' },
 ];
+
+/** A v58 gemini-proxy that answers every tutor turn with one short reply. */
+const stubTutor = (page) => page.route('**/functions/v1/gemini-proxy', (route) => {
+  const body = route.request().postDataJSON() || {};
+  const budget = { used: 2, limit: 240, remaining: 238 };
+  if (body.mode === 'status') return route.fulfill({ json: { protocol: 2, budget } });
+  return route.fulfill({ json: { protocol: 2, text: 'Câu này dùng {〜っぽい|っぽい}: nói khuynh hướng. Bạn thử đặt một câu nhé?', budget } });
+});
 
 /** How far the page scrolls sideways, and the widest offenders when it does. */
 async function sidewaysOverflow(page) {
@@ -133,9 +175,9 @@ async function sidewaysOverflow(page) {
   });
 }
 
-for (const width of [360, 768]) {
+for (const width of [360, 390, 430, 768]) {
   test(`no route scrolls sideways at ${width}px`, async ({ browser }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(240_000);
     const failures = [];
     for (const mode of ['gate', 'preview', 'fresh', 'account']) {
       // Each state starts from an empty browser profile.
@@ -143,6 +185,8 @@ for (const width of [360, 768]) {
       const page = await context.newPage();
       await setUp(page, mode);
       await installFakeSpeech(page);
+      await fakeAudio(page);
+      await stubTutor(page);
       for (const route of ROUTES.filter((entry) => entry.mode === mode)) {
         await page.goto('about:blank');
         await page.goto(route.path);
