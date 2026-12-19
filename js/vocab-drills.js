@@ -19,7 +19,7 @@ import { renderFurigana } from './furigana.js';
 import { loadReadings } from './jp-compare.js';
 import { speak, speakButton, stopSpeech, getSpeech, voiceKnown } from './speech.js';
 import {
-  MODE_JLPT, MODE_LABEL, VOCAB_MODES, VOCAB_ROUND_SIZE, buildRound, buildVocabIndex, checkTyped, coverage, dueVocabReviews,
+  MODE_JLPT, MODE_LABEL, VOCAB_MODES, VOCAB_ROUND_SIZE, buildRound, buildVocabIndex, checkTyped, dueVocabReviews,
   plain, pickPool, reviewInput, reviewsByKey, summarizeRound,
 } from './vocab-study.js';
 import { kanaPreview } from './kanji-study.js';
@@ -434,7 +434,7 @@ function hubMarkup({ index, reviews, focusWord, lesson, voice }) {
   const due = dueVocabReviews(reviews).length;
   const weak = weakWords(index, reviews);
   const target = focusWord ? `/${encodeURIComponent(focusWord.id)}` : lesson ? `/${encodeURIComponent(lesson)}` : '';
-  const count = coverage(index);
+  const count = index.words.filter((word) => word.jp && word.key).length;
   return `
     <header class="review-session__head">
       <button type="button" class="tts-btn back-btn" data-vq-review>← Ôn tập</button>
@@ -442,7 +442,7 @@ function hubMarkup({ index, reviews, focusWord, lesson, voice }) {
     </header>
     <p class="eyebrow"><span lang="ja">語彙</span> · Luyện từ vựng</p>
     <h1 class="section-heading" data-route-heading>Luyện từ vựng</h1>
-    <p class="vq-lead">Mỗi vòng ${VOCAB_ROUND_SIZE} câu, làm từ ${count.clean} từ trong các bài Từ vựng của sách: nghe, gõ lại, chọn nghĩa, chọn cách đọc và điền từ vào câu luyện tập của sách. Từ đến hạn ôn và từ bạn hay sai được hỏi trước; mỗi câu trả lời được ghi vào lịch ôn.</p>
+    <p class="vq-lead">Mỗi vòng ${VOCAB_ROUND_SIZE} câu, làm từ ${count} từ trong các bài Từ vựng của sách: nghe, gõ lại, chọn nghĩa, chọn cách đọc và điền từ vào câu luyện tập của sách. Từ đến hạn ôn và từ bạn hay sai được hỏi trước; mỗi câu trả lời được ghi vào lịch ôn.</p>
     <p class="vq-due" data-vq-due>${due ? `<strong>${due}</strong> từ vựng đến hạn ôn hôm nay.` : 'Hôm nay không có từ vựng nào đến hạn — luyện thêm để nhớ lâu hơn.'}</p>
     ${focusWord ? `<p class="vq-focus">Vòng tới ưu tiên từ ${wordMarkup(focusWord, 'vq-focus__jp')} và các từ cùng bài.</p>` : ''}
     ${lesson ? `<p class="vq-focus">Vòng tới ưu tiên các từ của bài từ vựng ${escapeHtml(lessonPlace(lesson))}.</p>` : ''}

@@ -443,12 +443,23 @@ export function sameMeaning(a, b) {
 /** A kanji word short enough to ask its reading (no katakana: the options are in hiragana). */
 const readable = (word) => !word.kana && !word.phrase && Boolean(word.reading) && word.jp.length <= 6 && !/[\u30A1-\u30FA]/u.test(word.jp);
 
+const readingChecked = new WeakMap();
+
 /** Can `word` be asked in `mode`? (listen needs a voice, which the caller checks.) */
 export function eligible(word, mode, index = null) {
   if (!word?.key || !word.jp) return false;
   if (mode === 'meaning' || mode === 'listen') return hasMeaning(word) && word.jp.length <= 12;
   if (mode === 'type') return hasMeaning(word) && Boolean(word.reading) && plain(word.phrase?.tail || word.markup).length <= 8;
-  if (mode === 'reading') return readable(word) && readingOptions(word, index, seededRandom(1)).length >= 2;
+  if (mode === 'reading') {
+    if (!readable(word)) return false;
+    // Worked out once per word and index: the traps need a look over every word of the book.
+    let known = readingChecked.get(word);
+    if (!known || known.index !== index) {
+      known = { index, ok: readingOptions(word, index, seededRandom(1)).length >= 2 };
+      readingChecked.set(word, known);
+    }
+    return known.ok;
+  }
   if (mode === 'cloze') return Boolean(index && clozeSources(index, word).length);
   return false;
 }
@@ -492,13 +503,20 @@ export function readingOptions(word, index, random) {
   const own = hira(word.reading);
   const real = new Set((index?.words || []).filter((other) => other.jp === word.jp).map((other) => hira(other.reading)));
   real.add(own);
-  const pool = shuffle(readingVariants(own).filter((variant) => !real.has(variant)), random);
+  // A trap changes how the kanji are read, never the word's own kana (する, okurigana).
+  const lead = hira(word.jp.match(/^[^\p{Script=Han}々]+/u)?.[0] || '');
+  const tail = hira(word.jp.match(/[^\p{Script=Han}々]+$/u)?.[0] || '');
+  const middle = own.slice(lead.length, own.length - tail.length);
+  const keepsKana = (variant) => variant.startsWith(lead) && variant.endsWith(tail) && kanaInReading(word.jp, variant)
+    // No sound slipped in between the word's own kana and its kanji (この|うあたり).
+    && !(/^[うっ]/u.test(variant.slice(lead.length)) && !/^[うっ]/u.test(middle));
+  const pool = shuffle(readingVariants(own).filter((variant) => !real.has(variant) && keepsKana(variant)), random);
   if (pool.length < 3) {
     const kanji = [...word.jp].filter((ch) => HAN.test(ch));
     const related = (index?.words || []).filter((other) => other.jp !== word.jp && other.reading && !other.kana
       && [...other.jp].some((ch) => kanji.includes(ch)) && Math.abs(other.reading.length - word.reading.length) <= 1)
       .map((other) => hira(other.reading));
-    for (const reading of shuffle([...new Set(related)], random)) if (!real.has(reading) && !pool.includes(reading)) pool.push(reading);
+    for (const reading of shuffle([...new Set(related)], random)) if (!real.has(reading) && !pool.includes(reading) && keepsKana(reading)) pool.push(reading);
   }
   return pool.slice(0, 3);
 }

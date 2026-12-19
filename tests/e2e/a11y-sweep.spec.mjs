@@ -8,6 +8,7 @@ import { test, expect } from './support/test.mjs';
 import axeCore from 'axe-core';
 import fs from 'node:fs';
 import { setUp } from './support/fixture-account.mjs';
+import { installFakeSpeech } from './support/speech.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
@@ -147,6 +148,34 @@ export const SCENARIOS = [
   { name: 'grammar ordering round', mode: 'account', path: '/#/grammar/order/g1d1', ready: async (page) => {
     await expect(page.locator('[data-gq-chunk]').first()).toBeVisible();
   } },
+  // v56: the vocabulary drills and the 🔊 buttons, on a device with a Japanese voice (a stand-in).
+  { name: 'vocab drills', mode: 'account', path: '/#/vocab', init: installFakeSpeech, ready: async (page) => {
+    await expect(page.locator('.vq-mode')).toHaveCount(5);
+  } },
+  { name: 'vocab listening round', mode: 'account', path: '/#/vocab/listen/v1d1', init: installFakeSpeech, ready: async (page) => {
+    await expect(page.locator('[data-vq-play]')).toBeVisible();
+  }, open: async (page) => {
+    await page.locator('[data-vq-option]').first().click();
+    await expect(page.locator('.vq-feedback .speak-btn').first()).toBeVisible();
+  } },
+  { name: 'vocab typing round', mode: 'account', path: '/#/vocab/type/v2d3', init: installFakeSpeech, ready: async (page) => {
+    await expect(page.locator('[data-vq-input]')).toBeVisible();
+  }, open: async (page) => {
+    await page.locator('[data-vq-giveup]').click();
+    await expect(page.locator('.vq-feedback')).toBeVisible();
+  } },
+  { name: 'vocab sentence round', mode: 'account', path: '/#/vocab/cloze/v5d4', init: installFakeSpeech, ready: async (page) => {
+    await expect(page.locator('[data-vq-option]').first()).toBeVisible();
+  }, open: async (page) => {
+    await page.locator('[data-vq-option]').first().click();
+    await expect(page.locator('.vq-feedback')).toBeVisible();
+  } },
+  { name: 'lesson v4d1 with a Japanese voice', mode: 'account', path: '/#/lesson/v4d1', init: installFakeSpeech, ready: async (page) => {
+    await lessonReady(page);
+    await expect(page.locator('.vocab-word .speak-btn').first()).toBeVisible();
+  } },
+  { name: 'settings dialog without a Japanese voice', mode: 'account', path: '/', init: (page) => installFakeSpeech(page, { voices: 'none' }), ready: heading('Hôm nay học gì?'),
+    open: async (page) => { await page.locator('#btn-settings').click(); await dialog('Cài đặt')(page); } },
 ];
 
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
@@ -168,6 +197,7 @@ for (const scenario of SCENARIOS) {
     test(`axe: ${scenario.name} (${theme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
       await setUp(page, scenario.mode);
+      if (scenario.init) await scenario.init(page);
       const problems = [];
       for (const viewport of VIEWPORTS) {
         await page.setViewportSize(viewport);

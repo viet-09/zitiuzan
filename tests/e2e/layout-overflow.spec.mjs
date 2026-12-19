@@ -3,6 +3,7 @@
 import { test, expect } from './support/test.mjs';
 import fs from 'node:fs';
 import { setUp } from './support/fixture-account.mjs';
+import { installFakeSpeech } from './support/speech.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
@@ -70,6 +71,27 @@ const ROUTES = [
     await page.locator('[data-gq-option]').first().click();
     await expect(page.locator('.gq-rule')).toBeVisible();
   } },
+  // v56: the vocabulary drills, each answered (every route here runs with a Japanese voice, so
+  // the 🔊 buttons are on screen).
+  { name: 'vocab drills', mode: 'account', path: '/#/vocab', ready: '.vq-mode' },
+  { name: 'vocab listening round', mode: 'account', path: '/#/vocab/listen/v3d2', ready: '[data-vq-play]', then: async (page) => {
+    await page.locator('[data-vq-option]').first().click();
+    await expect(page.locator('.vq-feedback')).toBeVisible();
+  } },
+  { name: 'vocab typing round', mode: 'account', path: '/#/vocab/type/v6d1', ready: '[data-vq-input]', then: async (page) => {
+    await page.locator('[data-vq-input]').fill('まちがい');
+    await page.locator('[data-vq-input]').press('Enter');
+    await expect(page.locator('.vq-feedback')).toBeVisible();
+  } },
+  { name: 'vocab reading round', mode: 'account', path: '/#/vocab/reading/v7d2', ready: '[data-vq-option]', then: async (page) => {
+    await page.locator('[data-vq-option]').first().click();
+    await expect(page.locator('.vq-feedback')).toBeVisible();
+  } },
+  { name: 'vocab sentence round', mode: 'account', path: '/#/vocab/cloze/v8d1', ready: '[data-vq-option]', then: async (page) => {
+    await page.locator('[data-vq-option]').first().click();
+    await expect(page.locator('.vq-feedback')).toBeVisible();
+  } },
+  { name: 'preview vocab meaning drill', mode: 'preview', path: '/#/vocab/meaning', ready: '[data-vq-option]' },
   { name: 'preview account page', mode: 'preview', path: '/#/stats', ready: '.account-required' },
 ];
 
@@ -104,6 +126,7 @@ for (const width of [360, 768]) {
       const context = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
       const page = await context.newPage();
       await setUp(page, mode);
+      await installFakeSpeech(page);
       for (const route of ROUTES.filter((entry) => entry.mode === mode)) {
         await page.goto('about:blank');
         await page.goto(route.path);
@@ -123,6 +146,8 @@ test('no lesson scrolls sideways on a 360px phone', async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 360, height: 800 });
   await setUp(page, 'account');
+  // With a Japanese voice the 🔊 buttons beside words and sentences are on screen too.
+  await installFakeSpeech(page);
   await page.goto('/#/curriculum');
   await expect(page.locator('.curriculum-browser')).toBeVisible();
   const failures = [];
