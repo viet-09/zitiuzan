@@ -15,7 +15,7 @@ import {
   findLesson,
 } from './store.js';
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
-import { isSafeImageDataUrl } from './profile-avatar.js';
+import { isSafeImageDataUrl, sanitizeProfileName } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
 import { ensureLessonContent } from './book-content.js?v=49';
 import { examHistoryStore, fetchExamHistory } from './exam-history.js';
@@ -394,6 +394,9 @@ export function mergeServerProgress(serverLessonIds, queue, userId) {
 
 /** Ceiling for a stored avatar, matched by a CHECK constraint on the row. */
 export const AVATAR_DATA_MAX = 200_000;
+// The row's own spelling of a valid avatar (user_profiles_avatar_data_format), case included.
+const PRESET_AVATAR_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const SERVER_IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/;
 
 /**
  * Decide what the local profile should look like after a cloud pull.
@@ -541,12 +544,18 @@ export async function pushProfile(userId, { displayName, avatarType, avatarData,
   if (!sb) return;
   if (typeof userId !== 'string' || !userId) return;
   const patch = {};
-  if (typeof displayName === 'string') patch.display_name = displayName.slice(0, 40);
-  if (avatarType === 'preset' || avatarType === 'upload') patch.avatar_type = avatarType;
-  if (avatarType === 'preset' && typeof avatarData === 'string' && avatarData.length <= 64) {
+  // display_name may hold no control characters (CHECK user_profiles_display_name_plain);
+  // a Google name is not sanitised anywhere else.
+  if (typeof displayName === 'string') patch.display_name = sanitizeProfileName(displayName.replace(/[\u0000-\u001f\u007f]/g, ' '));
+  // The type travels only with bytes the row accepts (CHECK user_profiles_avatar_data_format):
+  // 'upload' over a preset id, or the reverse, would refuse the whole update, name included.
+  if (avatarType === 'preset' && typeof avatarData === 'string' && PRESET_AVATAR_ID.test(avatarData)) {
+    patch.avatar_type = 'preset';
     patch.avatar_data = avatarData;
   }
-  if (avatarType === 'upload' && isSafeImageDataUrl(avatarData) && avatarData.length <= AVATAR_DATA_MAX) {
+  if (avatarType === 'upload' && isSafeImageDataUrl(avatarData) && avatarData.length <= AVATAR_DATA_MAX
+    && SERVER_IMAGE_DATA_URL.test(avatarData)) {
+    patch.avatar_type = 'upload';
     patch.avatar_data = avatarData;
   }
   if (examTargetDate === '' || (typeof examTargetDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(examTargetDate))) {

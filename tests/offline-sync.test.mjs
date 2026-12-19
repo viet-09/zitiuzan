@@ -374,3 +374,28 @@ test('a flush never sends a toggle the learner has since replaced', async () => 
   assert.ok(remote.onServer.has('k2d3'));
   assert.deepEqual(queue(), []);
 });
+
+// --- pushProfile writes only what the user_profiles CHECK constraints accept ---
+
+test('a profile push never sends an avatar type without matching bytes, nor a name with control characters', async () => {
+  reset();
+  const patches = [];
+  server.tables.user_profiles = (call, json) => {
+    if (call.method === 'PATCH') patches.push(call.body);
+    return json([]);
+  };
+  // A photo too large for the row: the name still goes, the avatar stays as it is
+  // (avatar_type 'upload' over a preset id would break the format CHECK and lose the whole update).
+  const huge = `data:image/jpeg;base64,${'A'.repeat(sync.AVATAR_DATA_MAX)}`;
+  await sync.pushProfile(USER.id, { displayName: 'Lan', avatarType: 'upload', avatarData: huge });
+  // A Google name carrying a newline or tab (display_name forbids control characters).
+  await sync.pushProfile(USER.id, { displayName: 'Nguyễn\tVăn\nAn' });
+  // An unsafe preset id.
+  await sync.pushProfile(USER.id, { displayName: 'Lan', avatarType: 'preset', avatarData: '<svg>' });
+  assert.deepEqual(patches, [
+    { display_name: 'Lan' },
+    { display_name: 'Nguyễn Văn An' },
+    { display_name: 'Lan' },
+  ]);
+  delete server.tables.user_profiles;
+});
