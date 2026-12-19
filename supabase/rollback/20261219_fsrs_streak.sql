@@ -8,6 +8,10 @@
 -- own, and re-derives one from the old columns otherwise), held rest days and
 -- goal progress, and the daily answer tallies. Intervals over 60 days are
 -- clamped to 60 so the old check can come back; their due dates are kept.
+--
+-- With 20261219150000_study_state.sql applied, run its rollback
+-- (supabase/rollback/20261219_study_state.sql) first: its leaderboard reads
+-- the rest-day column this script drops.
 
 -- The streak: the previous touch_user_streak and profile guard, no status RPC.
 drop function if exists public.get_streak_status();

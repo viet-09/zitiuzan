@@ -12,8 +12,10 @@ import { learningState } from './learning-state.js';
 import { flushBeforeSignOut } from './sync.js';
 import { clearExamSession } from './exam-session.js';
 import { profileStreakMarkup } from './streak-view.js';
+import { syncStatusMarkup, wireSyncStatus } from './settings-dialog.js';
 
 let profilePreviewMotion = null;
+let stopSyncStatus = null;
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -49,6 +51,8 @@ export function renderProfilePage(root) {
     cleanup() {
       profilePreviewMotion?.destroy();
       profilePreviewMotion = null;
+      stopSyncStatus?.();
+      stopSyncStatus = null;
     },
   };
 }
@@ -77,6 +81,7 @@ async function paint(el) {
       <button type="button" class="study-btn" data-action="edit-profile">Chỉnh tên / ảnh đại diện</button>
       <button type="button" class="study-btn${user ? ' profile-page__signout' : ''}" data-action="${user ? 'sign-out' : 'sign-in'}">${user ? 'Đăng xuất' : 'Đăng nhập bằng Google để đồng bộ'}</button>
     </div>
+    ${user ? syncStatusMarkup() : ''}
 
     <section class="pet-customizer" aria-labelledby="pet-customizer-heading">
       <h2 id="pet-customizer-heading" class="subheading">Bạn đồng hành</h2>
@@ -110,6 +115,8 @@ async function paint(el) {
     </section>
   `;
 
+  stopSyncStatus?.();
+  stopSyncStatus = wireSyncStatus(el);
   profilePreviewMotion?.destroy();
   const preview = el.querySelector('[data-pet-preview]');
   profilePreviewMotion = mountPetMotion(preview, {

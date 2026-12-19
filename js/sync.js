@@ -27,6 +27,7 @@ import { learningState, REVIEW_CAPACITY } from './learning-state.js';
 import { mergeReviewCollections, reviewFromRow, reviewToRow } from './review-sync.js';
 import { applyAnswerKeyMigration } from './learning-engine.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
+import { flushStudyState, noteCloudSync, pullStudyState, studyStatePendingCount } from './study-state-sync.js';
 
 const COMPLETION_QUEUE_KEY = 'n2_completion_queue_v1';
 // Known offline: skip a flush that could only fail item by item.
@@ -450,17 +451,40 @@ export async function flushBeforeSignOut(userId, { timeoutMs = 8000 } = {}) {
   const flushed = (async () => {
     await flushCompletionQueue(userId);
     await flushReviewQueue(userId);
+    await flushStudyState(userId);
   })().catch(() => {});
   await Promise.race([flushed, new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); })]);
   clearTimeout(timer);
   return pendingSyncCount(userId);
 }
 
-/** How many queued writes of this learner have not reached the server yet. */
+/** How many queued writes of this learner have not reached the server yet (study state keys included). */
 export function pendingSyncCount(userId) {
+  if (!userId) return 0;
+  return queuedSyncCount(userId) + studyStatePendingCount(userId);
+}
+
+/** The lesson and review queues alone. */
+export function queuedSyncCount(userId) {
   if (!userId) return 0;
   return readCompletionQueue().filter((item) => item.userId === userId).length
     + readReviewQueue().filter((item) => item.userId === userId).length;
+}
+
+/**
+ * "Đồng bộ ngay": push this learner's queues and study state now and take the account's
+ * study state. Resolves with { pending, offline }; never throws.
+ */
+export async function syncNow(userId) {
+  if (!userId) return { pending: 0, offline: isOffline() };
+  try {
+    await flushCompletionQueue(userId);
+    await flushReviewQueue(userId);
+  } catch (error) {
+    console.warn('[sync] queue flush failed:', error?.message || error);
+  }
+  await flushStudyState(userId);
+  return { pending: pendingSyncCount(userId), offline: isOffline() };
 }
 
 /**
@@ -604,6 +628,12 @@ export async function pullFromCloud(userId) {
   } else {
     await loadLegacySources();
   }
+  if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return;
+  if (progressRes.data && !progressRes.error && !reviewsRes.error) noteCloudSync(userId);
+  // Bookmarks, Sổ lỗi sai progress, "Học tiếp" and the study settings of the account's other
+  // devices (js/study-state-sync.js), before the caller re-renders. It never throws, and
+  // against a database without user_study_state it keeps everything on this device.
+  await pullStudyState(userId);
   // After the reviews, so today's answers have reached the server before it settles the
   // streak. Not awaited: the pull's caller re-renders the page when it returns, and the
   // streak repaints itself when its answer arrives (STREAK_UPDATED_EVENT).

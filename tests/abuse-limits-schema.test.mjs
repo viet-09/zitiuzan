@@ -26,8 +26,9 @@ test('the abuse-limit migration is applied before the later hardening only', () 
   const later = files.slice(files.indexOf(path.basename(MIGRATION)) + 1);
   assert.ok(files.includes(path.basename(MIGRATION)));
   // Later migrations may only tighten what this one set up (see
-  // tests/security-hardening-schema.test.mjs and tests/fsrs-streak-schema.test.mjs), never undo it.
-  assert.deepEqual(later, ['20261219090000_security_hardening.sql', '20261219120000_fsrs_streak.sql']);
+  // tests/security-hardening-schema.test.mjs, tests/fsrs-streak-schema.test.mjs and
+  // tests/study-state-schema.test.mjs), never undo it.
+  assert.deepEqual(later, ['20261219090000_security_hardening.sql', '20261219120000_fsrs_streak.sql', '20261219150000_study_state.sql']);
 });
 
 test('a global daily AI budget is spent atomically with the per-learner one, service role only', () => {
