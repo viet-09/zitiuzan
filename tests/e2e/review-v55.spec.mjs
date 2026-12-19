@@ -72,3 +72,53 @@ test('the kanji step never counts a word twice after a reload, even when its rec
   await expect(page.locator('.kq-step-done')).toContainText('/2 câu');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('n2_study_session_v1')).results.answered)).toBe(4);
 });
+
+test('a kanji written from memory can be self-graded onto its own recall card; tracing never is', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/lesson/k2d6');
+  await dismissGate(page);
+  await page.locator('[data-action="practice-kanji"][data-kanji="了"]').click();
+  const pad = page.getByRole('dialog', { name: /Luyện viết 了/ });
+  await expect(pad.locator('[data-writing-meta]')).toContainText('2 nét');
+  /** Draws the model's strokes on the canvas, in order, with real pointer events. */
+  const writeModel = () => page.evaluate(async () => {
+    const data = await (await fetch('data/kanji-strokes.json')).json();
+    const canvas = document.querySelector('.kanji-writing-canvas');
+    const rect = canvas.getBoundingClientRect();
+    const box = Number(data.viewBox) || 109;
+    for (const d of data.strokes['了']) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+      document.body.appendChild(svg);
+      const total = path.getTotalLength();
+      const points = Array.from({ length: 20 }, (_, i) => path.getPointAtLength((total * i) / 19));
+      svg.remove();
+      const at = (point) => ({ clientX: rect.left + (point.x / box) * rect.width, clientY: rect.top + (point.y / box) * rect.height });
+      const fire = (type, point) => canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'pen', button: 0, pressure: 0.5, ...at(point) }));
+      fire('pointerdown', points[0]);
+      points.slice(1).forEach((point) => fire('pointermove', point));
+      fire('pointerup', points.at(-1));
+    }
+  });
+  // Traced: done, but no grade (tracing is practice, not recall).
+  await writeModel();
+  await expect(pad.locator('[data-writing-status]')).toContainText('Xong cả 2 nét');
+  await expect(pad.locator('[data-writing-grade]')).toBeHidden();
+  // From memory: the grade shows once the model does, and records on the kanji's card.
+  await pad.getByRole('radio', { name: 'Tự viết' }).check();
+  await pad.getByRole('button', { name: 'Làm sạch bảng viết' }).click();
+  await writeModel();
+  await expect(pad.locator('[data-writing-status]')).toContainText('viết đúng từ trí nhớ');
+  await expect(pad.locator('[data-writing-grade]')).toBeVisible();
+  await pad.getByRole('button', { name: 'Viết được', exact: true }).click();
+  await expect(pad.locator('[data-writing-status]')).toContainText('Đã ghi vào lịch ôn của chữ 了');
+  await expect(pad.locator('[data-writing-grade]')).toBeHidden();
+  const records = await page.evaluate(() => JSON.parse(localStorage.getItem('n2_reviews_v1') || '[]'));
+  const card = records.find((review) => review.selectedAnswer === 'Viết được');
+  expect(card).toBeTruthy();
+  expect(card.key).toMatch(/^k2d6:/);
+  expect(card.key).toContain(':kanji:');
+  expect(card.lastResult).toBe('correct');
+});

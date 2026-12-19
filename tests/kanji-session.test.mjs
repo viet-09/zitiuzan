@@ -105,3 +105,13 @@ test('the step ledger counts each word once per session and forgets other sessio
   assert.equal(noteStepAnswer(blocked, next, 'x'), true);
   assert.deepEqual([...stepLedgerKeys(null, next)], []);
 });
+
+// v55: a character written from memory can be self-graded onto the kanji's own recall card.
+test('writing from memory: the self-grade maps to an FSRS grade', async () => {
+  const { writingGrade } = await import('../js/kanji-writing.js');
+  assert.equal(writingGrade({ wrote: true }), 'good');
+  assert.equal(writingGrade({ wrote: true, hints: 1 }), 'hard');
+  assert.equal(writingGrade({ wrote: true, misses: 2 }), 'hard');
+  assert.equal(writingGrade({ wrote: false }), 'again');
+  assert.equal(writingGrade({ wrote: false, hints: 0, misses: 0 }), 'again');
+});
