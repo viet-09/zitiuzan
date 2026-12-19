@@ -3,9 +3,11 @@
 //     printed notes and numbering, long monologue lines cut into sentences;
 //   · where a line roughly sits in its track (the transcripts carry no timings, so the
 //     estimate is proportional to how long each line takes to say, in kana);
-//   · a small record per track on this device: attempts and the best score of each line
-//     (n2_dictation_v1, account-scoped like the rest of the study state: preview keeps
-//     nothing, a sign-out clears it);
+//   · a small record per track: attempts and the best score of each line (n2_dictation_v1,
+//     account-scoped like the rest of the study state: preview keeps nothing, a sign-out
+//     clears it). Since v54 each track's best score, attempts and last practice follow the
+//     account to the learner's other devices (js/study-state-sync.js 'dictation'); the
+//     per-line scores stay on the device that made them;
 //   · the optional 3-minute dictation step of the daily session.
 // The comparison itself is js/jp-compare.js; the screens are js/listening-practice.js.
 
@@ -101,13 +103,98 @@ export function dictationLines(transcript) {
   }).filter((piece) => piece.usable).map(({ usable, ...piece }) => piece);
 }
 
+// --- the track's own pauses (v54) --------------------------------------------------------
+
+/**
+ * Each track's speech segments, measured once from the recordings (ffmpeg silencedetect,
+ * -35 dB, pauses of 0.4 s or more): { tracks: { src: { d: duration, s: [[start, end], …] } } }
+ * in tenths of a second. The answer pauses of the exam-style tracks (often 3–7 s) are
+ * where a line placed by its share of the transcript drifted furthest.
+ */
+export const TIMINGS_URL = 'data/book/listening.timings.json';
+let timingsPromise = null;
+let timings = null;
+
+/** Loads the measured segments once (a failure leaves the estimate as it was). */
+export function loadTrackTimings({ fetchImpl = null } = {}) {
+  if (timingsPromise) return timingsPromise;
+  if (!fetchImpl && typeof globalThis.fetch !== 'function') return Promise.resolve(null);
+  // The literal path lets tests/vercelignore.test.mjs see that this file is loaded.
+  const request = fetchImpl ? fetchImpl(TIMINGS_URL) : fetch('data/book/listening.timings.json');
+  timingsPromise = request.then((response) => (response.ok ? response.json() : null)).then((value) => {
+    timings = value && typeof value.tracks === 'object' ? value.tracks : null;
+    return timings;
+  }).catch(() => {
+    timingsPromise = null;
+    return null;
+  });
+  return timingsPromise;
+}
+
+/** The measured segments of a track, once loaded; null otherwise. */
+export function trackTiming(src) {
+  const timing = timings?.[src];
+  return timing && Array.isArray(timing.s) && timing.s.length && Number(timing.d) > 0 ? timing : null;
+}
+
+/**
+ * The second at which share `f` (0–1) of the track's speech has been said. Exactly between
+ * two segments it is where the next one starts, or with `ending` where the last one ended.
+ */
+export function speechTimeAt(timing, f, { ending = false } = {}) {
+  const segments = timing.s;
+  const total = segments.reduce((sum, [a, b]) => sum + (b - a), 0);
+  const target = Math.min(1, Math.max(0, f)) * total;
+  let spoken = 0;
+  for (const [a, b] of segments) {
+    // Exactly at the end of a segment, the next one is where speech goes on.
+    if (spoken + (b - a) > target || (ending && spoken + (b - a) >= target)) return (a + (target - spoken)) / 10;
+    spoken += b - a;
+  }
+  return segments.at(-1)[1] / 10;
+}
+
+/** Where speech starts at or around `t` (seconds): the segment start just before or after, when close. */
+function snapStart(timing, t, reach = 1.2) {
+  let best = t;
+  let distance = Infinity;
+  for (const [a] of timing.s) {
+    const start = a / 10;
+    const gap = start <= t ? t - start : (start - t) * 2; // prefer the start just before
+    if (gap < distance && (start <= t ? t - start <= reach : start - t <= reach / 2)) {
+      best = start;
+      distance = gap;
+    }
+  }
+  return best;
+}
+
+/** Where the speech around `t` ends: the end of its segment, when close. */
+function snapEnd(timing, t, reach = 1.2) {
+  for (const [a, b] of timing.s) {
+    const start = a / 10;
+    const end = b / 10;
+    if (t >= start - 0.05 && t <= end) return end - t <= reach ? end : t;
+  }
+  return t;
+}
+
 /**
  * Where a line roughly is, in seconds, given the track's duration, padded so its start is
- * not cut off. Returns null while the duration is unknown.
+ * not cut off. With the track's measured speech (`timing`, see TIMINGS_URL) the line is
+ * placed by its share of the speech, not of the whole track, and its ends move to the
+ * nearest pause. Returns null while the duration is unknown.
  */
-export function estimateBounds(line, duration, { pad = 1.2 } = {}) {
+export function estimateBounds(line, duration, { pad = 1.2, timing = null } = {}) {
   const total = Number(duration);
   if (!line || !Number.isFinite(total) || total <= 0) return null;
+  if (timing && Math.abs(timing.d / 10 - total) <= 1.5) {
+    const start = snapStart(timing, speechTimeAt(timing, line.start));
+    const end = snapEnd(timing, speechTimeAt(timing, line.end, { ending: true }));
+    const a = Math.max(0, start - 0.3);
+    const b = Math.min(total, end + 0.4);
+    return { a: Math.round(a * 10) / 10, b: Math.round(Math.max(b, a + 1) * 10) / 10 };
+  }
   const a = Math.max(0, line.start * total - pad);
   const b = Math.min(total, line.end * total + pad * 0.6);
   return { a: Math.round(a * 10) / 10, b: Math.round(Math.max(b, a + 1) * 10) / 10 };
@@ -145,7 +232,22 @@ export function emptyRecords() {
 
 const clampScore = (value) => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
 
-/** A stored record made safe to read: { items: { track: { t, n, best, lines: { id: [best, attempts, last] } } } }. */
+/** Records already made safe by createDictationStore().read() (frozen): read as they are. */
+const SAFE = new WeakSet();
+const asRecords = (value) => (SAFE.has(value) ? value : normalizeRecords(value));
+
+function deepFreeze(records) {
+  for (const item of Object.values(records.items)) {
+    for (const row of Object.values(item.lines)) Object.freeze(row);
+    Object.freeze(item.lines);
+    Object.freeze(item);
+  }
+  Object.freeze(records.items);
+  SAFE.add(Object.freeze(records));
+  return records;
+}
+
+/** A stored record made safe to read (a new object): { items: { track: { t, n, best, lines: { id: [best, attempts, last] } } } }. */
 export function normalizeRecords(value) {
   const records = emptyRecords();
   if (!value || typeof value !== 'object' || !value.items || typeof value.items !== 'object') return records;
@@ -189,7 +291,7 @@ export function recordAttempt(records, { lessonId, track, line, score }, now = n
 
 /** What the records say of one track: { attempts, best, average (of lines tried), tried, lines }. */
 export function trackSummary(records, lessonId, track, lineCount = 0) {
-  const item = normalizeRecords(records).items[trackKey(lessonId, track)];
+  const item = asRecords(records).items[trackKey(lessonId, track)];
   if (!item) return { attempts: 0, best: 0, average: 0, tried: 0, lines: {}, lineCount };
   const bests = Object.values(item.lines).map((row) => row[0]);
   return {
@@ -204,8 +306,17 @@ export function trackSummary(records, lessonId, track, lineCount = 0) {
 }
 
 export function createDictationStore(storage = globalThis.localStorage, { notify = defaultNotify } = {}) {
+  // A transcript paints a chip per line from these records: the stored text is parsed again
+  // only when it changed, and what is read is frozen so every caller can share it.
+  const memo = { raw: undefined, records: null };
   const read = () => {
-    try { return normalizeRecords(JSON.parse(storage?.getItem(DICTATION_STORAGE_KEY) || 'null')); } catch { return emptyRecords(); }
+    let raw = null;
+    try { raw = storage?.getItem(DICTATION_STORAGE_KEY) ?? null; } catch { raw = null; }
+    if (memo.records && memo.raw === raw) return memo.records;
+    let records;
+    try { records = normalizeRecords(JSON.parse(raw || 'null')); } catch { records = emptyRecords(); }
+    Object.assign(memo, { raw, records: deepFreeze(records) });
+    return memo.records;
   };
   return {
     read,
@@ -244,7 +355,7 @@ export function addDictationStep(plan, { lessons, progress, records = emptyRecor
   if (!plan || !Array.isArray(plan.steps) || plan.steps.some((step) => step.kind === 'dictation')) return plan;
   const done = doneListeningLessons(lessons, progress);
   if (!done.length) return plan;
-  const items = normalizeRecords(records).items;
+  const items = asRecords(records).items;
   const last = (lessonId) => Math.max(0, ...Object.entries(items)
     .filter(([key]) => key.startsWith(`${lessonId}|`)).map(([, item]) => Date.parse(item.t) || 0));
   const offset = dayNumber(plan.day) % done.length;
@@ -267,7 +378,7 @@ export function pickSessionLines(lessonId, content, records = emptyRecords(), { 
     .map((block) => ({ block, lines: dictationLines(block.transcript || []) }))
     .filter((entry) => entry.block.track?.src && entry.lines.length);
   if (!blocks.length) return null;
-  const items = normalizeRecords(records).items;
+  const items = asRecords(records).items;
   const usedAt = (entry) => Date.parse(items[trackKey(lessonId, entry.block.track.src)]?.t || '') || 0;
   const offset = dayNumber(day) % blocks.length;
   const rotated = [...blocks.slice(offset), ...blocks.slice(0, offset)];

@@ -182,3 +182,91 @@ test('transcript words: furigana groups and katakana words are tappable', () => 
   assert.match(pop, /data-action="explain-word" data-word="窓口" data-reading="まどぐち"/);
   assert.doesNotMatch(popoverMarkup({ word: 'パソコン', reading: 'ぱそこん' }), /explain-word|lp-pop__reading/);
 });
+
+test('reading the records is parsed once per change, so a long transcript paints quickly (v54)', () => {
+  let parsed = 0;
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+  };
+  let records = emptyRecords();
+  for (let track = 0; track < 300; track += 1) {
+    for (let line = 0; line < 30; line += 1) records.items[`l${track}|cd/${track}`] ||= { t: new Date(track * 1000).toISOString(), n: 30, best: 70, lines: {} };
+    for (let line = 0; line < 30; line += 1) records.items[`l${track}|cd/${track}`].lines[`${line}.0`] = [70, 1, 70];
+  }
+  storage.setItem(DICTATION_STORAGE_KEY, JSON.stringify(records));
+  const realParse = JSON.parse;
+  JSON.parse = (...args) => { parsed += 1; return realParse(...args); };
+  try {
+    const store = createDictationStore(storage, { notify: () => {} });
+    const started = performance.now();
+    for (let i = 0; i < 80; i += 1) trackSummary(store.read(), 'l5', 'cd/5');
+    assert.equal(parsed, 1, 'parsed once for 80 reads');
+    assert.ok(performance.now() - started < 60, `80 summaries took ${Math.round(performance.now() - started)} ms`);
+    assert.equal(store.read(), store.read(), 'the same object while nothing changed');
+    store.record({ lessonId: 'l5', track: 'cd/5', line: '0.0', score: 95 });
+    assert.equal(trackSummary(store.read(), 'l5', 'cd/5').lines['0.0'][0], 95, 'a change is read again');
+    // What is read is shared, so it cannot be changed by a caller.
+    assert.throws(() => { store.read().items['l5|cd/5'].best = 1; }, TypeError);
+    assert.throws(() => { store.read().items['l5|cd/5'].lines['0.0'][0] = 1; }, TypeError);
+    assert.equal(trackSummary(store.read(), 'l5', 'cd/5').best, 95);
+  } finally {
+    JSON.parse = realParse;
+  }
+});
+
+// --- v54: line places from the track's own pauses ------------------------------------------
+
+test('with the track\'s speech segments, a line after a long pause is placed after it, not inside it (v54)', async () => {
+  const { speechTimeAt } = await import('../js/dictation.js');
+  // 2 s, 1.5 s and 2 s of speech; a 6 s pause for answering before the last part.
+  const timing = { d: 130, s: [[0, 20], [25, 40], [100, 120]] };
+  assert.equal(speechTimeAt(timing, 0), 0);
+  assert.equal(speechTimeAt(timing, 1), 12);
+  assert.ok(Math.abs(speechTimeAt(timing, 3.5 / 5.5) - 10) < 1e-9, 'the time when 3.5 s of speech have gone by');
+  const line = { start: 3.5 / 5.5, end: 1 };
+  const linear = estimateBounds(line, 13);
+  assert.ok(linear.a < 7.5, 'the old estimate starts the line in the middle of the pause');
+  const placed = estimateBounds(line, 13, { timing });
+  assert.ok(placed.a >= 9.5 && placed.a <= 10, `starts just before the speech after the pause (${placed.a})`);
+  assert.ok(placed.b >= 12 && placed.b <= 13);
+  // A line that starts a little into a segment snaps back to where that speech starts.
+  const second = estimateBounds({ start: 2.2 / 5.5, end: 3.5 / 5.5 }, 13, { timing });
+  assert.ok(second.a <= 2.5 && second.a >= 2.1, `snapped to the segment start (${second.a})`);
+  assert.ok(second.b >= 4 && second.b <= 4.5, `and ends where that speech ends, before the pause (${second.b})`);
+  // A recording of another length than the one measured: the old estimate.
+  assert.deepEqual(estimateBounds(line, 20, { timing }), estimateBounds(line, 20));
+});
+
+test('the speech segments of every lesson track are measured, and the file stays small (v54)', async () => {
+  const fs = await import('node:fs');
+  const timings = JSON.parse(fs.readFileSync(new URL('../data/book/listening.timings.json', import.meta.url), 'utf8'));
+  const listening = JSON.parse(fs.readFileSync(new URL('../data/book/listening.json', import.meta.url), 'utf8'));
+  const srcs = new Set(Object.values(listening).flatMap((lesson) => (lesson.audioTracks || []).map((track) => track.src)));
+  assert.deepEqual(Object.keys(timings.tracks).sort(), [...srcs].sort());
+  for (const [src, track] of Object.entries(timings.tracks)) {
+    assert.ok(Number.isInteger(track.d) && track.d > 0, src);
+    let last = -1;
+    for (const [a, b] of track.s) {
+      assert.ok(Number.isInteger(a) && Number.isInteger(b) && a >= last && b > a && b <= track.d, `${src} ${a}-${b}`);
+      last = b;
+    }
+  }
+  assert.ok(fs.statSync(new URL('../data/book/listening.timings.json', import.meta.url)).size < 40_000);
+});
+
+test('the measured segments load once, and a failed load leaves the old estimate (v54)', async () => {
+  const { TIMINGS_URL, loadTrackTimings, trackTiming } = await import('../js/dictation.js');
+  const source = (await import('node:fs')).readFileSync(new URL('../js/dictation.js', import.meta.url), 'utf8');
+  assert.ok(source.includes(`fetch('${TIMINGS_URL}')`), 'the literal path is the constant');
+  let calls = 0;
+  const failing = () => { calls += 1; return Promise.reject(new TypeError('offline')); };
+  assert.equal(await loadTrackTimings({ fetchImpl: failing }), null);
+  assert.equal(trackTiming('cd1/25.mp3'), null);
+  const ok = () => { calls += 1; return Promise.resolve({ ok: true, json: async () => ({ tracks: { 'cd1/25.mp3': { d: 714, s: [[5, 18]] } } }) }); };
+  await loadTrackTimings({ fetchImpl: ok });
+  await loadTrackTimings({ fetchImpl: ok });
+  assert.equal(calls, 2, 'tried again after the failure, then kept');
+  assert.deepEqual(trackTiming('cd1/25.mp3').s, [[5, 18]]);
+});

@@ -22,7 +22,7 @@ import {
 } from './profile.js';
 import { openSignInGate } from './auth.js';
 import { isPreview, resumeChosenPreview } from './preview-mode.js';
-import { claimUserScopedStorage, clearUserScopedStorage, STORAGE_OWNER_KEY } from './account-storage.js';
+import { claimUserScopedStorage, clearUserScopedStorage, resumeRecordingsPurge, STORAGE_OWNER_KEY } from './account-storage.js';
 import { onAuthChange, ready as supabaseReady, currentUser } from './supabase.js';
 import { flushCompletionQueue, flushReviewQueue, maybeMigrateLocalData, maybeSeedProfileFromGoogle, pullFromCloud, pushProfile, refreshStreakStatus, syncReviewRemote } from './sync.js';
 import { currentStreakView, installStreakRefresh } from './streak-view.js';
@@ -202,6 +202,8 @@ async function bootstrap() {
     wireReviewSync();
     installStreakRefresh(refreshStreakStatus);
     installStudyStateSync();
+    // A signed-out learner's recordings that the sign-out's reload did not finish deleting.
+    resumeRecordingsPurge();
     wireAnswerKeys();
     installStudyFeatures();
     installAppHealth();

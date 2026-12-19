@@ -36,7 +36,7 @@ import { ensureAllBookContent } from './book-content.js?v=53';
 import { buildStudySession, sessionStore } from './study-session.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
 import { renderOnboarding } from './onboarding.js';
-import { getResume, installResumeTracking, isResumeFresh, openResume, relativeTimeVi, resumePlaceLabel } from './resume.js';
+import { getResume, installResumeTracking, openResume, relativeTimeVi, resumePlaceLabel, resumeTarget } from './resume.js';
 import { requireAccount } from './auth-gate.js';
 import { activityLog } from './activity-log.js';
 import { currentStreakView } from './streak-view.js';
@@ -188,15 +188,29 @@ function lessonButton(item, label = 'Học ngay') {
 
 const UNIT_LABEL = (categoryId) => (categoryId === 'listening' ? 'Chương' : 'Tuần');
 
-/** "Học tiếp": the lesson and the part of it the learner was last in (js/resume.js). */
+/**
+ * "Học tiếp": the lesson and the part of it the learner was last in (js/resume.js). Once that
+ * lesson is done, the next lesson of the skill instead (v54), never a lesson already learned.
+ */
 function resumeCard() {
   const resume = getResume();
-  if (!isResumeFresh(resume)) return '';
-  const found = findLesson(resume.lessonId);
+  const target = resumeTarget(resume, { lessons: getLessons(), isDone });
+  const found = target ? findLesson(target.lessonId) : null;
   if (!found?.lesson) return '';
   const { lesson, category, week } = found;
   const where = [CATEGORY_SHORT[category?.id] || category?.name, week ? `${UNIT_LABEL(category?.id)} ${week.week}` : '', lesson.day ? `Ngày ${lesson.day}` : '']
     .filter(Boolean).map(escapeHtml).join(' · ');
+  if (target.kind === 'next') {
+    return `
+    <section class="resume-card" aria-labelledby="resume-card-title">
+      <div class="resume-card__text">
+        <p class="eyebrow"><span lang="ja">次へ</span> · Bài tiếp theo</p>
+        <h3 class="resume-card__title" id="resume-card-title" lang="ja">${renderFurigana(lesson.title || target.lessonId)}</h3>
+        <p class="resume-card__meta">${where}<span aria-hidden="true"> — </span><span>bạn đã học xong bài trước · ${escapeHtml(relativeTimeVi(resume.at))}</span></p>
+      </div>
+      <button type="button" class="resume-card__btn" data-resume-next="${escapeHtml(target.lessonId)}" aria-describedby="resume-card-title">Học bài này <span aria-hidden="true">→</span></button>
+    </section>`;
+  }
   return `
     <section class="resume-card" aria-labelledby="resume-card-title">
       <div class="resume-card__text">
@@ -374,6 +388,12 @@ function bindLearningHub(data, hub) {
     if (event.target.closest('[data-resume]')) {
       captureDashboardState();
       openResume();
+      return;
+    }
+    const next = event.target.closest('[data-resume-next]')?.dataset.resumeNext;
+    if (next) {
+      captureDashboardState();
+      navigate(`#/lesson/${encodeURIComponent(next)}`);
       return;
     }
     const route = event.target.closest('[data-learning-route]')?.dataset.learningRoute;

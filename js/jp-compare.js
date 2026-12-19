@@ -7,7 +7,8 @@
 //   · katakana and hiragana, full and half width (ｶﾀｶﾅ, ３), letter case;
 //   · punctuation and spaces are ignored; 々 repeats the kanji before it;
 //   · a long vowel written ー or as its vowel (コーヒー / こうひい, せんせい / せんせー);
-//   · romaji when no Japanese keyboard is at hand (kyou → きょう), if the line has no Latin.
+//   · romaji when no Japanese keyboard is at hand (kyou → きょう), if the line has no Latin;
+//   · numbers: a figure as kanji (二十, 千五百) or as it is read (にじゅう, じゅっぷん), ヶ as か.
 // Near misses, half an error each: a small kana written big (っ/つ, ゃ/や…), じ/ぢ and ず/づ,
 // and the particles は/わ, へ/え, を/お. Anything else is an error: a kana heard wrong, left
 // out, or added. The score is the share of the line's reading that was heard right.
@@ -23,6 +24,51 @@ const MARKUP = /\{([^{}|]+)\|([^{}|]+)\}|《([^《》]+)》/g;
 const DIGIT_READINGS = Object.freeze({
   0: ['ぜろ', 'れい'], 1: ['いち'], 2: ['に'], 3: ['さん'], 4: ['よん', 'し'], 5: ['ご'], 6: ['ろく'], 7: ['なな', 'しち'], 8: ['はち'], 9: ['きゅう', 'く'],
 });
+
+/** How each digit is read in a place of a number (the ones place: alone). Rendaku included. */
+const ONES = Object.freeze({ 1: ['いち'], 2: ['に'], 3: ['さん'], 4: ['よん', 'し'], 5: ['ご'], 6: ['ろく'], 7: ['なな', 'しち'], 8: ['はち'], 9: ['きゅう', 'く'] });
+const TENS = Object.freeze({ 1: ['じゅう'], 2: ['にじゅう'], 3: ['さんじゅう'], 4: ['よんじゅう', 'しじゅう'], 5: ['ごじゅう'], 6: ['ろくじゅう'], 7: ['ななじゅう', 'しちじゅう'], 8: ['はちじゅう'], 9: ['きゅうじゅう'] });
+const HUNDREDS = Object.freeze({ 1: ['ひゃく'], 2: ['にひゃく'], 3: ['さんびゃく'], 4: ['よんひゃく'], 5: ['ごひゃく'], 6: ['ろっぴゃく'], 7: ['ななひゃく'], 8: ['はっぴゃく'], 9: ['きゅうひゃく'] });
+const THOUSANDS = Object.freeze({ 1: ['せん', 'いっせん'], 2: ['にせん'], 3: ['さんぜん'], 4: ['よんせん'], 5: ['ごせん'], 6: ['ろくせん'], 7: ['ななせん'], 8: ['はっせん'], 9: ['きゅうせん'] });
+/** The last sound of a number may close up before a counter (じゅっぷん, いっぽん, ろっかい). */
+const CLOSED = Object.freeze([['いち', 'いっ'], ['はち', 'はっ'], ['ろく', 'ろっ'], ['じゅう', 'じゅっ'], ['じゅう', 'じっ'], ['ひゃく', 'ひゃっ']]);
+
+/** The ways a number of 2 to 4 digits (10–9999) is read aloud, or [] for any other figure. */
+export function numberReadings(digits) {
+  const text = String(digits ?? '');
+  if (!/^[1-9][0-9]{1,3}$/.test(text)) return [];
+  const places = [THOUSANDS, HUNDREDS, TENS, ONES].slice(4 - text.length);
+  let readings = [''];
+  [...text].forEach((digit, index) => {
+    if (digit === '0') return;
+    const options = places[index][digit];
+    readings = readings.flatMap((before) => options.map((option) => before + option));
+  });
+  const closed = readings.flatMap((reading) => CLOSED.filter(([end]) => reading.endsWith(end)).map(([end, short]) => reading.slice(0, -end.length) + short));
+  return [...new Set([...readings, ...closed])];
+}
+
+const KANJI_NUMERAL_VALUE = Object.freeze({ 〇: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 });
+const KANJI_UNIT_VALUE = Object.freeze({ 十: 10, 百: 100, 千: 1000 });
+/** 二十 → 20, 千五百 → 1500, 十 → 10; null when the run is not a number written that way. */
+export function kanjiNumberValue(run) {
+  let total = 0;
+  let digit = null;
+  let lastUnit = Infinity;
+  for (const ch of String(run ?? '')) {
+    if (ch in KANJI_NUMERAL_VALUE) {
+      if (digit !== null) return null;
+      digit = KANJI_NUMERAL_VALUE[ch];
+    } else if (ch in KANJI_UNIT_VALUE) {
+      const unit = KANJI_UNIT_VALUE[ch];
+      if (unit >= lastUnit || digit === 0) return null;
+      total += (digit ?? 1) * unit;
+      digit = null;
+      lastUnit = unit;
+    } else return null;
+  }
+  return total + (digit ?? 0);
+}
 
 /** Small kana and the big kana they are mistaken for. */
 const SMALL_PAIRS = Object.freeze({ ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', っ: 'つ', ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ゎ: 'わ', ゕ: 'か', ゖ: 'け' });
@@ -56,6 +102,13 @@ function longVowelSpellings(previous) {
  */
 export function foldText(text) {
   const folded = toHiragana(String(text ?? '').normalize('NFKC').toLowerCase())
+    // A number written with 十百千 (二十, 千五百) as its figure; the counter-like ヶ as か.
+    .replace(/[〇一二三四五六七八九十百千]+/g, (run) => {
+      if (!/[十百千]/.test(run)) return run;
+      const value = kanjiNumberValue(run);
+      return value === null ? run : String(value);
+    })
+    .replace(/[ヶヵゖゕ]/g, 'か')
     .replace(/[〇一二三四五六七八九]/g, (digit) => KANJI_DIGIT[digit])
     .replace(/[-‐‑‒–—―－─━]/g, 'ー');
   let out = '';
@@ -97,12 +150,21 @@ export function parseTarget(markup) {
     last = match.index + match[0].length;
   }
   plainUnits(text.slice(last));
-  // A single digit (not part of a longer number) may also be typed as it is read.
-  units.forEach((unit, index) => {
-    const isDigit = (other) => Boolean(other) && !other.skip && /^[0-9]$/.test(other.reading);
-    if (isDigit(unit) && !isDigit(units[index - 1]) && !isDigit(units[index + 1])) unit.alts = DIGIT_READINGS[unit.reading];
-  });
-  return units;
+  // A figure printed in digits may also be typed as it is read: a single digit, or a number
+  // of 2–4 digits (its digits become one unit, so the reading can stand for all of them).
+  const merged = [];
+  for (const unit of units) {
+    const previous = merged.at(-1);
+    const isDigit = (other) => Boolean(other) && !other.skip && !other.ruby && /^[0-9]+$/.test(other.reading);
+    if (isDigit(unit) && isDigit(previous)) merged[merged.length - 1] = { ...previous, surface: previous.surface + unit.surface, reading: previous.reading + unit.reading };
+    else merged.push(unit);
+  }
+  for (const unit of merged) {
+    if (unit.skip || unit.ruby || !/^[0-9]+$/.test(unit.reading)) continue;
+    if (unit.reading.length === 1) unit.alts = DIGIT_READINGS[unit.reading];
+    else if (numberReadings(unit.reading).length) unit.alts = numberReadings(unit.reading);
+  }
+  return merged;
 }
 
 /** A line without furigana markup: the printed text. */

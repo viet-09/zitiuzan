@@ -154,3 +154,36 @@ test('real transcript lines', () => {
   assert.ok(sloppy.score >= 80 && sloppy.score < 100, String(sloppy.score));
   assert.ok(sloppy.issues.some((issue) => issue.expected.includes('う')));
 });
+
+// --- v54 review: numbers and ヶ as a learner types them ----------------------------------
+
+test('numbers: kanji numerals with 十百千 and a number read aloud in kana (v54)', () => {
+  const LINE20 = '{毎月|まいつき}20{万|まん}{円|えん}もらってんのに';
+  assert.equal(score(LINE20, '毎月二十万円もらってんのに'), 100);
+  assert.equal(score(LINE20, 'まいつきにじゅうまんえんもらってんのに'), 100);
+  assert.equal(score('10{時|じ}', 'じゅうじ'), 100);
+  assert.equal(score('10{時|じ}', '十時'), 100);
+  assert.equal(score('300{円|えん}', 'さんびゃくえん'), 100);
+  assert.equal(score('1500{円|えん}', 'せんごひゃくえん'), 100);
+  assert.equal(score('1500{円|えん}', '千五百円'), 100);
+  assert.equal(score('800{円|えん}', 'はっぴゃくえん'), 100);
+  assert.equal(score('3000{円|えん}', 'さんぜんえん'), 100);
+  assert.equal(score('47{人|にん}', 'よんじゅうななにん'), 100);
+  assert.equal(score('47{人|にん}', 'しじゅうしちにん'), 100);
+  // Before a counter the last sound may close up: じゅっぷん.
+  assert.equal(score('10{分|ぷん}', 'じゅっぷん'), 100);
+  assert.equal(score('{十分|じゅうぶん}', '十分'), 100);
+  // A number heard wrong is still wrong.
+  assert.ok(score('300{円|えん}', 'さんじゅうえん') < 80);
+  assert.ok(score('20{万|まん}', '三十万') < 80);
+  // A long figure read digit by digit is not its reading.
+  assert.ok(score('1000{円|えん}', 'いちぜろぜろぜろえん') < 50);
+});
+
+test('ヶ and ヵ are the か (or け) a learner types (v54)', () => {
+  assert.equal(score('{3ヶ月|さんかげつ}', '3か月'), 100);
+  assert.equal(score('{3ヶ月|さんかげつ}', '三ヶ月'), 100);
+  assert.equal(score('3か{月|げつ}', '3ヶ月'), 100);
+  assert.equal(score('3か{月|げつ}', '3ヵ月'), 100);
+  assert.equal(score('{霞ヶ関|かすみがせき}', 'かすみがせき'), 100);
+});

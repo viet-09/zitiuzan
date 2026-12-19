@@ -75,7 +75,7 @@ export const SYNC_QUEUE_KEYS = Object.freeze([
 ]);
 
 /**
- * Keep only each learner's unsent study state changes. The rest of the record (what this
+ * Keep only each learner's unsent study state changes (and study time). The rest of the record (what this
  * device last synced) describes local copies that are being cleared: kept, it would make
  * the next comparison read the cleared copies as the learner removing everything.
  */
@@ -88,7 +88,12 @@ export function stripStudyStateToPending(storage = globalThis.localStorage) {
     const users = {};
     for (const [userId, slot] of Object.entries(parsed?.users || {})) {
       const pending = slot && typeof slot.pending === 'object' && slot.pending ? slot.pending : null;
-      if (pending && Object.keys(pending).length) users[userId] = { pending };
+      // Study time not sent yet, of a log that is being cleared (js/study-state-sync.js).
+      const activity = slot && typeof slot.activityPending === 'object' && slot.activityPending ? slot.activityPending : null;
+      const kept = {};
+      if (pending && Object.keys(pending).length) kept.pending = pending;
+      if (activity && Object.keys(activity).length) kept.activityPending = activity;
+      if (Object.keys(kept).length) users[userId] = kept;
     }
     if (Object.keys(users).length) storage.setItem(STUDY_STATE_STORAGE_KEY, JSON.stringify({ v: 1, users }));
     else storage.removeItem(STUDY_STATE_STORAGE_KEY);
@@ -106,15 +111,73 @@ export function shouldRunLegacyMigration(markerValue) {
  * queues (see SYNC_QUEUE_KEYS) — used whenever the session ends without the
  * learner choosing to sign out.
  */
-export function clearUserScopedStorage(storage = globalThis.localStorage, { keepQueues = false } = {}) {
+export function clearUserScopedStorage(storage = globalThis.localStorage, { keepQueues = false, indexedDB = globalThis.indexedDB } = {}) {
   if (!storage) return;
+  // What a module must keep from the data about to go (js/study-state-sync.js: study time
+  // not sent yet joins the queues) runs first.
+  for (const hook of beforeClearHooks) {
+    try { hook({ storage, keepQueues }); } catch { /* a hook's failure never blocks the clear */ }
+  }
   for (const key of USER_SCOPED_STORAGE_KEYS) {
     if (keepQueues && SYNC_QUEUE_KEYS.includes(key)) continue;
     try { storage.removeItem(key); } catch { /* storage may be blocked */ }
   }
   if (keepQueues) stripStudyStateToPending(storage);
+  // The learner's recorded voice goes with an explicit sign-out. A session that ends on its
+  // own keeps it for its owner, like the queues (the takes are owner-stamped).
+  else purgeDeviceRecordings({ storage, indexedDB });
   // Queue entries held in memory because storage was full (js/sync.js) go too.
   if (!keepQueues) dispatch(STORAGE_CLEARED_EVENT, { keepQueues });
+}
+
+const beforeClearHooks = new Set();
+/**
+ * Runs `hook({ storage, keepQueues })` at the start of every clearUserScopedStorage(), while
+ * the account's data and STORAGE_OWNER_KEY (its owner) are still there. Returns a remover.
+ */
+export function onBeforeAccountClear(hook) {
+  if (typeof hook !== 'function') return () => {};
+  beforeClearHooks.add(hook);
+  return () => beforeClearHooks.delete(hook);
+}
+
+// --- recordings kept on this device (IndexedDB) ---------------------------------
+
+/** Databases that hold the learner's own recordings: js/shadowing.js TAKES_DB_NAME. */
+export const DEVICE_RECORDING_DATABASES = Object.freeze(['n2-shadowing-v1']);
+/**
+ * Set while a delete of those databases is not confirmed yet: the reload that follows a
+ * sign-out can cut it short, and the next start finishes it. Not account data: it says
+ * that this device still holds a signed-out learner's recordings.
+ */
+export const RECORDINGS_PURGE_KEY = 'n2_recordings_purge_v1';
+
+/** Deletes the recording databases; the marker goes when the browser confirms. */
+export function purgeDeviceRecordings({ storage = globalThis.localStorage, indexedDB = globalThis.indexedDB } = {}) {
+  if (!indexedDB?.deleteDatabase) return false;
+  try { storage?.setItem(RECORDINGS_PURGE_KEY, '1'); } catch { /* storage may be blocked */ }
+  let left = DEVICE_RECORDING_DATABASES.length;
+  for (const name of DEVICE_RECORDING_DATABASES) {
+    try {
+      const request = indexedDB.deleteDatabase(name);
+      request.onsuccess = () => {
+        left -= 1;
+        if (!left) {
+          try { storage?.removeItem(RECORDINGS_PURGE_KEY); } catch { /* storage may be blocked */ }
+        }
+      };
+      // Blocked by a connection still open in another tab: the delete goes ahead once it closes.
+      request.onerror = () => {};
+    } catch { /* private mode without IndexedDB: kept marked, tried again next start */ }
+  }
+  return true;
+}
+
+/** At start: finish a delete an earlier page could not (see RECORDINGS_PURGE_KEY). */
+export function resumeRecordingsPurge({ storage = globalThis.localStorage, indexedDB = globalThis.indexedDB } = {}) {
+  let marked = null;
+  try { marked = storage?.getItem(RECORDINGS_PURGE_KEY); } catch { return false; }
+  return marked ? purgeDeviceRecordings({ storage, indexedDB }) : false;
 }
 
 /** Dispatched on window when clearUserScopedStorage() dropped the sync queues. */

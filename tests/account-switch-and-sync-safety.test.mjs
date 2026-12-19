@@ -109,7 +109,7 @@ test('a session that ends without a sign-out clears the previous account data bu
   const bootBlock = appSource.slice(appSource.indexOf('if (user) {'), appSource.indexOf('onAuthChange(async (authedUser)'));
   assert.match(bootBlock, /claimUserScopedStorage\(user\.id\)/,
     'a session that expired while the app was closed must not hand its data to the next account');
-  assert.match(appSource, /import \{ claimUserScopedStorage, clearUserScopedStorage, STORAGE_OWNER_KEY \} from '\.\/account-storage\.js';/);
+  assert.match(appSource, /import \{ claimUserScopedStorage, clearUserScopedStorage, (?:\w+, )*STORAGE_OWNER_KEY \} from '\.\/account-storage\.js';/);
 });
 
 test('the account wipe covers every user-scoped storage key', () => {

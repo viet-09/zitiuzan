@@ -220,3 +220,16 @@ test('preview and signed-out visitors get the memory store, an account its devic
   const other = takeStore({ preview: false, storage: { getItem: () => 'user-2' }, indexedDB: fakeIdb });
   assert.notEqual(other, device);
 });
+
+test('a device store that cannot open IndexedDB (private browsing) keeps the take in the tab instead of losing it (v54)', async () => {
+  const owned = { getItem: (key) => (key === STORAGE_OWNER_KEY ? 'user-private' : null) };
+  const brokenIdb = { open() { throw Object.assign(new Error('A mutation operation was attempted on a database that did not allow mutations.'), { name: 'InvalidStateError' }); } };
+  const store = takeStore({ preview: false, storage: owned, indexedDB: brokenIdb });
+  assert.equal(store.kind, 'device');
+  const seg = segmentKey('cd1/25.mp3', { a: 1, b: 3 });
+  const kept = await store.add(seg, { blob: new Blob(['voice']), ms: 900, at: 5 });
+  assert.equal(kept.length, 1, 'the take is kept');
+  assert.equal(store.kind, 'memory', 'and the view can say it lives in this tab only');
+  assert.equal((await store.list(seg)).length, 1);
+  assert.deepEqual((await store.segments('cd1/25.mp3')).map((entry) => entry.count), [1]);
+});

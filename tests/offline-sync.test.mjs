@@ -184,6 +184,21 @@ test('pullFromCloud brings an un-check made on another device, and keeps work no
   delete server.tables.user_profiles;
 });
 
+test('a lesson un-checked on another device leaves this device\'s activity too, so no device counts it that day', async () => {
+  reset();
+  completionServer({ onServer: new Set(['k1d1']) });
+  const { activityLog } = await import('../js/activity-log.js');
+  const { dayKey } = await import('../js/local-days.js');
+  storage.removeItem('n2_activity_log_v1');
+  storage.setItem('n2_progress_v2', JSON.stringify({ k1d1: true, k1d2: true, k1d3: true }));
+  for (const id of ['k1d1', 'k1d2', 'k1d3']) activityLog.noteLessonToggle(id, true);
+  // k1d3 was completed here offline and waits in the queue.
+  sync.queueCompletionMutation({ lessonId: 'k1d3', categoryId: 'kanji', done: true }, USER);
+  await sync.pullFromCloud(USER.id);
+  assert.deepEqual(activityLog.readLocal().days[dayKey()].l, ['k1d1', 'k1d3']);
+  storage.removeItem('n2_activity_log_v1');
+});
+
 test('legacy progress is carried over through the completion RPC, idempotently and within the daily cap', async () => {
   reset();
   storage.removeItem(LEGACY_MIGRATION_MARKER);

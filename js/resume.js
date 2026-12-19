@@ -93,6 +93,26 @@ export function isResumeFresh(resume, now = new Date()) {
   return age >= -60_000 && age <= RESUME_MAX_AGE_DAYS * 86_400_000;
 }
 
+/**
+ * What "Học tiếp" offers (v54): the remembered place while its lesson is not done; once it is
+ * (here, or on another device through sync), the next lesson of that skill not done yet, in
+ * book order; nothing at the end of the skill or when the point is stale or unknown.
+ * Returns { kind: 'resume', lessonId } | { kind: 'next', lessonId, after } | null.
+ */
+export function resumeTarget(resume, { lessons, isDone = () => false, now = new Date() } = {}) {
+  const safe = normalizeResume(resume);
+  if (!safe || !isResumeFresh(safe, now)) return null;
+  for (const category of lessons?.categories || []) {
+    const ordered = (category.weeks || []).flatMap((week) => week.lessons || []).map((lesson) => lesson.id);
+    const index = ordered.indexOf(safe.lessonId);
+    if (index < 0) continue;
+    if (!isDone(safe.lessonId)) return { kind: 'resume', lessonId: safe.lessonId };
+    const next = ordered.slice(index + 1).find((id) => !isDone(id));
+    return next ? { kind: 'next', lessonId: next, after: safe.lessonId } : null;
+  }
+  return null;
+}
+
 /** "vừa xong" · "15 phút trước" · "3 giờ trước" · "hôm qua" · "4 ngày trước". */
 export function relativeTimeVi(iso, now = new Date()) {
   const then = Date.parse(iso);

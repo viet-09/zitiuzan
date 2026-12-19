@@ -28,6 +28,7 @@ import { mergeReviewCollections, reviewFromRow, reviewToRow } from './review-syn
 import { applyAnswerKeyMigration } from './learning-engine.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
 import { flushStudyState, noteCloudSync, onAppReturn, pullStudyState, redrawIfIdle, studyStatePendingCount } from './study-state-sync.js';
+import { activityLog } from './activity-log.js';
 
 const COMPLETION_QUEUE_KEY = 'n2_completion_queue_v1';
 // Known offline: skip a flush that could only fail item by item.
@@ -589,6 +590,19 @@ async function fetchAllReviews(sb, userId) {
 }
 
 /**
+ * A lesson un-checked on another device leaves this device's activity log as well (its days
+ * then go out without it), so no device keeps counting it on the day it was first learned.
+ */
+function forgetUndoneLessons(progress, log = activityLog) {
+  try {
+    const listed = new Set(Object.values(log.readLocal().days).flatMap((day) => day.l));
+    for (const id of listed) if (!progress[id]) log.noteLessonToggle(id, false);
+  } catch (error) {
+    console.warn('[sync] activity not updated:', error?.message || error);
+  }
+}
+
+/**
  * Pull the authed user's data from Supabase and seed the in-memory caches
  * so the rest of the app can keep reading from store.js as before.
  */
@@ -629,7 +643,9 @@ export async function pullFromCloud(userId) {
     // The queue is read now, after the fetch, so a toggle made while the
     // request was in flight is part of the overlay.
     const ids = progressRes.data.map((row) => row.lesson_id);
-    writeProgressMapExternal(mergeServerProgress(ids, readCompletionQueue(), userId));
+    const merged = mergeServerProgress(ids, readCompletionQueue(), userId);
+    forgetUndoneLessons(merged);
+    writeProgressMapExternal(merged);
   }
   if (!reviewsRes.error) {
     const remote = (reviewsRes.data || []).map(reviewFromRow);

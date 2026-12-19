@@ -13,7 +13,7 @@
 
 import { HEARD_RIGHT, compareDictation, normalizeInput, scoreLabel } from './jp-compare.js';
 import {
-  DICTATION_CHANGED_EVENT, dictationStore, estimateBounds, findTrackBlock, pickSessionLines, trackSummary,
+  DICTATION_CHANGED_EVENT, dictationStore, estimateBounds, findTrackBlock, loadTrackTimings, pickSessionLines, trackSummary, trackTiming,
 } from './dictation.js';
 import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor, popoverMarkup } from './transcript-tools.js';
@@ -35,6 +35,20 @@ const MODES = Object.freeze([
 const panels = new Set();
 let uid = 0;
 let globalsBound = false;
+
+/** Brings `element` into view, clear of the sticky lesson bar and the phone's bottom bar (css/ux.css scroll margins). */
+function reveal(element, block = 'nearest') {
+  if (!element?.scrollIntoView) return;
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  element.scrollIntoView({ block, behavior: reduce ? 'auto' : 'smooth' });
+}
+
+/** notebookStore.listeningState() for a notebook already read: 'active', 'learned' or ''. */
+const listeningStateIn = (notebook, key) => {
+  const entry = notebook?.items?.[key];
+  if (!entry) return '';
+  return entry.c ? 'learned' : 'active';
+};
 
 function scoreTone(score) {
   if (score >= HEARD_RIGHT) return 'good';
@@ -89,7 +103,9 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
 
   const records = () => trackSummary(dictationStore.read(), lessonId, track, lines.length);
   const markKey = (line) => markKeyFor(lessonId, track, line);
-  const bestOf = (line) => records().lines[line.id]?.[0];
+  // One summary per paint: every line's label and dot reads it.
+  let painting = null;
+  const bestOf = (line) => (painting || records()).lines[line.id]?.[0];
 
   const optionLabel = (line, position) => {
     const best = bestOf(line);
@@ -134,7 +150,15 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
     return `<li class="lp-dot${tone}${position === index ? ' is-current' : ''}"></li>`;
   }).join('');
 
-  const paint = ({ focus = '' } = {}) => {
+  const paint = ({ focus = '', show = '' } = {}) => {
+    painting = records();
+    try {
+      paintNow({ focus, show });
+    } finally {
+      painting = null;
+    }
+  };
+  const paintNow = ({ focus = '', show = '' } = {}) => {
     const line = lines[index];
     if (!line) {
       host.innerHTML = '<p class="lp-note">Phần này chưa có lời thoại để chép.</p>';
@@ -157,7 +181,7 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
           <button type="button" class="listen-btn" data-lp-loop-line><span aria-hidden="true">⟲</span> Lặp quanh câu này</button>
           <button type="button" class="listen-btn" data-lp-play-line><span aria-hidden="true">▶</span> Nghe từ câu này</button>
         </div>
-        <p class="lp-hint lp-hint--small">Vị trí câu là ước lượng theo độ dài lời thoại; chỉnh bằng ±3s hoặc đặt A–B (phím L).</p>
+        <p class="lp-hint lp-hint--small">Vị trí câu là ước lượng theo lời thoại và các quãng nghỉ của audio; chỉnh bằng ±3s hoặc đặt A–B (phím L).</p>
         <label class="lp-dict__label" for="${id}-input">Gõ những gì bạn nghe được${line.speaker ? ` <span class="lp-speaker" lang="ja">(${escapeHtml(line.speaker)})</span>` : ''}</label>
         <textarea id="${id}-input" class="lp-dict__input" lang="ja" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="${id}-hint" data-lp-input>${escapeHtml(draft)}</textarea>
         <p class="lp-hint" id="${id}-hint">Gõ kana hay kanji đều được, chấm theo cách đọc; dấu câu và khoảng trắng không tính. Chưa có bộ gõ tiếng Nhật thì gõ romaji (kyou → きょう). Enter để chấm.</p>
@@ -168,7 +192,11 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
         <div class="lp-result" data-lp-result>${resultMarkup(line)}</div>
       </div>`;
     const target = focus ? host.querySelector(focus) : null;
-    target?.focus({ preventScroll: false });
+    // A checked line: the score and the marked line come into view from their top (on a
+    // phone the focused button below them used to scroll the score away), focus goes on.
+    const shown = show ? host.querySelector(show) : null;
+    target?.focus({ preventScroll: Boolean(shown) });
+    if (shown) reveal(shown, 'start');
   };
 
   const go = (next, focus = '[data-lp-input]') => {
@@ -197,13 +225,13 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
       dictationStore.record({ lessonId, track, line: line.id, score: result.score });
       notebookStore.listeningResult(markKey(line), result.score >= HEARD_RIGHT);
     }
-    paint({ focus: '[data-lp-result] [data-lp-next-line], [data-lp-result] [data-lp-retry]' });
+    paint({ focus: '[data-lp-result] [data-lp-next-line], [data-lp-result] [data-lp-retry]', show: '[data-lp-result] .lp-result__head' });
     const count = result.issues.length;
     announce(`${result.score} phần trăm, ${scoreLabel(result.score)}${count ? `, ${count} chỗ cần nghe lại` : ''}.`);
   };
 
   const listen = (loop) => {
-    const bounds = estimateBounds(lines[index], audio?.duration);
+    const bounds = estimateBounds(lines[index], audio?.duration, { timing: trackTiming(track) });
     if (!audio || !bounds) {
       announce('Audio chưa tải xong. Bấm phát một lần rồi thử lại.');
       return;
@@ -291,10 +319,10 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
   let popover = null;
   const name = `lp-tr-${(uid += 1)}`;
 
-  const lineItem = (line, position) => {
+  const lineItem = (line, position, bests, notebook) => {
     const hidden = mode === 'step' && position >= shown;
-    const state = notebookStore.listeningState(markKeyFor(lessonId, track, line));
-    const best = trackSummary(dictationStore.read(), lessonId, track).lines[line.id]?.[0];
+    const state = listeningStateIn(notebook, markKeyFor(lessonId, track, line));
+    const best = bests[line.id]?.[0];
     return `
       <li class="lp-line${hidden ? ' is-hidden' : ''}${state === 'active' ? ' is-marked' : ''}" data-lp-line-id="${escapeHtml(line.id)}">
         <span class="lp-line__num" aria-hidden="true">${position + 1}</span>
@@ -325,7 +353,12 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
           </fieldset>
           ${mode === 'step' && shown < lines.length ? '<button type="button" class="study-btn" data-lp-tr-more>Hiện câu tiếp</button>' : ''}
         </div>
-        <ol class="lp-lines">${lines.map(lineItem).join('')}</ol>
+        <ol class="lp-lines">${(() => {
+          // Read once for the whole list (the notebook holds up to 3,000 entries).
+          const bests = trackSummary(dictationStore.read(), lessonId, track).lines;
+          const notebook = notebookStore.read();
+          return lines.map((line, position) => lineItem(line, position, bests, notebook)).join('');
+        })()}</ol>
         <p class="lp-hint">Bấm một từ để xem cách đọc và tra nghĩa. <span aria-hidden="true">⚑</span> “Nghe khó” ghi câu vào Sổ lỗi sai; chép đúng câu đó 3 lần liên tiếp để gỡ.</p>
       </div>`;
     if (focus) host.querySelector(focus)?.focus({ preventScroll: true });
@@ -353,6 +386,8 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
     button.setAttribute('aria-expanded', 'true');
     popover = { element, trigger: button };
     element.querySelector('[data-lp-lookup]')?.focus({ preventScroll: true });
+    // Opened near the bottom of a phone screen it sat under the bottom bar, unseen.
+    reveal(element);
   };
 
   const onClick = (event) => {
@@ -385,7 +420,7 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
     }
     const seek = target.closest('[data-lp-seek]');
     if (seek) {
-      const bounds = estimateBounds(lines.find((line) => line.id === seek.dataset.lpSeek), audio?.duration);
+      const bounds = estimateBounds(lines.find((line) => line.id === seek.dataset.lpSeek), audio?.duration, { timing: trackTiming(track) });
       if (!bounds) return announce('Audio chưa tải xong. Bấm phát một lần rồi thử lại.');
       setLoop(audio, null, { say: false });
       audio.currentTime = bounds.a;
@@ -472,6 +507,8 @@ export function attachPractice(audio) {
   const track = audio.dataset.lessonAudioKey || '';
   if (!figure || !lessonId || !track) return null;
   audio.dataset.lpAttached = '';
+  // Where each line sits in the track, from its measured pauses (a small file, once).
+  void loadTrackTimings();
   const found = findTrackBlock(lessonId, getBookContent(lessonId), track);
   const lines = found?.lines || [];
   const label = found?.block.track?.label || track;
@@ -508,7 +545,9 @@ export function attachPractice(audio) {
     note.hidden = !text;
   };
 
+  let showing = 0;
   const show = async (mode) => {
+    const token = (showing += 1);
     view?.destroy();
     view = null;
     open = open === mode && !pendingLine ? '' : mode;
@@ -534,7 +573,8 @@ export function attachPractice(audio) {
       host.innerHTML = '<p class="lp-note" role="status">Đang mở công cụ ghi âm…</p>';
       try {
         const module = await import('./shadowing.js');
-        if (open !== 'shadow' || !element.isConnected) return;
+        // Closed, switched or opened again while it loaded: only the newest opening mounts.
+        if (token !== showing || open !== 'shadow' || !element.isConnected) return;
         view = module.mountShadowing(host, { audio, track, lines, announce });
       } catch {
         host.innerHTML = '<p class="lp-note" role="alert">Không mở được công cụ ghi âm. Kiểm tra mạng rồi thử lại.</p>';
@@ -585,6 +625,7 @@ export function mountDictationStep(host, step, { day = '' } = {}) {
   let view = null;
   let destroyed = false;
   host.innerHTML = '<p class="review-hint" role="status">Đang chuẩn bị bài nghe chép…</p>';
+  void loadTrackTimings();
   void ensureLessonContent(step.lessonId).catch(() => 'failed').then((status) => {
     if (destroyed || !host.isConnected) return;
     const content = getBookContent(step.lessonId);

@@ -13,7 +13,7 @@
 import { STORAGE_OWNER_KEY } from './account-storage.js';
 import { isPreview } from './preview-mode.js';
 import { formatClock, getLoop, playSegmentOnce, setLoop, LOOP_CHANGED_EVENT } from './listening-tools.js';
-import { estimateBounds } from './dictation.js';
+import { estimateBounds, trackTiming } from './dictation.js';
 
 export const MAX_TAKES = 3;
 export const MAX_RECORD_MS = 30_000;
@@ -283,6 +283,11 @@ export function createIdbTakeStore({ indexedDB = globalThis.indexedDB, owner, db
         }
       };
       const db = await request(req);
+      // A sign-out deletes the database (js/account-storage.js): let go so the delete runs now.
+      db.onversionchange = () => {
+        db.close();
+        opened = null;
+      };
       const tx = db.transaction(TAKES_STORE, 'readwrite');
       const all = await request(tx.objectStore(TAKES_STORE).getAll());
       all.filter((take) => take.owner !== owner).forEach((take) => tx.objectStore(TAKES_STORE).delete(take.id));
@@ -332,6 +337,33 @@ export function createIdbTakeStore({ indexedDB = globalThis.indexedDB, owner, db
   };
 }
 
+/**
+ * A device store that falls back to memory for the rest of the visit when IndexedDB fails
+ * (Firefox private browsing, a full or blocked disk): the take just recorded is kept in the
+ * tab instead of being lost, and `kind` turns 'memory' so the view can say so.
+ */
+export function withMemoryFallback(primary) {
+  let fallback = null;
+  const use = (method) => async (...args) => {
+    if (fallback) return fallback[method](...args);
+    try {
+      return await primary[method](...args);
+    } catch {
+      fallback ||= createMemoryTakeStore();
+      return fallback[method](...args);
+    }
+  };
+  return {
+    get kind() { return fallback ? 'memory' : primary.kind; },
+    list: use('list'),
+    segments: use('segments'),
+    add: use('add'),
+    remove: use('remove'),
+    clear: use('clear'),
+    count: use('count'),
+  };
+}
+
 let memoryStore = null;
 let deviceStore = null;
 
@@ -340,7 +372,7 @@ export function takeStore({ preview = isPreview(), storage = globalThis.localSto
   let owner = '';
   try { owner = storage?.getItem(STORAGE_OWNER_KEY) || ''; } catch { owner = ''; }
   if (preview || !owner || !indexedDB) return (memoryStore ||= createMemoryTakeStore());
-  if (!deviceStore || deviceStore.owner !== owner) deviceStore = { owner, store: createIdbTakeStore({ indexedDB, owner }) };
+  if (!deviceStore || deviceStore.owner !== owner) deviceStore = { owner, store: withMemoryFallback(createIdbTakeStore({ indexedDB, owner })) };
   return deviceStore.store;
 }
 
@@ -365,6 +397,8 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
   const support = recordingSupport(env);
   const recorder = createRecorder({ mediaDevices: env.navigator?.mediaDevices, Recorder: env.MediaRecorder });
   const store = takeStore();
+  const startedOnDevice = store.kind !== 'memory';
+  let toldTabOnly = false;
   const urls = new Set();
   let takes = [];
   let segments = [];
@@ -395,9 +429,7 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
       </div>
       <ol class="lp-takes" data-lp-takes aria-label="Bản ghi của đoạn này"></ol>
       <div class="lp-sh__others" data-lp-sh-others></div>
-      <p class="lp-privacy"><span aria-hidden="true">🔒</span> ${store.kind === 'memory'
-        ? 'Bản ghi chỉ nằm trong tab này (không lưu, không tải lên đâu) và mất khi đóng tab.'
-        : `Bản ghi chỉ lưu trên máy này (${MAX_TAKES} bản gần nhất mỗi đoạn) và không bao giờ được tải lên.`}
+      <p class="lp-privacy"><span aria-hidden="true">🔒</span> <span data-lp-privacy>${privacyText(store.kind)}</span>
         <button type="button" class="learn-link" data-lp-sh-clear>Xoá mọi bản ghi</button></p>
     </div>`;
   const $ = (selector) => host.querySelector(selector);
@@ -456,15 +488,23 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
       takes = [];
       segments = [];
     }
-    if (!destroyed) paintTakes();
+    if (destroyed) return;
+    paintPrivacy();
+    paintTakes();
   };
 
+  // The take playing now and how to end it: a take that is stopped (another one, recording,
+  // leaving) lets go of its object URL and settles its promise like one that ended.
+  let endPlayer = null;
   const stopPlayer = () => {
     if (player) {
       player.pause();
       player.onended = null;
+      player.onerror = null;
+      player.removeAttribute('src');
       player = null;
     }
+    endPlayer?.(false);
   };
   const playTake = (take) => new Promise((resolve) => {
     stopPlayer();
@@ -472,17 +512,33 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
     audio.pause();
     const url = URL.createObjectURL(take.blob);
     urls.add(url);
-    player = new Audio(url);
+    const element = new Audio(url);
+    player = element;
+    let settled = false;
     const done = (ok) => {
+      if (settled) return;
+      settled = true;
+      if (endPlayer === done) endPlayer = null;
+      if (player === element) player = null;
       URL.revokeObjectURL(url);
       urls.delete(url);
       resolve(ok);
     };
-    player.onended = () => done(true);
-    player.onerror = () => done(false);
-    player.play().catch(() => done(false));
+    endPlayer = done;
+    element.onended = () => done(true);
+    element.onerror = () => done(false);
+    element.play().catch(() => done(false));
     return undefined;
   });
+  const paintPrivacy = () => {
+    const text = privacyText(store.kind);
+    const box = $('[data-lp-privacy]');
+    if (box && box.textContent !== text) {
+      box.textContent = text;
+      return true;
+    }
+    return false;
+  };
 
   const record = async () => {
     if (recorder.state === 'recording') {
@@ -495,20 +551,38 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
     const pending = recorder.start();
     const take = await pending;
     if (destroyed || !take) return;
+    let note = '';
     try {
       takes = await store.add(segAtStart, { ...take, a: loop?.a ?? null, b: loop?.b ?? null });
       segments = await store.segments(track);
     } catch {
-      announce('Không lưu được bản ghi trên máy này.');
+      note = ' Không lưu được bản ghi trên máy này.';
     }
     if (destroyed) return;
+    // Private browsing: the take is kept in this tab only, and the line under it says so.
+    paintPrivacy();
+    if (store.kind === 'memory' && startedOnDevice && !toldTabOnly) {
+      toldTabOnly = true;
+      note = ' Trình duyệt không cho lưu (chế độ riêng tư?): bản ghi chỉ giữ trong tab này.';
+    }
     paintTakes();
-    announce(`Đã ghi xong ${clock(take.ms)}. Bấm “Gốc rồi bạn” để so sánh.`);
+    announce(`Đã ghi xong ${clock(take.ms)}.${note} Bấm “Gốc rồi bạn” để so sánh.`);
     host.querySelector('[data-lp-sh-both]:not(:disabled), [data-lp-sh-mine]')?.focus({ preventScroll: true });
+    // The new take and the buttons that compare it were below the fold on a phone.
+    const compare = host.querySelector('.lp-sh__compare');
+    if (compare?.scrollIntoView) {
+      const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      compare.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    }
   };
 
   const unsubscribe = recorder.subscribe((state) => {
     clearInterval(tick);
+    if (state === 'recording' && !host.isConnected) {
+      // The microphone was granted after the view left the page: let go at once.
+      recorder.cancel();
+      return;
+    }
     if (state === 'recording') {
       tick = setInterval(() => {
         // The view left the page (a re-render): stop and let go of the microphone.
@@ -567,7 +641,7 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
     if (event.target.matches('[data-lp-sh-along]')) playAlong = event.target.checked;
     if (event.target.matches('[data-lp-sh-line]')) {
       const line = lines.find((entry) => entry.id === event.target.value);
-      const bounds = line ? estimateBounds(line, audio.duration) : null;
+      const bounds = line ? estimateBounds(line, audio.duration, { timing: trackTiming(track) }) : null;
       if (line && !bounds) announce('Chưa biết độ dài track: bấm phát một lần rồi chọn lại.');
       setLoop(audio, bounds);
     }
@@ -604,6 +678,12 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
       audio.removeEventListener(LOOP_CHANGED_EVENT, onLoop);
     },
   };
+}
+
+function privacyText(kind) {
+  return kind === 'memory'
+    ? 'Bản ghi chỉ nằm trong tab này (không lưu, không tải lên đâu) và mất khi đóng tab.'
+    : `Bản ghi chỉ lưu trên máy này (${MAX_TAKES} bản gần nhất mỗi đoạn) và không bao giờ được tải lên.`;
 }
 
 function plainShort(markup, max = 28) {

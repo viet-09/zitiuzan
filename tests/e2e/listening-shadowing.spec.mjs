@@ -37,6 +37,11 @@ test.describe('shadowing with a fake microphone', () => {
       await expect(panel.locator('.lp-take:not(.lp-take--empty)')).toHaveCount(Math.min(take + 1, 3));
     }
     await expect(panel.locator('[data-lp-sh-both]')).toBeEnabled();
+    // v54: the new take and the buttons that compare it are on screen, above the bottom bar.
+    await expect.poll(() => panel.locator('.lp-sh__compare').evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return box.top >= 50 && box.bottom <= document.querySelector('.bottom-nav').getBoundingClientRect().top;
+    })).toBe(true);
     await expectAccessible(page, '.lp');
     // The original plays once, then stops by itself at B.
     await panel.locator('[data-lp-sh-orig]').click();
@@ -61,6 +66,46 @@ test.describe('shadowing with a fake microphone', () => {
     await expect(again.locator('.lp-take:not(.lp-take--empty)')).toHaveCount(2);
     await again.locator('[data-lp-sh-clear]').click();
     await expect(again.locator('.lp-take--empty')).toHaveCount(1);
+  });
+
+  test('an explicit sign-out deletes the recordings, even with the database open and the page reloading at once', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('n2_storage_owner_v1', 'e2e-learner'));
+    const panel = await openLesson(page);
+    await panel.locator('[data-lp-mode="shadow"]').click();
+    const record = panel.locator('[data-lp-rec]');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(400);
+    await record.click();
+    await expect(panel.locator('.lp-take:not(.lp-take--empty)')).toHaveCount(1);
+    // What the profile page's sign-out does: clear the account's data, then reload straight away.
+    await page.evaluate(async () => {
+      const { clearUserScopedStorage } = await import('/js/account-storage.js');
+      clearUserScopedStorage();
+      location.reload();
+    });
+    await page.waitForLoadState('load');
+    await page.waitForFunction(() => !localStorage.getItem('n2_recordings_purge_v1'));
+    const databases = await page.evaluate(async () => (await indexedDB.databases()).map((db) => db.name));
+    expect(databases).not.toContain('n2-shadowing-v1');
+  });
+
+  test('a browser that refuses IndexedDB (private browsing) keeps the take in the tab and says so', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('n2_storage_owner_v1', 'e2e-learner');
+      IDBFactory.prototype.open = function open() { throw new DOMException('A mutation operation was attempted on a database that did not allow mutations.', 'InvalidStateError'); };
+    });
+    const panel = await openLesson(page);
+    await panel.locator('[data-lp-mode="shadow"]').click();
+    const record = panel.locator('[data-lp-rec]');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(400);
+    await record.click();
+    await expect(panel.locator('.lp-take:not(.lp-take--empty)')).toHaveCount(1);
+    await expect(panel.locator('.lp-privacy')).toContainText('chỉ nằm trong tab này');
+    await expect(panel.locator('[data-lp-live]')).toContainText('chỉ giữ trong tab này');
+    await expect(panel.locator('[data-lp-sh-mine]')).toBeEnabled();
   });
 
   test('preview keeps nothing: no records, no notebook, no recordings outlive the tab', async ({ page }) => {
