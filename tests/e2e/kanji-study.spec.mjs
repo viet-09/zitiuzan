@@ -175,10 +175,22 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
       }
       // A kanji from the feedback opens its sheet; the sheet starts a drill on that kanji.
       await page.keyboard.press('1');
-      await page.locator('.kq-feedback .kq-kanji__btn').first().click();
+      // Only a kanji with its own card in the book offers a drill: the round is random, so try
+      // the feedback's kanji in turn until one does (v56: the first one sometimes had none).
       const sheet = page.locator('.kanji-detail');
-      await expect(sheet).toBeVisible();
-      const char = (await sheet.locator('[data-kd-title] span[lang="ja"]').textContent()).trim();
+      const buttons = page.locator('.kq-feedback .kq-kanji__btn');
+      let char = '';
+      for (let i = 0; i < await buttons.count(); i += 1) {
+        await buttons.nth(i).click();
+        await expect(sheet).toBeVisible();
+        if (await sheet.locator('[data-kd-drill="reading"]').count()) {
+          char = (await sheet.locator('[data-kd-title] span[lang="ja"]').textContent()).trim();
+          break;
+        }
+        await sheet.locator('[data-kd-close]').click();
+        await expect(sheet).toBeHidden();
+      }
+      test.skip(!char, 'no kanji of this round has its own card');
       await sheet.getByRole('button', { name: 'Luyện đọc từ' }).click();
       await expect(page).toHaveURL(new RegExp(`#/kanji/reading/${encodeURIComponent(char)}$`));
       await expect(page.locator('.kq-word')).toContainText(char);
