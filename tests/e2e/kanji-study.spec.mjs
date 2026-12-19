@@ -115,6 +115,8 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
       await input.fill(answer);
       await page.keyboard.press('Enter');
       await expect(page.locator('.kq-feedback')).toContainText('Đúng.');
+      // Spoken from a region that outlives the repaint.
+      await expect(page.locator('[data-kq-live]')).toContainText(`Đúng. ${first} đọc là ${answer}`);
       await expect(page.locator('.kq-feedback .kq-kanji__btn').first()).toBeVisible();
       await expectAccessible(page, '.kanji-drills');
       await noOverflow(page);

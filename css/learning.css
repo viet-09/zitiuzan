@@ -746,7 +746,8 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; fon
 .kq-missed li > span[lang='ja']:first-child { font: 700 1.15rem/1.3 var(--font-jp); }
 .kq-step-done { margin: 8px 0 0; font: 600 .95rem/1.5 var(--font-sans); }
 .kanji-session { margin-top: 4px; }
-.kanji-session .kq-head { display: none; }
+/* The session has its own progress bar; the step keeps only its "Câu 2/4". */
+.kanji-session .kq-round > .review-session__progress { display: none; }
 
 /* Entry points: Ôn tập, a kanji lesson's end card, a notebook item, a search result. */
 .kanji-card { border-top-color: var(--cat-kanji); }

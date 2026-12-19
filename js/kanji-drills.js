@@ -110,7 +110,7 @@ function feedbackMarkup(item, answer, index) {
     return `<li><span lang="ja">${escapeHtml(item.focus)}</span> ${escapeHtml(formatHanViet(own?.hanviet))} ≠ <span lang="ja">${escapeHtml(pair.char)}</span> ${escapeHtml(formatHanViet(other?.hanviet))} <span class="kq-muted">· ${escapeHtml(pair.reasons.map((reason) => CONFUSION_REASON[reason]).join(', '))}</span></li>`;
   }).join('')}</ul>` : '';
   const chosen = item.mode === 'confusable' && !answer.correct ? kanjiOf(item.options[answer.selected]).filter((char) => !word.jp.includes(char)).join('') : '';
-  return `<div class="quiz-explain kq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" role="status">
+  return `<div class="quiz-explain kq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-kq-feedback>
     <p>${verdict}</p>
     ${meaning ? `<p class="kq-muted">${escapeHtml(meaning)}</p>` : ''}
     ${swaps}
@@ -129,6 +129,10 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
   let composing = false;
   let composedAt = 0;
   const inputId = `${idPrefix}-input`;
+  // Each item repaints the whole view, so the verdict is spoken from a region that stays.
+  host.innerHTML = '<div data-kq-view></div><p class="sr-only" role="status" aria-live="polite" data-kq-live></p>';
+  const view = host.querySelector('[data-kq-view]');
+  const live = host.querySelector('[data-kq-live]');
 
   const record = (item, correct, selectedAnswer) => {
     if (item.word.key) learningState.recordReview(reviewInput(item, { correct, selectedAnswer, now: new Date() }));
@@ -138,7 +142,7 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     const item = items[position];
     if (!item) return;
     const last = position === items.length - 1;
-    host.innerHTML = `
+    view.innerHTML = `
       <div class="kq-round" data-kq-round>
         <div class="review-session__head kq-head">
           ${onExit ? '<button type="button" class="tts-btn back-btn" data-kq-exit>← Luyện Hán tự</button>' : '<span></span>'}
@@ -165,6 +169,7 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     answers.push({ item, correct: result.correct });
     onAnswer(item, result);
     paint();
+    live.textContent = view.querySelector('[data-kq-feedback] p')?.textContent.replace(/\s+/g, ' ').trim() || '';
   };
 
   const submitTyped = () => {
@@ -224,6 +229,7 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     }
     position += 1;
     answer = null;
+    live.textContent = '';
     paint();
   };
 
