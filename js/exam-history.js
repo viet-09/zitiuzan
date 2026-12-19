@@ -8,6 +8,8 @@
 // must therefore look like a graded attempt: a server-assigned id, a numeric
 // score, and a plausible created_at. Anything else is dropped.
 
+import { isEstimate } from './exam-score.js';
+
 export const EXAM_HISTORY_STORAGE_KEY = 'n2_exam_history_cache_v1';
 const MAX_HISTORY = 20;
 
@@ -40,13 +42,37 @@ export function summarizeAttempt(attempt) {
   return credits === summary.score.total ? { ...summary, participation, invalidCredits } : summary;
 }
 
+const BASE_COLUMNS = 'id,jlpt_level,source_file,score,created_at';
+/** v57 columns (20261220090000_exam_scoring); a database without them answers with an error. */
+const V57_COLUMNS = 'estimate,mode,section_ms';
+
+/** PostgREST's answer for a column the database does not have (yet). */
+export function isMissingColumnError(error) {
+  const code = String(error?.code ?? '');
+  return code === '42703' || code === 'PGRST204' || (/column/i.test(String(error?.message ?? '')) && /(estimate|mode|section_ms)/.test(String(error?.message ?? '')));
+}
+
+/** Select with the v57 columns, and again without them on a database that lacks them. */
+async function selectAttempts(sb, columns, build) {
+  const first = await build(sb.from('exam_attempts').select(`${columns},${V57_COLUMNS}`));
+  if (!first.error || !isMissingColumnError(first.error)) return first;
+  return build(sb.from('exam_attempts').select(columns));
+}
+
 export async function fetchExamHistory(sb, userId) {
-  const { data, error } = await sb.from('exam_attempts')
-    .select('id,jlpt_level,source_file,score,created_at,detailed_review')
+  const { data, error } = await selectAttempts(sb, `${BASE_COLUMNS},detailed_review`, (query) => query
     .eq('user_id', userId).eq('jlpt_level', 'N2')
-    .order('created_at', { ascending: false }).limit(MAX_HISTORY);
+    .order('created_at', { ascending: false }).limit(MAX_HISTORY));
   if (error) throw error;
   return (data || []).map(summarizeAttempt);
+}
+
+/** One graded attempt of this learner, whole (its graded rows too), for the results screen. */
+export async function fetchExamAttempt(sb, userId, id) {
+  const { data, error } = await selectAttempts(sb, `${BASE_COLUMNS},detailed_review,weakness_tags,retest_generated,retest_questions`,
+    (query) => query.eq('user_id', userId).eq('id', id).maybeSingle());
+  if (error) throw error;
+  return data || null;
 }
 
 function read(storage) {
@@ -82,13 +108,22 @@ function isGradedAttempt(item) {
   return Number.isFinite(createdAt) && createdAt > 0;
 }
 
+/** The v57 fields kept in the cache, well-formed or dropped. */
+function cleanV57(summary) {
+  const out = { ...summary };
+  if ('estimate' in out && !isEstimate(out.estimate)) delete out.estimate;
+  if ('mode' in out && out.mode !== 'practice' && out.mode !== 'real') delete out.mode;
+  if ('section_ms' in out && (!out.section_ms || typeof out.section_ms !== 'object' || Array.isArray(out.section_ms))) delete out.section_ms;
+  return out;
+}
+
 function normalize(items) {
   const byId = new Map();
   (Array.isArray(items) ? items : []).forEach((item, index) => {
     if (!item || typeof item !== 'object') return;
     if (!isGradedAttempt(item)) return;
     const key = identity(item, index);
-    if (!byId.has(key)) byId.set(key, summarizeAttempt(item));
+    if (!byId.has(key)) byId.set(key, cleanV57(summarizeAttempt(item)));
   });
   return [...byId.values()]
     .sort((a, b) => Date.parse(b?.created_at || 0) - Date.parse(a?.created_at || 0))

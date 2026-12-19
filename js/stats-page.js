@@ -13,6 +13,9 @@ import { averageRecall, normalizeScheduler, planReviewLoad, plannedForecast } fr
 import { currentStreakView } from './streak-view.js';
 import { restDayBadge } from './streak.js';
 import { activitySyncAvailable, getStudySyncStatus } from './study-state-sync.js';
+import { examHistoryStore } from './exam-history.js';
+import { renderExamProgress } from './exam-chart.js';
+import { renderLikelihood } from './exam-results.js';
 
 const SKILL_NAME = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu', other: 'Khác' });
 const SKILL_ABBR = Object.freeze({ kanji: 'HT', vocabulary: 'TV', grammar: 'NP', reading: 'ĐH', listening: 'NH', other: 'Khác' });
@@ -232,6 +235,24 @@ function renderForecast(forecast, { plan, recall, scheduler }) {
     </section>`;
 }
 
+// --- mock exams (v57) -------------------------------------------------------------
+
+/** The mock exam's estimated scores over attempts and the pass estimate, from the cached history. */
+function renderExamSection(reviews, now) {
+  const history = examHistoryStore.get();
+  return `
+    <section class="stats-section stats-exam" aria-labelledby="stats-exam-title">
+      <header class="stats-section__head">
+        <h2 id="stats-exam-title">Thi thử JLPT <span class="stats-section__sub">điểm ước tính</span></h2>
+      </header>
+      <div class="exam-results__progress">
+        ${renderExamProgress(history, { headingId: 'stats-exam-progress', headingLevel: 3, title: 'Các lần thi gần đây' })}
+        ${history.length ? renderLikelihood(history, { reviews, now, headingLevel: 3 }) : ''}
+      </div>
+      <a class="study-btn stats-exam__cta" href="#/exam">${history.length ? 'Làm thêm một đề' : 'Làm đề thi thử'}</a>
+    </section>`;
+}
+
 // --- page ------------------------------------------------------------------------
 
 /** Apply data-bar / data-grow values through the CSSOM (the CSP allows no inline style attributes). */
@@ -341,6 +362,7 @@ function paintStats(root) {
       </div>
       ${renderWeeklyTable(buckets)}
       ${renderForecast(forecast, { plan, recall, scheduler })}
+      ${renderExamSection(reviews, now)}
       <p class="stats-note">Số liệu ghi ${escapeHtml(scope.where)} từ ${escapeHtml(longDate(log.since))}${estimated ? '. Những ngày trước đó (đánh dấu * hoặc ô viền chấm) được ước tính từ lần trả lời gần nhất của từng câu, nên có thể thiếu' : ''}. Mỗi ngày tính theo giờ của thiết bị nơi bạn học. Thời gian học chỉ tính khi trang bài học, ôn tập, thi thử hoặc gia sư đang mở và bạn đang thao tác.</p>
     </article>`;
   applyBars(root);

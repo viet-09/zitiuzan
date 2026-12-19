@@ -1,14 +1,27 @@
-// js/exam.js — Mock JLPT exam: pick a sitting → answer every section under
-// real exam timing → AI-graded review → targeted retest. Reuses lesson.js's
-// .quiz-* markup for visual consistency but with its own interaction
-// (select-only during the real exam — no reveal; immediate reveal during
-// the retest, like lesson practice quizzes).
+// js/exam.js — Mock JLPT exam: pick a sitting and a mode → answer every section under
+// real exam timing → graded instantly with a JLPT-style estimate → results that teach
+// (sections, 問題 types, wrong answers, drills, cards for the wrong ones) → optional AI
+// explanation and targeted retest. Reuses lesson.js's .quiz-* markup.
+//
+// v57 modes:
+//   * "Thi thật" (real): the clock never stops, a part handed in cannot be reopened, the
+//     listening audio plays once with no pause or rewind, nothing is revealed before the
+//     whole sitting is graded.
+//   * "Luyện" (practice): pause (the clock stops, also while the app is closed), go back
+//     to the language part from listening, replay the audio, and see the answer of each
+//     question once it is answered (exam-check grades that one question on the server).
+// Either way the answer key stays on the server until grading (exam-fetch strips it).
 
 import { renderFurigana } from './furigana.js';
 import { validateExam } from './exam-content.js';
 import { getClient, currentUser, SESSION_EXPIRED_MESSAGE } from './supabase.js';
-import { examHistoryStore, fetchExamHistory } from './exam-history.js';
+import { examHistoryStore, fetchExamAttempt, fetchExamHistory } from './exam-history.js';
 import { examAudioUrls } from './audio-source.js';
+import { learningState } from './learning-state.js';
+import { attemptEstimate, estimateFromScore, isEstimate } from './exam-score.js';
+import { renderResults, renderLikelihood, formatMinutes } from './exam-results.js';
+import { renderExamProgress } from './exam-chart.js';
+import { buildExamReviewItems } from './exam-review-items.js';
 import {
   toSessionSnapshot,
   readExamSession,
@@ -19,9 +32,19 @@ import {
   isExamSessionLive,
   watchExamTabs,
   answersFromSnapshot,
+  practiceFromSnapshot,
   getExamSessionOwner,
   onExamSessionOwnerChange,
 } from './exam-session.js';
+
+/** The mode the learner last chose, for the next sitting (this device only). */
+export const EXAM_MODE_STORAGE_KEY = 'n2_exam_mode_v1';
+function readModePreference() {
+  try { return localStorage.getItem(EXAM_MODE_STORAGE_KEY) === 'practice' ? 'practice' : 'real'; } catch { return 'real'; }
+}
+function writeModePreference(mode) {
+  try { localStorage.setItem(EXAM_MODE_STORAGE_KEY, mode === 'practice' ? 'practice' : 'real'); } catch { /* best effort */ }
+}
 
 const SECTION_LABELS = {
   vocab_grammar: '文字・語彙・文法',
@@ -71,6 +94,25 @@ const initialExamState = () => ({
   audioMaxTime: 0,  // furthest point already played — seeking back is blocked
   explainLoading: false,
   explainError: '',
+  // v57
+  mode: 'real',             // the sitting being taken
+  pickMode: readModePreference(), // the choice on the picker
+  phaseRemaining: null,     // practice: [ms, ms] left per phase while not running
+  paused: false,            // practice: clock stopped, questions hidden
+  checks: new Map(),        // practice: key -> { c: right?, i: right option }
+  checking: new Set(),      // practice: keys being checked now
+  checkErrors: new Map(),   // practice: key -> message
+  checksUnavailable: '',    // practice: why answers cannot be shown one by one ('' = they can)
+  sectionMs: {},            // time spent per content section
+  lastTick: 0,
+  audioStarted: false,      // real mode: the one playthrough has begun
+  overtime: false,          // practice: the phase's suggested time is up
+  resultContent: null,      // the sitting's questions, for the results screen
+  resultMeta: null,         // { level, sitting, mode } of the results on screen
+  resultNotice: '',
+  reviewAdded: null,        // { count, skippedAudio } once "Ôn lại các câu sai" ran
+  openingAttempt: '',       // history: the attempt being opened
+  historyNotice: '',
 });
 let state = initialExamState();
 
@@ -129,7 +171,7 @@ async function invokeExamFn(name, body) {
       const body2 = await error.context?.clone()?.json();
       if (body2?.error) message = body2.error;
     } catch { /* ignore */ }
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: Number(error.context?.status) || 0 });
   }
   if (data?.error) throw new Error(data.error);
   return data;
@@ -154,21 +196,57 @@ function sittingSnapshot(extra = {}) {
     answers: state.answers,
     audioPartIndex: state.audioPartIndex,
     submitPending: state.submitPending,
+    mode: state.mode,
+    phaseRemaining: currentRemaining(),
+    checks: state.checks,
+    sectionMs: state.sectionMs,
     ...extra,
   });
 }
 
+/** Practice: time left in each phase right now (the running one from its deadline). */
+function currentRemaining() {
+  if (state.mode !== 'practice') return null;
+  const remaining = [...(state.phaseRemaining || PHASES.map((phase) => phase.durationMs))];
+  if (!state.paused && state.phaseDeadline > 0) remaining[state.phaseIndex] = Math.max(0, state.phaseDeadline - Date.now());
+  return remaining;
+}
+
 function persistSession() {
   if (state.view !== 'taking') return;
+  accrueSectionTime();
   writeExamSession(sittingSnapshot());
 }
 
-/** True once the current phase's clock has run out: answers are frozen. */
-function phaseExpired() {
-  return state.view === 'taking' && state.phaseDeadline > 0 && state.phaseDeadline <= Date.now();
+/** Count the time since the last tick towards the section on screen (visible, running pages only). */
+function accrueSectionTime(now = Date.now()) {
+  const last = state.lastTick;
+  state.lastTick = now;
+  if (!last || state.view !== 'taking' || state.paused || !state.activeSectionId) return;
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+  const delta = Math.min(5_000, Math.max(0, now - last));
+  state.sectionMs[state.activeSectionId] = (state.sectionMs[state.activeSectionId] || 0) + delta;
 }
 
-function resetForNewExam() {
+/** True once the current phase's clock has run out: answers are frozen (real mode only). */
+function phaseExpired() {
+  return state.mode !== 'practice' && state.view === 'taking' && state.phaseDeadline > 0 && state.phaseDeadline <= Date.now();
+}
+
+function resetForNewExam(mode = 'real') {
+  state.mode = mode === 'practice' ? 'practice' : 'real';
+  state.phaseRemaining = state.mode === 'practice' ? PHASES.map((phase) => phase.durationMs) : null;
+  state.paused = false;
+  state.checks = new Map();
+  state.checking = new Set();
+  state.checkErrors = new Map();
+  state.checksUnavailable = '';
+  state.sectionMs = {};
+  state.lastTick = Date.now();
+  state.audioStarted = false;
+  state.overtime = false;
+  state.reviewAdded = null;
+  state.resultNotice = '';
   state.advanceArmed = false;
   state.phaseIndex = 0;
   state.phaseDeadline = Date.now() + PHASES[0].durationMs;
@@ -237,12 +315,31 @@ async function restoreFromSession(snapshot, token) {
     state.content = data;
     state.audioUrls = examAudioUrls(snapshot.level, snapshot.sitting);
 
-    // Restore position and clock. The deadline is absolute, so time spent
-    // with the tab closed still counts — resuming does not hand back a fresh
-    // 105 minutes.
+    // Restore position and clock. In a real sitting the deadline is absolute, so time
+    // spent with the tab closed still counts — resuming does not hand back a fresh 105
+    // minutes. A practice sitting comes back paused, its clock where it was left.
+    const extra = practiceFromSnapshot(snapshot);
+    state.mode = extra.mode;
     state.phaseIndex = Math.min(PHASES.length - 1, Math.max(0, Number(snapshot.phaseIndex) || 0));
-    state.phaseDeadline = Number(snapshot.phaseDeadline) || (Date.now() + PHASES[state.phaseIndex].durationMs);
     state.answers = answersFromSnapshot(snapshot);
+    state.checks = extra.checks;
+    state.checking = new Set();
+    state.checkErrors = new Map();
+    state.checksUnavailable = '';
+    state.sectionMs = { ...extra.sectionMs };
+    state.lastTick = Date.now();
+    state.audioStarted = state.phaseIndex > 0 && state.mode !== 'practice';
+    state.overtime = false;
+    state.reviewAdded = null;
+    if (state.mode === 'practice') {
+      state.phaseRemaining = extra.phaseRemaining || PHASES.map((phase) => phase.durationMs);
+      state.paused = true;
+      state.phaseDeadline = 0;
+    } else {
+      state.phaseRemaining = null;
+      state.paused = false;
+      state.phaseDeadline = Number(snapshot.phaseDeadline) || (Date.now() + PHASES[state.phaseIndex].durationMs);
+    }
     state.audioPartIndex = Math.max(0, Number(snapshot.audioPartIndex) || 0);
     state.activeSectionId = String(snapshot.activeSectionId || '') || firstSectionIdForPhase(state.phaseIndex);
     state.review = null;
@@ -256,7 +353,8 @@ async function restoreFromSession(snapshot, token) {
     // This tab is taking the sitting now: a reload resumes it directly.
     persistSession();
     startPhaseTimer(token);
-    if (state.phaseIndex > 0) playFirstListeningPart();
+    if (state.phaseIndex > 0 && state.mode !== 'practice') playFirstListeningPart();
+    if (state.paused) rootEl?.querySelector('#exam-paused-title')?.focus({ preventScroll: true });
   } catch (err) {
     if (token !== mountToken) return;
     // Preserve the original clock and answers across transient fetch failures.
@@ -281,7 +379,7 @@ async function pickExam(level, sitting, token) {
     // Audio is public on a GitHub Release, so its URLs are derived here rather
     // than signed by exam-fetch — see js/audio-source.js.
     state.audioUrls = examAudioUrls(level, sitting);
-    resetForNewExam();
+    resetForNewExam(state.pickMode);
     state.activeSectionId = firstSectionIdForPhase(0);
     state.view = 'taking';
     claimSitting();
@@ -304,29 +402,98 @@ function firstSectionIdForPhase(phaseIndex) {
 function startPhaseTimer(token) {
   clearTimer();
   if (!rootEl) return;
+  state.lastTick = Date.now();
+  if (state.paused) return;
   timerInterval = setInterval(() => {
-    if (token !== mountToken || state.view !== 'taking') {
+    if (token !== mountToken || state.view !== 'taking' || state.paused) {
       clearTimer();
       return;
     }
+    accrueSectionTime();
     const msLeft = state.phaseDeadline - Date.now();
-    if (msLeft <= 0) {
+    if (msLeft <= 0 && state.mode !== 'practice') {
       clearTimer();
       void advancePhaseOrSubmit(token, true);
       return;
     }
     const el = rootEl?.querySelector('[data-timer]');
-    if (el) el.textContent = formatClock(msLeft);
+    if (el) el.textContent = clockText(msLeft);
+    // Practice: the suggested time is up; the learner may go on, and is told once.
+    if (msLeft <= 0 && !state.overtime) {
+      state.overtime = true;
+      el?.classList.add('is-overtime');
+      const note = rootEl?.querySelector('[data-exam-overtime]');
+      if (note) {
+        note.hidden = false;
+        note.textContent = 'Hết thời gian gợi ý của phần này. Chế độ luyện cho phép làm tiếp; đồng hồ đếm phần quá giờ.';
+      }
+    }
   }, 1000);
+}
+
+/** "12:34", or "+1:05" past the end of a practice phase. */
+function clockText(msLeft) {
+  return msLeft >= 0 || state.mode !== 'practice' ? formatClock(msLeft) : `+${formatClock(-msLeft)}`;
+}
+
+/** Practice: stop the clock (and the audio) and hide the questions until "Tiếp tục". */
+function pauseSitting() {
+  if (state.mode !== 'practice' || state.paused || state.view !== 'taking') return;
+  accrueSectionTime();
+  state.phaseRemaining = currentRemaining();
+  state.paused = true;
+  state.phaseDeadline = 0;
+  clearTimer();
+  try { rootEl?.querySelector('audio[data-exam-audio]')?.pause(); } catch { /* no audio */ }
+  persistSession();
+  paint();
+  rootEl?.querySelector('#exam-paused-title')?.focus({ preventScroll: true });
+}
+
+function resumeSitting(token) {
+  if (state.mode !== 'practice' || !state.paused) return;
+  const remaining = state.phaseRemaining || PHASES.map((phase) => phase.durationMs);
+  state.paused = false;
+  state.phaseDeadline = Date.now() + Number(remaining[state.phaseIndex] ?? PHASES[state.phaseIndex].durationMs);
+  state.overtime = state.phaseDeadline <= Date.now();
+  state.lastTick = Date.now();
+  paint();
+  persistSession();
+  startPhaseTimer(token);
+  rootEl?.querySelector('[data-timer]')?.closest('.exam-timer-bar')?.querySelector('[data-action="exam-pause"]')?.focus({ preventScroll: true });
+}
+
+/** Practice: move to another phase, keeping each phase's own clock. */
+function switchPracticePhase(index, token) {
+  const remaining = currentRemaining() || PHASES.map((phase) => phase.durationMs);
+  state.phaseRemaining = remaining;
+  accrueSectionTime();
+  state.phaseIndex = index;
+  state.activeSectionId = firstSectionIdForPhase(index);
+  state.paused = false;
+  state.phaseDeadline = Date.now() + Number(remaining[index] ?? PHASES[index].durationMs);
+  state.overtime = state.phaseDeadline <= Date.now();
+  state.advanceArmed = false;
+  try { rootEl?.querySelector('audio[data-exam-audio]')?.pause(); } catch { /* no audio */ }
+  paint();
+  startPhaseTimer(token);
+  persistSession();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 /** Called on manual "next phase / submit" click, or automatically at 0:00. */
 async function advancePhaseOrSubmit(token, auto = false) {
   if (state.phaseIndex < PHASES.length - 1) {
+    if (state.mode === 'practice') {
+      switchPracticePhase(state.phaseIndex + 1, token);
+      return;
+    }
+    accrueSectionTime();
     state.phaseIndex += 1;
     state.activeSectionId = firstSectionIdForPhase(state.phaseIndex);
     state.phaseDeadline = Date.now() + PHASES[state.phaseIndex].durationMs;
     state.audioPartIndex = 0;
+    state.audioMaxTime = 0;
     if (auto) state.submitError = '';
     paint();
     startPhaseTimer(token);
@@ -391,6 +558,33 @@ function captureAudioState() {
  */
 function installSeekGuard(el) {
   if (!el) return;
+  // Practice mode replays freely.
+  if (state.mode === 'practice') return;
+  el.addEventListener('play', () => {
+    if (state.audioStarted) return;
+    state.audioStarted = true;
+    rootEl?.querySelector('[data-exam-audio-start]')?.remove();
+    const status = rootEl?.querySelector('[data-exam-audio-status]');
+    if (status) status.textContent = 'Đang phát — như thi thật, không dừng hay tua lại được.';
+  });
+  el.addEventListener('timeupdate', () => {
+    const bar = rootEl?.querySelector('[data-exam-audio-progress]');
+    if (!bar || !Number.isFinite(el.duration) || el.duration <= 0) return;
+    const parts = Math.max(1, state.audioUrls.length);
+    const value = Math.round(((state.audioPartIndex + el.currentTime / el.duration) / parts) * 100);
+    bar.setAttribute('aria-valuenow', String(value));
+    bar.style.setProperty('--meter', `${value}%`);
+  });
+  // The real exam never stops the recording: a pause from outside the page (a media
+  // key, the OS) is answered by playing on.
+  el.addEventListener('pause', () => {
+    if (state.audioStarted && !el.ended && state.view === 'taking' && !state.paused) {
+      el.play().catch(() => {
+        const status = rootEl?.querySelector('[data-exam-audio-status]');
+        if (status) status.textContent = 'Âm thanh bị dừng ngoài ý muốn — bấm "Phát tiếp" để nghe tiếp từ chỗ đang dừng.';
+      });
+    }
+  });
   el.addEventListener('timeupdate', () => {
     if (Number.isFinite(el.currentTime) && el.currentTime > state.audioMaxTime) {
       state.audioMaxTime = el.currentTime;
@@ -413,6 +607,7 @@ function applyAudioState(saved) {
   const el = rootEl?.querySelector('audio[data-exam-audio]');
   if (!el) return;
   el.onended = handleAudioPartEnded;
+  el.volume = audioVolume;
   installSeekGuard(el);
   if (saved) {
     el.currentTime = saved.currentTime;
@@ -429,6 +624,8 @@ async function submitExam(token, auto = false) {
   // state, and painted if the exam screen is open. Only an account switch
   // (resetExamAccount replaces `state`) makes it someone else's.
   const sitting = state;
+  accrueSectionTime();
+  if (state.mode === 'practice' && !state.paused) state.phaseRemaining = currentRemaining();
   sitting.submitting = true;
   state.submitError = auto ? 'Hết giờ — đang tự động nộp bài…' : '';
   paint();
@@ -446,20 +643,39 @@ async function submitExam(token, auto = false) {
     // separate opt-in step (see requestDetailedReview), fetched only if the
     // user clicks "Xem chi tiết" on the score screen. An empty answer sheet
     // (the clock ran out first) is graded too.
-    const review = await invokeExamFn('exam-review', { level: sitting.level, sitting: sitting.sitting, answers });
+    const review = await invokeExamFn('exam-review', {
+      level: sitting.level, sitting: sitting.sitting, answers,
+      // v57, informational: an older server ignores both.
+      mode: sitting.mode, section_ms: { ...sitting.sectionMs },
+    });
     // The exam is graded and recorded — the resume snapshot is spent, even if
     // the learner has already moved on to another page.
     if (getExamSessionOwner() === owner) clearExamSession();
     if (sitting !== state) return;
-    state.review = review;
+    // An older server sends no estimate, mode or times: the results still show them,
+    // the estimate computed here from the graded score (js/exam-score.js).
+    state.review = {
+      ...review,
+      mode: review.mode === 'practice' || review.mode === 'real' ? review.mode : state.mode,
+      section_ms: review.section_ms && typeof review.section_ms === 'object' ? review.section_ms : { ...state.sectionMs },
+    };
+    state.resultContent = state.content;
+    state.resultMeta = { level: state.level, sitting: state.sitting, mode: state.review.mode };
+    state.reviewAdded = null;
+    state.resultNotice = '';
+    const estimate = isEstimate(review.estimate) ? review.estimate : estimateFromScore(review.score);
     examHistoryStore.add({
       id: review.session_id,
       detailed_review: review.detailed_review,
       jlpt_level: state.level,
       score: review.score,
       source_file: state.sitting,
-      created_at: new Date().toISOString(),
+      created_at: review.timestamp || new Date().toISOString(),
+      ...(estimate ? { estimate } : {}),
+      mode: state.review.mode,
+      section_ms: state.review.section_ms,
     });
+    state.history = examHistoryStore.get();
     state.retest = { answers: new Map() };
     state.submitPending = false;
     state.submitError = '';
@@ -492,9 +708,100 @@ function submitSavedSitting(snapshot, token) {
   state.activeSectionId = String(snapshot.activeSectionId || '');
   state.audioPartIndex = Math.max(0, Number(snapshot.audioPartIndex) || 0);
   state.answers = answersFromSnapshot(snapshot);
+  const extra = practiceFromSnapshot(snapshot);
+  state.mode = extra.mode;
+  state.checks = extra.checks;
+  state.sectionMs = { ...extra.sectionMs };
+  state.phaseRemaining = extra.phaseRemaining;
+  state.paused = true;
+  state.lastTick = 0;
+  // The questions are not loaded on this path: the results fetch them afterwards.
+  if (state.content?.sitting !== snapshot.sitting || state.content?.level !== snapshot.level) state.content = null;
   state.submitPending = true;
   state.discardArmed = false;
-  void submitExam(token, false);
+  void submitExam(token, false).then(() => { if (state.view === 'score') void ensureResultContent(token); });
+}
+
+/** The results screen shows each wrong question's text and makes cards from it: fetch the
+ *  sitting (exam-fetch, no key) when it is not already in memory. Best effort. */
+async function ensureResultContent(token) {
+  const meta = state.resultMeta;
+  if (!meta || state.resultContent) return;
+  const sitting = state;
+  try {
+    const data = await invokeExamFn('exam-fetch', { level: meta.level, sitting: meta.sitting });
+    validateExam(data, meta.level, meta.sitting);
+    if (sitting !== state || state.resultMeta !== meta) return;
+    state.resultContent = data;
+  } catch {
+    if (sitting !== state || state.resultMeta !== meta) return;
+    state.resultNotice = 'Chưa tải được đề để hiện nội dung câu hỏi và tạo thẻ ôn. Kiểm tra mạng rồi mở lại kết quả.';
+  }
+  if (token === mountToken && sitting === state && (state.view === 'score' || state.view === 'review')) paint();
+}
+
+/** Open a past attempt's results from the history list. */
+async function openAttempt(id, token) {
+  if (!id || state.openingAttempt) return;
+  const sitting = state;
+  state.openingAttempt = id;
+  state.historyNotice = '';
+  paint();
+  try {
+    const sb = await getClient();
+    const user = sb ? await currentUser() : null;
+    if (!user) throw new Error('Chưa đăng nhập.');
+    const row = await fetchExamAttempt(sb, user.id, id);
+    if (sitting !== state) return;
+    if (!row) throw new Error('Không tìm thấy lượt thi này.');
+    state.review = {
+      session_id: row.id,
+      timestamp: row.created_at,
+      jlpt_level: row.jlpt_level,
+      source_file: row.source_file,
+      score: row.score,
+      detailed_review: Array.isArray(row.detailed_review) ? row.detailed_review : [],
+      weakness_tags: Array.isArray(row.weakness_tags) ? row.weakness_tags : [],
+      retest_generated: row.retest_generated === true,
+      retest_questions: row.retest_questions || null,
+      estimate: isEstimate(row.estimate) ? row.estimate : attemptEstimate(row),
+      mode: row.mode === 'practice' ? 'practice' : 'real',
+      section_ms: row.section_ms && typeof row.section_ms === 'object' ? row.section_ms : {},
+    };
+    state.resultMeta = { level: row.jlpt_level, sitting: row.source_file, mode: state.review.mode };
+    state.resultContent = state.content?.level === row.jlpt_level && state.content?.sitting === row.source_file ? state.content : null;
+    state.reviewAdded = null;
+    state.resultNotice = '';
+    state.explainError = '';
+    state.retest = { answers: new Map() };
+    state.view = 'score';
+    paint();
+    rootEl?.querySelector('[data-route-heading]')?.focus?.({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+    void ensureResultContent(token);
+  } catch (err) {
+    if (sitting !== state) return;
+    state.historyNotice = `Chưa mở được lượt thi này: ${err instanceof Error ? err.message : String(err)}`;
+  } finally {
+    if (sitting === state) {
+      state.openingAttempt = '';
+      if (state.view === 'picker') paint();
+    }
+  }
+}
+
+/** "Ôn lại các câu sai": the wrong answers of the results on screen become review cards. */
+function addWrongToReview() {
+  const meta = state.resultMeta;
+  if (!meta || !state.review || !state.resultContent) return;
+  const existingKeys = new Set(learningState.getStoredReviews().map((review) => review.key));
+  const { items, skipped } = buildExamReviewItems({
+    review: state.review, content: state.resultContent, level: meta.level, sitting: meta.sitting, existingKeys,
+  });
+  for (const item of items) learningState.recordReview({ ...item, now: new Date() });
+  state.reviewAdded = { count: items.length, skippedAudio: skipped.audio, existing: skipped.existing };
+  paint();
+  rootEl?.querySelector('.exam-review-added')?.focus?.();
 }
 
 async function requestDetailedReview(token) {
@@ -507,7 +814,14 @@ async function requestDetailedReview(token) {
   try {
     const detailed = await invokeExamFn('exam-review-explain', { attempt_id: sitting.review.session_id });
     if (sitting !== state) return;
-    state.review = detailed;
+    // An older server's answer lacks the v57 fields: keep the ones already shown.
+    const previous = state.review;
+    state.review = {
+      ...detailed,
+      estimate: isEstimate(detailed.estimate) ? detailed.estimate : previous.estimate,
+      mode: detailed.mode || previous.mode,
+      section_ms: detailed.section_ms && Object.keys(detailed.section_ms).length ? detailed.section_ms : previous.section_ms,
+    };
     state.view = 'review';
   } catch (err) {
     if (sitting !== state) return;
@@ -537,9 +851,15 @@ function renderUnfinishedBanner() {
   const answered = Array.isArray(saved.answers) ? saved.answers.length : 0;
   const name = `${esc(saved.level)} · ${esc(saved.sitting)}`;
   const phase = PHASES[Math.min(PHASES.length - 1, Math.max(0, Number(saved.phaseIndex) || 0))];
-  const minutesLeft = Math.max(1, Math.ceil((Number(saved.phaseDeadline) - Date.now()) / 60_000));
+  const practice = saved.mode === 'practice';
+  const left = practice
+    ? Number(Array.isArray(saved.phaseRemaining) ? saved.phaseRemaining[Number(saved.phaseIndex) || 0] : 0)
+    : Number(saved.phaseDeadline) - Date.now();
+  const minutesLeft = Math.max(practice ? 0 : 1, Math.ceil(left / 60_000));
   const text = kind === 'resume'
-    ? `Bạn có bài thi đang làm dở: <strong>${name}</strong> — đã trả lời ${answered} câu, phần ${esc(phase.label)} còn khoảng ${minutesLeft} phút. Đồng hồ vẫn chạy trong lúc bạn rời đi.`
+    ? practice
+      ? `Bạn có bài luyện đang làm dở: <strong>${name}</strong> — đã trả lời ${answered} câu, phần ${esc(phase.label)} còn ${minutesLeft} phút gợi ý. Chế độ luyện dừng đồng hồ khi bạn rời đi.`
+      : `Bạn có bài thi đang làm dở: <strong>${name}</strong> — đã trả lời ${answered} câu, phần ${esc(phase.label)} còn khoảng ${minutesLeft} phút. Đồng hồ vẫn chạy trong lúc bạn rời đi.`
     : `Bài thi <strong>${name}</strong> chưa được nộp${saved.submitPending ? '' : ' và đã hết giờ khi bạn rời đi'} — ${answered} câu trả lời của bạn vẫn được giữ. Nộp bài để xem điểm.`;
   const primary = kind === 'resume'
     ? '<button type="button" class="complete-modal-btn" data-action="exam-resume">Tiếp tục bài thi đang làm</button>'
@@ -551,6 +871,37 @@ function renderUnfinishedBanner() {
       ${kind === 'submit' && state.submitError ? `<p role="alert">${esc(state.submitError)}</p>` : ''}
       <div class="exam-resume-actions">${primary}${discard}</div>
     </section>`;
+}
+
+function renderModePicker() {
+  const option = (value, title, text) => `
+    <label class="exam-mode__option">
+      <input type="radio" name="exam-mode" value="${value}" data-exam-mode${state.pickMode === value ? ' checked' : ''}>
+      <span class="exam-mode__text"><strong>${title}</strong><small>${text}</small></span>
+    </label>`;
+  return `
+    <fieldset class="exam-mode">
+      <legend class="exam-mode__legend">Cách làm bài</legend>
+      <div class="exam-mode__options">
+        ${option('real', 'Thi thật', 'Đồng hồ không dừng, nộp phần nào là xong phần đó, phần nghe phát một lần. Đáp án hiện sau khi nộp cả bài.')}
+        ${option('practice', 'Luyện', 'Tạm dừng được, quay lại phần trước, nghe lại, và xem đáp án từng câu sau khi chọn.')}
+      </div>
+    </fieldset>`;
+}
+
+function historyItem(attempt) {
+  const estimate = attemptEstimate(attempt);
+  const verdict = estimate?.complete ? (estimate.pass ? 'Đạt' : 'Chưa đạt') : '';
+  const canOpen = Boolean(attempt.id) && !String(attempt.id).startsWith('exam:');
+  const opening = state.openingAttempt === attempt.id;
+  return `
+    <li class="exam-history-item">
+      <span class="exam-history-name">${esc(attempt.jlpt_level)} · ${esc(attempt.source_file)}${attempt.mode === 'practice' ? ' <small class="exam-history-mode">luyện</small>' : ''}</span>
+      <span class="exam-history-score">${esc(attempt.score?.total)}/${esc(attempt.score?.max)} (${esc(attempt.score?.percentage)})</span>
+      ${estimate?.complete ? `<span class="exam-history-estimate" data-pass="${estimate.pass ? 'yes' : 'no'}">≈ ${estimate.total}/180 · ${verdict}</span>` : ''}
+      ${canOpen ? `<button type="button" class="learn-link exam-history-open" data-action="exam-open-attempt" data-id="${esc(attempt.id)}"${opening ? ' disabled' : ''}>${opening ? 'Đang mở…' : 'Xem lại'}</button>` : ''}
+      ${attempt.invalidCredits ? '<small class="exam-history-warning">Điểm gốc có câu bỏ trống được tính đúng. Đã loại các câu này khỏi đánh giá và bỏ lượt thi này khỏi xu hướng.</small>' : ''}
+    </li>`;
 }
 
 function renderPicker() {
@@ -568,27 +919,30 @@ function renderPicker() {
     ? ''
     : `<section class="exam-history">
         <h3 class="subheading">Lịch sử thi thử</h3>
+        ${state.historyNotice ? `<p role="alert">${esc(state.historyNotice)}</p>` : ''}
         <ul class="exam-history-list">
-          ${state.history.map((a) => `
-            <li class="exam-history-item">
-              <span>${esc(a.jlpt_level)} · ${esc(a.source_file)}</span>
-              <span class="exam-history-score">${esc(a.score?.total)}/${esc(a.score?.max)} (${esc(a.score?.percentage)})</span>
-              ${a.invalidCredits ? '<small class="exam-history-warning">Điểm gốc có câu bỏ trống được tính đúng. Đã loại các câu này khỏi đánh giá và bỏ lượt thi này khỏi xu hướng.</small>' : ''}
-            </li>`).join('')}
+          ${state.history.map(historyItem).join('')}
         </ul>
       </section>`;
+  const progress = state.history.length
+    ? `<div class="exam-results__progress exam-picker-progress">
+        ${renderExamProgress(state.history, { headingId: 'exam-picker-progress' })}
+        ${renderLikelihood(state.history, { reviews: learningState.getReviews() })}
+      </div>` : '';
 
   rootEl.innerHTML = `
     <section class="exam-page">
       <h2 class="sr-only" data-route-heading>Thi thử JLPT</h2>
       <header class="exam-picker-head">
         <h1 class="section-heading">📝 Thi thử JLPT</h1>
-        <p class="exam-picker-sub">言語知識・読解 105 phút, 聴解 50 phút. Sau khi nộp, bạn nhận điểm ngay và có thể yêu cầu AI giải thích câu sai.</p>
+        <p class="exam-picker-sub">言語知識・読解 105 phút, 聴解 50 phút. Nộp bài xong bạn có ngay điểm ước tính theo thang JLPT (0–180), kết quả theo từng dạng câu hỏi, và thẻ ôn cho câu sai.</p>
       </header>
       ${renderUnfinishedBanner()}
+      ${renderModePicker()}
       ${state.listError ? `<p class="dash-empty-state" role="alert">${esc(state.listError)}</p>` : ''}
       ${listBody}
       ${state.historyError ? '<p role="status">Chưa đồng bộ được lịch sử thi. Dữ liệu đã lưu trên máy vẫn được giữ.</p>' : ''}
+      ${progress}
       ${historyBody}
     </section>`;
 }
@@ -597,55 +951,72 @@ function questionAnswered(section, part, number) {
   return state.answers.has(qKey(section, part, number));
 }
 
+/** Practice mode: the "Xem đáp án" control and the verdict of a checked question. */
+function practiceCheckHtml(key, selected, options) {
+  if (state.view !== 'taking' || state.mode !== 'practice') return '';
+  const check = state.checks.get(key);
+  if (check) {
+    const right = options[check.i];
+    return `<p class="exam-check-result" data-check="${check.c ? 'right' : 'wrong'}" role="status">${check.c
+      ? '✓ Đúng.'
+      : `✗ Chưa đúng — đáp án đúng là (${check.i + 1})${right ? ` <span lang="ja">${renderFurigana(right)}</span>` : ''}.`}</p>`;
+  }
+  const error = state.checkErrors.get(key);
+  if (selected < 0) return '';
+  if (state.checksUnavailable) return error ? `<p class="exam-check-error" role="status">${esc(error)}</p>` : '';
+  const busy = state.checking.has(key);
+  return `<div class="exam-check">
+      <button type="button" class="study-btn exam-check__btn" data-action="exam-check" data-key="${esc(key)}"${busy ? ' disabled' : ''}>${busy ? 'Đang chấm…' : 'Xem đáp án'}</button>
+      ${error ? `<span class="exam-check-error" role="status">${esc(error)}</span>` : ''}
+    </div>`;
+}
+
 function renderQuestionCard(section, part, question, { reveal = false } = {}) {
   const key = qKey(section, part, question.number);
   const selected = reveal ? question.selectedIndex ?? -1 : state.answers.get(key) ?? -1;
-  const correct = reveal ? question.answerIndex : -1;
+  // A practice check shows this one question's key, once it was answered and checked.
+  const check = !reveal && state.mode === 'practice' && state.view === 'taking' ? state.checks.get(key) : null;
+  const shown = reveal || Boolean(check);
+  const correct = reveal ? question.answerIndex : check ? check.i : -1;
   const options = Array.isArray(question.options) ? question.options : [];
   // exam-fetch forwards `audioOnly`; a listening question with no prompt is
   // also treated as audio-only, for content served before that field was
   // allowlisted, rather than render an empty "(3)" with bare options.
   const audioOnly = question.audioOnly === true
     || (section === 'listening' && !String(question.prompt ?? '').trim());
-
-  if (audioOnly) {
-    const buttonsHtml = options.map((option, idx) => {
-      const classes = ['exam-audio-choice'];
-      if (reveal) {
-        if (idx === correct) classes.push('is-correct');
-        else if (idx === selected) classes.push('is-incorrect');
-      } else if (idx === selected) {
-        classes.push('is-selected');
-      }
-      const disabledAttr = reveal ? ' disabled' : '';
-      return `<button type="button" class="${classes.join(' ')}" data-action="quiz-option" data-key="${esc(key)}" data-idx="${idx}"${disabledAttr}>${esc(option)}</button>`;
-    }).join('');
-    return `
-      <div class="quiz-question${reveal ? ' is-answered' : ''}" data-key="${esc(key)}">
-        <div class="quiz-q-text">🎧 (${esc(question.number)}) Nghe rồi chọn đáp án đúng — câu này không in trên đề, giống tờ phiếu trả lời khi thi thật.</div>
-        <div class="exam-audio-choices">${buttonsHtml}</div>
-      </div>`;
-  }
-
-  const optionsHtml = options.map((option, idx) => {
-    const classes = ['quiz-option'];
-    if (reveal) {
+  const optionClasses = (base, idx) => {
+    const classes = [base];
+    if (shown) {
       if (idx === correct) classes.push('is-correct');
       else if (idx === selected) classes.push('is-incorrect');
     } else if (idx === selected) {
       classes.push('is-selected');
     }
-    const disabledAttr = reveal ? ' disabled' : '';
-    return `<button type="button" class="${classes.join(' ')}" data-action="quiz-option" data-key="${esc(key)}" data-idx="${idx}" lang="ja"${disabledAttr}>${renderFurigana(option)}</button>`;
-  }).join('');
+    return classes.join(' ');
+  };
+  const disabledAttr = shown ? ' disabled' : '';
+  const pressed = (idx) => (shown ? '' : ` aria-pressed="${idx === selected}"`);
+
+  if (audioOnly) {
+    const buttonsHtml = options.map((option, idx) => `<button type="button" class="${optionClasses('exam-audio-choice', idx)}" data-action="quiz-option" data-key="${esc(key)}" data-idx="${idx}"${pressed(idx)}${disabledAttr}>${esc(option)}</button>`).join('');
+    return `
+      <div class="quiz-question${shown ? ' is-answered' : ''}" data-key="${esc(key)}">
+        <div class="quiz-q-text">🎧 (${esc(question.number)}) Nghe rồi chọn đáp án đúng — câu này không in trên đề, giống tờ phiếu trả lời khi thi thật.</div>
+        <div class="exam-audio-choices">${buttonsHtml}</div>
+        ${practiceCheckHtml(key, selected, options)}
+      </div>`;
+  }
+
+  const optionsHtml = options.map((option, idx) => `<button type="button" class="${optionClasses('quiz-option', idx)}" data-action="quiz-option" data-key="${esc(key)}" data-idx="${idx}" lang="ja"${pressed(idx)}${disabledAttr}>${renderFurigana(option)}</button>`).join('');
   const explainHtml = reveal && question.explanation
     ? `<div class="quiz-explain" role="status">${esc(question.explanation)}</div>`
     : '';
   return `
-    <div class="quiz-question${reveal ? ' is-answered' : ''}" data-key="${esc(key)}">
+    <div class="quiz-question${shown ? ' is-answered' : ''}" data-key="${esc(key)}">
       <div class="quiz-q-text" lang="ja">(${esc(question.number)}) ${renderFurigana(question.prompt)}</div>
       <div class="quiz-options">${optionsHtml}</div>
       ${explainHtml}
+      ${practiceCheckHtml(key, selected, options)}
     </div>`;
 }
 
@@ -728,11 +1099,41 @@ function renderAudioPlayer() {
   const urls = Array.isArray(state.audioUrls) ? state.audioUrls : [];
   if (urls.length === 0) return '<p class="dash-empty-state">🎧 Chưa có file nghe cho đề này.</p>';
   const src = urls[state.audioPartIndex] || urls[0];
-  const partHint = urls.length > 1 ? ` File dài được chia làm ${urls.length} phần — hết phần này sẽ tự phát tiếp phần sau, không cần bấm gì.` : '';
+  const partHint = urls.length > 1 ? ` File dài được chia làm ${urls.length} phần — hết phần này sẽ tự phát tiếp phần sau.` : '';
+  if (state.mode === 'practice') {
+    return `
+      <div class="exam-audio-player" data-audio-mode="practice">
+        <audio data-exam-audio controls preload="auto" src="${esc(src)}"></audio>
+        <div class="exam-audio-tools">
+          <button type="button" class="study-btn" data-action="exam-audio-back">⟲ Nghe lại 5 giây</button>
+        </div>
+        <p class="exam-audio-hint">Chế độ luyện: tạm dừng, tua lại và nghe lại thoải mái.${esc(partHint)}</p>
+      </div>`;
+  }
+  // Real mode: one playthrough, no pause or rewind — only start (browsers need a press
+  // before sound) and volume. The progress bar shows where the recording is.
   return `
-    <div class="exam-audio-player">
-      <audio data-exam-audio controls preload="auto" src="${esc(src)}"></audio>
-      <p class="exam-audio-hint">Bật âm lượng — audio phát liên tục như thi thật, không tua lại giữa các câu.${esc(partHint)}</p>
+    <div class="exam-audio-player" data-audio-mode="real">
+      <audio data-exam-audio preload="auto" src="${esc(src)}"></audio>
+      <div class="exam-audio-live">
+        ${state.audioStarted ? '' : '<button type="button" class="complete-modal-btn" data-action="exam-audio-start" data-exam-audio-start>▶ Bắt đầu phần nghe</button>'}
+        <div class="exam-audio-progress" role="progressbar" aria-label="Tiến độ phần nghe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-exam-audio-progress><span></span></div>
+        <label class="exam-audio-volume"><span>Âm lượng</span><input type="range" min="0" max="100" step="5" value="${Math.round(audioVolume * 100)}" data-exam-volume aria-label="Âm lượng phần nghe"></label>
+      </div>
+      <p class="exam-audio-hint" data-exam-audio-status aria-live="polite">${state.audioStarted
+        ? 'Đang phát — như thi thật, không dừng hay tua lại được.'
+        : 'Như thi thật: âm thanh phát một lần, liên tục, không dừng hay tua lại.'}${esc(partHint)}</p>
+    </div>`;
+}
+
+let audioVolume = 1;
+
+function renderPausedPanel() {
+  return `
+    <div class="exam-paused" role="region" aria-labelledby="exam-paused-title">
+      <h2 id="exam-paused-title" class="exam-paused__title" tabindex="-1">Đã tạm dừng</h2>
+      <p>Đồng hồ đã dừng${state.phaseRemaining ? ` — phần ${esc(PHASES[state.phaseIndex].label)} còn ${esc(formatClock(Number(state.phaseRemaining[state.phaseIndex]) || 0))}` : ''}. Câu hỏi được ẩn trong lúc dừng.</p>
+      <button type="button" class="complete-modal-btn" data-action="exam-resume-sitting">▶ Làm tiếp</button>
     </div>`;
 }
 
@@ -750,18 +1151,25 @@ function renderTaking() {
     </button>`;
   }).join('') : '';
 
-  const audioHtml = phase.id === 'listening' ? renderAudioPlayer() : '';
+  const practice = state.mode === 'practice';
+  const audioHtml = phase.id === 'listening' && !state.paused ? renderAudioPlayer() : '';
   const partsHtml = activeSection ? activeSection.parts.map((part) => renderPart(activeSection.id, part)).join('') : '';
 
   const totalAnswered = visibleSections.reduce((sum, s) => sum + sectionProgress(s).done, 0);
   const totalQuestions = visibleSections.reduce((sum, s) => sum + sectionProgress(s).total, 0);
   const isLastPhase = state.phaseIndex >= PHASES.length - 1;
-  const msLeft = state.phaseDeadline - Date.now();
-  const unanswered = Math.max(0, totalQuestions - totalAnswered);
+  const msLeft = state.paused
+    ? Number(state.phaseRemaining?.[state.phaseIndex] ?? PHASES[state.phaseIndex].durationMs)
+    : state.phaseDeadline - Date.now();
+  // Practice: the last hand-in covers every section (the learner may have gone back).
+  const openInSitting = practice && isLastPhase
+    ? sections.reduce((sum, s) => sum + sectionProgress(s).total - sectionProgress(s).done, 0)
+    : Math.max(0, totalQuestions - totalAnswered);
+  const unanswered = practice && !isLastPhase ? 0 : openInSitting;
   const armed = state.advanceArmed && unanswered > 0 && !state.submitting && !state.submitPending;
   const advanceLabel = state.submitting ? 'Đang chấm bài…'
     : armed ? `Còn ${unanswered} câu chưa làm · bấm lần nữa để ${isLastPhase ? 'nộp bài' : 'nộp phần này'}`
-      : isLastPhase ? 'Nộp bài & xem kết quả' : 'Nộp phần này → chuyển sang Nghe';
+      : isLastPhase ? 'Nộp bài & xem kết quả' : practice ? 'Sang phần Nghe →' : 'Nộp phần này → chuyển sang Nghe';
   // A part handed in cannot be reopened: while questions are open the top button is quiet,
   // and the first press only asks to press again.
   const advanceButton = (extraClass, quiet = false) => `
@@ -769,120 +1177,59 @@ function renderTaking() {
       ${advanceLabel}
     </button>`;
 
+  const overtime = practice && !state.paused && msLeft <= 0;
+  const practiceTools = practice ? `
+        <button type="button" class="study-btn exam-pause-btn" data-action="${state.paused ? 'exam-resume-sitting' : 'exam-pause'}">${state.paused ? '▶ Làm tiếp' : '⏸ Tạm dừng'}</button>
+        ${state.phaseIndex > 0 ? `<button type="button" class="study-btn" data-action="exam-back-phase">← ${esc(PHASES[0].label)}</button>` : ''}` : '';
+
   rootEl.innerHTML = `
-    <section class="exam-page">
+    <section class="exam-page" data-exam-mode="${practice ? 'practice' : 'real'}">
       <h2 class="sr-only" data-route-heading>Đang thi ${esc(state.level)} ${esc(state.sitting)}</h2>
       <header class="exam-timer-bar">
         <span class="exam-timer-phase">${esc(phase.label)}</span>
-        <span class="exam-timer-clock" data-timer>${formatClock(msLeft)}</span>
+        <span class="exam-mode-badge" data-mode="${practice ? 'practice' : 'real'}">${practice ? 'Luyện' : 'Thi thật'}</span>
+        <span class="exam-timer-clock${overtime ? ' is-overtime' : ''}${state.paused ? ' is-paused' : ''}" data-timer role="timer" aria-label="Thời gian còn lại của phần ${esc(phase.label)}">${clockText(msLeft)}</span>
         <span class="lesson-meta">${totalAnswered}/${totalQuestions} câu</span>
-        ${advanceButton('exam-advance-top', unanswered > 0)}
+        ${practiceTools}
+        ${state.paused ? '' : advanceButton('exam-advance-top', unanswered > 0)}
       </header>
+      <p class="exam-overtime-note" data-exam-overtime role="status"${overtime ? '' : ' hidden'}>${overtime ? 'Hết thời gian gợi ý của phần này. Chế độ luyện cho phép làm tiếp; đồng hồ đếm phần quá giờ.' : ''}</p>
+      ${practice && state.checksUnavailable ? `<p class="exam-check-unavailable" role="status">${esc(state.checksUnavailable)}</p>` : ''}
+      ${state.paused ? renderPausedPanel() : `
       ${renderTracker(visibleSections)}
       ${tabs ? `<div class="category-tabs" role="group" aria-label="Phần thi">${tabs}</div>` : ''}
       ${audioHtml}
-      <div class="exam-questions">${partsHtml}</div>
+      <div class="exam-questions">${partsHtml}</div>`}
       ${state.submitError ? `<p class="dash-empty-state" role="alert">${esc(state.submitError)}</p>` : ''}
-      <footer class="exam-submit-bar">
+      ${state.paused ? '' : `<footer class="exam-submit-bar">
         ${advanceButton()}
-      </footer>
+      </footer>`}
     </section>`;
 }
 
-/** Shown immediately after grading — score is already final at this point
- * (exam-review never calls Gemini). "Xem chi tiết" is the only thing that
- * triggers the AI explanation/weakness/retest generation; "Kết thúc" skips
- * it entirely and the attempt just sits in history as a bare score. */
-function scoreGuidance() {
-  return `<p class="readiness-evidence">Kết quả là tỷ lệ đúng trên các câu có đáp án chấm được. JLPT N2 chính thức dùng điểm chuẩn hóa (0–180), đạt tổng từ 90 và mỗi phần Kiến thức ngôn ngữ, Đọc, Nghe từ 19/60. Không thể quy đổi trực tiếp tỷ lệ này thành điểm JLPT hoặc kết luận đỗ/trượt. <a href="https://www.jlpt.jp/e/guideline/results.html" target="_blank" rel="noopener noreferrer">Quy tắc chính thức</a>.</p>`;
-}
-
-function renderScore() {
+/** The results screen (js/exam-results.js): right after grading, after the AI explanation,
+ *  and for an attempt opened from the history. */
+function renderResultsView() {
   const review = state.review;
   if (!review) return renderPicker();
-  const bySection = review.score?.bySection || {};
-  const sectionRows = Object.entries(bySection).map(([id, v]) => `
-    <div class="stat-item">
-      <div class="stat-value">${esc(v.correct)}/${esc(v.total)}</div>
-      <div class="stat-label">${esc(SECTION_LABELS[id] || id)}</div>
-    </div>`).join('');
-
-  rootEl.innerHTML = `
-    <section class="exam-page">
-      <h2 class="sr-only" data-route-heading>Kết quả thi thử</h2>
-      <header class="exam-review-head">
-        <h1 class="section-heading">Kết quả: ${esc(review.score?.total)}/${esc(review.score?.max)} (${esc(review.score?.percentage)})</h1>
-      </header>
-      <section class="stats-bar">${sectionRows}</section>
-      ${scoreGuidance()}
-      ${state.explainError ? `<p class="dash-empty-state" role="alert">${esc(state.explainError)}</p>` : ''}
-      <footer class="exam-submit-bar">
-        <button type="button" class="complete-modal-btn" data-action="exam-view-detail" ${state.explainLoading ? 'disabled' : ''}>
-          ${state.explainLoading ? 'Đang tạo nhận xét…' : 'Xem chi tiết'}
-        </button>
-        <button type="button" class="tts-btn back-btn" data-action="exam-exit">Kết thúc</button>
-      </footer>
-    </section>`;
+  rootEl.innerHTML = renderResults({
+    review,
+    content: state.resultContent,
+    meta: state.resultMeta || { level: state.level, sitting: state.sitting, mode: state.mode },
+    history: state.history,
+    reviews: learningState.getReviews(),
+    ui: {
+      explainLoading: state.explainLoading,
+      explainError: state.explainError,
+      reviewAdded: state.reviewAdded,
+      notice: state.resultNotice,
+    },
+  });
 }
 
-function renderReview() {
-  const review = state.review;
-  if (!review) return renderPicker();
-  const bySection = review.score?.bySection || {};
-  const sectionRows = Object.entries(bySection).map(([id, v]) => `
-    <div class="stat-item">
-      <div class="stat-value">${esc(v.correct)}/${esc(v.total)}</div>
-      <div class="stat-label">${esc(SECTION_LABELS[id] || id)}</div>
-    </div>`).join('');
-
-  // exam-review explains (and reveals the key for) only questions answered
-  // wrong; a question left blank carries no correct_answer or explanation.
-  const rows = (review.detailed_review || []).filter((r) => !r.is_correct);
-  const wrongItems = rows.filter(isAnsweredReviewRow);
-  const blankItems = rows.filter((r) => !isAnsweredReviewRow(r));
-  const wrongHtml = wrongItems.map((r) => `
-        <article class="exam-review-item">
-          <div class="exam-review-id">${esc(r.question_id)}</div>
-          <div class="correction-original">Bạn chọn: ${esc(r.user_answer)}</div>
-          ${r.correct_answer ? `<div class="correction-fixed">Đáp án đúng: ${esc(r.correct_answer)}</div>` : ''}
-          ${r.explanation ? `<p class="exam-review-explain">${esc(r.explanation)}</p>` : ''}
-          ${r.remediation_rule ? `<p class="exam-review-rule">📌 ${esc(r.remediation_rule)}</p>` : ''}
-        </article>`).join('');
-  const blankHtml = blankItems.length ? `
-        <h4 class="subheading">Câu bỏ trống (${blankItems.length})</h4>
-        ${blankItems.map((r) => `
-        <article class="exam-review-item exam-review-item--blank">
-          <div class="exam-review-id">${esc(r.question_id)}</div>
-          <div class="correction-original">Bạn chưa trả lời câu này</div>
-        </article>`).join('')}` : '';
-  const reviewHtml = rows.length === 0
-    ? '<p class="dash-empty-state">🎉 Làm đúng hết! Không có câu nào cần xem lại.</p>'
-    : wrongHtml + blankHtml;
-
-  const tagsHtml = (review.weakness_tags || []).length
-    ? `<div class="exam-weakness-tags">${review.weakness_tags.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join('')}</div>`
-    : '';
-
-  const retestCta = review.retest_generated
-    ? `<button type="button" class="complete-modal-btn" data-action="exam-start-retest">Làm bài luyện tập củng cố (${review.retest_questions.length} câu)</button>`
-    : '';
-
-  rootEl.innerHTML = `
-    <section class="exam-page">
-      <h2 class="sr-only" data-route-heading>Kết quả thi thử</h2>
-      <header class="exam-review-head">
-        <h1 class="section-heading">Kết quả: ${esc(review.score?.total)}/${esc(review.score?.max)} (${esc(review.score?.percentage)})</h1>
-      </header>
-      <section class="stats-bar">${sectionRows}</section>
-      ${scoreGuidance()}
-      ${tagsHtml}
-      <h3 class="subheading">Xem lại câu sai</h3>
-      <div class="exam-review-list">${reviewHtml}</div>
-      <footer class="exam-submit-bar">
-        ${retestCta}
-        <button type="button" class="tts-btn back-btn" data-action="exam-exit">← Chọn đề khác</button>
-      </footer>
-    </section>`;
+/** Bars and meters take their size through the CSSOM: the CSP allows no inline style attribute. */
+function applyMeters() {
+  rootEl?.querySelectorAll('[data-meter]').forEach((el) => el.style.setProperty('--meter', `${Math.max(0, Math.min(100, Number(el.dataset.meter) || 0))}%`));
 }
 
 const UNANSWERED_LABEL = '(không trả lời)';
@@ -945,10 +1292,10 @@ function paint() {
   if (state.view === 'restoring') renderRestoring();
   else if (state.view === 'elsewhere') renderElsewhere();
   else if (state.view === 'taking' && state.content) renderTaking();
-  else if (state.view === 'score') renderScore();
-  else if (state.view === 'review') renderReview();
+  else if (state.view === 'score' || state.view === 'review') renderResultsView();
   else if (state.view === 'retest') renderRetest();
   else renderPicker();
+  applyMeters();
   applyAudioState(savedAudio);
 }
 
@@ -956,8 +1303,86 @@ function paint() {
 // Events
 // ---------------------------------------------------------------------------
 
+/** Practice: grade one answered question on the server (exam-check) and show its key. */
+async function checkQuestion(key, token) {
+  if (state.mode !== 'practice' || state.view !== 'taking' || state.checks.has(key) || state.checking.has(key)) return;
+  const selectedIndex = state.answers.get(key);
+  if (!Number.isInteger(selectedIndex)) return;
+  const [section, part, number] = key.split(':');
+  const sitting = state;
+  state.checking.add(key);
+  state.checkErrors.delete(key);
+  paint();
+  try {
+    const data = await invokeExamFn('exam-check', { level: state.level, sitting: state.sitting, section, part, number: Number(number), selectedIndex });
+    if (sitting !== state) return;
+    const check = data?.check;
+    if (check?.gradable === false) {
+      state.checkErrors.set(key, 'Câu này chưa có đáp án để chấm.');
+    } else if (check && Number.isInteger(check.correct_index) && state.answers.get(key) === selectedIndex) {
+      state.checks.set(key, { c: check.is_correct === true, i: check.correct_index });
+      persistSession();
+    }
+  } catch (err) {
+    if (sitting !== state) return;
+    const status = Number(err?.status) || 0;
+    const message = err instanceof Error ? err.message : String(err);
+    if (status === 404 || status === 503 || status === 429 || status === 0) {
+      // No per-question checks on this server now (not deployed yet, allowance spent, offline):
+      // the sitting goes on and every answer shows once it is handed in.
+      state.checksUnavailable = status === 429 ? message : 'Chưa xem được đáp án từng câu lúc này. Bạn cứ làm tiếp — đáp án sẽ hiện khi nộp bài.';
+    } else {
+      state.checkErrors.set(key, message);
+    }
+  } finally {
+    sitting.checking.delete(key);
+    if (sitting === state && token === mountToken) paint();
+  }
+}
+
+function onRootChange(event) {
+  const mode = event.target.closest?.('[data-exam-mode]');
+  if (mode && mode.checked) {
+    state.pickMode = mode.value === 'practice' ? 'practice' : 'real';
+    writeModePreference(state.pickMode);
+  }
+}
+
+function onRootInput(event) {
+  const volume = event.target.closest?.('[data-exam-volume]');
+  if (volume) {
+    audioVolume = Math.max(0, Math.min(1, Number(volume.value) / 100));
+    const el = rootEl?.querySelector('audio[data-exam-audio]');
+    if (el) el.volume = audioVolume;
+  }
+}
+
 function onRootClick(event) {
   const token = mountToken;
+  if (event.target.closest('[data-action="exam-pause"]')) { pauseSitting(); return; }
+  if (event.target.closest('[data-action="exam-resume-sitting"]')) { resumeSitting(token); return; }
+  if (event.target.closest('[data-action="exam-back-phase"]')) {
+    if (state.mode === 'practice' && state.phaseIndex > 0) switchPracticePhase(0, token);
+    return;
+  }
+  const checkBtn = event.target.closest('[data-action="exam-check"]');
+  if (checkBtn) { void checkQuestion(checkBtn.getAttribute('data-key') || '', token); return; }
+  if (event.target.closest('[data-action="exam-audio-start"]')) {
+    const el = rootEl?.querySelector('audio[data-exam-audio]');
+    el?.play().catch(() => {
+      const status = rootEl?.querySelector('[data-exam-audio-status]');
+      if (status) status.textContent = 'Trình duyệt chưa phát được âm thanh. Kiểm tra loa hoặc mạng rồi bấm lại.';
+    });
+    return;
+  }
+  if (event.target.closest('[data-action="exam-audio-back"]')) {
+    const el = rootEl?.querySelector('audio[data-exam-audio]');
+    if (el && state.mode === 'practice') el.currentTime = Math.max(0, el.currentTime - 5);
+    return;
+  }
+  const openBtn = event.target.closest('[data-action="exam-open-attempt"]');
+  if (openBtn) { void openAttempt(openBtn.getAttribute('data-id') || '', token); return; }
+  if (event.target.closest('[data-action="exam-add-review"]')) { addWrongToReview(); return; }
   const pick = event.target.closest('[data-action="pick-exam"]');
   if (pick) {
     void pickExam(pick.getAttribute('data-level'), pick.getAttribute('data-sitting'), token);
@@ -1040,7 +1465,10 @@ function onRootClick(event) {
     }
     // Time is up for this phase: the answers stand as they are (the timer is
     // submitting them, or a failed submission waits for a retry).
-    if (phaseExpired() || state.submitting) return;
+    if (phaseExpired() || state.submitting || state.paused) return;
+    // Practice: a checked question's answer stands (its key is on screen).
+    if (state.checks.has(key)) return;
+    state.checkErrors.delete(key);
     state.advanceArmed = false;
     state.answers.set(key, idx);
     paint();
@@ -1052,6 +1480,11 @@ function onRootClick(event) {
     clearTimer();
     releaseSitting();
     state.view = 'picker';
+    state.review = null;
+    state.resultMeta = null;
+    state.resultContent = null;
+    state.reviewAdded = null;
+    state.explainError = '';
     // The learner explicitly abandoned the sitting — the resume snapshot
     // must go too, otherwise a later "Thi thử" would revive it.
     clearExamSession();
@@ -1066,8 +1499,10 @@ function onRootClick(event) {
   }
   const advance = event.target.closest('[data-action="exam-advance"]');
   if (advance) {
-    const visible = (state.content?.sections || []).filter((section) => PHASES[state.phaseIndex].sectionIds.includes(section.id));
-    const unanswered = visible.reduce((sum, section) => { const { total, done } = sectionProgress(section); return sum + total - done; }, 0);
+    const practice = state.mode === 'practice';
+    const lastPhase = state.phaseIndex >= PHASES.length - 1;
+    const visible = (state.content?.sections || []).filter((section) => (practice && lastPhase) || PHASES[state.phaseIndex].sectionIds.includes(section.id));
+    const unanswered = practice && !lastPhase ? 0 : visible.reduce((sum, section) => { const { total, done } = sectionProgress(section); return sum + total - done; }, 0);
     if (unanswered > 0 && !state.advanceArmed && !state.submitting && !state.submitPending) {
       state.advanceArmed = true;
       const top = advance.classList.contains('exam-advance-top');
@@ -1096,6 +1531,8 @@ export function renderExam(root) {
   // A restore abandoned by an earlier mount never finished: start over.
   if (state.view === 'restoring') state.view = 'picker';
   root.addEventListener('click', onRootClick);
+  root.addEventListener('change', onRootChange);
+  root.addEventListener('input', onRootInput);
 
   // A closed tab, a backgrounded tab on mobile, or a swipe-away must still
   // leave a resumable snapshot behind. Wired before the resume branch so a
@@ -1124,6 +1561,8 @@ export function renderExam(root) {
     // Late history and grading responses must not repaint the next route.
     rootEl = null;
     root.removeEventListener('click', onRootClick);
+    root.removeEventListener('change', onRootChange);
+    root.removeEventListener('input', onRootInput);
     window.removeEventListener('pagehide', onPageHide);
     window.removeEventListener('visibilitychange', onPageHide);
     unsubscribeOwner();

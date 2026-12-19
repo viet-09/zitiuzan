@@ -28,6 +28,35 @@ const defaultStorage = () => globalThis.localStorage;
 const tabStorage = () => globalThis.sessionStorage;
 
 const MAX_ANSWERS = 400;
+const SECTION_IDS = ['vocab_grammar', 'reading', 'listening'];
+
+/** v57: how the sitting is taken. 'practice' pauses, goes back and shows answers; 'real' does none of it. */
+export const EXAM_MODES = Object.freeze(['real', 'practice']);
+
+function cleanRemaining(value) {
+  if (!Array.isArray(value)) return null;
+  const out = value.slice(0, 2).map((ms) => Math.max(0, Math.round(Number(ms) || 0)));
+  return out.length === 2 ? out : null;
+}
+
+function cleanSectionMs(value) {
+  const out = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  for (const id of SECTION_IDS) {
+    const ms = Number(value[id]);
+    if (Number.isFinite(ms) && ms > 0) out[id] = Math.min(4 * 3_600_000, Math.round(ms));
+  }
+  return out;
+}
+
+/** Practice checks kept with the sitting: [key, { c: right?, i: right option }] — the learner's own, after each check. */
+function cleanChecks(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry) => Array.isArray(entry) && typeof entry[0] === 'string' && entry[1] && typeof entry[1] === 'object'
+    && Number.isInteger(entry[1].i) && entry[1].i >= 0)
+    .slice(0, MAX_ANSWERS)
+    .map(([key, check]) => [key, { c: check.c === true, i: check.i }]);
+}
 
 // The account the app currently considers signed in. The snapshot lives in
 // sessionStorage, which outlives a sign-out/sign-in in the same tab, so
@@ -85,6 +114,14 @@ export function toSessionSnapshot(state) {
     activeSectionId: String(state.activeSectionId || ''),
     answers: answers.slice(0, MAX_ANSWERS),
     audioPartIndex: Math.max(0, Number(state.audioPartIndex) || 0),
+    // v57: practice mode keeps its own clock per phase (it stops while paused or away),
+    // the checks it showed, and both modes the time spent per section.
+    ...(state.mode === 'practice' ? {
+      mode: 'practice',
+      phaseRemaining: cleanRemaining(state.phaseRemaining) || [0, 0],
+      checks: cleanChecks(state.checks instanceof Map ? [...state.checks.entries()] : state.checks),
+    } : {}),
+    ...(Object.keys(cleanSectionMs(state.sectionMs)).length ? { sectionMs: cleanSectionMs(state.sectionMs) } : {}),
     // Set when a submission failed (offline, 429): the answers wait here,
     // past the deadline if need be, until they are submitted.
     ...(state.submitPending ? { submitPending: true } : {}),
@@ -177,9 +214,22 @@ export function isSessionSubmittable(snapshot, now = Date.now()) {
  */
 export function isSessionResumable(snapshot, now = Date.now()) {
   if (!snapshot || snapshot.submitPending) return false;
+  // A practice sitting has no hard deadline: its clock stops while the learner is away.
+  if (snapshot.mode === 'practice') return true;
   const deadline = Number(snapshot.phaseDeadline) || 0;
   if (!deadline) return false;
   return deadline > now;
+}
+
+/** The v57 fields of a stored snapshot, cleaned: mode, per-phase clock, checks, section times. */
+export function practiceFromSnapshot(snapshot) {
+  const mode = snapshot?.mode === 'practice' ? 'practice' : 'real';
+  return {
+    mode,
+    phaseRemaining: cleanRemaining(snapshot?.phaseRemaining),
+    checks: new Map(cleanChecks(snapshot?.checks)),
+    sectionMs: cleanSectionMs(snapshot?.sectionMs),
+  };
 }
 
 /** Rebuild the answers map from a stored snapshot. */
