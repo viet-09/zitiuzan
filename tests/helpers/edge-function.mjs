@@ -50,6 +50,8 @@ export function loadEdgeFunction(name, { createClient, env = {}, fetch: fakeFetc
       serve: (fn) => { handler = fn; },
     },
     Request, Response, Headers, URL, AbortSignal, JSON, Math, Date: ClockDate, Map, Set, Promise, Array, Object, Number, String, Boolean, Error,
+    // v58: the proxy hashes prompts and cache keys with Web Crypto.
+    crypto: globalThis.crypto, TextEncoder, Uint8Array, Intl,
     console: { log() {}, warn() {}, error() {} },
     fetch: fakeFetch ?? (async () => { throw new Error('network disabled in tests'); }),
   };

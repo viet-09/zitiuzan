@@ -11,6 +11,7 @@ import {
   clearVoiceTranscript,
 } from './store.js';
 import { createLiveSession, getLiveSupport } from './live.js';
+import { LEGACY_VOICE_REVIEW_SYSTEM as REVIEW_SYSTEM, VOICE_SCHEMAS, legacyVoiceSystem } from './tutor-prompt.js';
 import { getClient, SESSION_EXPIRED_MESSAGE, storedSessionUser } from './supabase.js';
 import { isPreview } from './preview-mode.js';
 
@@ -55,63 +56,9 @@ export function shouldReconnectLive({ error, wasActive, connectedAt, attempts, n
 let liveReconnects = 0;
 let liveConnectedAt = 0;
 
-// ---------------------------------------------------------------------------
-// Gemini response schemas
-// ---------------------------------------------------------------------------
-
-const OPENING_SCHEMA = {
-  type: 'OBJECT',
-  properties: {
-    correction: { type: 'STRING' },
-    reply: { type: 'STRING' },
-    replyFurigana: { type: 'STRING' },
-    vi: { type: 'STRING' },
-  },
-  required: ['correction', 'reply', 'replyFurigana', 'vi'],
-};
-
-const TURN_SCHEMA = {
-  type: 'OBJECT',
-  properties: {
-    heard: { type: 'STRING' },
-    correction: { type: 'STRING' },
-    reply: { type: 'STRING' },
-    replyFurigana: { type: 'STRING' },
-    vi: { type: 'STRING' },
-  },
-  required: ['heard', 'correction', 'reply', 'replyFurigana', 'vi'],
-};
-
-const REVIEW_SCHEMA = {
-  type: 'OBJECT',
-  properties: {
-    overallVi: { type: 'STRING' },
-    score: { type: 'NUMBER' },
-    corrections: {
-      type: 'ARRAY',
-      items: {
-        type: 'OBJECT',
-        properties: {
-          original: { type: 'STRING' },
-          corrected: { type: 'STRING' },
-          explainVi: { type: 'STRING' },
-        },
-      },
-    },
-    grammarPointsVi: { type: 'ARRAY', items: { type: 'STRING' } },
-    vocabSuggestions: {
-      type: 'ARRAY',
-      items: {
-        type: 'OBJECT',
-        properties: { jp: { type: 'STRING' }, vi: { type: 'STRING' } },
-      },
-    },
-    encouragementVi: { type: 'STRING' },
-  },
-  required: ['overallVi', 'score', 'corrections', 'grammarPointsVi', 'vocabSuggestions', 'encouragementVi'],
-};
-
-const REVIEW_SYSTEM = 'Bạn là giáo viên N2 khó tính nhưng thân thiện. Đánh giá đoạn hội thoại của người học.';
+// The response schemas and the role-play prompt live in js/tutor-prompt.js: since v58 the
+// server builds them (gemini-proxy, mode voice.*); this copy only reaches a not-yet-updated server.
+const { opening: OPENING_SCHEMA, turn: TURN_SCHEMA, review: REVIEW_SCHEMA } = VOICE_SCHEMAS;
 
 // ---------------------------------------------------------------------------
 // Module state (persists across internal re-renders within the same mount)
@@ -199,22 +146,7 @@ function describeError(err) {
  *   out loud); omitted/false targets the JSON-schema turn-based fallback.
  */
 function buildSystemPrompt(topic, { spoken = false } = {}) {
-  const workflow = [
-    `Bạn là gia sư AI luyện nói tiếng Nhật — kiên nhẫn, nhiệt tình, luôn động viên — đang trò chuyện với người học N2 về chủ đề "${topic.jp}".`,
-    'Làm đúng quy trình này ở mỗi lượt:',
-    '1) Sửa & hướng dẫn: nếu câu vừa nói của người học bị vỡ câu, sai ngữ pháp hoặc không tự nhiên, đưa ngay phiên bản tự nhiên/đúng mà người Nhật thật sự dùng, rồi mời người học lặp lại.',
-    '2) Tiếp tục hội thoại: sau đó hỏi ĐÚNG MỘT câu hỏi ngắn, đơn giản, liên quan chủ đề để duy trì hội thoại tự nhiên.',
-    '3) Tổng hợp: khoảng mỗi 2–3 lượt trao đổi (tự ước lượng dựa trên lịch sử hội thoại), thay vì hỏi câu mới hãy gộp lại ý chính vừa trao đổi thành MỘT câu hoàn chỉnh, trau chuốt, và mời người học lặp lại câu đó để ghi nhớ ngữ cảnh/từ vựng.',
-    'Câu tiếng Nhật ngắn, rõ, dễ nhại lại theo.',
-  ];
-
-  if (spoken) {
-    workflow.push('Đây là hội thoại bằng âm thanh trực tiếp — nói tất cả nội dung trên thành lời tự nhiên (câu sửa + mời lặp lại, rồi câu hỏi hoặc câu tổng hợp), không cần theo format JSON. Không đọc bản dịch tiếng Việt thành tiếng.');
-  } else {
-    workflow.push('Trả về JSON {correction, reply, replyFurigana, vi} — correction = phiên bản sửa tự nhiên/đúng của câu người học vừa nói, chú furigana dạng {漢字|かんじ}, để trống "" nếu không cần sửa; reply = câu nói chính của bạn (câu hỏi tiếp theo, hoặc câu tổng hợp mời lặp lại); replyFurigana = đúng câu reply nhưng chú {漢字|かんじ} cho mỗi từ có kanji; vi = dịch tiếng Việt của reply.');
-  }
-
-  return workflow.join(' ');
+  return legacyVoiceSystem(topic, { spoken });
 }
 
 function transcriptLines(transcript) {

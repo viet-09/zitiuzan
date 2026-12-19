@@ -224,6 +224,38 @@ function examScoringProblems(state) {
   return problems;
 }
 
+const aiTutorQuery = `json_build_object(
+    'has_cache_table', to_regclass('public.ai_explanation_cache') is not null,
+    'has_cache_get_rpc', to_regprocedure('public.ai_cache_get(text)') is not null,
+    'has_cache_put_rpc', to_regprocedure('public.ai_cache_put(text,text,text,integer)') is not null,
+    'cache_rls', coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.ai_explanation_cache')), false),
+    'browser_can_read_cache', coalesce(has_table_privilege('authenticated', to_regclass('public.ai_explanation_cache'), 'SELECT'), false)
+      or coalesce(has_table_privilege('anon', to_regclass('public.ai_explanation_cache'), 'SELECT'), false),
+    'browser_can_use_cache_rpcs', coalesce(has_function_privilege('authenticated', to_regprocedure('public.ai_cache_get(text)'), 'execute'), false)
+      or coalesce(has_function_privilege('anon', to_regprocedure('public.ai_cache_get(text)'), 'execute'), false)
+      or coalesce(has_function_privilege('authenticated', to_regprocedure('public.ai_cache_put(text,text,text,integer)'), 'execute'), false)
+      or coalesce(has_function_privilege('anon', to_regprocedure('public.ai_cache_put(text,text,text,integer)'), 'execute'), false)
+  )`;
+
+/** Human-readable problems in the `ai_tutor` object; empty when all is well. */
+function aiTutorProblems(state) {
+  if (!state) return ['ai tutor checks missing from the result'];
+  const problems = [];
+  for (const key of ['has_cache_table', 'has_cache_get_rpc', 'has_cache_put_rpc', 'cache_rls']) {
+    if (!state[key]) problems.push(`${key}: apply supabase/migrations/20261220120000_ai_tutor.sql`);
+  }
+  if (state.browser_can_read_cache) problems.push('browser_can_read_cache: revoke all on ai_explanation_cache from anon, authenticated');
+  if (state.browser_can_use_cache_rpcs) problems.push('browser_can_use_cache_rpcs: revoke execute on ai_cache_get/ai_cache_put from anon, authenticated');
+  return problems;
+}
+
+function reportAiTutor(state) {
+  const problems = aiTutorProblems(state);
+  console.log('AI TUTOR (20261220120000):', problems.length ? 'PROBLEMS' : 'OK');
+  for (const problem of problems) console.log('  -', problem);
+  if (problems.length) process.exitCode = 1;
+}
+
 function reportExamScoring(state) {
   const problems = examScoringProblems(state);
   console.log('EXAM SCORING (20261220090000):', problems.length ? 'PROBLEMS' : 'OK');
@@ -255,7 +287,8 @@ const verificationQuery = `
     'fsrs_streak', ${fsrsStreakQuery},
     'study_state', ${studyStateQuery},
     'activity_sync', ${activitySyncQuery},
-    'exam_scoring', ${examScoringQuery}
+    'exam_scoring', ${examScoringQuery},
+    'ai_tutor', ${aiTutorQuery}
   ) as verification;
 `;
 
@@ -276,6 +309,7 @@ if (env.SUPABASE_PAT) {
   reportStudyState(row?.verification?.study_state);
   reportActivitySync(row?.verification?.activity_sync);
   reportExamScoring(row?.verification?.exam_scoring);
+  reportAiTutor(row?.verification?.ai_tutor);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -316,5 +350,7 @@ if (env.SUPABASE_PAT) {
   reportActivitySync(activitySync.rows[0].state);
   const examScoring = await client.query(`select ${examScoringQuery} as state;`);
   reportExamScoring(examScoring.rows[0].state);
+  const aiTutor = await client.query(`select ${aiTutorQuery} as state;`);
+  reportAiTutor(aiTutor.rows[0].state);
   await client.end();
 }

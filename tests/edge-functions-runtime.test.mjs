@@ -65,7 +65,7 @@ test('gemini-proxy fails closed when the budget cannot be checked', async () => 
   const client = fakeClient({ rpc: { consume_ai_budget: async () => { throw new Error('db down'); } } });
   const fetch = recordingFetch(() => geminiReply('nope'));
   const handle = loadEdgeFunction('gemini-proxy', { createClient: () => client, fetch });
-  const res = await handle(post({ user: 'hi' }));
+  const res = await handle(post({ mode: 'tutor.chat', user: 'hi' }));
   assert.equal(res.status, 503);
   assert.equal((await res.json()).reason, 'unavailable');
   assert.equal(fetch.calls.length, 0, 'no Gemini call without a durable budget');
@@ -75,7 +75,7 @@ test('gemini-proxy refuses once the shared daily cap is reached', async () => {
   const client = fakeClient({ rpc: { consume_ai_budget: async () => ({ data: -2, error: null }) } });
   const fetch = recordingFetch(() => geminiReply('nope'));
   const handle = loadEdgeFunction('gemini-proxy', { createClient: () => client, fetch, env: { AI_GLOBAL_DAILY_CALLS: '500' } });
-  const res = await handle(post({ user: 'hi' }));
+  const res = await handle(post({ mode: 'tutor.chat', user: 'hi' }));
   assert.equal(res.status, 429);
   assert.equal((await res.json()).reason, 'global');
   assert.equal(client.log.rpc[0].args.p_global_max, 500, 'the cap comes from AI_GLOBAL_DAILY_CALLS');
@@ -94,7 +94,7 @@ test('gemini-proxy sends the key in a header, never in the URL', async () => {
   const client = fakeClient({ rpc: budgetOk });
   const fetch = recordingFetch(() => geminiReply('xin chào'));
   const handle = loadEdgeFunction('gemini-proxy', { createClient: () => client, fetch });
-  const res = await handle(post({ user: 'hi', history: Array.from({ length: 100 }, (_, i) => ({ role: 'user', text: `t${i}` })) }));
+  const res = await handle(post({ mode: 'tutor.chat', user: 'hi', history: Array.from({ length: 100 }, (_, i) => ({ role: 'user', text: `t${i}` })) }));
   assert.equal(res.status, 200);
   assert.equal(fetch.calls.length, 1);
   assert.doesNotMatch(fetch.calls[0].url, /key=|AIza/);
@@ -339,7 +339,7 @@ test('upstream failures never echo a key or an upstream body to the browser', as
   const client = fakeClient({ rpc: budgetOk });
   const fetch = recordingFetch(() => new Response(`quota exceeded for key ${KEY} at https://generativelanguage.googleapis.com/?key=${KEY}`, { status: 400 }));
   const handle = loadEdgeFunction('gemini-proxy', { createClient: () => client, fetch });
-  const res = await handle(post({ user: 'hi' }));
+  const res = await handle(post({ mode: 'tutor.chat', user: 'hi' }));
   assert.equal(res.status, 502);
   const text = await res.text();
   assert.doesNotMatch(text, /AIza|quota exceeded|googleapis/);
@@ -357,7 +357,7 @@ test('a walk down the model chain stops at the deadline instead of running past 
     createClient: () => client, fetch, now: () => clock,
     env: { GEMINI_API_KEYS: 'AIzaKEYONE0000000,AIzaKEYTWO0000000,AIzaKEYTHREE00000' },
   });
-  const res = await handle(post({ user: 'hi' }));
+  const res = await handle(post({ mode: 'tutor.chat', user: 'hi' }));
   assert.equal(res.status, 502);
   assert.equal(fetch.calls.length, 3, 'no attempt starts after 100 s');
   assert.match((await res.json()).error, /Gemini request failed/);

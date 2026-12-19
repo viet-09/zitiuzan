@@ -1783,3 +1783,61 @@ end;
 $$;
 revoke all on function public.consume_exam_checks(uuid, integer) from public, anon, authenticated;
 grant execute on function public.consume_exam_checks(uuid, integer) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- 19. ai_explanation_cache — one day of shared AI explanations (v58).
+-- See supabase/migrations/20261220120000_ai_tutor.sql.
+-- ---------------------------------------------------------------------------
+create table if not exists public.ai_explanation_cache (
+  cache_key   text primary key check (cache_key ~ '^[0-9a-f]{64}$'),
+  mode        text not null check (char_length(mode) between 1 and 40),
+  body        text not null check (char_length(body) between 1 and 16000),
+  hits        integer not null default 0 check (hits >= 0),
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null
+);
+create index if not exists ai_explanation_cache_expires_idx on public.ai_explanation_cache (expires_at);
+alter table public.ai_explanation_cache enable row level security;
+-- No policy: browsers never read or write it, only gemini-proxy (service role) does.
+revoke all on public.ai_explanation_cache from public, anon, authenticated;
+
+-- The cached answer for a key, or null when there is none or it has expired.
+create or replace function public.ai_cache_get(p_key text)
+returns text
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_body text;
+begin
+  update public.ai_explanation_cache
+     set hits = hits + 1
+   where cache_key = p_key and expires_at > now()
+  returning body into v_body;
+  return v_body;
+end;
+$$;
+revoke all on function public.ai_cache_get(text) from public, anon, authenticated;
+grant execute on function public.ai_cache_get(text) to service_role;
+
+-- Stores an answer for p_ttl_seconds (1 minute to 7 days); a later answer for the
+-- same key replaces it. Expired rows are dropped on the way, a few hundred at a time.
+create or replace function public.ai_cache_put(p_key text, p_mode text, p_body text, p_ttl_seconds integer)
+returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if p_key is null or p_key !~ '^[0-9a-f]{64}$' then
+    raise exception 'ai_cache_put: key must be a sha-256 hex digest';
+  end if;
+  if p_ttl_seconds is null or p_ttl_seconds < 60 or p_ttl_seconds > 604800 then
+    raise exception 'ai_cache_put: ttl must be between 60 and 604800 seconds';
+  end if;
+  delete from public.ai_explanation_cache
+   where cache_key in (select cache_key from public.ai_explanation_cache where expires_at <= now() limit 500);
+  insert into public.ai_explanation_cache (cache_key, mode, body, expires_at)
+  values (p_key, p_mode, p_body, now() + make_interval(secs => p_ttl_seconds))
+  on conflict (cache_key) do update
+    set mode = excluded.mode, body = excluded.body, hits = 0,
+        created_at = now(), expires_at = excluded.expires_at;
+end;
+$$;
+revoke all on function public.ai_cache_put(text, text, text, integer) from public, anon, authenticated;
+grant execute on function public.ai_cache_put(text, text, text, integer) to service_role;

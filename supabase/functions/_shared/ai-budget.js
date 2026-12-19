@@ -86,3 +86,38 @@ export async function chargeAiBudget(serviceClient, userId, { globalMax } = {}) 
     return unavailable;
   }
 }
+
+/** The Tokyo calendar day (YYYY-MM-DD) the ledger counts in; Tokyo keeps no daylight saving. */
+export function tokyoDay(now = Date.now()) {
+  return new Date(now + 9 * 60 * 60_000).toISOString().slice(0, 10);
+}
+
+/**
+ * What a learner has left today, for the tutor's "Còn N lượt hỏi AI hôm nay".
+ * @param {number} used calls counted so far today
+ */
+export function budgetSummary(used) {
+  const count = Math.max(0, Math.trunc(Number(used) || 0));
+  return { used: Math.min(count, AI_DAILY_CALLS), limit: AI_DAILY_CALLS, remaining: Math.max(0, AI_DAILY_CALLS - count) };
+}
+
+/**
+ * The learner's count today, read without spending anything. Null when it
+ * cannot be read (the caller then shows nothing rather than a wrong number).
+ * @param {{ from(table: string): any }} serviceClient
+ */
+export async function readAiBudget(serviceClient, userId, now = Date.now()) {
+  if (typeof userId !== 'string' || !UUID.test(userId)) return null;
+  try {
+    const { data, error } = await serviceClient
+      .from('ai_call_ledger')
+      .select('call_count')
+      .eq('user_id', userId)
+      .eq('day', tokyoDay(now))
+      .maybeSingle();
+    if (error) return null;
+    return budgetSummary(data?.call_count ?? 0);
+  } catch {
+    return null;
+  }
+}
