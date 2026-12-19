@@ -318,22 +318,39 @@ export function bookBlank(question) {
   return { before, after, options, correctIndex };
 }
 
-/** How sure it is that `answer` (as printed in an option) is a form of `word`: 0, 2 or 3. */
-function answerMatch(word, answer) {
-  const text = plain(answer);
-  const kana = hira(text);
-  let best = 0;
+const matchKeys = new WeakMap();
+
+/** What an option is compared with, per word (worked out once): its surfaces, readings and stems. */
+function keysOf(word) {
+  let keys = matchKeys.get(word);
+  if (keys) return keys;
+  keys = { surfaces: new Set(), readings: new Set(), stems: [] };
   for (const form of word.forms) {
     const surfaces = [form.jp, form.tail ? plain(form.tail) : ''].filter(Boolean);
-    const readings = [form.reading, form.tail ? readingOfMarkup(form.tail) : ''].filter(Boolean);
-    if (surfaces.includes(text) || readings.some((reading) => hira(reading) === kana)) return 3;
     for (const surface of surfaces) {
+      keys.surfaces.add(surface);
       const stem = /する$/u.test(surface) ? surface.slice(0, -2) : /[うくぐすつぬぶむるい]$/u.test(surface) ? surface.slice(0, -1) : '';
-      const ending = text.slice(stem.length);
-      if (stem && (HAN.test(stem) || stem.length >= 2) && text.startsWith(stem) && ending.length <= 4 && /^[\u3041-\u3096]*$/u.test(ending)) best = Math.max(best, 2);
+      if (stem && (HAN.test(stem) || stem.length >= 2)) keys.stems.push(stem);
     }
+    for (const reading of [form.reading, form.tail ? readingOfMarkup(form.tail) : '']) if (reading) keys.readings.add(hira(reading));
   }
-  return best;
+  matchKeys.set(word, keys);
+  return keys;
+}
+
+/**
+ * How sure it is that an answer (as printed in an option: `text`, and `kana` in hiragana) is
+ * a form of `word`: 3 as written or read, 2 its stem with a kana ending (組む → 組んで), else 0.
+ */
+function answerMatch(word, text, kana) {
+  const keys = keysOf(word);
+  if (keys.surfaces.has(text) || keys.readings.has(kana)) return 3;
+  for (const stem of keys.stems) {
+    if (!text.startsWith(stem)) continue;
+    const ending = text.slice(stem.length);
+    if (ending.length <= 4 && /^[\u3041-\u3096]*$/u.test(ending)) return 2;
+  }
+  return 0;
 }
 
 // --- the index ----------------------------------------------------------------------------
@@ -402,8 +419,9 @@ export function buildVocabIndex({ lessons, getContent, getVietnamese = () => '' 
     (Array.isArray(content.practice) ? content.practice : []).forEach((question, questionIndex) => {
       const blank = bookBlank(question);
       if (!blank) return;
-      const answer = blank.options[blank.correctIndex];
-      const scored = near.map((word) => ({ word, score: answerMatch(word, answer) + (word.lessonId === row.lessonId ? 0.5 : 0) }))
+      const answer = plain(blank.options[blank.correctIndex]);
+      const kana = hira(answer);
+      const scored = near.map((word) => ({ word, score: answerMatch(word, answer, kana) + (word.lessonId === row.lessonId ? 0.5 : 0) }))
         .filter((entry) => entry.score >= 2).sort((a, b) => b.score - a.score);
       const owner = scored[0]?.word;
       if (!owner?.key) return;
