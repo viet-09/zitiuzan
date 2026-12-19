@@ -68,9 +68,54 @@ const OPTIONAL_NAME = { vocab: 'Từ vựng', kanji: 'Hán tự', grammar: 'Ng�
 /** v56: the optional steps left for another day so the session keeps its length; '' when none. */
 export function heldNoteText(optional) {
   const held = (optional?.held || []).map((kind) => OPTIONAL_NAME[kind]).filter(Boolean);
-  if (!held.length) return '';
+  const lessons = optional?.room?.lessons?.length || 0;
+  if (!held.length && !lessons) return '';
   const due = (optional.held || []).some((kind) => kind !== 'dictation');
-  return `Để phiên học không quá dài, hôm nay để dành bước ${held.join(', ')} cho ngày khác.${due ? ' Mục đến hạn của bước đó vẫn nằm trong lịch ôn, không mất đi.' : ''}`;
+  const parts = [];
+  if (held.length) parts.push(`Để phiên học không quá dài, hôm nay để dành bước ${held.join(', ')} cho ngày khác.${due ? ' Mục đến hạn của bước đó vẫn nằm trong lịch ôn, không mất đi.' : ''}`);
+  // v57: room made for today's optional step in a short session.
+  if (lessons) parts.push(`${lessons === 1 ? 'Bài mới cuối' : `${lessons} bài mới cuối`} để sang ngày mai cho vừa thời gian.`);
+  return parts.join(' ');
+}
+
+/** v57: a step's eyebrow names it once: "Từ vựng · khoảng 3 phút", not "Từ vựng · Từ vựng · …". */
+export function stepEyebrow(category, step) {
+  return [category && category !== step.title ? category : '', step.title, `khoảng ${step.minutes} phút`].filter(Boolean).join(' · ');
+}
+
+/** The drill steps of a session: their category and heading, and where the drill mounts. */
+const DRILL_STEPS = {
+  kanji: { category: 'Hán tự', heading: 'Từ Hán tự đến hạn', host: 'kanji-session' },
+  grammar: { category: 'Ngữ pháp', heading: 'Mẫu ngữ pháp đến hạn', host: 'grammar-session' },
+  vocab: { category: 'Từ vựng', heading: 'Từ vựng đến hạn', host: 'vocab-session' },
+};
+
+/**
+ * A drill step (Hán tự, Ngữ pháp, Từ vựng). v57: while it is under way its way out is a quiet
+ * "Bỏ qua bước này" (a phone walk saw a red "Xong, sang bước tiếp" under every question,
+ * one tap from skipping the step); stepDone makes it the next step once every item is answered.
+ */
+export function drillStepMarkup(step) {
+  const drill = DRILL_STEPS[step.kind];
+  return `<p class="eyebrow">${escapeHtml(stepEyebrow(drill.category, step))}</p>
+        <h1 class="section-heading" data-route-heading>${drill.heading}</h1><div class="${drill.host}" data-${drill.host}></div>
+        <div class="review-result__actions"><button type="button" class="study-btn" data-session-skip>Bỏ qua bước này</button></div>`;
+}
+
+function stepDone(root) {
+  const quiet = root.querySelector('[data-session-skip]');
+  if (!quiet) return;
+  // A new button, not the quiet one restyled: no colour transition half-way (contrast).
+  const button = quiet.cloneNode(false);
+  button.className = 'complete-modal-btn';
+  button.textContent = 'Xong, sang bước tiếp';
+  quiet.replaceWith(button);
+  button.focus({ preventScroll: true });
+}
+
+/** v57: a word's answer for the summary — its reading only when it is not the word itself (チラシ). */
+export function mistakeAnswer(word) {
+  return [word.reading && word.reading !== word.jp ? word.reading : '', word.meaning].filter(Boolean).join(' · ') || word.reading || '';
 }
 
 function lessonName(lessonId) {
@@ -259,7 +304,7 @@ export function renderStudySession(root) {
     } else if (step.kind === 'lesson') {
       const { title, category } = lessonName(step.lessonId);
       body = `
-        <p class="eyebrow">${escapeHtml(CATEGORY_NAME[category] || '')} · ${escapeHtml(step.title)} · khoảng ${step.minutes} phút</p>
+        <p class="eyebrow">${escapeHtml(stepEyebrow(CATEGORY_NAME[category] || '', step))}</p>
         <h1 class="section-heading" data-route-heading lang="ja">${renderFurigana(title)}</h1>
         <p>${escapeHtml(LESSON_GUIDE[step.phase] || '')}</p>
         <div class="review-result__actions">
@@ -267,21 +312,11 @@ export function renderStudySession(root) {
           <button type="button" class="study-btn" data-session-skip>Bỏ qua bước này</button>
         </div>`;
     } else if (step.kind === 'dictation') {
-      body = `<p class="eyebrow">Nghe hiểu · ${escapeHtml(step.title)} · khoảng ${step.minutes} phút</p>
+      body = `<p class="eyebrow">${escapeHtml(stepEyebrow('Nghe hiểu', step))}</p>
         <h1 class="section-heading" data-route-heading>Nghe chép</h1><div data-lp-session></div>
         <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-session-skip>Xong, sang bước tiếp</button></div>`;
-    } else if (step.kind === 'kanji') {
-      body = `<p class="eyebrow">Hán tự · ${escapeHtml(step.title)} · khoảng ${step.minutes} phút</p>
-        <h1 class="section-heading" data-route-heading>Từ Hán tự đến hạn</h1><div class="kanji-session" data-kanji-session></div>
-        <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-session-skip>Xong, sang bước tiếp</button></div>`;
-    } else if (step.kind === 'grammar') {
-      body = `<p class="eyebrow">Ngữ pháp · ${escapeHtml(step.title)} · khoảng ${step.minutes} phút</p>
-        <h1 class="section-heading" data-route-heading>Mẫu ngữ pháp đến hạn</h1><div class="grammar-session" data-grammar-session></div>
-        <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-session-skip>Xong, sang bước tiếp</button></div>`;
-    } else if (step.kind === 'vocab') {
-      body = `<p class="eyebrow">Từ vựng · ${escapeHtml(step.title)} · khoảng ${step.minutes} phút</p>
-        <h1 class="section-heading" data-route-heading>Từ vựng đến hạn</h1><div class="vocab-session" data-vocab-session></div>
-        <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-session-skip>Xong, sang bước tiếp</button></div>`;
+    } else if (DRILL_STEPS[step.kind]) {
+      body = drillStepMarkup(step);
     } else {
       body = summaryMarkup(session);
     }
@@ -304,9 +339,9 @@ export function renderStudySession(root) {
           since: session.startedAt,
           onAnswer: (correct, item) => {
             const current = sessionStore.active();
-            if (current) sessionStore.update({ results: addResult(current.results, { kind: 'question', correct, prompt: item.word.jp, correctAnswer: [item.word.reading, item.word.meaning].filter(Boolean).join(' · '), lessonId: item.word.lessonId }) });
+            if (current) sessionStore.update({ results: addResult(current.results, { kind: 'question', correct, prompt: item.word.jp, correctAnswer: mistakeAnswer(item.word), lessonId: item.word.lessonId }) });
           },
-          onDone: () => root.querySelector('[data-session-skip]')?.focus({ preventScroll: true }),
+          onDone: () => stepDone(root),
         });
       });
     }
@@ -321,7 +356,7 @@ export function renderStudySession(root) {
             const current = sessionStore.active();
             if (current) sessionStore.update({ results: addResult(current.results, { kind: 'question', correct, prompt: item.pattern.recall?.prompt || item.pattern.label, correctAnswer: item.pattern.meaningVi || item.pattern.meaningEn, lessonId: item.pattern.lessonId }) });
           },
-          onDone: () => root.querySelector('[data-session-skip]')?.focus({ preventScroll: true }),
+          onDone: () => stepDone(root),
         });
       });
     }
@@ -336,7 +371,7 @@ export function renderStudySession(root) {
             const current = sessionStore.active();
             if (current) sessionStore.update({ results: addResult(current.results, { kind: 'question', correct, prompt: item.word.jp, correctAnswer: item.word.reading, lessonId: item.word.lessonId }) });
           },
-          onDone: () => root.querySelector('[data-session-skip]')?.focus({ preventScroll: true }),
+          onDone: () => stepDone(root),
         });
       });
     }

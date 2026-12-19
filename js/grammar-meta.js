@@ -308,7 +308,8 @@ export const CONTEXT_FITS = Object.freeze([
 ]);
 
 /**
- * Example sentences the drills skip: misprints in the source (安いにだけに, 際にには,
- * しゃべれるいにはならない for しゃべれることにはならない). `<key>:<example index>`.
+ * Example sentences the drills skip: misprints in the source (安いにだけに, 際にには).
+ * `<key>:<example index>`. (g6d3's しゃべれるいには was a transcription slip, not a misprint:
+ * the scan prints しゃべれるようにはならない, and the data now says so.)
  */
-export const SKIP_EXAMPLES = Object.freeze(['g5d4:0:1', 'g7d5:0:0', 'g6d3:0:1']);
+export const SKIP_EXAMPLES = Object.freeze(['g5d4:0:1', 'g7d5:0:0']);

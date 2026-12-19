@@ -13,6 +13,24 @@ const WARMUP_SIZE = 3;
 const CONTEXT_LESSONS = 2;
 const PHASE_MINUTES_PER_ITEM = { warmup: 0.5, review: 1, recall: 0.5 };
 
+/** v57: a mistake this recent comes back even when the daily limit spreads the backlog. */
+export const RECENT_MISTAKE_DAYS = 2;
+
+/**
+ * The records a session may use today: what the daily load plan offers (js/review-load.js
+ * visibleReviews) and, v57, the mistakes of the last RECENT_MISTAKE_DAYS days it would defer.
+ * A 60-day simulation showed a mistake waiting up to 20 days behind a spread backlog; the
+ * session's own caps still bound how many are asked.
+ */
+export function sessionReviews(allReviews, loadPlan, now = new Date()) {
+  const visible = visibleReviews(allReviews, loadPlan);
+  if (!loadPlan?.deferredKeys?.size) return visible;
+  const since = Number(now) - RECENT_MISTAKE_DAYS * 86_400_000;
+  const recent = (Array.isArray(allReviews) ? allReviews : []).filter((review) => loadPlan.deferredKeys.has(review.key)
+    && review.lastResult === 'wrong' && Date.parse(review.lastReviewedAt) >= since);
+  return recent.length ? [...visible, ...recent] : visible;
+}
+
 /** The learner's local calendar day, which is what a "today" session belongs to. */
 export function localDay(now = new Date()) {
   const date = new Date(now);
@@ -30,16 +48,19 @@ const questionStep = (phase, title, items) => items.length && { kind: 'questions
 export function buildStudySession({ lessons, progress = {}, reviews: allReviews = [], minutes = 30, focus = '', startWeeks = {}, examHistory = [], now = new Date(), scheduler = null, lessonsToday = 0 }) {
   const budget = [15, 30, 60, 90].includes(Number(minutes)) ? Number(minutes) : 30;
   const loadPlan = planReviewLoad(allReviews, { now, settings: scheduler });
-  const reviews = visibleReviews(allReviews, loadPlan);
+  const reviews = sessionReviews(allReviews, loadPlan, now);
   const newAllowed = newLessonAllowance({ settings: scheduler, lessonsToday });
   const due = buildMiniTest(reviews, { now, limit: 500, includeRetention: true, includeForms: true });
   const known = due.filter((item) => item.lastResult === 'correct');
   const mistakes = due.filter((item) => item.lastResult !== 'correct');
   const reviewCap = Math.max(3, Math.floor(budget / 3));
   const dueRecords = getDueReviews((reviews || []).filter(isRetentionEvidence), now);
+  // v57: a card missed last time first (then the longest overdue), so a mistake comes back
+  // the next day even when more cards are due than the session can ask.
   const cards = dueRecords.filter((review) => review.source === 'flashcard' && review.prompt && review.correctAnswer)
+    .sort((a, b) => Number(a.lastResult === 'correct') - Number(b.lastResult === 'correct'))
     .slice(0, Math.max(5, Math.round(budget / 2)))
-    .map((review) => ({ reviewKey: review.key, lessonId: review.lessonId, categoryId: review.categoryId, prompt: review.prompt, correctAnswer: review.correctAnswer }));
+    .map((review) => ({ reviewKey: review.key, lessonId: review.lessonId, categoryId: review.categoryId, prompt: review.prompt, correctAnswer: review.correctAnswer, lastResult: review.lastResult === 'correct' ? 'correct' : 'wrong' }));
   const contextLessons = [...new Set(dueRecords
     .filter((review) => review.source === 'lesson-book' && reviewRequiresLesson(review) && !isPracticeForm(review))
     .map((review) => review.lessonId))].slice(0, CONTEXT_LESSONS);
@@ -103,7 +124,7 @@ export function addKanjiStep(plan, { reviews = [], now = new Date(), scheduler =
  */
 function addDueStep(plan, { kind, title, min, max, due }, { reviews = [], now = new Date(), scheduler = null } = {}) {
   if (!plan || !Array.isArray(plan.steps) || plan.steps.some((step) => step.kind === kind)) return plan;
-  const visible = visibleReviews(reviews, planReviewLoad(reviews, { now, settings: scheduler }));
+  const visible = sessionReviews(reviews, planReviewLoad(reviews, { now, settings: scheduler }), now);
   const cards = due(visible, now).slice(0, max);
   if (cards.length < min) return plan;
   return insertDueStep(plan, { kind, phase: kind, title, minutes: OPTIONAL_STEP_MINUTES, keys: cards.map((review) => review.key) });
@@ -189,11 +210,16 @@ export function stepScore(step, day = '', mistakes = 0) {
  *   · each step that applies is a candidate (the due steps as addVocabStep/addKanjiStep/
  *     addGrammarStep build them; `dictation` is the step js/dictation.js addDictationStep
  *     made, or null);
- *   · the highest stepScore go first, at most optionalStepCap(plan.minutes), and only while
- *     the lessons keep MIN_LESSON_MINUTES each (the first one always fits);
+ *   · the highest stepScore go first, at most optionalStepCap(plan.minutes), each only while
+ *     the session keeps its length with MIN_LESSON_MINUTES for every lesson (a due step's
+ *     cards leave the recall step, which gives some of its time back);
+ *   · v57: a turn of the day takes the first place (see below), so no step waits for ever;
+ *   · v57: the first step is made room for when it does not fit: known questions and recall
+ *     cards wait for tomorrow (mistakes never do), then the last new lessons; a step that
+ *     still does not fit waits;
  *   · a due step that is left out leaves its cards in the recall step, so nothing due is lost;
  *   · lesson minutes are worked out again for the time that is left.
- * The plan carries `optional: { cap, chosen: [kind], held: [kind] }`.
+ * The plan carries `optional: { cap, chosen: [kind], held: [kind], room: { questions, cards, lessons } }`.
  */
 export function withOptionalSteps(plan, { reviews = [], now = new Date(), scheduler = null, dictation = null } = {}) {
   if (!plan || !Array.isArray(plan.steps)) return plan;
@@ -208,34 +234,87 @@ export function withOptionalSteps(plan, { reviews = [], now = new Date(), schedu
     .sort((a, b) => b.score - a.score || OPTIONAL_STEP_KINDS.indexOf(a.step.kind) - OPTIONAL_STEP_KINDS.indexOf(b.step.kind));
   const cap = optionalStepCap(plan.minutes);
   const budget = Number(plan.minutes) || 30;
-  const lessons = base.steps.filter((step) => step.kind === 'lesson').length;
-  const fixed = (steps) => steps.filter((step) => step.kind !== 'lesson').reduce((sum, step) => sum + (Number(step.minutes) || 0), 0);
   const chosen = [];
-  for (const { step } of ranked) {
-    if (chosen.length >= cap) break;
-    const minutes = fixed(base.steps) + [...chosen, step].reduce((sum, entry) => sum + entry.minutes, 0);
-    if (chosen.length && budget - minutes < lessons * MIN_LESSON_MINUTES) break;
-    chosen.push(step);
-  }
+  const room = { questions: 0, cards: 0, lessons: [] };
   let next = base;
-  // The due steps in the order they were chosen, after the recall cards; the dictation before the summary.
-  for (const step of chosen.filter((entry) => entry.kind !== 'dictation')) next = insertDueStep(next, step);
-  const listen = chosen.find((entry) => entry.kind === 'dictation');
-  if (listen) {
-    const steps = [...next.steps];
-    const summaryAt = steps.findIndex((entry) => entry.kind === 'summary');
-    steps.splice(summaryAt < 0 ? steps.length : summaryAt, 0, listen);
-    next = { ...next, steps };
+  // v57: a turn of the day, so no step waits for ever behind steps with more due cards (a
+  // 60-day simulation saw Nghe chép chosen once in 58 days of 30 minutes): the candidates take
+  // turns for the first place — every day in a session of two places or more, every other day
+  // in one of 15 minutes. The other places go by need.
+  const day = dayNumber(plan.day);
+  const order = candidates.map((step) => step.kind).sort((a, b) => OPTIONAL_STEP_KINDS.indexOf(a) - OPTIONAL_STEP_KINDS.indexOf(b));
+  const turnKind = !order.length ? '' : cap >= 2 ? order[day % order.length] : day % 2 ? order[Math.floor(day / 2) % order.length] : '';
+  const byNeed = ranked.map((entry) => entry.step);
+  const turnStep = byNeed.find((step) => step.kind === turnKind);
+  const queue = turnStep ? [turnStep, ...byNeed.filter((step) => step !== turnStep)] : byNeed;
+  for (const step of queue) {
+    if (chosen.length >= cap) break;
+    let trial = placeOptionalStep(next, step);
+    const made = { questions: 0, cards: 0, lessons: [] };
+    if (!chosen.length && overBudget(trial, budget) > 0) trial = makeRoom(trial, budget, made);
+    if (overBudget(trial, budget) > 0) continue;
+    next = trial;
+    chosen.push(step);
+    Object.assign(room, { questions: room.questions + made.questions, cards: (room.cards || 0) + made.cards, lessons: [...room.lessons, ...made.lessons] });
   }
+  const lessons = next.steps.filter((step) => step.kind === 'lesson').length;
   if (lessons) {
-    const left = budget - fixed(next.steps);
-    const each = Math.max(3, Math.floor(left / lessons));
+    const each = Math.max(MIN_LESSON_MINUTES, Math.floor((budget - fixedMinutes(next.steps)) / lessons));
     next = { ...next, steps: next.steps.map((step) => (step.kind === 'lesson' ? { ...step, minutes: each } : step)) };
   }
   return {
     ...next,
-    optional: { cap, chosen: chosen.map((step) => step.kind), held: ranked.map((entry) => entry.step.kind).filter((kind) => !chosen.some((step) => step.kind === kind)) },
+    optional: { cap, chosen: chosen.map((step) => step.kind), held: ranked.map((entry) => entry.step.kind).filter((kind) => !chosen.some((step) => step.kind === kind)), room },
   };
+}
+
+/** Minutes of every step but the lessons, whose time is what is left. */
+const fixedMinutes = (steps) => steps.filter((step) => step.kind !== 'lesson').reduce((sum, step) => sum + (Number(step.minutes) || 0), 0);
+
+/** By how many minutes a plan runs past `budget` with MIN_LESSON_MINUTES for each lesson. */
+function overBudget(plan, budget) {
+  const lessons = plan.steps.filter((step) => step.kind === 'lesson').length;
+  return fixedMinutes(plan.steps) + lessons * MIN_LESSON_MINUTES - budget;
+}
+
+/** A due step after the recall cards (before the lessons); the dictation before the summary. */
+function placeOptionalStep(plan, step) {
+  if (step.kind !== 'dictation') return insertDueStep(plan, step);
+  const steps = [...plan.steps];
+  const summaryAt = steps.findIndex((entry) => entry.kind === 'summary');
+  steps.splice(summaryAt < 0 ? steps.length : summaryAt, 0, step);
+  return { ...plan, steps };
+}
+
+/**
+ * Room for the first optional step of a full session: the known questions at the end of the
+ * review step wait for another day (they stay due; mistakes are always asked), then the
+ * last new lessons (tomorrow's plan offers them again). Lesson reviews in context stay.
+ */
+function makeRoom(plan, budget, room) {
+  let steps = plan.steps.map((step) => (Array.isArray(step.items) ? { ...step, items: [...step.items] } : step));
+  const over = () => overBudget({ steps }, budget);
+  // Known items wait, mistakes never: the review's known questions, then the warm-up's, then
+  // the recall cards answered right last time.
+  for (const phase of ['review', 'warmup', 'recall']) {
+    const step = steps.find((entry) => entry.phase === phase);
+    while (step && step.items.length && over() > 0) {
+      const at = step.items.findLastIndex((item) => item.lastResult === 'correct');
+      if (at < 0) break;
+      step.items.splice(at, 1);
+      step.minutes = Math.max(1, Math.ceil(step.items.length * PHASE_MINUTES_PER_ITEM[phase]));
+      if (phase === 'recall') room.cards += 1;
+      else room.questions += 1;
+    }
+  }
+  steps = steps.filter((step) => !Array.isArray(step.items) || step.items.length);
+  while (over() > 0) {
+    const at = steps.findLastIndex((step) => step.kind === 'lesson' && step.phase === 'new');
+    if (at < 0) break;
+    room.lessons.push(steps[at].lessonId);
+    steps.splice(at, 1);
+  }
+  return { ...plan, steps };
 }
 
 const emptyResults = () => ({ answered: 0, correct: 0, cards: 0, remembered: 0, mistakes: [], lessons: [] });

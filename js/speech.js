@@ -23,6 +23,35 @@ const RATES = [0.75, 1, 1.25];
 /** How long the device may take to list its voices before we say it has none. */
 export const VOICE_WAIT_MS = 3000;
 export const SPEAK_LABEL_NOTE = 'giọng đọc máy của thiết bị, không phải CD của sách';
+/** v57: the longest part read as one utterance (Chrome stops one after about 15 seconds). */
+export const SPEECH_CHUNK_MAX = 80;
+
+/**
+ * v57: a text in parts of at most SPEECH_CHUNK_MAX characters, cut after a sentence end (。！？),
+ * else after a comma, else anywhere; together they are the text again.
+ */
+export function speechChunks(text, max = SPEECH_CHUNK_MAX) {
+  const parts = [];
+  let rest = String(text ?? '');
+  while (rest.length > max) {
+    const head = rest.slice(0, max);
+    const cut = Math.max(...['。', '！', '？', '!', '?'].map((mark) => head.lastIndexOf(mark)));
+    const comma = Math.max(head.lastIndexOf('、'), head.lastIndexOf('，'), head.lastIndexOf(' '));
+    const at = cut >= max / 3 ? cut + 1 : comma >= max / 3 ? comma + 1 : max;
+    parts.push(rest.slice(0, at));
+    rest = rest.slice(at);
+  }
+  if (rest) parts.push(rest);
+  return parts;
+}
+
+/**
+ * v57: how long a text can take to read, in ms, generously (a kana or kanji is well under a
+ * quarter second at 1×): past this, an engine that never fired its end is taken as done.
+ */
+export function spokenDuration(text, rate = 1) {
+  return Math.round((String(text ?? '').length * 250) / (Number(rate) || 1)) + 3000;
+}
 
 const RUBY = /\{([^{}|]+)\|([^{}|]+)\}/g;
 
@@ -70,9 +99,10 @@ export function spokenWord(jp, reading = '') {
 export function pickJapaneseVoice(voices) {
   const list = Array.isArray(voices) ? voices.filter(Boolean) : [];
   const lang = (voice) => String(voice.lang || '').replace('_', '-').toLowerCase();
-  const japanese = list.filter((voice) => /^ja(?:-|$)/.test(lang(voice)));
+  // ja, ja-JP, ja_JP, and the three-letter jpn-JPN some Android engines report.
+  const japanese = list.filter((voice) => /^(?:ja|jpn)(?:-|$)/.test(lang(voice)));
   if (!japanese.length) return null;
-  const rank = (voice) => (lang(voice) === 'ja-jp' ? 0 : 2) + (voice.localService === false ? 1 : 0) - (voice.default ? 0.5 : 0);
+  const rank = (voice) => (/^(?:ja-jp|jpn-jpn)$/.test(lang(voice)) ? 0 : 2) + (voice.localService === false ? 1 : 0) - (voice.default ? 0.5 : 0);
   return [...japanese].sort((a, b) => rank(a) - rank(b))[0];
 }
 
@@ -132,38 +162,59 @@ export function createSpeech({
   const stop = () => {
     const entry = current;
     current = null;
-    if (supported) { try { synth.cancel(); } catch { /* nothing playing */ } }
+    // v57: cancel only what plays (Safari can drop a speak() that follows a cancel()).
+    let busy = Boolean(entry);
+    try { busy = busy || Boolean(synth?.speaking || synth?.pending); } catch { /* an engine without the flags */ }
+    if (supported && busy) { try { synth.cancel(); } catch { /* nothing playing */ } }
     finish(entry, false);
   };
 
-  const speak = (text, { onStart = null, onEnd = null } = {}) => {
+  /**
+   * Reads `text` (v57: in sentence-sized parts queued in one go, so a long sentence is not cut
+   * off and every part is started by the tap itself, as iOS asks). `id` names the button: a
+   * second tap on the one playing stops it. Past spokenDuration with no end event (some
+   * Android engines fire none), the reading counts as done.
+   */
+  const speak = (text, { onStart = null, onEnd = null, id = '' } = {}) => {
     const spoken = spokenText(text);
     if (!spoken || !supported) return Promise.resolve(false);
+    if (id && current && current.id === id) {
+      stop();
+      return Promise.resolve(false);
+    }
     if (status !== 'yes') refresh();
     if (status !== 'yes' || !chosen) return Promise.resolve(false);
     stop();
     return new Promise((resolve) => {
-      const entry = { resolve, onEnd, done: false };
-      let utterance;
+      const speed = rate();
+      const entry = { resolve, onEnd, id, done: false, utterances: [] };
       try {
-        utterance = new Utterance(spoken);
-        utterance.lang = 'ja-JP';
-        utterance.voice = chosen;
-        utterance.rate = rate();
+        for (const part of speechChunks(spoken)) {
+          const utterance = new Utterance(part);
+          utterance.lang = 'ja-JP';
+          utterance.voice = chosen;
+          utterance.rate = speed;
+          entry.utterances.push(utterance);
+        }
       } catch {
         finish(entry, false);
         return;
       }
-      utterance.onstart = () => { try { onStart?.(); } catch { /* the caller's own error */ } };
-      utterance.onend = () => finish(entry, true);
-      utterance.onerror = () => finish(entry, false);
+      // The utterances stay referenced by the entry until it ends: Chrome drops the events of
+      // an utterance nothing holds on to.
+      const [first] = entry.utterances;
+      first.onstart = () => { if (!entry.done) { try { onStart?.(); } catch { /* the caller's own error */ } } };
+      entry.utterances.at(-1).onend = () => finish(entry, true);
+      for (const utterance of entry.utterances) utterance.onerror = () => finish(entry, false);
       current = entry;
       try {
         if (synth.paused) synth.resume?.();
-        synth.speak(utterance);
+        for (const utterance of entry.utterances) synth.speak(utterance);
       } catch {
         finish(entry, false);
+        return;
       }
+      setTimer(() => { if (current === entry) finish(entry, true); }, spokenDuration(spoken, speed));
     });
   };
 
@@ -237,10 +288,15 @@ export function speakButton(text, { say = '', label = '', className = '' } = {})
 }
 
 /** Marks the button that is reading while it reads. */
+let buttonIds = 0;
+
 function playFrom(button) {
   const text = button.dataset.speak || '';
+  button.dataset.speakId ||= `s${buttonIds += 1}`;
   document.querySelectorAll('.speak-btn.is-speaking').forEach((other) => other.classList.remove('is-speaking'));
+  // A second tap on the button that is reading stops it (v57).
   void speak(text, {
+    id: button.dataset.speakId,
     onStart: () => button.classList.add('is-speaking'),
     onEnd: () => button.classList.remove('is-speaking'),
   });

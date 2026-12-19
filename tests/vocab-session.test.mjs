@@ -60,14 +60,26 @@ test('a few optional steps a day, by the session’s length', () => {
 });
 
 test('the most needed step goes first: more due cards and more mistakes', () => {
-  const reviews = [...vocab(3), ...kanji(KANJI_STEP_MAX, { lastResult: 'wrong' })];
-  const session = withOptionalSteps(plan(reviews, 15), { reviews, now: NOW });
+  // v57: a 15-minute session goes by need on even days, by turn on odd ones (2026-12-15 is even).
+  const NOW = new Date(2026, 11, 15, 9, 0);
+  const due = new Date(2026, 11, 15, 7, 0).toISOString();
+  const reviews = [...vocab(3), ...kanji(KANJI_STEP_MAX, { lastResult: 'wrong' })].map((row) => ({ ...row, dueAt: due }));
+  const base = buildStudySession({ lessons, reviews, now: NOW, minutes: 15 });
+  const session = withOptionalSteps(base, { reviews, now: NOW });
   assert.deepEqual(session.optional.chosen, ['kanji']);
   assert.deepEqual(session.optional.held, ['vocab']);
-  // The held step's cards stay in the recall step: nothing due is lost.
+  // The held step's cards stay with the recall step (v57: mistakes first, so the kanji
+  // mistakes fill a short session's recall cards), or wait for tomorrow when a short session
+  // made room for the chosen step: they are still due, nothing is lost.
   const cards = session.steps.find((step) => step.kind === 'cards');
-  assert.ok(vocab(3).every((row) => cards.items.some((item) => item.reviewKey === row.key)));
-  assert.ok(!cards.items.some((item) => item.reviewKey.startsWith('k1d1:')));
+  const planned = vocab(3).filter((row) => base.steps.find((step) => step.kind === 'cards')?.items.some((item) => item.reviewKey === row.key)).length;
+  const kept = vocab(3).filter((row) => cards?.items.some((item) => item.reviewKey === row.key)).length;
+  assert.equal(kept + session.optional.room.cards, planned);
+  assert.ok(!cards?.items.some((item) => item.reviewKey.startsWith('k1d1:')));
+  // With time enough they are asked today.
+  const long = withOptionalSteps(buildStudySession({ lessons, reviews, now: NOW, minutes: 30 }), { reviews, now: NOW });
+  const recall = long.steps.find((step) => step.kind === 'cards');
+  assert.ok(long.optional.chosen.includes('vocab') || vocab(3).every((row) => recall.items.some((item) => item.reviewKey === row.key)));
   assert.ok(stepScore({ kind: 'vocab', keys: ['a', 'b', 'c'] }, '', 3) > stepScore({ kind: 'vocab', keys: ['a', 'b', 'c'] }, '', 0));
 });
 
@@ -117,4 +129,23 @@ test('the overview says which steps wait for another day', () => {
   const page = fs.readFileSync(new URL('../js/session-page.js', import.meta.url), 'utf8');
   assert.match(page, /step\.kind === 'vocab'/);
   assert.match(page, /mountVocabStep\(vocabHost, step/);
+});
+
+test('v57: the optional steps take turns for the first place, so none waits for ever behind fuller ones', () => {
+  // Kanji and vocabulary always fuller than the dictation: over two weeks of 30 minutes the
+  // dictation still comes every few days, and so does each due step.
+  const reviews = [...vocab(8), ...kanji(8, { lastResult: 'wrong' }), ...grammar(6)];
+  const seen = { vocab: [], kanji: [], grammar: [], dictation: [] };
+  for (let day = 1; day <= 14; day += 1) {
+    const at = new Date(2027, 0, day, 9, 0);
+    const today = new Date(2027, 0, day, 7, 0).toISOString();
+    const rows = reviews.map((row) => ({ ...row, dueAt: today }));
+    const session = withOptionalSteps(buildStudySession({ lessons, reviews: rows, now: at, minutes: 30 }), { reviews: rows, now: at, dictation });
+    for (const kind of session.optional.chosen) seen[kind].push(day);
+  }
+  for (const [kind, days] of Object.entries(seen)) {
+    assert.ok(days.length >= 3, `${kind} on ${days}`);
+    const gaps = days.map((value, i) => value - (days[i - 1] ?? 0));
+    assert.ok(Math.max(...gaps) <= 4, `${kind} waits ${Math.max(...gaps)} days`);
+  }
 });

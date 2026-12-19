@@ -29,7 +29,8 @@ export async function installFakeSpeech(page, { voices = 'ja' } = {}) {
           if (current !== utterance) return;
           utterance.onstart?.();
           setTimeout(() => {
-            if (current !== utterance) return;
+            // window.__speechHold keeps the voice reading (a test of what stops it).
+            if (current !== utterance || window.__speechHold) return;
             synth.speaking = false;
             current = null;
             utterance.onend?.();

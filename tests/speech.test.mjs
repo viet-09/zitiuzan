@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SPEAK_LABEL_NOTE, VOICE_WAIT_MS, createSpeech, pickJapaneseVoice, preferredRate, speakButton, spokenText, spokenWord,
+  SPEAK_LABEL_NOTE, SPEECH_CHUNK_MAX, VOICE_WAIT_MS, createSpeech, pickJapaneseVoice, preferredRate, speakButton, spokenDuration, spokenText, spokenWord,
 } from '../js/speech.js';
 
 const JA = { name: 'Kyoko', lang: 'ja-JP', localService: true };
@@ -42,6 +42,9 @@ test('the voice: ja-JP that works offline first, then any ja-JP, then any Japane
   assert.equal(pickJapaneseVoice([EN, JA_NET]), JA_NET);
   assert.equal(pickJapaneseVoice([EN, { name: 'Otoya', lang: 'ja_JP' }]).name, 'Otoya');
   assert.equal(pickJapaneseVoice([EN, { name: 'x', lang: 'jv-ID' }]), null, 'Javanese is not Japanese');
+  // v57: some Android engines name the language with three letters.
+  assert.equal(pickJapaneseVoice([EN, { name: 'Samsung', lang: 'jpn_JPN' }]).name, 'Samsung');
+  assert.equal(pickJapaneseVoice([EN, { name: 'y', lang: 'JA-jp' }]).name, 'y');
   assert.equal(pickJapaneseVoice([]), null);
   assert.equal(pickJapaneseVoice(null), null);
 });
@@ -88,7 +91,7 @@ test('speak: Japanese voice, ja-JP, the learner’s speed; resolves true at the 
   const replaced = speech.speak('敷金');
   const next = speech.speak('礼金');
   assert.equal(await replaced, false, 'a new word ends the one playing');
-  assert.ok(synth.cancelled >= 2);
+  assert.equal(synth.cancelled, 1, 'cancelled only what was playing');
   synth.fail();
   assert.equal(await next, false, 'an engine error resolves false');
   const stopped = speech.speak('管理費');
@@ -129,4 +132,101 @@ test('the 🔊 button says it is the device’s synthetic voice, and escapes wha
   assert.match(SPEAK_LABEL_NOTE, /không phải CD của sách/);
   assert.doesNotMatch(speakButton('"><img src=x onerror=alert(1)>'), /<img/);
   assert.equal(speakButton(''), '');
+});
+
+// --- v57 review: the engines' quirks, with the fake speechSynthesis -----------------------------
+
+test('a long text is read in sentence-sized parts queued at once (Chrome cuts one utterance off after ~15 s)', async () => {
+  const synth = fakeSynth([JA]);
+  const speech = createSpeech({ synth, Utterance, setTimer: () => {}, rate: () => 1 });
+  const sentence = 'これは日本語の長い文です。';
+  const long = `${sentence.repeat(12)}そして、${'とても長い説明が続きます、'.repeat(10)}終わり。`;
+  const events = [];
+  const done = speech.speak(long, { onStart: () => events.push('start'), onEnd: (ended) => events.push(`end:${ended}`) });
+  assert.ok(synth.spoken.length >= 3, `${synth.spoken.length} parts`);
+  assert.ok(synth.spoken.every((utterance) => utterance.text.length <= SPEECH_CHUNK_MAX), synth.spoken.map((u) => u.text.length).join());
+  assert.equal(synth.spoken.map((utterance) => utterance.text).join(''), spokenText(long));
+  assert.ok(synth.spoken.every((utterance) => utterance.voice === JA && utterance.lang === 'ja-JP'));
+  // Every part was queued in the tap itself (iOS reads only what a tap started).
+  synth.finish(0);
+  assert.ok(speech.speaking(), 'still reading after the first part');
+  synth.finish(synth.spoken.length - 1);
+  assert.equal(await done, true);
+  assert.deepEqual(events.filter((event) => event === 'start'), ['start'], 'one start for the whole text');
+  assert.deepEqual(events.at(-1), 'end:true');
+  // Stopped half-way: false, and the parts' own cancel errors change nothing.
+  const again = speech.speak(long);
+  speech.stop();
+  for (let i = 0; i < synth.spoken.length; i += 1) synth.fail(i);
+  assert.equal(await again, false);
+  assert.equal(speech.speaking(), false);
+});
+
+test('nothing playing, nothing cancelled: Safari can drop a speak() right after a cancel()', async () => {
+  const synth = fakeSynth([JA]);
+  const speech = createSpeech({ synth, Utterance, setTimer: () => {} });
+  const first = speech.speak('家賃');
+  synth.finish();
+  await first;
+  void speech.speak('敷金');
+  assert.equal(synth.cancelled, 0);
+  // The engine itself still busy (a part the app no longer tracks): cancelled before the next.
+  synth.finish();
+  synth.speaking = true;
+  void speech.speak('礼金');
+  assert.equal(synth.cancelled, 1);
+});
+
+test('rapid taps: the same button again stops it; another button takes over', async () => {
+  const synth = fakeSynth([JA]);
+  const speech = createSpeech({ synth, Utterance, setTimer: () => {} });
+  const first = speech.speak('家賃', { id: 'a' });
+  const second = speech.speak('家賃', { id: 'a' });
+  assert.equal(await first, false);
+  assert.equal(await second, false, 'a second tap on the playing button stops it');
+  assert.equal(speech.speaking(), false);
+  assert.equal(synth.spoken.length, 1);
+  const third = speech.speak('敷金', { id: 'a' });
+  const fourth = speech.speak('礼金', { id: 'b' });
+  assert.equal(await third, false);
+  assert.ok(speech.speaking());
+  synth.finish();
+  assert.equal(await fourth, true);
+  // Many taps in a row leave one reading, never a pile of queued words.
+  for (const word of ['一', '二', '三', '四', '五']) void speech.speak(word, { id: word });
+  assert.ok(speech.speaking());
+  synth.finish();
+  assert.equal(speech.speaking(), false);
+});
+
+test('an engine that never says it ended (some Android voices) does not leave a button marked as playing', async () => {
+  const synth = fakeSynth([JA]);
+  const clock = timers();
+  const speech = createSpeech({ synth, Utterance, setTimer: clock.setTimer, rate: () => 1 });
+  let ended = null;
+  const done = speech.speak('{人間|にんげん}は{必|かなら}ず{死|し}ぬ。', { onEnd: (value) => { ended = value; } });
+  assert.ok(speech.speaking());
+  clock.run(spokenDuration('人間は必ず死ぬ。', 1) - 1);
+  assert.ok(speech.speaking(), 'not before it could have been read');
+  clock.run(Infinity);
+  assert.equal(await done, true);
+  assert.equal(ended, true);
+  assert.equal(speech.speaking(), false);
+  // Slower speech is given more time.
+  assert.ok(spokenDuration('人間は必ず死ぬ。', 0.75) > spokenDuration('人間は必ず死ぬ。', 1));
+});
+
+test('the voice list that comes in two batches (Android, Chrome): a Japanese voice found later still counts', () => {
+  const synth = fakeSynth([EN]);
+  const speech = createSpeech({ synth, Utterance, setTimer: () => {} });
+  assert.equal(speech.status, 'no');
+  synth.voices = [EN, { name: 'ja', lang: 'ja_JP', localService: true }];
+  synth.fire('voiceschanged');
+  assert.equal(speech.status, 'yes');
+  // A list refreshed with new objects: the voice used is the one in the current list.
+  const fresh = { name: 'ja', lang: 'ja_JP', localService: true };
+  synth.voices = [EN, fresh];
+  synth.fire('voiceschanged');
+  void speech.speak('家賃');
+  assert.equal(synth.spoken.at(-1).voice, fresh);
 });

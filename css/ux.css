@@ -778,3 +778,7 @@ a.study-btn { text-decoration: none; }
 .gq-item .gq-chunks { display: flex; flex-wrap: wrap; }
 .gq-item .gq-chunk { flex: 1 1 auto; min-width: min(100%, 140px); }
 .gq-item .gq-chunk > [lang="ja"] { white-space: nowrap; }
+
+/* v57 phone walk: "Từ bạn hay sai" (#/vocab) — the word, its 🔊, its meaning and "Luyện"
+   on one grid, so "Luyện" stays at the row's end instead of dropping under some rows. */
+.vq-weak .vq-weak__item { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: 10px; }

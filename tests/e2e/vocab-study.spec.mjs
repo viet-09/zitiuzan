@@ -274,7 +274,11 @@ test('a vocabulary lesson: 🔊 beside each word reads the book’s reading, bes
   await expect.poll(() => spoken(page)).toEqual([{ text: 'かならずしも', lang: 'ja-JP', voice: 'Kyoko', rate: 0.75 }]);
   await first.locator('.vocab-examples .speak-btn').click();
   await expect.poll(async () => (await spoken(page)).at(-1)?.text).toBe('(お)金持ちが必ずしも幸福とは限らない。');
-  // The vocabulary drills from the lesson's end card; the route change stops the voice.
+  // The vocabulary drills from the lesson's end card; the route change stops the voice that
+  // is still reading (v57: nothing is cancelled when nothing plays).
+  await page.evaluate(() => { window.__speechHold = true; });
+  await first.locator('.vocab-word .speak-btn').click();
+  await expect.poll(async () => (await spoken(page)).at(-1)?.text).toBe('かならずしも');
   const before = await cancels(page);
   const links = page.locator('.lesson-finish__drills');
   await expect(links).toContainText('Luyện từ của bài');
@@ -335,6 +339,10 @@ test('the daily session asks due words in a 3-minute "Từ vựng" step, without
   await expect(page.locator('.session-steps')).toContainText('4 từ · nghe, gõ và điền vào câu');
   await page.locator('[data-session-start]').click();
   await expect(page.getByRole('heading', { name: 'Từ vựng đến hạn' })).toBeVisible();
+  // v57: under way, the way out is a quiet "Bỏ qua bước này"; it names itself once.
+  await expect(page.locator('[data-session-skip]')).toHaveText('Bỏ qua bước này');
+  await expect(page.locator('[data-session-skip]')).toHaveClass(/study-btn/);
+  await expect(page.locator('.study-session > .eyebrow').first()).toHaveText('Từ vựng · khoảng 3 phút');
   for (let item = 0; item < 4; item += 1) {
     await expect(page.locator('.vq-item:not(.is-answered)')).toBeVisible();
     if (await page.locator('[data-vq-input]').count()) await page.locator('[data-vq-giveup]').click();
@@ -344,6 +352,8 @@ test('the daily session asks due words in a 3-minute "Từ vựng" step, without
   }
   await expect(page.locator('.vq-step-done')).toContainText('/4');
   await expect(page.locator('[data-session-skip]')).toBeFocused();
+  await expect(page.locator('[data-session-skip]')).toHaveText('Xong, sang bước tiếp');
+  await expect(page.locator('[data-session-skip]')).toHaveClass(/complete-modal-btn/);
   // A word is read only when its button is pressed: the session step never plays one by itself.
   expect(await spoken(page)).toEqual([]);
   await expectAccessible(page, '#app');

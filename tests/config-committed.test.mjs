@@ -48,3 +48,17 @@ test('the operations guide says why config.json is committed', () => {
   assert.match(guide, /publishable/u);
   assert.match(guide, /RLS|Row Level Security/u);
 });
+
+// v57: config.example.json used to say config.json "is .gitignored"; what it says must match the repo.
+test('config.example.json says config.json is tracked and deployed, never that git ignores it', () => {
+  const example = JSON.parse(fs.readFileSync(path.join(root, 'config.example.json'), 'utf8'));
+  const notes = Object.entries(example).filter(([key]) => key.startsWith('_comment')).map(([, value]) => value).join('\n');
+  const ignored = fs.readFileSync(path.join(root, '.gitignore'), 'utf8').split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
+  assert.ok(!ignored.some((line) => /^\/?config\.json$/u.test(line)), '.gitignore keeps config.json tracked');
+  assert.doesNotMatch(notes, /gitignored|git-ignored|ignored by git/iu);
+  assert.match(notes, /config\.json/u);
+  assert.match(notes, /tracked|committed/iu);
+  assert.match(notes, /PUBLIC/u);
+  assert.match(fs.readFileSync(path.join(root, '.vercelignore'), 'utf8'), /^!\/config\.json$/mu, 'config.json is deployed');
+  assert.deepEqual(Object.keys(example).filter((key) => !key.startsWith('_comment')).sort(), ['anonKey', 'url']);
+});
