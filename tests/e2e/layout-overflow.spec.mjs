@@ -18,6 +18,7 @@ const ROUTES = [
   { name: 'dashboard', mode: 'account', path: '/', ready: '#learning-hub-title' },
   { name: 'curriculum', mode: 'account', path: '/#/curriculum', ready: '.curriculum-browser' },
   { name: 'curriculum lesson search', mode: 'account', path: '/#/curriculum', ready: '.curriculum-browser', then: async (page) => {
+    await page.waitForLoadState('networkidle'); // the sign-in pull's one redraw lands first
     await page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' }).fill('ngữ pháp');
     await expect(page.locator('.search-result-grid .plan-item').first()).toBeVisible();
   } },

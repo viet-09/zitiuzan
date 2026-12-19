@@ -101,6 +101,7 @@ export const SCENARIOS = [
   { name: 'curriculum lesson search', mode: 'account', path: '/#/curriculum', ready: async (page) => {
     await expect(page.locator('.curriculum-browser')).toBeVisible();
   }, open: async (page) => {
+    await page.waitForLoadState('networkidle'); // the sign-in pull's one redraw lands first
     await page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' }).fill('ngữ pháp');
     // The first search loads every category of the book (about 2 MB); under a
     // full parallel run that can take longer than the default 10 s.
