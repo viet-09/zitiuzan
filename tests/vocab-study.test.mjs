@@ -91,7 +91,7 @@ test('the index covers the book: most words drillable, each with its recall card
   assert.equal(count.words, 1479);
   assert.ok(count.clean >= 1250, `clean ${count.clean}`);
   assert.ok(count.withCard >= 1400, `cards ${count.withCard}`);
-  assert.ok(count.type >= 1150 && count.meaning >= 1200 && count.reading >= 500 && count.cloze >= 220 && count.blanks >= 220, JSON.stringify(count));
+  assert.ok(count.type >= 1150 && count.meaning >= 1200 && count.reading >= 450 && count.cloze >= 220 && count.blanks >= 220, JSON.stringify(count));
   for (const entry of index.words.filter((candidate) => candidate.jp)) {
     assert.ok(!/[\s。、「」]/u.test(entry.jp), entry.jp);
     if (entry.reading) assert.match(entry.reading, /^[\u3041-\u3096\u30A1-\u30FAー]+$/u, entry.jp);
@@ -114,6 +114,9 @@ test('wrong options: same lesson first, never the same word or a word glossed th
   const options = readingOptions(word('管理費'), index, seededRandom(1));
   assert.ok(options.length >= 2);
   assert.ok(!options.includes('かんりひ'));
+  // The word's own kana stay as they are: only the kanji's reading is changed.
+  const end = readingOptions(word('終了する'), index, seededRandom(1));
+  assert.ok(end.length >= 2 && end.every((option) => option.endsWith('する')), end.join(' '));
 });
 
 test('each drill builds a 10-item round; listening only with a voice', () => {

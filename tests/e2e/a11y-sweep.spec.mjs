@@ -175,7 +175,12 @@ export const SCENARIOS = [
     await expect(page.locator('.vocab-word .speak-btn').first()).toBeVisible();
   } },
   { name: 'settings dialog without a Japanese voice', mode: 'account', path: '/', init: (page) => installFakeSpeech(page, { voices: 'none' }), ready: heading('Hôm nay học gì?'),
-    open: async (page) => { await page.locator('#btn-settings').click(); await dialog('Cài đặt')(page); } },
+    open: async (page) => {
+      await page.locator('#btn-settings').click();
+      await dialog('Cài đặt')(page);
+      await page.locator('[data-settings-speech-group] summary').click();
+      await expect(page.locator('[data-settings-speech]')).toBeVisible();
+    } },
 ];
 
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];

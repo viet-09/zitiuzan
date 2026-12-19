@@ -239,6 +239,10 @@ test('without a Japanese voice: no 🔊 anywhere, no listening drill, and Cài �
   expect(await page.locator('.speak-btn').count()).toBeGreaterThan(10);
   expect(await page.locator('.speak-btn:visible').count()).toBe(0);
   await page.locator('#btn-settings').click();
+  const speech = page.locator('[data-settings-speech-group]');
+  await expect(speech.locator('summary')).toContainText('Thiết bị chưa có giọng tiếng Nhật');
+  await speech.locator('summary').click();
+  await expect(page.locator('[data-settings-speech]')).toBeVisible();
   await expect(page.locator('[data-settings-speech]')).toContainText('chưa có giọng đọc tiếng Nhật');
   await expect(page.getByRole('dialog', { name: 'Cài đặt' }).locator('.speak-btn')).toBeHidden();
   expect(await spoken(page)).toEqual([]);
@@ -281,6 +285,14 @@ test('a vocabulary lesson: 🔊 beside each word reads the book’s reading, bes
   expect(await cancels(page)).toBeGreaterThan(before);
   await expect(page.locator('.eyebrow').first()).toContainText('Tuần 4 · Ngày 1');
   await expectAccessible(page, '#app');
+  // Cài đặt names the voice and offers to hear it.
+  await page.locator('#btn-settings').click();
+  const speech = page.locator('[data-settings-speech-group]');
+  await expect(speech.locator('summary')).toContainText('Kyoko');
+  await speech.locator('summary').click();
+  await expect(page.locator('[data-settings-speech]')).toContainText('không phải CD của sách');
+  await speech.locator('.speak-btn').click();
+  await expect.poll(async () => (await spoken(page)).at(-1)?.text).toBe('日本語の勉強、一緒にがんばりましょう。');
 });
 
 test('the kanji detail sheet and the quick search read words aloud; a vocabulary word is drilled from the search', async ({ page }) => {
