@@ -240,7 +240,7 @@ function prefsMarkup() {
   const hasFocus = Boolean(requestContext().focus);
   return `
     <div class="tutor-prefs" data-tutor-prefs>
-      <label class="tutor-prefs__lang"><span class="sr-only">Giải thích bằng</span>
+      <label class="tutor-prefs__lang">
         <select data-tutor-lang aria-label="Giải thích bằng">
           <option value="vi"${prefs.lang === 'vi' ? ' selected' : ''}>Giải thích tiếng Việt</option>
           <option value="ja"${prefs.lang === 'ja' ? ' selected' : ''} lang="ja">やさしい日本語</option>
@@ -256,7 +256,7 @@ function shellTemplate() {
       <h1 class="sr-only" data-route-heading>Gia sư AI</h1>
       ${contextChipMarkup()}
       <div class="chat-toolbar">
-        ${storedContext ? '' : '<a href="#/voice" class="chat-settings-btn">Luyện nói</a>'}
+        ${storedContext?.lessonId || storedContext?.focus ? '' : '<a href="#/voice" class="chat-settings-btn">Luyện nói</a>'}
         <button type="button" id="tutor-clear-btn" class="chat-clear-btn">${CLEAR_LABEL}</button>
         <button type="button" id="tutor-settings-btn" class="chat-settings-btn">
           ⚙ Cài đặt
@@ -264,7 +264,7 @@ function shellTemplate() {
       </div>
       ${prefsMarkup()}
       <div class="chat-messages" id="tutor-messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
-      <p class="tutor-budget" data-tutor-budget role="status" hidden></p>
+      <p class="tutor-budget" data-tutor-budget hidden></p>
       <form class="chat-input-row" id="tutor-form">
         <label for="tutor-input" class="sr-only">Câu trả lời hoặc câu hỏi cho gia sư</label>
         <input
@@ -363,9 +363,7 @@ function bindShellEvents() {
     repaintShell();
     const chip = rootEl.querySelector('[data-tutor-context]');
     if (chip instanceof HTMLDetailsElement) chip.open = true;
-    const live = rootEl.querySelector('[data-tutor-budget]');
-    chip?.querySelector('summary, p')?.focus?.();
-    if (live && !live.textContent) live.hidden = true;
+    chip?.querySelector('summary')?.focus?.();
   });
 
   rootEl.querySelector('[data-tutor-lang]')?.addEventListener('change', (evt) => {
@@ -553,7 +551,8 @@ async function generatePractice() {
     const context = requestContext();
     const { text } = await askAI({
       mode: 'tutor.practice',
-      context: { level: context.level, lang: context.lang, ...(context.focus ? { focus: context.focus } : {}), ...(context.lessonId ? { lessonId: context.lessonId, lessonTitle: context.lessonTitle } : {}) },
+      // Shared practice: the item without the learner's own answer.
+      context: { level: context.level, lang: context.lang, ...(context.focus ? { focus: { ...context.focus, chosen: '' } } : {}), ...(context.lessonId ? { lessonId: context.lessonId, lessonTitle: context.lessonTitle } : {}) },
     });
     if (token !== mountToken) return;
     let parsed = null;

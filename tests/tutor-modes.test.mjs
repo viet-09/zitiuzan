@@ -228,3 +228,26 @@ test('the remaining budget is counted per Tokyo day', () => {
   assert.equal(tokyoDay(Date.UTC(2026, 11, 19, 15, 0)), '2026-12-20');
   assert.ok(Object.keys(MODES).length >= 10);
 });
+
+test('for every evaluation case the server prompt states the printed key, and hedges a question the book does not answer', async () => {
+  const { buildCase, loadCases } = await import('../scripts/lib/tutor-eval.mjs');
+  for (const item of loadCases().map(buildCase)) {
+    assert.ok(item.server?.system && item.server?.user, item.id);
+    assert.match(item.server.system, /Chỉ giúp về tiếng Nhật/, item.id);
+    if (!item.focused) continue;
+    if (item.focused.source === 'book-key') assert.ok(item.server.system.includes(`Đáp án đúng: ${item.focused.correctAnswer} (đáp án của sách`), `${item.id}: ${item.focused.correctAnswer}`);
+    else assert.match(item.server.system, /gợi ý tham khảo, sách không in đáp án|không tự khẳng định đáp án/, item.id);
+    assert.doesNotMatch(item.server.system, /book-key|ai-reference|"source"/, item.id);
+  }
+});
+
+test('ordered, several-answer and written questions keep their printed key on the server', () => {
+  const grammarBook = book('grammar');
+  for (const [lessonId, lesson] of Object.entries(grammarBook)) {
+    lesson.practice.forEach((question, index) => {
+      if (question.type !== 'order' || question.answerSource !== 'book-key') return;
+      const resolved = resolveBookQuestion({ lessonId, category: 'grammar', lesson }, `${lessonId}:q${index}`);
+      assert.equal(resolved.answer, question.answerOrder.map((i) => question.options[i]).join(' → '), `${lessonId}:q${index}`);
+    });
+  }
+});

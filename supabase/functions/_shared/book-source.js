@@ -145,7 +145,13 @@ export function resolveBookQuestion(entry, key) {
   const question = lessonQuestions(entry.lesson)[Number(match[2])];
   if (!question || typeof question.prompt !== 'string') return null;
   const options = Array.isArray(question.options) ? question.options.map((option) => String(option ?? '')).slice(0, 6) : [];
-  const printed = question.answerSource === 'book-key' && Number.isInteger(question.answerIndex) ? options[question.answerIndex] || '' : '';
+  const pick = (list) => (Array.isArray(list) ? list.map((index) => options[index]).filter(Boolean) : []);
+  // The same answer shapes the app grades (js/quiz-items.js quizItemKind): order, several, written, one.
+  const keyed = question.type === 'order' ? pick(question.answerOrder).join(' → ')
+    : question.type === 'multi' ? pick(question.answerIndices).join(' / ')
+      : question.type === 'written' ? String(question.answerText ?? '')
+        : Number.isInteger(question.answerIndex) ? options[question.answerIndex] || '' : '';
+  const printed = question.answerSource === 'book-key' ? keyed.slice(0, 300) : '';
   return {
     prompt: question.prompt.slice(0, 600),
     options,

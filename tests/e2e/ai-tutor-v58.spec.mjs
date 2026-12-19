@@ -191,7 +191,7 @@ test('"Tạo 3 câu luyện tương tự" shows only well-formed questions, answ
   await expect(panel).not.toContainText('寂');
   const request = calls.find((call) => call.mode === 'tutor.practice');
   expect(request.context.focus.key).toBe('g1d1:q0');
-  expect(request.context.focus.chosen).toBeTruthy();
+  expect(request.context.focus.chosen, 'shared practice is written without the learner\'s own answer').toBe('');
   const first = panel.locator('.tutor-practice__item').first();
   await first.locator('.quiz-option').nth(1).click();
   await expect(first.locator('.tutor-practice__feedback')).toContainText('Chưa đúng');
