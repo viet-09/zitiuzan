@@ -62,11 +62,11 @@ test.describe('quick search headwords', () => {
     await input.fill('douryou');
     const first = page.locator('.learn-result').first();
     await expect(first.locator('.learn-result__jp')).toHaveText('同僚');
-    await expect(first.locator('.learn-result__alt')).toHaveText('仕事仲間');
+    await expect(first.locator('.learn-result__alt')).toHaveText('Cũng ghi: 仕事仲間');
     await expect(first.locator('.learn-result__kana')).toHaveText('どうりょう');
     await input.fill('gakusha');
     await expect(page.locator('.learn-result').first().locator('.learn-result__jp')).toHaveText('学者');
-    await expect(page.locator('.learn-result').first().locator('.learn-result__alt')).toHaveText('言語学者');
+    await expect(page.locator('.learn-result').first().locator('.learn-result__alt')).toHaveText('Cũng ghi: 言語学者');
   });
 });
 

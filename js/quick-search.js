@@ -137,15 +137,15 @@ function resultMarkup(item, position, selected) {
   const headword = item.type === 'grammar'
     ? renderFurigana(item.jp).replace(/&lt;s&gt;/g, '<s>').replace(/&lt;\/s&gt;/g, '</s>')
     : escapeHtml(split ? split.head : item.jp);
-  const alternatives = split?.rest.length ? `<span class="learn-result__alt" lang="ja">${split.rest.map(escapeHtml).join('<span aria-hidden="true"> · </span>')}</span>` : '';
+  const alternatives = split?.rest.length ? `<span class="learn-result__alt" lang="ja"><span class="sr-only" lang="vi">Cũng ghi: </span>${split.rest.map(escapeHtml).join('<span aria-hidden="true"> · </span>')}</span>` : '';
   return `
     <li class="learn-result" role="option" id="learn-result-${position}" data-result="${position}" aria-selected="${selected}" data-type="${item.type}">
       <span class="learn-result__head">
         <span class="learn-result__jp" lang="ja">${headword}</span>
         <span class="learn-result__type">${TYPE_LABEL[item.type]}</span>
       </span>
-      ${alternatives}
       <span class="learn-result__reading" lang="ja">${readingMarkup(item)}</span>
+      ${alternatives}
       ${meaning ? `<span class="learn-result__meaning"${item.meaning ? '' : ' lang="en"'}>${escapeHtml(meaning)}</span>` : ''}
       <span class="learn-result__where">${escapeHtml(lessonPlace(item))}${item.alsoIn.length ? ` · và ${item.alsoIn.length} bài khác` : ''}</span>
     </li>`;
