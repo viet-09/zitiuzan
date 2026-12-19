@@ -105,6 +105,25 @@ export const SCENARIOS = [
   { name: 'leaderboard', mode: 'account', path: '/#/leaderboard', ready: async (page) => {
     await expect(page.locator('.lb-table tbody tr').first()).toBeVisible();
   } },
+  // v54: the kanji drills, a round answered, and the kanji detail sheet.
+  { name: 'kanji drills', mode: 'account', path: '/#/kanji', ready: async (page) => {
+    await expect(page.locator('.kq-mode').first()).toBeVisible();
+  } },
+  { name: 'kanji drill round', mode: 'account', path: '/#/kanji/confusable', ready: async (page) => {
+    await expect(page.locator('.kq-option').first()).toBeVisible();
+  }, open: async (page) => {
+    await page.locator('.kq-option').first().click();
+    await expect(page.locator('.kq-feedback')).toBeVisible();
+  } },
+  { name: 'kanji reading drill', mode: 'account', path: '/#/kanji/reading', ready: async (page) => {
+    await expect(page.locator('[data-kq-input]')).toBeVisible();
+  } },
+  { name: 'kanji detail sheet', mode: 'account', path: '/#/lesson/k1d1', ready: lessonReady,
+    open: async (page) => {
+      await page.locator('.kanji-item [data-action="kanji-detail"]').first().click();
+      await expect(page.locator('.kanji-detail .kd-words')).toBeVisible();
+      await expect(page.locator('.kanji-detail .kd-strokes')).toBeVisible();
+    } },
 ];
 
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];

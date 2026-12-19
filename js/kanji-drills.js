@@ -301,7 +301,8 @@ function hubMarkup({ index, reviews, pairs, focus, lesson = '' }) {
   }
   // Without mistakes of their own yet: the strongest look-alike pairs of the lessons studied.
   const progress = getProgressMap();
-  const studiedChars = [...index.kanji.values()].filter((entry) => progress[entry.lessonId] || reviews.some((review) => review.lessonId === entry.lessonId));
+  const answeredLessons = new Set(reviews.map((review) => review.lessonId));
+  const studiedChars = [...index.kanji.values()].filter((entry) => progress[entry.lessonId] || answeredLessons.has(entry.lessonId));
   const suggestions = [];
   if (confused.length < 4) {
     const candidates = (studiedChars.length ? studiedChars : [...index.kanji.values()].slice(0, 40))
@@ -399,7 +400,9 @@ export function renderKanjiDrills(root, mode = '', focusParam = '') {
         focusHeading();
       },
     });
-    runner.focus();
+    // After the router has focused the page heading (one frame after the render), the
+    // first answer control takes focus: the input or option is labelled, the heading is not needed.
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (!disposed) runner?.focus(); }));
   };
 
   const onClick = (event) => {

@@ -17,6 +17,11 @@ import { loadConfusables, loadKanjiIndex, loadStrokes } from './kanji-data.js';
 const WORDS_SHOWN = 8;
 const CATEGORY = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' });
 
+const VOCABULARY_NOTE = Object.freeze({
+  pending: 'Đang tìm thêm trong sách Từ vựng…',
+  failed: 'Chưa tải được sách Từ vựng (có thể do mất mạng), nên danh sách có thể thiếu.',
+});
+
 let open = null;
 
 function escapeHtml(value) {
@@ -106,8 +111,7 @@ function wordsMarkup(entry, char, { expanded, vocabularyStatus }) {
   if (!entry) return '';
   const words = entry.words;
   const shown = expanded ? words : words.slice(0, WORDS_SHOWN);
-  const pending = vocabularyStatus === 'pending' ? '<p class="kd-muted" data-kd-vocab-status>Đang tìm thêm trong sách Từ vựng…</p>'
-    : vocabularyStatus === 'failed' ? '<p class="kd-muted" data-kd-vocab-status>Chưa tải được sách Từ vựng (có thể do mất mạng), nên danh sách có thể thiếu.</p>' : '';
+  const pending = VOCABULARY_NOTE[vocabularyStatus] ? `<p class="kd-muted" data-kd-vocab-status>${VOCABULARY_NOTE[vocabularyStatus]}</p>` : '';
   return `<section class="kd-section" aria-labelledby="kd-words-title">
     <h3 class="kd-section__title" id="kd-words-title">Từ trong sách có chữ <span lang="ja">${escapeHtml(char)}</span> <span class="kd-count">${words.length}</span></h3>
     ${words.length ? `<ul class="kd-words">
@@ -318,15 +322,33 @@ export function openKanjiDetail({ char = '', trigger = null, onExplain = null } 
     const full = await loadKanjiIndex({ vocabulary: true });
     if (closed) return;
     vocabularyStatus = full.vocabulary === 'loaded' ? 'loaded' : 'failed';
+    const before = index.kanji.get(current)?.words.length ?? -1;
     if (full.index !== index) {
       index = full.index;
       pairs = await loadConfusables(index, learningState.getReviews());
       if (closed) return;
     }
+    // Nothing new for this kanji: only the "still looking" note goes, nothing moves.
+    if ((index.kanji.get(current)?.words.length ?? -1) === before && index.kanji.has(current)) {
+      const note = body.querySelector('[data-kd-vocab-status]');
+      if (vocabularyStatus === 'loaded') note?.remove();
+      else if (note) note.textContent = VOCABULARY_NOTE.failed;
+      return;
+    }
+    repaintKeepingFocus();
+  };
+
+  /** Repaints without dropping keyboard focus to the page: the same control gets it back. */
+  const repaintKeepingFocus = () => {
     const active = document.activeElement;
-    const keep = active && body.contains(active) ? (active.dataset.kdWord ? `[data-kd-word="${active.dataset.kdWord}"]` : null) : null;
+    const attribute = active && body.contains(active)
+      ? [...active.attributes].find((attr) => attr.name.startsWith('data-kd-')) : null;
+    const selector = attribute ? `[${attribute.name}${attribute.value ? `="${CSS.escape(attribute.value)}"` : ''}]` : '';
+    const scroll = body.scrollTop;
     paint();
-    if (keep) body.querySelector(keep)?.focus({ preventScroll: true });
+    body.scrollTop = scroll;
+    if (selector) (body.querySelector(selector) || body).focus({ preventScroll: true });
+    else if (active && body.contains(active)) body.focus({ preventScroll: true });
   };
 
   const show = (char, { push = false } = {}) => {

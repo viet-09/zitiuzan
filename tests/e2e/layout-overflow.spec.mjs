@@ -38,6 +38,21 @@ const ROUTES = [
   { name: 'voice', mode: 'account', path: '/#/voice', ready: '[data-route-heading]' },
   { name: 'profile', mode: 'account', path: '/#/profile', ready: '[data-action="edit-profile"]' },
   { name: 'leaderboard', mode: 'account', path: '/#/leaderboard', ready: '.lb-table tbody tr' },
+  // v54: the kanji drills (a round answered, with its feedback) and the kanji detail sheet.
+  { name: 'kanji drills', mode: 'account', path: '/#/kanji', ready: '.kq-mode' },
+  { name: 'kanji drill round', mode: 'account', path: '/#/kanji/confusable', ready: '.kq-option', then: async (page) => {
+    await page.locator('.kq-option').first().click();
+    await expect(page.locator('.kq-feedback')).toBeVisible();
+  } },
+  { name: 'kanji reading drill', mode: 'account', path: '/#/kanji/reading', ready: '[data-kq-input]', then: async (page) => {
+    await page.locator('[data-kq-giveup]').click();
+    await expect(page.locator('.kq-feedback')).toBeVisible();
+  } },
+  { name: 'kanji detail sheet', mode: 'account', path: '/#/lesson/k1d1', ready: '.kanji-item', then: async (page) => {
+    await page.locator('.kanji-item [data-action="kanji-detail"]').first().click();
+    await expect(page.locator('.kanji-detail .kd-words')).toBeVisible();
+  } },
+  { name: 'preview kanji drill', mode: 'preview', path: '/#/kanji/meaning', ready: '.kq-option' },
   { name: 'preview account page', mode: 'preview', path: '/#/stats', ready: '.account-required' },
 ];
 

@@ -752,6 +752,8 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; fon
 .kanji-card { border-top-color: var(--cat-kanji); }
 .kanji-card .subheading span[lang='ja'] { font-family: var(--font-jp); }
 .lesson-finish__drills { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin: 8px 0 0; color: var(--text-muted); font: 600 .78rem/1.3 var(--font-sans); }
+.lesson-finish__drills .learn-link { min-height: 36px; }
+@media (max-width: 600px) { .lesson-finish__drills > span { flex-basis: 100%; } }
 .nb-item p.nb-item__kanji { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; color: var(--text-muted); font: 700 .68rem/1.2 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; }
 .nb-item__kanji .kq-kanji__btn { min-width: 40px; min-height: 40px; }
 .learn-result__detail { color: var(--cat-kanji); font-weight: 800; }
