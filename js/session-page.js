@@ -5,7 +5,7 @@ import { learningState } from './learning-state.js';
 import { ensureLessonContent } from './book-content.js?v=51';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
-import { addResult, buildStudySession, dueTomorrow, sessionStore } from './study-session.js';
+import { addResult, buildStudySession, dueLeftToday, dueTomorrow, sessionStore } from './study-session.js';
 import { PLACEMENT_CATEGORIES, PLACEMENT_WEEKS, pickPlacementQuestions, placementStartWeeks } from './placement.js';
 import { examHistoryStore } from './exam-history.js';
 import { summarizeMastery } from './learning-engine.js';
@@ -151,6 +151,7 @@ function summaryMarkup(session) {
   const lessons = results.lessons.map((lessonId) => `<li lang="ja">${renderFurigana(lessonName(lessonId).title)}</li>`).join('');
   const mistakes = results.mistakes.slice(-6).map((item) => `<li><span lang="ja">${renderFurigana(firstLine(item.prompt))}</span> → <strong lang="ja">${escapeHtml(plain(item.correctAnswer))}</strong></li>`).join('');
   const tomorrow = dueTomorrow(learningState.getReviews());
+  const left = dueLeftToday(learningState.getReviews(), { scheduler: getSettings()?.scheduler });
   return `
     <p class="eyebrow">今日のまとめ · Tổng kết</p>
     <h1 class="section-heading" data-route-heading>Phiên học hoàn thành</h1>
@@ -160,6 +161,7 @@ function summaryMarkup(session) {
       <div><strong>${results.lessons.length}</strong><span>Bài đã học</span></div>
       <div><strong>${tomorrow}</strong><span>Mục đến hạn ngày mai</span></div>
     </div>
+    ${left ? `<p class="session-load-note" data-session-left>Hôm nay còn ${left} mục đến hạn chưa ôn. Muốn ôn thêm thì bấm “Ôn 3 phút” ở trang chính; không thì chúng chờ bạn ở phiên sau.</p>` : ''}
     ${lessons ? `<section class="session-summary-list"><h2 class="subheading">Kiến thức mới</h2><ul>${lessons}</ul></section>` : ''}
     ${mistakes ? `<section class="session-summary-list"><h2 class="subheading">Lỗi sai cần nhớ</h2><ul>${mistakes}</ul><p class="readiness-evidence">Các câu này đã được đặt lại để ôn sớm và ghi vào Sổ lỗi sai.</p></section>` : ''}
     <div class="review-result__actions">

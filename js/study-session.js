@@ -128,4 +128,12 @@ export function dueTomorrow(reviews, now = new Date()) {
   return getDueReviews((reviews || []).filter(isRetentionEvidence), tomorrow).filter((review) => !today.has(review.key)).length;
 }
 
+/**
+ * Reviews today's plan still holds once a session is over (today's own, the backlog's share
+ * and today's mistakes; items the plan moved to later days are not counted).
+ */
+export function dueLeftToday(reviews, { now = new Date(), scheduler = null } = {}) {
+  return planReviewLoad(reviews || [], { now, settings: scheduler }).offered.length;
+}
+
 export const sessionStore = createSessionStore();

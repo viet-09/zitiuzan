@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addResult, buildStudySession, createSessionStore, dueTomorrow, localDay, SESSION_STORAGE_KEY } from '../js/study-session.js';
+import { addResult, buildStudySession, createSessionStore, dueLeftToday, dueTomorrow, localDay, SESSION_STORAGE_KEY } from '../js/study-session.js';
 import { pickPlacementQuestions, placementStartWeeks } from '../js/placement.js';
 import { USER_SCOPED_STORAGE_KEYS } from '../js/account-storage.js';
 import { createFakeStorage } from './helpers/fake-storage.mjs';
@@ -113,4 +113,13 @@ test('placement samples one printed-key question per sampled week and suggests a
   answers['v2d1:q2'] = false;
   assert.deepEqual(placementStartWeeks(questions, answers), { kanji: 5, vocabulary: 1, grammar: 8 });
   assert.deepEqual(pickPlacementQuestions(() => null), []);
+});
+
+test('after the session, what today\'s plan still holds is counted, never what it moved to later days', () => {
+  const today = [question('a:q0', 'correct'), question('a:q1', 'wrong'), question('a:q2', 'correct', later)];
+  assert.equal(dueLeftToday(today, { now: NOW }), 2);
+  assert.equal(dueLeftToday([], { now: NOW }), 0);
+  // A 60-item backlog under a cap of 30: only the 30 the plan holds today are counted.
+  const backlog = Array.from({ length: 60 }, (_, i) => question(`b:q${i}`, 'correct', new Date(2026, 11, 1).toISOString()));
+  assert.equal(dueLeftToday(backlog, { now: NOW, scheduler: { reviewsPerDay: 30, spreadBacklog: false } }), 30);
 });
