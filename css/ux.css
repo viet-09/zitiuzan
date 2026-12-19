@@ -728,3 +728,15 @@ a.study-btn { text-decoration: none; }
 .section-intro--bilingual { display: grid; gap: 4px; font-style: normal; }
 .section-intro__ja { color: var(--text-primary); font: 700 1.05rem/1.6 var(--font-jp); }
 .section-intro__en { display: block; margin: 0; font-style: italic; }
+
+/* Profile: Thống kê joins Xếp hạng; "Đăng xuất" steps back from the everyday actions. */
+.profile-page__actions .profile-page__signout {
+    margin-top: 10px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--danger);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.profile-page__actions .profile-page__signout:hover { border-color: var(--danger); text-decoration: none; }
+:root[data-theme='dark'] .profile-page__actions .profile-page__signout { color: var(--accent-red); }
