@@ -66,7 +66,7 @@ export function profileStreakMarkup(view = currentStreakView()) {
 }
 
 const REFRESH_DELAY_MS = 10_000;
-const MIN_GAP_MS = 45_000;
+const MIN_GAP_MS = 120_000;
 
 /**
  * Keep the server status fresh: a refresh shortly after study activity (answers, lessons,
@@ -88,7 +88,8 @@ export function installStreakRefresh(refresh, { getUserId = ownerId } = {}) {
     if (timer) return;
     timer = setTimeout(run, Math.max(delay, last + MIN_GAP_MS - Date.now()));
   };
-  const onActivity = () => schedule();
+  // Study here shows at once (as an estimate until the server has it), then the refresh confirms it.
+  const onActivity = () => { paintStreaks(); schedule(); };
   const onOnline = () => schedule(1_000);
   const onVisible = () => { if (document.visibilityState === 'visible') schedule(1_000); };
   const onUpdated = () => paintStreaks();
