@@ -85,6 +85,24 @@ test.describe('shadowing with a fake microphone', () => {
     expect(databases).not.toContain('n2-shadowing-v1');
   });
 
+  test('a browser that refuses IndexedDB (private browsing) keeps the take in the tab and says so', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('n2_storage_owner_v1', 'e2e-learner');
+      IDBFactory.prototype.open = function open() { throw new DOMException('A mutation operation was attempted on a database that did not allow mutations.', 'InvalidStateError'); };
+    });
+    const panel = await openLesson(page);
+    await panel.locator('[data-lp-mode="shadow"]').click();
+    const record = panel.locator('[data-lp-rec]');
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(400);
+    await record.click();
+    await expect(panel.locator('.lp-take:not(.lp-take--empty)')).toHaveCount(1);
+    await expect(panel.locator('.lp-privacy')).toContainText('chỉ nằm trong tab này');
+    await expect(panel.locator('[data-lp-live]')).toContainText('chỉ giữ trong tab này');
+    await expect(panel.locator('[data-lp-sh-mine]')).toBeEnabled();
+  });
+
   test('preview keeps nothing: no records, no notebook, no recordings outlive the tab', async ({ page }) => {
     const panel = await openLesson(page, { preview: true });
     await panel.locator('[data-lp-mode="dictation"]').click();

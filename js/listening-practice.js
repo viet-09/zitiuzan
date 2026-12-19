@@ -530,7 +530,9 @@ export function attachPractice(audio) {
     note.hidden = !text;
   };
 
+  let showing = 0;
   const show = async (mode) => {
+    const token = (showing += 1);
     view?.destroy();
     view = null;
     open = open === mode && !pendingLine ? '' : mode;
@@ -556,7 +558,8 @@ export function attachPractice(audio) {
       host.innerHTML = '<p class="lp-note" role="status">Đang mở công cụ ghi âm…</p>';
       try {
         const module = await import('./shadowing.js');
-        if (open !== 'shadow' || !element.isConnected) return;
+        // Closed, switched or opened again while it loaded: only the newest opening mounts.
+        if (token !== showing || open !== 'shadow' || !element.isConnected) return;
         view = module.mountShadowing(host, { audio, track, lines, announce });
       } catch {
         host.innerHTML = '<p class="lp-note" role="alert">Không mở được công cụ ghi âm. Kiểm tra mạng rồi thử lại.</p>';
