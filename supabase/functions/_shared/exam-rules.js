@@ -16,6 +16,36 @@ export const UNANSWERED_LABEL = '(không trả lời)';
  */
 export const EXAM_CHECKS_PER_DAY = 300;
 
+/** v60: a sitting id the server issued (exam-fetch, start_exam_sitting), as the client returns it. */
+export const SITTING_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A sitting id from a request body, or null. */
+export function cleanSittingId(value) {
+  return typeof value === 'string' && SITTING_ID_PATTERN.test(value) ? value.toLowerCase() : null;
+}
+
+/**
+ * v60: what exam-review stores a hand-in as. The client's "real" holds only for a sitting
+ * this server started and saw no answer shown during (exam_sitting_verdict 'clean').
+ * `verdict` is null when the database has no sitting record (before
+ * 20261221090000_exam_sittings): the client's word then stands, as before v60.
+ * @param {unknown} claimed the mode the client sent
+ * @param {'clean'|'checked'|'unknown'|null} verdict
+ * @returns {{ mode: 'real'|'practice', note: ''|'checked'|'unverified' }}
+ */
+export function storedExamMode(claimed, verdict) {
+  if (claimed === 'practice') return { mode: 'practice', note: '' };
+  if (verdict === null || verdict === undefined) return { mode: 'real', note: '' };
+  if (verdict === 'clean') return { mode: 'real', note: '' };
+  return { mode: 'practice', note: verdict === 'checked' ? 'checked' : 'unverified' };
+}
+
+/** What the learner is told when a real hand-in was stored as practice. */
+export const MODE_NOTES = Object.freeze({
+  checked: 'Bài này được lưu là bài luyện vì đã xem đáp án trong lúc thi thật.',
+  unverified: 'Bài này được lưu là bài luyện vì máy chủ không ghi nhận lúc bắt đầu bài thi thật này.',
+});
+
 /** At most this many wrong answers are explained per attempt. */
 export const MAX_EXPLAINED_QUESTIONS = 30;
 

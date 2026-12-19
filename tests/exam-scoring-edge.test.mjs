@@ -147,7 +147,7 @@ test('exam-check grades one answered question and records no attempt', async () 
   assert.equal(right.check.is_correct, true);
   assert.equal(client.log.insert.length, 0);
   assert.ok(!client.log.from.includes('exam_attempts'));
-  assert.deepEqual(client.log.rpc.map((call) => [call.name, call.args.p_user_id, call.args.p_max]), [
+  assert.deepEqual(client.log.rpc.filter((call) => call.name === 'consume_exam_checks').map((call) => [call.name, call.args.p_user_id, call.args.p_max]), [
     ['consume_exam_checks', USER_ID, EXAM_CHECKS_PER_DAY], ['consume_exam_checks', USER_ID, EXAM_CHECKS_PER_DAY],
   ]);
 });

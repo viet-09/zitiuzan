@@ -2,7 +2,9 @@
 // v57 "chế độ luyện": grades ONE answered question of a mock exam the moment the
 // learner asks to see it, so practice mode can show the answer after each
 // question. Nothing is recorded as an attempt; the whole sitting is still graded
-// and stored by exam-review when it is handed in.
+// and stored by exam-review when it is handed in. v60: a check also marks the
+// learner's open real sittings of the exam (mark_exam_sittings_checked), so a sheet
+// handed in as "real" after peeking is stored as practice.
 //
 // The key of a question goes back only for a question the learner has answered
 // (a valid selectedIndex), the same rule exam-review applies to a whole sheet:
@@ -120,6 +122,12 @@ Deno.serve(async (req) => {
   if (used < 0) {
     return jsonResponse({ error: `Hôm nay bạn đã xem đáp án ${EXAM_CHECKS_PER_DAY} lần. Làm tiếp, đáp án sẽ hiện khi nộp bài.`, reason: 'limit' }, 429);
   }
+
+  // v60: an answer shown while a real sitting of this exam is open makes that sitting
+  // practice (exam-review reads it). Best effort: without the migration nothing is marked.
+  try {
+    await serviceClient.rpc('mark_exam_sittings_checked', { p_user_id: user.id, p_level: level, p_sitting: sitting });
+  } catch { /* v59 database */ }
 
   return jsonResponse({
     check: {

@@ -6,7 +6,7 @@
 import { test, expect } from './support/test.mjs';
 import { setUp } from './support/fixture-account.mjs';
 import { seedProgress } from './support/progress-seed.mjs';
-import { routeExam, startSitting, answerSome, handIn } from './support/exam-fixture.mjs';
+import { SITTING, SUPABASE, grade, routeExam, startSitting, answerSome, handIn } from './support/exam-fixture.mjs';
 
 test.use({ serviceWorkers: 'block', timezoneId: 'Asia/Tokyo', viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -142,4 +142,52 @@ test('the first mock exam, opened straight after the app, is announced once the 
   await expect(page.locator('.achievement-toast')).toHaveCount(0);
   await page.locator('.bottom-nav [data-route="dashboard"], .nav-btn[data-route="dashboard"]').first().click();
   await expect(page.locator('.achievement-toast')).toContainText('Đề thi thử đầu tiên');
+});
+
+test('a real sitting carries the id the server started it with, through a reload, to the hand-in', async ({ page }) => {
+  const SITTING_ID = '6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5';
+  await setUp(page, 'account');
+  const log = {};
+  await routeExam(page, { log });
+  const fetches = [];
+  await page.route(`${SUPABASE}/functions/v1/exam-fetch`, (route) => {
+    const body = route.request().postDataJSON() || {};
+    fetches.push(body);
+    if (!body.sitting) return route.fallback();
+    return route.fulfill({ json: body.start === 'real' ? { ...SITTING, sitting_id: SITTING_ID } : SITTING });
+  });
+  // The server found an answer shown during the sitting: stored as practice, and says so.
+  await page.route(`${SUPABASE}/functions/v1/exam-review`, (route) => {
+    const body = route.request().postDataJSON() || {};
+    log.reviews.push(body);
+    return route.fulfill({ json: { ...grade(body), mode: 'practice', mode_note: 'Bài này được lưu là bài luyện vì đã xem đáp án trong lúc thi thật.' } });
+  });
+  await page.goto('/#/exam');
+  await startSitting(page, 'real');
+  expect(fetches.at(-1)).toMatchObject({ start: 'real' });
+  await answerSome(page);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('n2_exam_session_v1') || '{}').sittingId)).toBe(SITTING_ID);
+  await page.reload();
+  await expect(page.locator('.exam-tracker')).toBeVisible();
+  // The resumed sitting asks for its questions again but starts no new sitting.
+  expect(fetches.at(-1).start).toBeUndefined();
+  await handIn(page);
+  expect(log.reviews.at(-1)).toMatchObject({ mode: 'real', sitting_id: SITTING_ID });
+  await expect(page.locator('.exam-results__notice')).toContainText('đã xem đáp án trong lúc thi thật');
+  await expect(page.locator('.exam-results')).toContainText('Chế độ luyện');
+});
+
+test('practice starts no sitting and sends no id', async ({ page }) => {
+  await setUp(page, 'account');
+  const log = {};
+  await routeExam(page, { log });
+  const fetches = [];
+  page.on('request', (request) => { if (request.url().endsWith('/functions/v1/exam-fetch')) fetches.push(request.postDataJSON() || {}); });
+  await page.goto('/#/exam');
+  await startSitting(page, 'practice');
+  await answerSome(page);
+  await handIn(page);
+  expect(fetches.filter((body) => body.sitting).every((body) => body.start === undefined)).toBe(true);
+  expect(log.reviews.at(-1).sitting_id).toBeUndefined();
+  await expect(page.locator('.exam-results__notice')).toHaveCount(0);
 });

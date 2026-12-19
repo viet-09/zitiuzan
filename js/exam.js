@@ -24,6 +24,7 @@ import { renderResults, renderLikelihood } from './exam-results.js';
 import { renderExamProgress } from './exam-chart.js';
 import { buildExamReviewItems } from './exam-review-items.js';
 import {
+  cleanSittingId,
   toSessionSnapshot,
   readExamSession,
   writeExamSession,
@@ -97,6 +98,7 @@ const initialExamState = () => ({
   explainError: '',
   // v57
   mode: 'real',             // the sitting being taken
+  sittingId: '',            // v60: real mode: the id exam-fetch started the sitting with
   pickMode: readModePreference(), // the choice on the picker
   phaseRemaining: null,     // practice: [ms, ms] left per phase while not running
   paused: false,            // practice: clock stopped, questions hidden
@@ -203,6 +205,7 @@ function sittingSnapshot(extra = {}) {
     checks: state.checks,
     sectionMs: state.sectionMs,
     audioTime: state.audioMaxTime,
+    sittingId: state.sittingId,
     ...extra,
   });
 }
@@ -251,6 +254,7 @@ function resetForNewExam(mode = 'real') {
   state.overtime = false;
   state.reviewAdded = null;
   state.resultNotice = '';
+  state.sittingId = '';
   state.advanceArmed = false;
   state.phaseIndex = 0;
   state.phaseDeadline = Date.now() + PHASES[0].durationMs;
@@ -324,6 +328,7 @@ async function restoreFromSession(snapshot, token) {
     // minutes. A practice sitting comes back paused, its clock where it was left.
     const extra = practiceFromSnapshot(snapshot);
     state.mode = extra.mode;
+    state.sittingId = extra.sittingId;
     state.phaseIndex = Math.min(PHASES.length - 1, Math.max(0, Number(snapshot.phaseIndex) || 0));
     state.answers = answersFromSnapshot(snapshot);
     state.checks = extra.checks;
@@ -377,7 +382,10 @@ async function restoreFromSession(snapshot, token) {
 async function pickExam(level, sitting, token) {
   state.listError = '';
   try {
-    const data = await invokeExamFn('exam-fetch', { level, sitting });
+    // v60: a real sitting starts on the server, which hands back its id (exam-review
+    // stores the sheet as real only with it; an older server sends none).
+    const real = state.pickMode !== 'practice';
+    const data = await invokeExamFn('exam-fetch', real ? { level, sitting, start: 'real' } : { level, sitting });
     if (token !== mountToken) return;
     validateExam(data, level, sitting);
     clearExamSession();
@@ -388,6 +396,7 @@ async function pickExam(level, sitting, token) {
     // than signed by exam-fetch — see js/audio-source.js.
     state.audioUrls = examAudioUrls(level, sitting);
     resetForNewExam(state.pickMode);
+    state.sittingId = state.mode === 'real' ? cleanSittingId(data.sitting_id) : '';
     state.activeSectionId = firstSectionIdForPhase(0);
     state.view = 'taking';
     claimSitting();
@@ -677,6 +686,8 @@ async function submitExam(token, auto = false) {
       level: sitting.level, sitting: sitting.sitting, answers,
       // v57, informational: an older server ignores both.
       mode: sitting.mode, section_ms: { ...sitting.sectionMs },
+      // v60: without it a v60 server stores the sheet as practice.
+      ...(sitting.mode !== 'practice' && sitting.sittingId ? { sitting_id: sitting.sittingId } : {}),
     });
     // The exam is graded and recorded — the resume snapshot is spent, even if
     // the learner has already moved on to another page.
@@ -692,7 +703,8 @@ async function submitExam(token, auto = false) {
     state.resultContent = state.content;
     state.resultMeta = { level: state.level, sitting: state.sitting, mode: state.review.mode };
     state.reviewAdded = null;
-    state.resultNotice = '';
+    // v60: a sheet handed in as real but stored as practice says why.
+    state.resultNotice = typeof review.mode_note === 'string' ? review.mode_note.slice(0, 240) : '';
     const estimate = isEstimate(review.estimate) ? review.estimate : estimateFromScore(review.score);
     examHistoryStore.add({
       id: review.session_id,
@@ -742,6 +754,7 @@ function submitSavedSitting(snapshot, token) {
   state.answers = answersFromSnapshot(snapshot);
   const extra = practiceFromSnapshot(snapshot);
   state.mode = extra.mode;
+  state.sittingId = extra.sittingId;
   state.checks = extra.checks;
   state.sectionMs = { ...extra.sectionMs };
   state.phaseRemaining = extra.phaseRemaining;
