@@ -212,13 +212,16 @@ test('並べ替え: a phrase that can move as a whole (経験に基づき, 年�
   }
 });
 
-test('a misprinted example of the book is left out of the drills (しゃべれるいにはならない)', () => {
+test('g6d3 example 2 reads as the book prints it (p.98: しゃべれるようにはならない) and is drilled', () => {
+  // v57: the scan prints 日本語がしゃべれるようにはならない; the data had a transcription slip
+  // (しゃべれるいには) and the drills used to skip it.
   const entry = pattern('g6d3:0');
-  const misprint = entry.examples.find((example) => example.plain.includes('しゃべれるいには'));
-  assert.ok(misprint, 'the source still has the misprint');
-  assert.ok(misprint.skip);
-  assert.ok(SKIP_EXAMPLES.includes(`g6d3:0:${misprint.index}`));
-  assert.ok(!study.clozeBlanks(entry).some(({ example }) => example === misprint));
+  const example = entry.examples.find((candidate) => candidate.plain.includes('住んでいるからといって'));
+  assert.ok(example);
+  assert.match(example.plain, /日本語がしゃべれるようにはならない。/u);
+  assert.ok(!example.skip);
+  assert.ok(!SKIP_EXAMPLES.includes(`g6d3:0:${example.index}`));
+  assert.ok(study.clozeBlanks(entry).some((blank) => blank.example === example));
 });
 
 test('a blank keeps the lesson-mates that clash least: げ gets っぽい and 気味, not がち alone', () => {
