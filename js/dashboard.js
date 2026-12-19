@@ -133,15 +133,20 @@ export function renderDashboard(root) {
 
   renderStats();
   const onboarding = document.getElementById('onboarding');
-  renderOnboarding(onboarding, {
+  const planBand = document.getElementById('plan-band');
+  const onboardingOpen = renderOnboarding(onboarding, {
     onClose: () => {
       renderLearningHub(data);
-      renderPlanBand(document.getElementById('plan-band'));
+      planBand.hidden = false;
+      renderPlanBand(planBand);
       document.getElementById('learning-hub-title')?.focus({ preventScroll: true });
     },
   });
   renderLearningHub(data);
-  renderPlanBand(document.getElementById('plan-band')); // features: exam plan + daily goal band
+  // v60: while the first-run card asks for the exam date and the daily goal, the plan band
+  // below it does not ask the same two questions a second time; it comes back when the card closes.
+  planBand.hidden = Boolean(onboardingOpen);
+  renderPlanBand(planBand); // features: exam plan + daily goal band
   renderCurriculumOverview(data);
   bindEvents(data);
   mountProgressBand();
@@ -280,6 +285,9 @@ function renderLearningHub(data) {
     return found ? { type: 'bookmark', lessonId, categoryId: found.category.id, title: found.lesson.title } : null;
   }).filter(Boolean);
   const isNewLearner = hasNoEvidence();
+  // v60: the hub no longer opens with a big "đúng 100%" beside "Hôm nay học gì?": it read as
+  // how ready the learner is, next to the readiness card (js/progress-views.js) saying
+  // "Đang xây nền". The side panel is named for what it measures: recent accuracy.
   const skillRows = Object.entries(readiness.byCategory).map(([categoryId, value]) => {
     const evidence = readiness.evidenceByCategory[categoryId] || {};
     const measured = Boolean(evidence.reviewAttempts || evidence.examQuestions);
@@ -313,7 +321,6 @@ function renderLearningHub(data) {
   hub.innerHTML = `
     <header class="learning-hub-head">
       <div><p class="eyebrow">Lộ trình thích ứng</p><h2 id="learning-hub-title" tabindex="-1">Hôm nay học gì?</h2></div>
-      ${measured ? `<div class="readiness-score" aria-label="Độ chính xác trên kỹ năng đã đo"><span>Đúng trên kỹ năng đã đo</span><strong>${readiness.overall}%</strong><span>${readiness.measuredCategories}/5 kỹ năng · Tin cậy ${escapeHtml(CONFIDENCE_LABEL[readiness.confidence])}</span></div>` : ''}
     </header>
     ${resumeCard()}
     <div class="hub-columns">
@@ -344,8 +351,8 @@ function renderLearningHub(data) {
           </div>
         </details>
       </div>
-      <aside class="hub-side readiness-card${measured ? '' : ' is-empty'}" aria-label="Năng lực hiện tại">
-        <p class="plan-heading">Năng lực hiện tại</p>
+      <aside class="hub-side readiness-card${measured ? '' : ' is-empty'}" aria-label="Độ chính xác gần đây">
+        <p class="plan-heading">Độ chính xác gần đây</p>
         ${recovered.length ? `<p class="learning-guidance">Đã đối chiếu lịch sử với sách · ${restored} câu khớp.${recovered.length > restored ? ` Cần làm lại ${recovered.length - restored} câu do đổi đáp án.` : ''}</p>` : ''}
         ${readiness.languageSection.total ? `<p class="learning-guidance">Kiến thức ngôn ngữ · đúng ${readiness.languageSection.correct}/${readiness.languageSection.total} câu thi đã trả lời. Phần chung được thống kê riêng.</p>` : ''}
         ${measured ? `${skillRows.filter((row) => row.measured).map((row) => row.html).join('')}

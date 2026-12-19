@@ -19,7 +19,7 @@ import { longDate, shortDate } from './local-days.js';
 import { BANDS, LEVELS, MIN_ACCURACY_ANSWERS, MIN_RECALL_ITEMS, SKILL_LABEL, assessReadiness } from './readiness.js';
 import { REPORT_SKILLS, buildWeeklyReport, comparisonLabel, minutesText, shareText, weekLabel } from './weekly-report.js';
 import {
-  ACHIEVEMENTS, GROUP_LABEL, achievementFacts, createProgressMarks, evaluateAchievements, newlyEarned, toastText,
+  ACHIEVEMENTS, achievementFacts, createProgressMarks, evaluateAchievements, newlyEarned, toastText,
 } from './achievements.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -86,6 +86,11 @@ function actionList(actions, className) {
     </a></li>`).join('')}</ol>`;
 }
 
+/** Nothing learned and nothing answered in any skill (v60: one sentence, not five empty rows). */
+export function nothingYet(result) {
+  return result.measured === 0 && !result.skills.some((row) => row.signals.coverage?.covered);
+}
+
 /** The #/stats section. */
 export function renderReadinessSection(result) {
   const rank = BANDS[result.band].rank;
@@ -100,13 +105,13 @@ export function renderReadinessSection(result) {
         <p class="readiness-band__summary">${esc(result.summary)}</p>
         ${result.notes.length ? `<p class="readiness-band__note">${esc(result.notes.join(' '))}</p>` : ''}
       </div>
-      <ul class="readiness-skills" aria-label="Mức sẵn sàng theo kỹ năng">
+      ${nothingYet(result) ? `<p class="readiness-skills__empty" data-readiness-empty>Cả 5 kỹ năng (${esc(Object.values(SKILL_LABEL).join(', '))}) chưa có bài đã học hay câu trả lời nào để đo.</p>` : `<ul class="readiness-skills" aria-label="Mức sẵn sàng theo kỹ năng">
         ${result.skills.map((row) => `
         <li class="readiness-skill" data-level="${esc(row.level)}" data-skill="${esc(row.skill)}">
           <p class="readiness-skill__head"><span class="readiness-skill__name">${esc(SKILL_LABEL[row.skill])}</span>${row.level === 'unknown' ? '' : pips(LEVELS[row.level].rank)}<span class="readiness-skill__level">${esc(LEVELS[row.level].label)}</span></p>
           <p class="readiness-skill__reason">${esc(row.reason)}</p>
         </li>`).join('')}
-      </ul>
+      </ul>`}
       ${result.actions.length ? `<div class="readiness-next">
         <h3 class="readiness-next__title" id="readiness-next-title">Điều giúp nhiều nhất lúc này</h3>
         ${actionList(result.actions, 'readiness-actions')}
@@ -125,8 +130,7 @@ export function renderReadinessSection(result) {
 
 /** The dashboard's compact card (empty string when there is nothing to say yet). */
 export function renderReadinessCard(result) {
-  const anyData = result.measured > 0 || result.skills.some((row) => row.signals.coverage?.covered);
-  if (!anyData) return '';
+  if (nothingYet(result)) return '';
   // The exam date is set in the plan right below the card, so the card names the next study step.
   const first = result.actions.find((item) => item.id !== 'set-date');
   return `
@@ -157,10 +161,24 @@ export function weeklyFrom(input, offset = 0) {
   return buildWeeklyReport({ days: input.days, notebookEntries: input.notebookEntries, today: input.today, offset, notebookActive: input.notebookActive });
 }
 
+/** v60: an empty past week is "Tuần trước…", not "Tuần này…". */
+export function emptyWeekText(report) {
+  if (report.isCurrent) return 'Tuần này chưa có buổi học nào được ghi lại. Nghỉ ngơi cũng là một phần của việc học. Khi sẵn sàng, một phiên ngắn là đủ để bắt đầu lại.';
+  return `${weekTitle(report)} không có buổi học nào được ghi lại. Nghỉ ngơi cũng là một phần của việc học.`;
+}
+
 function weekTitle(report) {
   if (report.offset === 0) return 'Tuần này';
   if (report.offset === -1) return 'Tuần trước';
   return `${-report.offset} tuần trước`;
+}
+
+/**
+ * v60: nothing this week and nothing in the week it is compared with: a grid of zeros
+ * "bằng trước" and a button to share them say nothing, so the section keeps its words alone.
+ */
+export function blankWeek(report) {
+  return Boolean(report.empty && !report.previous.activeDays && !report.previous.answered && !report.fixedPrevious);
 }
 
 /** The #/stats section with its week navigation. */
@@ -168,6 +186,7 @@ export function renderWeeklySection(report, { streak = null } = {}) {
   const c = report.current;
   const against = comparisonLabel(report);
   const skillRows = REPORT_SKILLS.filter((skill) => c.bySkill[skill].answered || report.previous.bySkill[skill].answered);
+  const blank = blankWeek(report);
   return `
     <section class="stats-section weekly-report" id="weekly-report" aria-labelledby="stats-week-title" data-week-start="${esc(report.start)}">
       <header class="stats-section__head weekly-report__head">
@@ -179,15 +198,15 @@ export function renderWeeklySection(report, { streak = null } = {}) {
         </div>
         <p class="stats-section__summary">Thứ Hai đến Chủ Nhật theo giờ Tokyo. So với ${esc(against)}.</p>
       </header>
-      ${report.empty ? `<p class="weekly-report__empty">Tuần này chưa có buổi học nào được ghi lại. Nghỉ ngơi cũng là một phần của việc học. Khi sẵn sàng, một phiên ngắn là đủ để bắt đầu lại.</p>` : ''}
-      <dl class="weekly-report__grid">
+      ${report.empty ? `<p class="weekly-report__empty">${esc(emptyWeekText(report))}</p>` : ''}
+      ${blank ? '' : `<dl class="weekly-report__grid">
         <div><dt>Thời gian học</dt><dd>${esc(minutesText(c.minutes))} ${delta(report.deltas.minutes, 'phút')}</dd></div>
         <div><dt>Bài học xong</dt><dd>${c.lessons} ${delta(report.deltas.lessons, 'bài')}</dd></div>
         <div><dt>Câu trả lời</dt><dd>${c.answered}${c.accuracy == null ? '' : `<small> · đúng ${c.accuracy}%</small>`} ${delta(report.deltas.answered, 'câu')}</dd></div>
         <div><dt>Lỗi đã sửa</dt><dd>${report.fixed} ${delta(report.deltas.fixed, 'lỗi')}</dd></div>
-        <div><dt>Ngày có học</dt><dd>${c.activeDays}<small>/${report.elapsedDays}</small>${report.restDays ? `<small> · ${report.restDays} ngày nghỉ</small>` : ''}</dd></div>
+        <div><dt>Ngày có học</dt><dd>${c.activeDays}<small>/${report.elapsedDays}</small>${report.restDays ? `<small> · ${report.restDays} ngày không học</small>` : ''}</dd></div>
         ${streak && report.isCurrent ? `<div><dt>Chuỗi hiện tại</dt><dd>${esc(streak.value)}<small> ngày</small></dd></div>` : ''}
-      </dl>
+      </dl>`}
       ${skillRows.length ? `<div class="stats-table weekly-report__skills"><div class="stats-table__scroll" tabindex="0" role="region" aria-label="Độ chính xác theo kỹ năng trong tuần">
         <table>
           <caption class="sr-only">Số câu và tỉ lệ đúng theo kỹ năng, tuần đang xem so với ${esc(against)}</caption>
@@ -204,12 +223,12 @@ export function renderWeeklySection(report, { streak = null } = {}) {
         ${report.weakest ? `<li><strong>Cần chú ý</strong><span>${esc(report.weakest.text)}</span></li>` : ''}
         <li><strong>${report.isCurrent ? 'Gợi ý tiếp theo' : 'Tuần tới nên'}</strong><span><a href="${esc(report.focus.href)}" data-week-focus>${esc(report.focus.label)}</a> · ${esc(report.focus.reason)}</span></li>
       </ul>
-      <div class="weekly-report__share">
+      ${blank ? '' : `<div class="weekly-report__share">
         <button type="button" class="study-btn" data-week-share>Chia sẻ báo cáo</button>
         <p class="weekly-report__share-note">Chỉ gồm các con số, không kèm tên hay tài khoản.</p>
         <p class="weekly-report__status" data-week-status role="status" aria-live="polite"></p>
         <textarea class="weekly-report__text" data-week-text readonly rows="7" aria-label="Báo cáo tuần dạng chữ" hidden>${esc(shareText(report))}</textarea>
-      </div>
+      </div>`}
     </section>`;
 }
 
@@ -305,22 +324,9 @@ export function achievementsFrom(input) {
   }));
 }
 
-/** The profile's grid: earned first in their group order, locked ones with their progress. */
-export function renderAchievementsSection(list, { preview = false } = {}) {
-  const earned = list.filter((entry) => entry.earned).length;
-  const groups = [...new Set(ACHIEVEMENTS.map((entry) => entry.group))];
+function achievementItem(entry) {
   return `
-    <section class="achievements" id="achievements" aria-labelledby="achievements-title">
-      <header class="achievements__head">
-        <h2 id="achievements-title" class="subheading">Thành tích</h2>
-        <p class="achievements__count" data-achievements-count><strong>${earned}</strong>/${list.length} đã đạt</p>
-      </header>
-      <p class="achievements__help">${preview ? 'Trong lần xem thử, thành tích chỉ được tính trong tab này và không được lưu.' : 'Mỗi thành tích được tính từ chính việc học của bạn trên mọi thiết bị, không có hạn chót và không mất đi.'}</p>
-      ${groups.map((group) => `
-      <h3 class="achievements__group">${esc(GROUP_LABEL[group])}</h3>
-      <ul class="achievement-grid">
-        ${list.filter((entry) => entry.group === group).map((entry) => `
-        <li class="achievement" data-achievement="${esc(entry.id)}" data-earned="${entry.earned}">
+        <li class="achievement" data-achievement="${esc(entry.id)}" data-earned="${entry.earned}" data-group="${esc(entry.group)}">
           <span class="achievement__mark" lang="ja" aria-hidden="true">${esc(entry.mark)}</span>
           <span class="achievement__body">
             <strong class="achievement__title">${esc(entry.title)}</strong>
@@ -330,12 +336,50 @@ export function renderAchievementsSection(list, { preview = false } = {}) {
               : `<span class="achievement__state">Chưa đạt · ${entry.value}/${entry.target}</span>
             <progress class="achievement__progress" max="${entry.target}" value="${entry.value}" aria-label="${esc(`${entry.title}: ${entry.value} trên ${entry.target}`)}"></progress>`}
           </span>
-        </li>`).join('')}
-      </ul>`).join('')}
+        </li>`;
+}
+
+/**
+ * Earned ones, then the next mark of each kind (the locked one of its group closest to done),
+ * and the farther marks folded away (v60: a new learner used to scroll past 24 locked cards,
+ * most at 0, before reaching the rest of the profile).
+ */
+export function achievementSplit(list) {
+  const groups = [...new Set(ACHIEVEMENTS.map((entry) => entry.group))];
+  const earned = list.filter((entry) => entry.earned);
+  const next = groups.map((group) => list.filter((entry) => entry.group === group && !entry.earned)
+    .sort((a, b) => b.progress - a.progress)[0]).filter(Boolean);
+  const later = list.filter((entry) => !entry.earned && !next.includes(entry));
+  return { earned, next, later };
+}
+
+/** The profile's section: earned first, the next mark of each kind, the farther ones folded. */
+export function renderAchievementsSection(list, { preview = false } = {}) {
+  const { earned, next, later } = achievementSplit(list);
+  return `
+    <section class="achievements" id="achievements" aria-labelledby="achievements-title">
+      <header class="achievements__head">
+        <h2 id="achievements-title" class="subheading">Thành tích</h2>
+        <p class="achievements__count" data-achievements-count><strong>${earned.length}</strong>/${list.length} đã đạt</p>
+      </header>
+      <p class="achievements__help">${preview ? 'Trong lần xem thử, thành tích chỉ được tính trong tab này và không được lưu.' : 'Mỗi thành tích được tính từ chính việc học của bạn trên mọi thiết bị, không có hạn chót và không mất đi.'}</p>
+      ${earned.length ? `<h3 class="achievements__group">Đã đạt</h3>
+      <ul class="achievement-grid">${earned.map(achievementItem).join('')}
+      </ul>` : ''}
+      ${next.length ? `<h3 class="achievements__group">Mốc tiếp theo</h3>
+      <ul class="achievement-grid">${next.map(achievementItem).join('')}
+      </ul>` : ''}
+      ${later.length ? `<details class="achievements__more">
+        <summary>Các mốc xa hơn (${later.length})</summary>
+        <ul class="achievement-grid">${later.map(achievementItem).join('')}
+        </ul>
+      </details>` : ''}
     </section>`;
 }
 
 const prefersReducedMotion = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+export const TOAST_MS = 6500;
 
 /** One quiet toast for what was just earned. Never more than one on screen. */
 export function showAchievementToast(fresh, doc = globalThis.document) {
@@ -354,7 +398,14 @@ export function showAchievementToast(fresh, doc = globalThis.document) {
   toast.querySelector('button').addEventListener('click', close);
   toast.querySelector('a').addEventListener('click', close);
   doc.body.append(toast);
-  setTimeout(close, 6500);
+  // v60: it does not vanish under a keyboard user who has moved into it (WCAG 2.2.1).
+  let timer = setTimeout(close, TOAST_MS);
+  toast.addEventListener('focusin', () => clearTimeout(timer));
+  toast.addEventListener('focusout', (event) => {
+    if (toast.contains(event.relatedTarget)) return;
+    clearTimeout(timer);
+    timer = setTimeout(close, TOAST_MS);
+  });
   return toast;
 }
 
