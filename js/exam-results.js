@@ -173,7 +173,30 @@ function reviewList(review, content) {
         return `<li lang="ja">${esc(id ? `${SECTION_LABEL_JA[id.section] || id.section} ${id.part} · ${id.number}` : row.question_id)}</li>`;
       }).join('')}</ul>
     </details>` : '';
-  return `${wrong.length ? wrong.map((row) => wrongItem(row, content)).join('') : '<p class="dash-empty-state">Không có câu nào trả lời sai.</p>'}${blankHtml}`;
+  return `${wrong.length ? wrongGroups(wrong, content) : '<p class="dash-empty-state">Không có câu nào trả lời sai.</p>'}${blankHtml}`;
+}
+
+/** v58: more wrong answers than this come grouped by section, the first group open. */
+export const WRONG_GROUP_AFTER = 8;
+
+/**
+ * The wrong answers, in exam order. A few are listed as they are; more (on a phone a sitting
+ * with 50 wrong answers was a page 18 000 px long) come in one group per section, the first
+ * open and the others one tap away.
+ */
+function wrongGroups(wrong, content) {
+  if (wrong.length <= WRONG_GROUP_AFTER) return wrong.map((row) => wrongItem(row, content)).join('');
+  const groups = new Map();
+  for (const row of wrong) {
+    const section = parseQuestionId(row.question_id)?.section || '';
+    if (!groups.has(section)) groups.set(section, []);
+    groups.get(section).push(row);
+  }
+  return [...groups.entries()].map(([section, rows], index) => `
+    <details class="exam-review-group"${index === 0 ? ' open' : ''}>
+      <summary><span lang="ja">${esc(SECTION_LABEL_JA[section] || section || 'Khác')}</span> · ${rows.length} câu sai</summary>
+      ${rows.map((row) => wrongItem(row, content)).join('')}
+    </details>`).join('');
 }
 
 /** The pass likelihood card (or why there is none yet). */

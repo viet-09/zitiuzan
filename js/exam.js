@@ -1030,9 +1030,9 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
   if (audioOnly) {
     const buttonsHtml = options.map((option, idx) => `<button type="button" class="${optionClasses('exam-audio-choice', idx)}" data-action="quiz-option" data-key="${esc(key)}" data-idx="${idx}"${pressed(idx)}${disabledAttr}>${esc(option)}</button>`).join('');
     return `
-      <div class="quiz-question${shown ? ' is-answered' : ''}" data-key="${esc(key)}">
-        <div class="quiz-q-text">🎧 (${esc(question.number)}) Nghe rồi chọn đáp án đúng — câu này không in trên đề, giống tờ phiếu trả lời khi thi thật.</div>
-        <div class="exam-audio-choices">${buttonsHtml}</div>
+      <div class="quiz-question exam-audio-question${shown ? ' is-answered' : ''}" data-key="${esc(key)}">
+        <div class="quiz-q-text exam-audio-q" id="${esc(audioLabelId(key))}">Câu ${esc(question.number)}</div>
+        <div class="exam-audio-choices" role="group" aria-labelledby="${esc(audioLabelId(key))}">${buttonsHtml}</div>
         ${practiceCheckHtml(key, selected, options)}
       </div>`;
   }
@@ -1050,6 +1050,11 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
     </div>`;
 }
 
+/** A DOM id for an audio-only question's label ("listening:問題1:2" → "exam-q-listening-1-2"). */
+function audioLabelId(key) {
+  return `exam-q-${String(key).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+}
+
 function renderPart(section, part) {
   const passages = Array.isArray(part.passages) ? part.passages : [];
   const passagesHtml = passages.map((p) => `
@@ -1057,11 +1062,14 @@ function renderPart(section, part) {
       <div class="passage-text" lang="ja">${renderFurigana(p.text)}</div>
     </div>`).join('');
   const questions = Array.isArray(part.questions) ? part.questions : [];
+  // v58: the listening sheet says its rule once per 問題, not under each of its 30 questions.
+  const audioOnlyPart = questions.some((q) => q.audioOnly === true || (section === 'listening' && !String(q.prompt ?? '').trim()));
   return `
     <div class="exam-part" data-part="${esc(part.part)}">
       <h4 class="quiz-section-title" lang="ja">${esc(part.part)}</h4>
       ${part.instructionJa ? `<p class="exam-part-instruction" lang="ja">${renderFurigana(part.instructionJa)}</p>` : ''}
       ${passagesHtml}
+      ${audioOnlyPart ? '<p class="exam-audio-part-hint">🎧 Câu của phần này không in trên đề: nghe rồi chọn đáp án, như tờ phiếu trả lời khi thi thật.</p>' : ''}
       ${questions.map((q) => renderQuestionCard(section, part.part, q)).join('')}
     </div>`;
 }

@@ -386,6 +386,48 @@ test.describe('progress over attempts', () => {
   });
 });
 
+test.describe('v58 on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the clock stays in view while scrolling, the listening sheet says its rule once per 問題, and many wrong answers come grouped', async ({ page }) => {
+    await setUp(page, 'account');
+    await routeExam(page);
+    await page.goto('/#/exam');
+    await startSitting(page, 'real');
+    // Scrolled to the last question of the part: the time left is still on screen.
+    await page.locator('footer [data-action="exam-advance"]').scrollIntoViewIfNeeded();
+    const clock = await page.locator('[data-timer]').boundingBox();
+    expect(clock.y).toBeGreaterThanOrEqual(0);
+    expect(clock.y + clock.height).toBeLessThanOrEqual(844);
+    // Every answer wrong (the fixture's key is the first option).
+    const answerAll = async (prefix) => {
+      const cards = page.locator(`.quiz-question[data-key^="${prefix}"]`);
+      for (let i = 0; i < await cards.count(); i += 1) await cards.nth(i).locator('[data-action="quiz-option"][data-idx="1"]').click();
+    };
+    await answerAll('vocab_grammar:');
+    await page.locator('[data-action="exam-section-tab"][data-id="reading"]').click();
+    await answerAll('reading:');
+    await page.locator('footer [data-action="exam-advance"]').click();
+    await expect(page.locator('.exam-timer-phase')).toContainText('聴解');
+    // The listening rule once per 問題, not under every question.
+    await expect(page.locator('.exam-audio-part-hint')).toHaveCount(2);
+    await expect(page.locator('.exam-audio-part-hint').first()).toContainText('không in trên đề');
+    await expect(page.locator('.quiz-question[data-key^="listening:"] .quiz-q-text').first()).toHaveText('Câu 1');
+    await expect(page.locator('.quiz-question[data-key^="listening:"]').first().getByRole('group', { name: 'Câu 1' })).toBeVisible();
+    await answerAll('listening:');
+    await handIn(page);
+    // 13 wrong answers: grouped by section, the first open, the others one tap away.
+    const groups = page.locator('.exam-review-group');
+    await expect(groups).toHaveCount(3);
+    await expect(groups.nth(0)).toHaveAttribute('open', '');
+    await expect(groups.nth(1)).not.toHaveAttribute('open', '');
+    await expect(groups.nth(0).locator('summary')).toContainText('7 câu sai');
+    await expect(groups.nth(1).locator('.exam-review-item')).toHaveCount(2);
+    await expect(page.locator('.exam-review-item')).toHaveCount(13);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  });
+});
+
 test.describe('an older server', () => {
   test('without the v57 columns and estimate, history still loads and results compute the estimate on the device', async ({ page }) => {
     await setUp(page, 'account');
