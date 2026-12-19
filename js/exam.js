@@ -572,7 +572,7 @@ function installSeekGuard(el) {
   el.addEventListener('playing', () => {
     const resumed = state.audioInterrupted;
     state.audioInterrupted = false;
-    rootEl?.querySelector('[data-exam-audio-start]')?.remove();
+    rootEl?.querySelectorAll('[data-exam-audio-start], [data-exam-audio-resume]').forEach((button) => button.remove());
     if (state.audioStarted && !resumed) return;
     state.audioStarted = true;
     const status = rootEl?.querySelector('[data-exam-audio-status]');
@@ -606,6 +606,10 @@ function installSeekGuard(el) {
         state.audioInterrupted = true;
         const live = rootEl?.querySelector('.exam-audio-live');
         if (live && !live.querySelector('[data-exam-audio-start]')) live.insertAdjacentHTML('afterbegin', AUDIO_RESUME_BUTTON);
+        // v59: the audio panel sits above the questions and is often scrolled away on a phone;
+        // the timer bar stays in view (sticky), so "Phát tiếp" is there too.
+        const bar = rootEl?.querySelector('.exam-timer-bar');
+        if (bar && !bar.querySelector('[data-exam-audio-resume]')) bar.querySelector('.exam-timer-clock')?.insertAdjacentHTML('afterend', AUDIO_RESUME_TOP);
         const status = rootEl?.querySelector('[data-exam-audio-status]');
         if (status) status.textContent = 'Âm thanh bị dừng ngoài ý muốn — bấm "Phát tiếp" để nghe tiếp từ chỗ đang dừng.';
       });
@@ -1171,6 +1175,8 @@ function renderAudioPlayer() {
 
 let audioVolume = 1;
 const AUDIO_RESUME_BUTTON = '<button type="button" class="complete-modal-btn" data-action="exam-audio-start" data-exam-audio-start>▶ Phát tiếp</button>';
+/** v59: the same button in the timer bar, which stays in view while the questions scroll. */
+const AUDIO_RESUME_TOP = '<button type="button" class="complete-modal-btn exam-audio-resume" data-action="exam-audio-start" data-exam-audio-resume>▶ Phát tiếp<span class="sr-only"> — âm thanh phần nghe bị dừng ngoài ý muốn</span></button>';
 
 function renderPausedPanel() {
   return `
@@ -1233,6 +1239,7 @@ function renderTaking() {
         <span class="exam-timer-phase">${esc(phase.label)}</span>
         <span class="exam-mode-badge" data-mode="${practice ? 'practice' : 'real'}">${practice ? 'Luyện' : 'Thi thật'}</span>
         <span class="exam-timer-clock${overtime ? ' is-overtime' : ''}${state.paused ? ' is-paused' : ''}" data-timer role="timer" aria-label="Thời gian còn lại của phần ${esc(phase.label)}">${clockText(msLeft)}</span>
+        ${!practice && !state.paused && phase.id === 'listening' && state.audioInterrupted ? AUDIO_RESUME_TOP : ''}
         <span class="lesson-meta">${totalAnswered}/${totalQuestions} câu</span>
         ${practiceTools}
         ${state.paused ? '' : advanceButton('exam-advance-top', unanswered > 0)}

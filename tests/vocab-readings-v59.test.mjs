@@ -151,3 +151,25 @@ test('v59: data/jp-readings.json holds no reading cut in the middle of a mora', 
   assert.ok(!String(jpReadings.words['入社'] || '').startsWith('ゅ'));
   assert.equal(jpReadings.words['手入'], 'てい');
 });
+
+test('v59: a vocabulary drill\'s wrong answer hands the tutor the item, the pick and the right answer', async () => {
+  const { vocabTutorFocus } = await import('../js/vocab-drills.js');
+  const { normalizeFocus } = await import('../js/tutor-context.js');
+  const word = { key: 'v5d5:f:word:abc', jp: '手入れ', reading: 'ていれ', meaning: 'chăm sóc, bảo dưỡng', lessonId: 'v5d5' };
+  const pick = normalizeFocus(vocabTutorFocus({ mode: 'meaning', word, options: ['chăm sóc, bảo dưỡng', 'tự tay viết', 'đồ handmade', 'trợ cấp'], correctIndex: 0 }, { correct: false, selected: 2 }));
+  assert.equal(pick.key, 'v5d5:f:word:abc');
+  assert.equal(pick.kind, 'vocab-meaning');
+  assert.equal(pick.chosen, 'đồ handmade');
+  assert.equal(pick.answer, 'chăm sóc, bảo dưỡng');
+  assert.equal(pick.gloss, '手入れ（ていれ）: chăm sóc, bảo dưỡng');
+  assert.equal(pick.lessonId, 'v5d5');
+  assert.equal(pick.source, 'book');
+  // Furigana in options and sentences reach the tutor as plain text.
+  const cloze = normalizeFocus(vocabTutorFocus({ mode: 'cloze', word, before: 'カメラの', after: 'をする', options: ['{手入|てい}れ', '{手当|てあ}て'], correctIndex: 0 }, { correct: false, selected: 1 }));
+  assert.equal(cloze.prompt, 'Chọn từ hợp với chỗ trống: カメラの（　）をする');
+  assert.deepEqual([cloze.answer, cloze.chosen], ['手入れ', '手当て']);
+  const typed = normalizeFocus(vocabTutorFocus({ mode: 'type', word, target: '{手入|てい}れ', options: [] }, { correct: false, typed: 'ていり' }));
+  assert.deepEqual([typed.answer, typed.chosen, typed.options.length], ['手入れ', 'ていり', 0]);
+  const gaveUp = normalizeFocus(vocabTutorFocus({ mode: 'type', word, target: '手入れ' }, { correct: false, gaveUp: true }));
+  assert.equal(gaveUp.chosen, '');
+});

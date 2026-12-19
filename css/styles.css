@@ -2195,6 +2195,10 @@ body.furigana-off rt {
     .tutor-modal-body .chat-wrap { height: min(82vh, 640px); }
 }
 
+/* v59: a vocabulary drill's wrong answer offers the lesson and the tutor side by side. */
+.vq-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px; }
+.vq-feedback .vq-links .learn-link { min-height: 44px; }
+
 /* ==========================================================================
    Mobile specific optimizations
    ========================================================================== */
@@ -3329,6 +3333,9 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     border-radius: var(--radius);
     background: var(--bg-card);
 }
+
+/* v59: "Phát tiếp" in the timer bar after an interruption (real mode), always in view. */
+.exam-timer-bar .exam-audio-resume { min-height: 44px; padding: 6px 14px; font-size: .85rem; }
 
 .exam-audio-player audio {
     width: 100%;

@@ -130,14 +130,17 @@ test.describe('real mode', () => {
       el.play = () => Promise.reject(new DOMException('interrupted', 'NotAllowedError'));
       el.pause();
     });
-    await expect(page.locator('[data-action="exam-audio-start"]')).toHaveText('▶ Phát tiếp');
+    await expect(page.locator('[data-exam-audio-start]')).toHaveText('▶ Phát tiếp');
     await expect(page.locator('[data-exam-audio-status]')).toContainText('Âm thanh bị dừng ngoài ý muốn');
+    // v59: the same button sits in the timer bar, which stays in view on a phone.
+    await expect(page.locator('.exam-timer-bar [data-exam-audio-resume]')).toBeVisible();
     // The button survives a repaint (an answer) and plays on from the same place.
     await page.locator('.quiz-question[data-key="listening:問題1:2"] [data-action="quiz-option"][data-idx="1"]').click();
-    const resume = page.locator('[data-action="exam-audio-start"]');
-    await expect(resume).toHaveText('▶ Phát tiếp');
+    await expect(page.locator('[data-exam-audio-start]')).toHaveText('▶ Phát tiếp');
+    const resume = page.locator('.exam-timer-bar [data-exam-audio-resume]');
+    await expect(resume).toContainText('▶ Phát tiếp');
     await resume.click();
-    await expect(resume).toHaveCount(0);
+    await expect(page.locator('[data-action="exam-audio-start"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.querySelector('audio[data-exam-audio]').currentTime)).toBeGreaterThanOrEqual(12);
     // The snapshot keeps the high-water mark for the next reload.
     await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
