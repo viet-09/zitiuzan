@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 process.env.TZ = 'Asia/Ho_Chi_Minh';
 
 const {
-  BACKLOG_TRIGGER, SCHEDULER_DEFAULTS, averageRecall, newLessonAllowance, normalizeScheduler, planReviewLoad, plannedForecast, visibleReviews,
+  BACKLOG_TRIGGER, RECENT_MISTAKE_DAYS, SCHEDULER_DEFAULTS, averageRecall, newLessonAllowance, normalizeScheduler, planReviewLoad, plannedForecast, visibleReviews,
 } = await import('../js/review-load.js');
 const { recordReviewResult } = await import('../js/learning-engine.js');
 const { buildStudySession } = await import('../js/study-session.js');
@@ -83,6 +83,26 @@ test('today\'s mistakes always come back and are not counted against the cap', (
   const plan = planReviewLoad([...backlog, mistake], { now, settings: { reviewsPerDay: 30, spreadBacklog: false } });
   assert.equal(plan.offered[0].key, mistake.key);
   assert.equal(plan.offered.length, 31);
+});
+
+test('v58: a mistake of the last two days is never deferred by the spread, and is not charged to the cap', () => {
+  assert.equal(RECENT_MISTAKE_DAYS, 2);
+  const backlog = Array.from({ length: 200 }, (_, i) => item(i));
+  const yesterday = item(900, { lastResult: 'wrong', lapses: 1, intervalDays: 1,
+    lastReviewedAt: new Date(now.getTime() - 1.2 * DAY).toISOString(), dueAt: new Date(now.getTime() - 0.2 * DAY).toISOString() });
+  const older = item(901, { lastResult: 'wrong', lapses: 1, intervalDays: 1,
+    lastReviewedAt: new Date(now.getTime() - (RECENT_MISTAKE_DAYS + 1) * DAY).toISOString(), dueAt: new Date(now.getTime() - RECENT_MISTAKE_DAYS * DAY).toISOString() });
+  const settings = { reviewsPerDay: 30, spreadBacklog: true, backlogDays: 14 };
+  const without = planReviewLoad([...backlog, older], { now, settings });
+  const plan = planReviewLoad([...backlog, yesterday, older], { now, settings });
+  assert.ok(plan.offered.some((review) => review.key === yesterday.key), 'yesterday\'s mistake is offered');
+  assert.ok(!plan.deferredKeys.has(yesterday.key));
+  assert.ok(visibleReviews([...backlog, yesterday, older], plan).includes(yesterday));
+  // Offered with the mistakes, ahead of the scheduled reviews, and on top of the cap's share.
+  assert.ok(plan.offered.findIndex((review) => review.key === yesterday.key) < plan.offered.findIndex((review) => review.lastResult === 'correct'));
+  assert.equal(plan.offered.length, without.offered.length + 1);
+  // An older mistake follows the plan like any other overdue item.
+  assert.equal(plan.offered.some((review) => review.key === older.key), without.offered.some((review) => review.key === older.key));
 });
 
 test('the backlog is worked from the items most worth saving: earlier mistakes, then the best remembered', () => {

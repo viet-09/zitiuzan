@@ -123,3 +123,16 @@ test('after the session, what today\'s plan still holds is counted, never what i
   const backlog = Array.from({ length: 60 }, (_, i) => question(`b:q${i}`, 'correct', new Date(2026, 11, 1).toISOString()));
   assert.equal(dueLeftToday(backlog, { now: NOW, scheduler: { reviewsPerDay: 30, spreadBacklog: false } }), 30);
 });
+
+test('v58: of the lessons to reopen for their passage, one holding a mistake goes first', () => {
+  const older = new Date(2026, 11, 10, 7, 0).toISOString();
+  const reviews = [
+    question('r1d1:q0', 'correct', older, { categoryId: 'reading' }),
+    question('r1d2:q0', 'correct', older, { categoryId: 'reading' }),
+    question('r1d3:q0', 'wrong', due, { categoryId: 'reading' }),
+  ];
+  const steps = buildStudySession({ lessons, reviews, now: NOW, minutes: 30 }).steps;
+  const context = steps.filter((step) => step.phase === 'context').map((step) => step.lessonId);
+  assert.equal(context[0], 'r1d3', 'the lesson with a mistake first, though its question fell due later');
+  assert.equal(context.length, 2);
+});
