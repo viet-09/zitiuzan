@@ -249,3 +249,25 @@ test('the tutor refreshes its memory note every few exchanges of a normal chat',
   assert.deepEqual(opened, [3, 6]);
   assert.equal(shouldRefreshTutorMemory([]), false);
 });
+
+test('a long conversation is reviewed by its latest turns, not cut after the first 4,000 characters', async () => {
+  // gemini-proxy forwards only the first 4,000 characters of `user`.
+  const { PROXY_LIMITS } = await import('../supabase/functions/_shared/proxy-request.js');
+  assert.equal(gemini.MAX_USER_TEXT_CHARS, PROXY_LIMITS.forwardTextChars);
+  const { transcriptForReview } = await import('../js/voice.js');
+  const transcript = Array.from({ length: 120 }, (_, i) => ({ speaker: i % 2 ? 'partner' : 'learner', jpPlain: `第${i}番目の発話です。毎日日本語を練習しています。` }));
+  const text = transcriptForReview(transcript);
+  assert.ok(text.length <= 4000, `${text.length} characters`);
+  assert.match(text, /第119番目/, 'the last turn is kept');
+  assert.doesNotMatch(text, /第0番目/, 'the oldest turns go first');
+  assert.ok(text.startsWith('Học viên: ') || text.startsWith('Đối tác: '), 'only whole lines are kept');
+  const short = transcriptForReview(transcript.slice(0, 2));
+  assert.equal(short, 'Học viên: 第0番目の発話です。毎日日本語を練習しています。\nĐối tác: 第1番目の発話です。毎日日本語を練習しています。');
+});
+
+test('lastLinesWithin keeps the newest whole lines, or the end of one line too long alone', () => {
+  assert.equal(gemini.lastLinesWithin(['aaa', 'bbb', 'ccc'], 7), 'bbb\nccc');
+  assert.equal(gemini.lastLinesWithin(['aaa', 'bbb', 'ccc'], 100), 'aaa\nbbb\nccc');
+  assert.equal(gemini.lastLinesWithin(['aaa', 'xxxxxxxxxx'], 4), 'xxxx');
+  assert.equal(gemini.lastLinesWithin([], 10), '');
+});

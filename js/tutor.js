@@ -14,7 +14,7 @@ import {
   setTutorMemory,
 } from './store.js';
 import { renderFurigana } from './furigana.js';
-import { askText, openSettings, trimHistory } from './gemini.js';
+import { askText, lastLinesWithin, MAX_USER_TEXT_CHARS, openSettings, trimHistory } from './gemini.js';
 import { learningState } from './learning-state.js';
 import { examHistoryStore } from './exam-history.js';
 import { buildWeaknessProfile, formatWeaknessContext, calculateReadiness, examGuidance } from './learning-engine.js';
@@ -69,11 +69,16 @@ async function maybeRefreshMemory() {
   try {
     const priorMemory = getTutorMemory().trim();
     const recent = history.slice(-MEMORY_REFRESH_EVERY * 2);
-    const transcript = recent.map((m) => `${m.role === 'user' ? 'Học viên' : 'Gia sư'}: ${m.text}`).join('\n');
+    const head = `Ghi chú cũ (nếu có): ${priorMemory || '(chưa có)'}\n\nĐoạn hội thoại gần đây:\n`;
+    // The proxy reads only the first MAX_USER_TEXT_CHARS: keep the newest turns that fit.
+    const transcript = lastLinesWithin(
+      recent.map((m) => `${m.role === 'user' ? 'Học viên' : 'Gia sư'}: ${m.text}`),
+      MAX_USER_TEXT_CHARS - head.length,
+    );
     const summary = await askText({
       system: 'Bạn là trợ lý tổng hợp hồ sơ học viên. Chỉ trả về một đoạn ghi chú ngắn (dưới 500 ký tự), tiếng Việt, không chào hỏi, không lặp lại hội thoại — mô tả thói quen học, lỗi thường lặp lại, chủ đề quan tâm, và cách trò chuyện học viên có vẻ thích. Nếu có ghi chú cũ, hãy cập nhật/hợp nhất thay vì viết lại từ đầu.',
       history: [],
-      user: `Ghi chú cũ (nếu có): ${priorMemory || '(chưa có)'}\n\nĐoạn hội thoại gần đây:\n${transcript}`,
+      user: `${head}${transcript}`,
     });
     setTutorMemory(summary);
   } catch {

@@ -3,7 +3,7 @@
 
 import { VOICE_TOPICS } from './config.js';
 import { renderFurigana } from './furigana.js';
-import { askJSON, askAudio, openSettings, extractFunctionError } from './gemini.js';
+import { askJSON, askAudio, openSettings, extractFunctionError, lastLinesWithin, MAX_USER_TEXT_CHARS } from './gemini.js';
 import {
   getSettings,
   getVoiceTranscript,
@@ -199,10 +199,14 @@ function buildSystemPrompt(topic, { spoken = false } = {}) {
   return workflow.join(' ');
 }
 
-function buildTranscriptText(transcript) {
+function transcriptLines(transcript) {
   return transcript
-    .map((t) => `${t.speaker === 'learner' ? 'Học viên' : 'Đối tác'}: ${stripFurigana(t.jpPlain || t.jp || '')}`)
-    .join('\n');
+    .map((t) => `${t.speaker === 'learner' ? 'Học viên' : 'Đối tác'}: ${stripFurigana(t.jpPlain || t.jp || '')}`);
+}
+
+/** The transcript as the review reads it: its newest whole lines within what the proxy forwards. */
+export function transcriptForReview(transcript) {
+  return lastLinesWithin(transcriptLines(Array.isArray(transcript) ? transcript : []), MAX_USER_TEXT_CHARS);
 }
 
 function persistTranscript() {
@@ -855,7 +859,7 @@ async function endAndReview() {
   renderView();
   const token = mountToken;
   try {
-    const transcriptText = buildTranscriptText(state.transcript);
+    const transcriptText = transcriptForReview(state.transcript);
     const data = await askJSON({
       system: REVIEW_SYSTEM,
       history: [],
