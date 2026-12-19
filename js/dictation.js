@@ -3,9 +3,11 @@
 //     printed notes and numbering, long monologue lines cut into sentences;
 //   · where a line roughly sits in its track (the transcripts carry no timings, so the
 //     estimate is proportional to how long each line takes to say, in kana);
-//   · a small record per track on this device: attempts and the best score of each line
-//     (n2_dictation_v1, account-scoped like the rest of the study state: preview keeps
-//     nothing, a sign-out clears it);
+//   · a small record per track: attempts and the best score of each line (n2_dictation_v1,
+//     account-scoped like the rest of the study state: preview keeps nothing, a sign-out
+//     clears it). Since v54 each track's best score, attempts and last practice follow the
+//     account to the learner's other devices (js/study-state-sync.js 'dictation'); the
+//     per-line scores stay on the device that made them;
 //   · the optional 3-minute dictation step of the daily session.
 // The comparison itself is js/jp-compare.js; the screens are js/listening-practice.js.
 

@@ -75,7 +75,7 @@ export const SYNC_QUEUE_KEYS = Object.freeze([
 ]);
 
 /**
- * Keep only each learner's unsent study state changes. The rest of the record (what this
+ * Keep only each learner's unsent study state changes (and study time). The rest of the record (what this
  * device last synced) describes local copies that are being cleared: kept, it would make
  * the next comparison read the cleared copies as the learner removing everything.
  */
@@ -88,7 +88,12 @@ export function stripStudyStateToPending(storage = globalThis.localStorage) {
     const users = {};
     for (const [userId, slot] of Object.entries(parsed?.users || {})) {
       const pending = slot && typeof slot.pending === 'object' && slot.pending ? slot.pending : null;
-      if (pending && Object.keys(pending).length) users[userId] = { pending };
+      // Study time not sent yet, of a log that is being cleared (js/study-state-sync.js).
+      const activity = slot && typeof slot.activityPending === 'object' && slot.activityPending ? slot.activityPending : null;
+      const kept = {};
+      if (pending && Object.keys(pending).length) kept.pending = pending;
+      if (activity && Object.keys(activity).length) kept.activityPending = activity;
+      if (Object.keys(kept).length) users[userId] = kept;
     }
     if (Object.keys(users).length) storage.setItem(STUDY_STATE_STORAGE_KEY, JSON.stringify({ v: 1, users }));
     else storage.removeItem(STUDY_STATE_STORAGE_KEY);
@@ -108,6 +113,11 @@ export function shouldRunLegacyMigration(markerValue) {
  */
 export function clearUserScopedStorage(storage = globalThis.localStorage, { keepQueues = false } = {}) {
   if (!storage) return;
+  // What a module must keep from the data about to go (js/study-state-sync.js: study time
+  // not sent yet joins the queues) runs first.
+  for (const hook of beforeClearHooks) {
+    try { hook({ storage, keepQueues }); } catch { /* a hook's failure never blocks the clear */ }
+  }
   for (const key of USER_SCOPED_STORAGE_KEYS) {
     if (keepQueues && SYNC_QUEUE_KEYS.includes(key)) continue;
     try { storage.removeItem(key); } catch { /* storage may be blocked */ }
@@ -115,6 +125,17 @@ export function clearUserScopedStorage(storage = globalThis.localStorage, { keep
   if (keepQueues) stripStudyStateToPending(storage);
   // Queue entries held in memory because storage was full (js/sync.js) go too.
   if (!keepQueues) dispatch(STORAGE_CLEARED_EVENT, { keepQueues });
+}
+
+const beforeClearHooks = new Set();
+/**
+ * Runs `hook({ storage, keepQueues })` at the start of every clearUserScopedStorage(), while
+ * the account's data and STORAGE_OWNER_KEY (its owner) are still there. Returns a remover.
+ */
+export function onBeforeAccountClear(hook) {
+  if (typeof hook !== 'function') return () => {};
+  beforeClearHooks.add(hook);
+  return () => beforeClearHooks.delete(hook);
 }
 
 /** Dispatched on window when clearUserScopedStorage() dropped the sync queues. */

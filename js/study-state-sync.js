@@ -17,7 +17,7 @@
 import { CONFIG_CACHE_KEY, SESSION_STORAGE_KEY, getClient, storedSessionUser } from './supabase.js';
 import { getSettings, setSettings } from './store.js';
 import { isPreview } from './preview-mode.js';
-import { STORAGE_OWNER_KEY, STUDY_STATE_CHANGED_EVENT, STUDY_STATE_STORAGE_KEY, writeDurably } from './account-storage.js';
+import { STORAGE_OWNER_KEY, STUDY_STATE_CHANGED_EVENT, STUDY_STATE_STORAGE_KEY, onBeforeAccountClear, writeDurably } from './account-storage.js';
 import { normalizeListeningRate, normalizeRecentSearch, readLearningPrefs, updateLearningPrefs } from './learning-prefs.js';
 import {
   NOTEBOOK_CHANGED_EVENT, NOTEBOOK_STORAGE_KEY, NOTEBOOK_SYNC_LIMIT, mergeNotebookItems, normalizeNotebook, notebookSyncItems,
@@ -26,7 +26,9 @@ import { BOOKMARK_STORAGE_KEY } from './learning-state.js';
 import { normalizeScheduler } from './review-load.js';
 import { normalizeResume, relativeTimeVi } from './resume.js';
 import { navigate } from './router.js';
-import { ACTIVITY_CHANGED_EVENT, activityLog as defaultActivityLog, normalizeDay } from './activity-log.js';
+import {
+  ACTIVITY_CHANGED_EVENT, ACTIVITY_STORAGE_KEY, LOG_ID_PATTERN, activityLog as defaultActivityLog, newLogId, normalizeDay, normalizeLog,
+} from './activity-log.js';
 import { addDays, dayKey } from './local-days.js';
 import { goalProgress } from './daily-goal.js';
 
@@ -253,6 +255,40 @@ function dispatch(type, detail) {
 
 const notebookMemo = { storage: null, raw: undefined, items: null };
 
+/**
+ * Nghe chép records (js/dictation.js, n2_dictation_v1), mirrored here so this always-loaded
+ * module does not load the scorer: tests/study-state-sync-v54.test.mjs keeps them equal.
+ * Per track the account keeps [best score, attempts] and when it was last practised; the
+ * per-line scores stay on the device that made them (they would not fit the document).
+ */
+export const DICTATION_SYNC_KEYS = Object.freeze({ storage: 'n2_dictation_v1', event: 'n2:dictation-changed', capacity: 300 });
+/** Tracks that travel: the newest this many (every track of the book fits, a few KB). */
+export const DICTATION_SYNC_LIMIT = 120;
+const dictationMemo = { storage: null, raw: undefined, items: null };
+const clampScore = (value) => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+const countOf = (value) => Math.max(0, Math.floor(Number(value) || 0));
+
+function readDictationRecords(storage) {
+  const value = readStoredJSON(storage, DICTATION_SYNC_KEYS.storage, null);
+  return isPlainObject(value?.items) ? value.items : {};
+}
+
+function dictationSyncItems(storage) {
+  let raw = null;
+  try { raw = storage?.getItem(DICTATION_SYNC_KEYS.storage) ?? null; } catch { /* blocked: read as empty */ }
+  if (dictationMemo.storage === storage && dictationMemo.raw === raw) return dictationMemo.items;
+  const rows = [];
+  for (const [key, item] of Object.entries(readDictationRecords(storage))) {
+    const t = Date.parse(item?.t);
+    if (!key.includes('|') || key.length > 160 || !Number.isFinite(t) || t <= 0) continue;
+    rows.push([key, { t, v: [clampScore(item.best), countOf(item.n)] }]);
+  }
+  rows.sort(([a, x], [b, y]) => y.t - x.t || (a < b ? -1 : 1));
+  const items = Object.freeze(Object.fromEntries(rows.slice(0, DICTATION_SYNC_LIMIT)));
+  Object.assign(dictationMemo, { storage, raw, items });
+  return items;
+}
+
 export const ADAPTERS = Object.freeze([
   {
     key: 'bookmarks',
@@ -301,6 +337,41 @@ export const ADAPTERS = Object.freeze([
       if (!changed.length) return false;
       writeDurably(ctx.storage, NOTEBOOK_STORAGE_KEY, JSON.stringify(notebook));
       dispatch(NOTEBOOK_CHANGED_EVENT, { synced: true, keys: changed });
+      return true;
+    },
+  },
+  {
+    key: 'dictation',
+    kind: 'set',
+    tombstones: false,
+    // Item times are when the track was last practised, on this device's clock.
+    intrinsicTimes: true,
+    readItems: (ctx) => dictationSyncItems(ctx.storage),
+    applyItems: (ctx, items) => {
+      const stored = readStoredJSON(ctx.storage, DICTATION_SYNC_KEYS.storage, null);
+      const records = isPlainObject(stored?.items) ? { v: 1, items: { ...stored.items } } : { v: 1, items: {} };
+      const changed = [];
+      for (const [key, item] of Object.entries(items)) {
+        if (!key.includes('|') || !Array.isArray(item?.v) || item.v.length < 2 || !item.v.slice(0, 2).every(Number.isFinite)) continue;
+        const t = Math.floor(item.t - ctx.offset);
+        if (!(t > 0)) continue;
+        const local = isPlainObject(records.items[key]) ? records.items[key] : null;
+        const localT = Date.parse(local?.t) || 0;
+        const best = Math.max(clampScore(local?.best), clampScore(item.v[0]));
+        const n = Math.max(countOf(local?.n), countOf(item.v[1]));
+        const at = Math.max(localT, t);
+        if (local && localT === at && clampScore(local.best) === best && countOf(local.n) === n) continue;
+        records.items[key] = { ...(local || { lines: {} }), t: new Date(at).toISOString(), n, best };
+        changed.push(key);
+      }
+      if (!changed.length) return false;
+      const keys = Object.keys(records.items);
+      if (keys.length > DICTATION_SYNC_KEYS.capacity) {
+        keys.sort((a, b) => (Date.parse(records.items[b].t) || 0) - (Date.parse(records.items[a].t) || 0))
+          .slice(DICTATION_SYNC_KEYS.capacity).forEach((key) => { delete records.items[key]; });
+      }
+      writeDurably(ctx.storage, DICTATION_SYNC_KEYS.storage, JSON.stringify(records));
+      dispatch(DICTATION_SYNC_KEYS.event, { synced: true, keys: changed });
       return true;
     },
   },
@@ -519,7 +590,10 @@ function loadStore(storage) {
 function slotFor(store, userId) {
   for (const [id, slot] of Object.entries(store.users)) {
     if (id === userId) continue;
-    if (isPlainObject(slot?.pending) && Object.keys(slot.pending).length) store.users[id] = { pending: slot.pending };
+    const kept = {};
+    if (isPlainObject(slot?.pending) && Object.keys(slot.pending).length) kept.pending = slot.pending;
+    if (isPlainObject(slot?.activityPending) && Object.keys(slot.activityPending).length) kept.activityPending = slot.activityPending;
+    if (Object.keys(kept).length) store.users[id] = kept;
     else delete store.users[id];
   }
   const slot = isPlainObject(store.users[userId]) ? store.users[userId] : {};
@@ -836,6 +910,7 @@ export function unsentActivityDays(local, record) {
 
 function activityUnsentCount(slot) {
   if (runtime.activityMissing || runtime.missing) return 0;
+  if (isPlainObject(slot?.activityPending) && Object.keys(slot.activityPending).length) return 1;
   try {
     const local = runtime.activityLog.readLocal();
     if (!Object.keys(local.days).length) return 0;
@@ -844,6 +919,75 @@ function activityUnsentCount(slot) {
   } catch {
     return 0;
   }
+}
+
+/** Logs kept for later, days kept of each: a cleared log's unsent study time (see below). */
+const STASH_LOGS = 4;
+const STASH_DAYS = ACTIVITY_DAYS_PER_REQUEST;
+
+/**
+ * A session that ends on its own (an expired or revoked sign-in, another account signing in)
+ * clears the activity log with the rest of the account's data, and its last minute or so has
+ * often not gone out yet (pushes wait ACTIVITY_PUSH_DELAY_MS). Those days join the offline
+ * queues in the learner's slot (`activityPending`: { logId: { day: DayEntry } }, kept by
+ * stripStudyStateToPending) and go out under their own log's id when the owner is back.
+ * An explicit sign-out drops them: the learner was told what had not synced and chose to go.
+ */
+export function stashUnsentActivity({ storage = storageOf(), keepQueues = false } = {}) {
+  if (!keepQueues || isPreview()) return false;
+  let owner = '';
+  try { owner = storage?.getItem(STORAGE_OWNER_KEY) || ''; } catch { return false; }
+  if (!owner) return false;
+  const local = normalizeLog(readStoredJSON(storage, ACTIVITY_STORAGE_KEY, null));
+  if (!Object.keys(local.days).length) return false;
+  const id = LOG_ID_PATTERN.test(local.id || '') ? local.id : newLogId();
+  const store = loadStore(storage);
+  const slot = isPlainObject(store.users[owner]) ? store.users[owner] : {};
+  const record = isPlainObject(slot.activity) && slot.activity.log === id && isPlainObject(slot.activity.sent) ? slot.activity : null;
+  const unsent = unsentActivityDays({ ...local, id }, record).slice(0, STASH_DAYS);
+  if (!unsent.length) return false;
+  const stash = isPlainObject(slot.activityPending) ? { ...slot.activityPending } : {};
+  stash[id] = { ...(isPlainObject(stash[id]) ? stash[id] : {}), ...Object.fromEntries(unsent.map(([day, entry]) => [day, normalizeDay(entry)])) };
+  // The newest logs stay when there are too many.
+  const newest = (days) => Object.keys(days).sort().at(-1) || '';
+  const logs = Object.keys(stash).sort((a, b) => (newest(stash[a]) < newest(stash[b]) ? 1 : -1)).slice(0, STASH_LOGS);
+  slot.activityPending = Object.fromEntries(logs.map((log) => [log, stash[log]]));
+  store.users[owner] = slot;
+  writeStore(storage, store);
+  return true;
+}
+onBeforeAccountClear(stashUnsentActivity);
+
+/** Sends the stashed days of cleared logs (see stashUnsentActivity); false when the server cannot take them yet. */
+async function sendStashedActivity(sb, userId, storage) {
+  const stash = loadStore(storage).users[userId]?.activityPending;
+  if (!isPlainObject(stash)) return true;
+  for (const [log, days] of Object.entries(stash)) {
+    const entries = LOG_ID_PATTERN.test(log) && isPlainObject(days) ? Object.entries(days).filter(([day]) => /^\d{4}-\d{2}-\d{2}$/.test(day)) : [];
+    if (entries.length) {
+      const t = nowOnServerClock();
+      const payload = Object.fromEntries(entries.slice(0, ACTIVITY_DAYS_PER_REQUEST).map(([day, entry]) => [day, { t, v: normalizeDay(entry) }]));
+      const { error, status } = await sb.rpc('merge_activity_days', { p_log: log, p_days: payload });
+      if (!canSyncFor(userId)) return false;
+      if (error && isMissingRpc(error, status)) {
+        markActivityMissing();
+        return false;
+      }
+      if (error && !isRefusal(error) && !/activity_(invalid|too_large)/.test(String(error.message || ''))) {
+        console.warn('[study-state] earlier activity not sent:', error?.message || error);
+        return false;
+      }
+      if (error) console.warn('[study-state] earlier activity refused by the server:', error.message);
+    }
+    const store = loadStore(storage);
+    const slot = slotFor(store, userId);
+    if (isPlainObject(slot.activityPending)) {
+      delete slot.activityPending[log];
+      if (!Object.keys(slot.activityPending).length) delete slot.activityPending;
+    }
+    writeStore(storage, store);
+  }
+  return true;
 }
 
 /**
@@ -856,6 +1000,7 @@ async function syncActivity(sb, userId, { reason = 'sync', force = false } = {})
   const log = runtime.activityLog;
   const storage = storageOf();
   try {
+    if (!(await sendStashedActivity(sb, userId, storage))) return;
     const local = log.readLocal();
     if (Object.keys(local.days).length) {
       const id = log.ensureId();
@@ -1068,6 +1213,7 @@ export function installStudyStateSync({ storage } = {}) {
   if (signedIn?.id && canSyncFor(signedIn.id)) runtime.activeUserId = signedIn.id;
   window.addEventListener(STUDY_STATE_CHANGED_EVENT, scheduleCheck);
   window.addEventListener(NOTEBOOK_CHANGED_EVENT, (event) => { if (!event.detail?.synced) scheduleCheck(); });
+  window.addEventListener(DICTATION_SYNC_KEYS.event, (event) => { if (!event.detail?.synced) scheduleCheck(); });
   // Study time and answers go out at most once a minute (and when the page is hidden).
   window.addEventListener(ACTIVITY_CHANGED_EVENT, (event) => {
     if (event.detail?.kind !== 'remote' && !runtime.activityMissing) scheduleActivityPush();
@@ -1115,6 +1261,7 @@ export function resetStudyStateSync({ storage = null, settings = null, adapters 
   });
   Object.assign(unsaved, { storage: null, raw: undefined, store: null });
   Object.assign(notebookMemo, { storage: null, raw: undefined, items: null });
+  Object.assign(dictationMemo, { storage: null, raw: undefined, items: null });
 }
 
 /** For tests: the offset to the server clock this tab has learnt. */
