@@ -65,14 +65,14 @@ async function fetchJson(url, now) {
 export async function loadLesson(lessonId, { base = bookBaseUrl(), now = Date.now() } = {}) {
   if (!LESSON_ID.test(String(lessonId || ''))) return null;
   const category = CATEGORY_BY_PREFIX[lessonId[0]];
-  const book = await fetchJson(`${base}/data/book/${category}.json`, now);
+  // Both files at once: an outage then costs one timeout, not two in a row.
+  const [book, glosses] = await Promise.all([
+    fetchJson(`${base}/data/book/${category}.json`, now),
+    GLOSS_FILE[category] ? fetchJson(`${base}/data/book/${GLOSS_FILE[category]}`, now) : null,
+  ]);
   const lesson = book?.[lessonId];
   if (!lesson || typeof lesson !== 'object') return null;
-  let gloss = [];
-  if (GLOSS_FILE[category]) {
-    const glosses = await fetchJson(`${base}/data/book/${GLOSS_FILE[category]}`, now);
-    gloss = Array.isArray(glosses?.[lessonId]) ? glosses[lessonId] : [];
-  }
+  const gloss = Array.isArray(glosses?.[lessonId]) ? glosses[lessonId] : [];
   return { lessonId, category, lesson, gloss };
 }
 
