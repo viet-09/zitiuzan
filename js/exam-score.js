@@ -64,7 +64,9 @@ export function scaleSection(earned, possible) {
   // 60 × earned ÷ possible in one division: for whole counts a half (7.5) is exact, so
   // it rounds up here exactly as Postgres's round() does in exam_estimate_from_score().
   const clamped = Math.min(max, Math.max(0, got));
-  return Math.round((SECTION_MAX * clamped) / max);
+  // v58: weighted points are sums of decimals (0.1 + 0.1 …) that carry float error, so 18.5
+  // could arrive as 18.4999… and round down to a fail; 9 decimals is far finer than any weight.
+  return Math.round(Math.round(((SECTION_MAX * clamped) / max) * 1e9) / 1e9);
 }
 
 /**
@@ -298,10 +300,21 @@ export const LIKELIHOOD_DECAY = 0.75;
 /** A practice-mode attempt (pause, replay, answers shown) counts this much of a real-mode one. */
 export const PRACTICE_WEIGHT = 0.5;
 /**
- * Uncertainty floor per section on the 0–60 scale, by how many attempts there are:
- * a mock exam is not the real one, and the real conversion is not published.
+ * v58: uncertainty per section on the 0–60 scale. One mock sitting measures a section with
+ * an error of about MOCK_SECTION_SD points; k sittings (practice ones count half) about
+ * MOCK_SECTION_SD/√k; and a mock is not the real paper (SITTING_SD, which more mocks do not
+ * remove). It depends on the amount of evidence only, never on the scores themselves: in v57
+ * the spread between attempts was added, so a better newest score could lower the chance.
  */
-export const SECTION_SD_FLOOR = Object.freeze({ 1: 8, 2: 7, 3: 6 });
+export const MOCK_SECTION_SD = 8;
+export const SITTING_SD = 4;
+/** The highest chance shown, by real-mode-equivalent attempts: one sitting is one sitting. */
+export const LIKELIHOOD_CAPS = Object.freeze([[3, 0.95], [2, 0.9], [1, 0.8], [0, 0.7]]);
+
+/** The highest probability shown for this much evidence (attempts, practice counting half). */
+export function likelihoodCap(evidence) {
+  return LIKELIHOOD_CAPS.find(([min]) => evidence >= min - 1e-9)[1];
+}
 /** FSRS recall moves the 言語知識 projection by at most this many points either way. */
 export const RECALL_SHIFT_MAX = 3;
 /** Fewer graded 言語知識 items than this and their recall is not used. */
@@ -329,12 +342,14 @@ export function likelihoodBand(probability) {
  *
  * Basis: the scaled estimates of the most recent complete attempts (at most 5, within
  * 180 days; each older one counts 0.75 of the next, practice-mode ones half), giving a
- * projected mean per section; the spread between those attempts plus a floor for what a
- * mock exam cannot know gives each section's uncertainty (a normal model). The FSRS
+ * projected mean per section; each section's uncertainty (a normal model) comes from how
+ * much evidence there is (v58: never from the scores, so a better score never lowers the
+ * chance) and grows when the newest attempt is over 60 days old. The FSRS
  * recall of the learner's 言語知識 items (kanji, vocabulary, grammar) shifts the
  * 言語知識 projection by up to ±3 points around a recall of 85 %. The chance is
  * P(total ≥ 90) × Π P(section ≥ 19), sections treated as independent; it is
- * kept between 5 % and 95 % and rounded to 5 %, because the model cannot know more.
+ * rounded to 5 % and kept between 5 % and a cap that grows with the evidence (70 % for one
+ * practice sitting, 80 % for one real one … 95 % from three), because the model cannot know more.
  *
  * @param {Array<{created_at:string, estimate?:object, score?:object, mode?:string}>} attempts
  * @param {{ recall?: number|null, recallItems?: number, now?: Date|number }} [options]
@@ -352,19 +367,17 @@ export function passLikelihood(attempts, { recall = null, recallItems = 0, now =
 
   const weights = usable.map(({ attempt }, index) => LIKELIHOOD_DECAY ** index * (attempt?.mode === 'practice' ? PRACTICE_WEIGHT : 1));
   const weightSum = weights.reduce((sum, w) => sum + w, 0);
-  const floor = SECTION_SD_FLOOR[Math.min(3, usable.length)];
+  // Real-mode-equivalent sittings: a practice one (pause, replay, answers shown) counts half.
+  const evidence = usable.reduce((sum, { attempt }) => sum + (attempt?.mode === 'practice' ? PRACTICE_WEIGHT : 1), 0);
   const staleDays = (nowMs - usable[0].at) / 86_400_000;
+  // Old evidence is less sure: +2 points of spread after 60 days without an attempt.
+  const sd = Math.sqrt(MOCK_SECTION_SD ** 2 / evidence + SITTING_SD ** 2) + (staleDays > 60 ? 2 : 0);
   const means = {};
   const sds = {};
   for (const section of SCORED_SECTIONS) {
     const values = usable.map(({ estimate }) => estimate.sections[section.id].scaled);
-    const mean = values.reduce((sum, value, i) => sum + value * weights[i], 0) / weightSum;
-    const variance = usable.length > 1
-      ? values.reduce((sum, value, i) => sum + weights[i] * (value - mean) ** 2, 0) / weightSum
-      : 0;
-    means[section.id] = mean;
-    // Old evidence is less sure: +2 points of spread after 60 days without an attempt.
-    sds[section.id] = Math.sqrt(variance + floor ** 2) + (staleDays > 60 ? 2 : 0);
+    means[section.id] = values.reduce((sum, value, i) => sum + value * weights[i], 0) / weightSum;
+    sds[section.id] = sd;
   }
   let recallShift = 0;
   const recallUsed = Number.isFinite(recall) && recallItems >= RECALL_MIN_ITEMS;
@@ -379,7 +392,8 @@ export function passLikelihood(attempts, { recall = null, recallItems = 0, now =
     normalCdf((means[section.id] - (PASS_SECTION - 0.5)) / sds[section.id])]));
   const totalChance = normalCdf((totalMean - (PASS_TOTAL - 0.5)) / totalSd);
   const raw = totalChance * SCORED_SECTIONS.reduce((product, section) => product * sectionChances[section.id], 1);
-  const probability = Math.min(0.95, Math.max(0.05, Math.round(raw * 20) / 20));
+  const cap = likelihoodCap(evidence);
+  const probability = Math.min(cap, Math.max(0.05, Math.round(raw * 20) / 20));
   const weakest = SCORED_SECTIONS.map((section) => section.id)
     .sort((a, b) => sectionChances[a] - sectionChances[b] || means[a] - means[b])[0];
   return {
@@ -395,6 +409,8 @@ export function passLikelihood(attempts, { recall = null, recallItems = 0, now =
     basis: {
       attempts: usable.length,
       practice: usable.filter(({ attempt }) => attempt?.mode === 'practice').length,
+      evidence: Math.round(evidence * 10) / 10,
+      cap,
       newest: new Date(usable[0].at).toISOString(),
       staleDays: Math.floor(staleDays),
       recall: recallUsed ? Math.round(recall * 100) / 100 : null,

@@ -362,6 +362,8 @@ test.describe('progress over attempts', () => {
     await likelihood.locator('summary').click();
     await expect(likelihood).toContainText('3 lần thi gần nhất');
     await expect(likelihood).toContainText('chế độ luyện chỉ tính một nửa');
+    // v58: the cap that the evidence allows is said, not a blanket 5–95 %.
+    await expect(likelihood).toContainText(/dự đoán không vượt quá \d+%/);
 
     await page.locator('.exam-history-item').first().locator('[data-action="exam-open-attempt"]').click();
     await expect(page.getByRole('heading', { name: /Kết quả: 94\/150 câu đúng/ })).toBeVisible();

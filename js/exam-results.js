@@ -196,7 +196,7 @@ export function renderLikelihood(history, { reviews = [], now = new Date(), head
       <ul>
         <li>${basis.attempts} lần thi gần nhất (trong 180 ngày), lần mới tính nặng hơn${basis.practice ? `; ${basis.practice} lần ở chế độ luyện chỉ tính một nửa` : ''}.</li>
         <li>${basis.recall == null ? 'Chưa đủ thẻ ôn Hán tự, từ vựng, ngữ pháp để tính trí nhớ FSRS.' : `Trí nhớ FSRS hiện tại của Hán tự, từ vựng, ngữ pháp khoảng ${Math.round(basis.recall * 100)}% (${basis.recallShift > 0 ? '+' : ''}${basis.recallShift} điểm cho phần Kiến thức ngôn ngữ).`}</li>
-        <li>Độ lệch giữa các lần thi cộng thêm sai số vì đề thi thử khác đề thật${basis.staleDays > 60 ? ', và lần thi gần nhất đã cách đây hơn 60 ngày' : ''}. Kết quả luôn nằm trong 5–95%.</li>
+        <li>Sai số của một đề thi thử (càng nhiều lần thi càng nhỏ) cộng với sai số vì đề thi thử khác đề thật${basis.staleDays > 60 ? ', và lần thi gần nhất đã cách đây hơn 60 ngày' : ''}. Với ${basis.attempts === 1 ? (basis.practice ? 'một lần thi ở chế độ luyện' : 'một lần thi') : `${basis.attempts} lần thi`}, dự đoán không vượt quá ${Math.round(basis.cap * 100)}%${basis.cap < 0.95 ? ' — thi thêm (chế độ thi thật) để dự đoán chắc hơn' : ''}.</li>
       </ul>
     </details>
     <p class="exam-likelihood__note">Đây là ước lượng để định hướng ôn tập, không phải lời hứa đỗ hay trượt.</p>
