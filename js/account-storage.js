@@ -115,7 +115,7 @@ export function clearUserScopedStorage(storage = globalThis.localStorage, { keep
   if (!storage) return;
   // What a module must keep from the data about to go (js/study-state-sync.js: study time
   // not sent yet joins the queues) runs first.
-  for (const hook of beforeClearHooks) {
+  for (const { hook } of beforeClearHooks) {
     try { hook({ storage, keepQueues }); } catch { /* a hook's failure never blocks the clear */ }
   }
   for (const key of USER_SCOPED_STORAGE_KEYS) {
@@ -130,15 +130,19 @@ export function clearUserScopedStorage(storage = globalThis.localStorage, { keep
   if (!keepQueues) dispatch(STORAGE_CLEARED_EVENT, { keepQueues });
 }
 
-const beforeClearHooks = new Set();
+/** [{ hook, order }] kept sorted by order, then by registration. */
+let beforeClearHooks = [];
 /**
  * Runs `hook({ storage, keepQueues })` at the start of every clearUserScopedStorage(), while
  * the account's data and STORAGE_OWNER_KEY (its owner) are still there. Returns a remover.
+ * A lower `order` runs first: a hook that writes what is still pending (js/feature-runtime.js:
+ * study time since its last tick, order -1) runs before the hooks that keep it (order 0).
  */
-export function onBeforeAccountClear(hook) {
+export function onBeforeAccountClear(hook, { order = 0 } = {}) {
   if (typeof hook !== 'function') return () => {};
-  beforeClearHooks.add(hook);
-  return () => beforeClearHooks.delete(hook);
+  const entry = { hook, order: Number.isFinite(order) ? order : 0 };
+  beforeClearHooks = [...beforeClearHooks, entry].sort((a, b) => a.order - b.order);
+  return () => { beforeClearHooks = beforeClearHooks.filter((item) => item !== entry); };
 }
 
 // --- recordings kept on this device (IndexedDB) ---------------------------------
