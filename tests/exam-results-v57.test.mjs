@@ -107,6 +107,18 @@ test('the progress block is SVG with a text summary and a table, and escapes wha
   assert.match(renderExamProgress([]), /Làm một đề thi thử đủ ba phần/);
 });
 
+test('v58: the three sections differ by marker shape too, not by colour alone (also with one attempt)', () => {
+  const html = renderExamProgress([attempt('a', 1, 20, 30, 40)]);
+  const series = (id) => html.match(new RegExp(`exam-chart__series--${id}">([\\s\\S]*?)</g>`))[1];
+  assert.match(series('language'), /<circle /);
+  assert.match(series('reading'), /<rect /);
+  assert.match(series('listening'), /<polygon /);
+  // The legend shows the same shapes.
+  assert.match(html, /exam-chart__key--language"><span class="exam-chart__mark" aria-hidden="true">●<\/span>/);
+  assert.match(html, /exam-chart__key--reading"><span class="exam-chart__mark" aria-hidden="true">■<\/span>/);
+  assert.match(html, /exam-chart__key--listening"><span class="exam-chart__mark" aria-hidden="true">▲<\/span>/);
+});
+
 test('the results show the server estimate, or one computed from the score for an older server', () => {
   const stored = scaledEstimate(review.score.bySection);
   assert.equal(reviewEstimate({ ...review, estimate: stored }).source, 'server');

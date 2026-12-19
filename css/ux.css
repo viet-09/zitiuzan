@@ -782,3 +782,9 @@ a.study-btn { text-decoration: none; }
 /* v57 phone walk: "Từ bạn hay sai" (#/vocab) — the word, its 🔊, its meaning and "Luyện"
    on one grid, so "Luyện" stays at the row's end instead of dropping under some rows. */
 .vq-weak .vq-weak__item { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: 10px; }
+
+/* v58 · Exam progress chart: the three sections differ by marker shape as well as colour
+   (js/exam-chart.js draws ● ■ ▲); the legend shows the same marks. */
+.exam-chart__series rect,
+.exam-chart__series polygon { fill: var(--series); stroke: var(--bg-card); stroke-width: 1; }
+.exam-chart__mark { color: var(--series); margin-right: 4px; font-size: .9em; }
