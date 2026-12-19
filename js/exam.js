@@ -397,7 +397,12 @@ function applyAudioState(saved) {
 async function submitExam(token, auto = false) {
   if (state.submitting) return;
   clearTimer();
-  state.submitting = true;
+  // The outcome belongs to this sitting even if the learner left the exam
+  // screen and came back (a new mount) meanwhile: it is recorded in the module
+  // state, and painted if the exam screen is open. Only an account switch
+  // (resetExamAccount replaces `state`) makes it someone else's.
+  const sitting = state;
+  sitting.submitting = true;
   state.submitError = auto ? 'Hết giờ — đang tự động nộp bài…' : '';
   paint();
   const answers = Array.from(state.answers.entries()).map(([key, selectedIndex]) => {
@@ -414,11 +419,11 @@ async function submitExam(token, auto = false) {
     // separate opt-in step (see requestDetailedReview), fetched only if the
     // user clicks "Xem chi tiết" on the score screen. An empty answer sheet
     // (the clock ran out first) is graded too.
-    const review = await invokeExamFn('exam-review', { level: state.level, sitting: state.sitting, answers });
+    const review = await invokeExamFn('exam-review', { level: sitting.level, sitting: sitting.sitting, answers });
     // The exam is graded and recorded — the resume snapshot is spent, even if
     // the learner has already moved on to another page.
     if (getExamSessionOwner() === owner) clearExamSession();
-    if (token !== mountToken) return;
+    if (sitting !== state) return;
     state.review = review;
     examHistoryStore.add({
       id: review.session_id,
@@ -430,22 +435,22 @@ async function submitExam(token, auto = false) {
     });
     state.retest = { answers: new Map() };
     state.submitPending = false;
+    state.submitError = '';
     state.view = 'score';
   } catch (err) {
     // Too many attempts today (429), offline, a server error: nothing the
     // learner answered may be lost. Keep it all, saved, and let them retry.
     if (owner && getExamSessionOwner() === owner) writeExamSession(pendingSnapshot);
-    if (token !== mountToken) return;
+    if (sitting !== state) return;
     state.submitPending = true;
     const message = err instanceof Error ? err.message : String(err);
     state.submitError = `${message} Các câu trả lời của bạn vẫn được giữ — bấm nộp bài để thử lại.`;
-    // Time left in the phase keeps counting; time already up stays up.
-    if (state.view === 'taking' && state.phaseDeadline > Date.now()) startPhaseTimer(token);
+    // Time left in the phase keeps counting on the open exam screen; time already up stays up.
+    if (rootEl && state.view === 'taking' && state.phaseDeadline > Date.now()) startPhaseTimer(mountToken);
   } finally {
-    if (token === mountToken) {
-      state.submitting = false;
-      paint();
-    }
+    // Never left set: a stuck flag disabled "Nộp bài" for the rest of the visit.
+    sitting.submitting = false;
+    if (sitting === state) paint();
   }
 }
 
@@ -466,22 +471,22 @@ function submitSavedSitting(snapshot, token) {
 
 async function requestDetailedReview(token) {
   if (state.explainLoading || !state.review?.session_id) return;
-  state.explainLoading = true;
-  state.explainError = '';
+  // Like submitExam: the answer is kept even across a remount of the exam screen.
+  const sitting = state;
+  sitting.explainLoading = true;
+  sitting.explainError = '';
   paint();
   try {
-    const detailed = await invokeExamFn('exam-review-explain', { attempt_id: state.review.session_id });
-    if (token !== mountToken) return;
+    const detailed = await invokeExamFn('exam-review-explain', { attempt_id: sitting.review.session_id });
+    if (sitting !== state) return;
     state.review = detailed;
     state.view = 'review';
   } catch (err) {
-    if (token !== mountToken) return;
+    if (sitting !== state) return;
     state.explainError = err instanceof Error ? err.message : String(err);
   } finally {
-    if (token === mountToken) {
-      state.explainLoading = false;
-      paint();
-    }
+    sitting.explainLoading = false;
+    if (sitting === state) paint();
   }
 }
 

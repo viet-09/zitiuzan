@@ -15,7 +15,7 @@ import {
   findLesson,
 } from './store.js';
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
-import { isSafeImageDataUrl } from './profile-avatar.js';
+import { isSafeImageDataUrl, sanitizeProfileName } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
 import { ensureLessonContent } from './book-content.js?v=49';
 import { examHistoryStore, fetchExamHistory } from './exam-history.js';
@@ -183,9 +183,17 @@ export function unsavedQueueCount(userId) {
 }
 
 export function queueReviewMutation(review, userId) {
-  if (!userId || !review?.key) return;
-  const queue = readReviewQueue().filter((item) => !(item.userId === userId && item.review?.key === review.key));
-  queue.push({ userId, review: { ...review }, queuedAt: new Date().toISOString() });
+  queueReviewMutations([review], userId);
+}
+
+/** Queue several reviews in one read and one write of the queue. */
+function queueReviewMutations(reviews, userId) {
+  const fresh = new Map();
+  for (const review of reviews || []) if (review?.key) fresh.set(review.key, review);
+  if (!userId || !fresh.size) return;
+  const queuedAt = new Date().toISOString();
+  const queue = readReviewQueue().filter((item) => !(item.userId === userId && fresh.has(item.review?.key)));
+  for (const review of fresh.values()) queue.push({ userId, review: { ...review }, queuedAt });
   writeReviewQueue(queue);
 }
 
@@ -197,6 +205,57 @@ export async function pushReviewRemote(review, userId) {
   const { error } = await sb.from('learning_reviews').upsert(row, { onConflict: 'user_id,review_key' });
   if (error) throw error;
   return row;
+}
+
+/** Reviews per upsert request: a few hundred KB at most. */
+export const REVIEW_BATCH_SIZE = 200;
+
+/**
+ * Upsert many reviews, REVIEW_BATCH_SIZE to a request. A batch the server
+ * refuses for one bad row (a CHECK, the row cap) is retried row by row so the
+ * others still land. Resolves with the keys that reached the server; never
+ * throws. `shouldStop()` is asked between requests (an account change).
+ */
+async function pushReviewsRemote(reviews, userId, { shouldStop = () => false } = {}) {
+  const sent = new Set();
+  const unique = [...new Map((reviews || []).filter((review) => review?.key && review?.lessonId)
+    .map((review) => [review.key, review])).values()];
+  const sb = await getClient();
+  if (!sb || !userId || !unique.length) return sent;
+  for (let start = 0; start < unique.length; start += REVIEW_BATCH_SIZE) {
+    if (shouldStop() || isOffline()) break;
+    const batch = unique.slice(start, start + REVIEW_BATCH_SIZE);
+    const updatedAt = new Date().toISOString();
+    const rows = batch.map((review) => ({ ...reviewToRow(review, userId), updated_at: updatedAt }));
+    let error = null;
+    try {
+      ({ error } = await sb.from('learning_reviews').upsert(rows, { onConflict: 'user_id,review_key' }));
+    } catch (thrown) {
+      error = thrown;
+    }
+    if (!error) {
+      for (const review of batch) sent.add(review.key);
+      continue;
+    }
+    // A network failure would fail every row the same way: leave the rest queued.
+    if (isOffline() || error instanceof TypeError || !error.code) {
+      console.warn('[sync] review batch failed:', error?.message || error);
+      break;
+    }
+    let landed = 0;
+    for (const review of batch) {
+      if (shouldStop()) break;
+      try {
+        await pushReviewRemote(review, userId);
+        sent.add(review.key);
+        landed += 1;
+      } catch (rowError) { console.warn('[sync] pending review:', rowError?.message || rowError); }
+    }
+    // Not one row of the batch went through: the server refuses everything
+    // (an expired session, say). The rest waits in the queue for next time.
+    if (!landed) break;
+  }
+  return sent;
 }
 
 export async function syncReviewRemote(review, userId) {
@@ -213,28 +272,59 @@ export async function flushReviewQueue(userId) {
   const queue = readReviewQueue();
   const mine = queue.filter((entry) => entry.userId === userId);
   if (isOffline()) return mine.length;
-  const succeeded = new Set();
-  for (const item of mine) {
-    if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return mine.length;
-    const review = learningState.getStoredReviews().find((row) => row.key === item.review?.key) || item.review;
-    try {
-      await pushReviewRemote(review, userId);
-      succeeded.add(JSON.stringify(item));
-    } catch (error) { console.warn('[sync] pending review:', error?.message || error); }
-  }
+  if (!mine.length) return 0;
+  const ownerChanged = () => localStorage.getItem(STORAGE_OWNER_KEY) !== userId;
+  if (ownerChanged()) return mine.length;
+  // The stored record is the latest answer; the queued copy stands in when it
+  // has gone (capacity). Read once, not once per queued item.
+  const stored = new Map(learningState.getStoredReviews().map((row) => [row.key, row]));
+  const sent = await pushReviewsRemote(mine.map((item) => stored.get(item.review?.key) || item.review), userId, { shouldStop: ownerChanged });
+  const succeeded = new Set(mine.filter((item) => sent.has(item.review?.key)).map((item) => JSON.stringify(item)));
   const pending = readReviewQueue().filter((item) => !succeeded.has(JSON.stringify(item)));
   writeReviewQueue(pending);
   return pending.filter((item) => item.userId === userId).length;
 }
 
+// Distinguishes two toggles of one lesson queued within the same millisecond.
+let completionSequence = 0;
+
+/** Queue a completion toggle (replacing this learner's earlier one for the lesson); returns the entry. */
 export function queueCompletionMutation(mutation, user) {
-  if (!user?.id || !mutation?.lessonId) return;
+  if (!user?.id || !mutation?.lessonId) return null;
   const queue = readCompletionQueue().filter((item) => !(
     item.userId === user.id && item.lessonId === mutation.lessonId
   ));
-  queue.push({ ...mutation, userId: user.id, queuedAt: new Date().toISOString() });
+  completionSequence += 1;
+  const entry = { ...mutation, userId: user.id, queuedAt: new Date().toISOString(), seq: completionSequence };
+  queue.push(entry);
   writeCompletionQueue(queue);
+  return entry;
 }
+
+// Completion requests for one lesson go out one at a time, in the order they
+// were made. Sent concurrently, a check followed by an un-check could reach
+// the server in the other order and leave the lesson checked there while the
+// learner sees it unchecked. Different lessons do not wait on each other, and
+// a request that hangs holds the next one back for COMPLETION_ORDER_WAIT_MS at
+// most, so a dead connection cannot stall the lesson's sync for the page's life.
+export const COMPLETION_ORDER_WAIT_MS = 5000;
+const completionChains = new Map();
+function inLessonOrder(lessonId, task) {
+  const earlier = completionChains.get(lessonId);
+  let timer;
+  const previous = earlier
+    ? Promise.race([earlier, new Promise((resolve) => { timer = setTimeout(resolve, COMPLETION_ORDER_WAIT_MS); })])
+      .finally(() => clearTimeout(timer))
+    : Promise.resolve();
+  const run = previous.then(task, task);
+  const tail = run.then(() => {}, () => {});
+  completionChains.set(lessonId, tail);
+  tail.then(() => { if (completionChains.get(lessonId) === tail) completionChains.delete(lessonId); });
+  return run;
+}
+
+const sameEntry = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isQueued = (entry) => readCompletionQueue().some((item) => sameEntry(item, entry));
 
 export async function setLessonCompletionRemote({ lessonId, categoryId, done }) {
   const sb = await getClient();
@@ -256,9 +346,10 @@ export function isDailyCompletionLimit(error) {
   return String(error?.message || error?.details || error?.hint || error || '').includes(DAILY_COMPLETION_LIMIT_ERROR);
 }
 
-function removeCompletionEntry(userId, lessonId, done) {
+/** Drop exactly this queued entry — never a later toggle of the same lesson that replaced it. */
+function removeCompletionEntry(entry) {
   const queue = readCompletionQueue();
-  const next = queue.filter((item) => !(item.userId === userId && item.lessonId === lessonId && Boolean(item.done) === Boolean(done)));
+  const next = queue.filter((item) => !sameEntry(item, entry));
   if (next.length !== queue.length) writeCompletionQueue(next);
 }
 
@@ -269,11 +360,13 @@ function removeCompletionEntry(userId, lessonId, done) {
  * sees the learner's intent and never rolls the checkbox back.
  */
 export async function syncCompletion(mutation, user) {
-  queueCompletionMutation(mutation, user);
+  const entry = queueCompletionMutation(mutation, user);
   if (isOffline()) throw new Error('offline');
-  const result = await setLessonCompletionRemote(mutation);
-  removeCompletionEntry(user.id, mutation.lessonId, mutation.done);
-  return result;
+  return inLessonOrder(mutation.lessonId, async () => {
+    const result = await setLessonCompletionRemote(mutation);
+    if (entry) removeCompletionEntry(entry);
+    return result;
+  });
 }
 
 /**
@@ -292,8 +385,14 @@ export async function flushCompletionQueue(userId) {
     if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return mine.length;
     if (capped && item.done) continue;
     try {
-      await setLessonCompletionRemote(item);
-      succeeded.add(JSON.stringify(item));
+      // A toggle replaced since the flush began (or already sent by its own
+      // request) is skipped: sending it now would overwrite the newer intent.
+      const sent = await inLessonOrder(item.lessonId, async () => {
+        if (!isQueued(item)) return false;
+        await setLessonCompletionRemote(item);
+        return true;
+      });
+      if (sent) succeeded.add(JSON.stringify(item));
     } catch (error) {
       if (isDailyCompletionLimit(error)) capped = true;
       else console.warn('[sync] pending completion:', error?.message || error);
@@ -353,6 +452,9 @@ export function mergeServerProgress(serverLessonIds, queue, userId) {
 
 /** Ceiling for a stored avatar, matched by a CHECK constraint on the row. */
 export const AVATAR_DATA_MAX = 200_000;
+// The row's own spelling of a valid avatar (user_profiles_avatar_data_format), case included.
+const PRESET_AVATAR_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const SERVER_IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/;
 
 /**
  * Decide what the local profile should look like after a cloud pull.
@@ -445,11 +547,12 @@ export async function pullFromCloud(userId) {
     await loadLegacySources();
     const changedKeys = new Set(changed.map((review) => review.key));
     const remoteByKey = new Map(remote.map((review) => [review.key, review.lastReviewedAt]));
-    for (const review of merged) {
-      if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return;
-      if (!changedKeys.has(review.key) && remoteByKey.get(review.key) === review.lastReviewedAt) continue;
-      try { await pushReviewRemote(review, userId); } catch { queueReviewMutation(review, userId); }
-    }
+    const toPush = merged.filter((review) => changedKeys.has(review.key) || remoteByKey.get(review.key) !== review.lastReviewedAt);
+    const ownerChanged = () => localStorage.getItem(STORAGE_OWNER_KEY) !== userId;
+    if (ownerChanged()) return;
+    const sent = await pushReviewsRemote(toPush, userId, { shouldStop: ownerChanged });
+    if (ownerChanged()) return;
+    queueReviewMutations(toPush.filter((review) => review.key && !sent.has(review.key)), userId);
   } else {
     await loadLegacySources();
   }
@@ -500,12 +603,18 @@ export async function pushProfile(userId, { displayName, avatarType, avatarData,
   if (!sb) return;
   if (typeof userId !== 'string' || !userId) return;
   const patch = {};
-  if (typeof displayName === 'string') patch.display_name = displayName.slice(0, 40);
-  if (avatarType === 'preset' || avatarType === 'upload') patch.avatar_type = avatarType;
-  if (avatarType === 'preset' && typeof avatarData === 'string' && avatarData.length <= 64) {
+  // display_name may hold no control characters (CHECK user_profiles_display_name_plain);
+  // a Google name is not sanitised anywhere else.
+  if (typeof displayName === 'string') patch.display_name = sanitizeProfileName(displayName.replace(/[\u0000-\u001f\u007f]/g, ' '));
+  // The type travels only with bytes the row accepts (CHECK user_profiles_avatar_data_format):
+  // 'upload' over a preset id, or the reverse, would refuse the whole update, name included.
+  if (avatarType === 'preset' && typeof avatarData === 'string' && PRESET_AVATAR_ID.test(avatarData)) {
+    patch.avatar_type = 'preset';
     patch.avatar_data = avatarData;
   }
-  if (avatarType === 'upload' && isSafeImageDataUrl(avatarData) && avatarData.length <= AVATAR_DATA_MAX) {
+  if (avatarType === 'upload' && isSafeImageDataUrl(avatarData) && avatarData.length <= AVATAR_DATA_MAX
+    && SERVER_IMAGE_DATA_URL.test(avatarData)) {
+    patch.avatar_type = 'upload';
     patch.avatar_data = avatarData;
   }
   if (examTargetDate === '' || (typeof examTargetDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(examTargetDate))) {

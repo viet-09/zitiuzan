@@ -18,6 +18,28 @@ import { activateModalDialog } from './modal-dialog.js';
  *  bytes on the wire (and a growing body) for nothing. */
 export const MAX_HISTORY_TURNS = 40;
 
+/** gemini-proxy forwards at most this many characters of `user` (and of each turn). */
+export const MAX_USER_TEXT_CHARS = 4000;
+
+/**
+ * The newest whole lines that fit in `max` characters, joined by newlines.
+ * For a long transcript sent as `user`, whose tail the proxy would cut off.
+ */
+export function lastLinesWithin(lines, max = MAX_USER_TEXT_CHARS) {
+  const kept = [];
+  let size = 0;
+  for (let i = (Array.isArray(lines) ? lines.length : 0) - 1; i >= 0; i -= 1) {
+    const line = String(lines[i] ?? '');
+    const next = size + line.length + (kept.length ? 1 : 0);
+    if (next > max) break;
+    kept.unshift(line);
+    size = next;
+  }
+  // Even the newest line alone is too long: keep its end.
+  if (!kept.length && lines?.length) return String(lines.at(-1) ?? '').slice(-max);
+  return kept.join('\n');
+}
+
 /** At most the last MAX_HISTORY_TURNS turns of a conversation. */
 export function trimHistory(history, max = MAX_HISTORY_TURNS) {
   return Array.isArray(history) ? history.slice(-max) : [];
@@ -63,11 +85,13 @@ export async function extractFunctionError(error) {
   const reason = typeof body?.reason === 'string' ? body.reason : '';
   const serverMessage = typeof body?.error === 'string' && body.error ? body.error : '';
   // The budget refusals (reason user/global/unavailable) always come with a
-  // Vietnamese message meant for the learner. Other 429/503s (the per-isolate
-  // burst brake, an upstream outage) speak English or nothing.
+  // Vietnamese message meant for the learner, and so does the proxy's 429 when
+  // every Gemini key is out of quota. Other 429/503s (the per-isolate burst
+  // brake, an upstream outage) speak English or nothing.
+  const forLearner = /[^\x00-\x7f]/.test(serverMessage);
   let message = serverMessage;
-  if (!reason && status === 429) message = RATE_LIMIT_MESSAGE;
-  else if (!reason && status === 503) message = UNAVAILABLE_MESSAGE;
+  if (!reason && status === 429 && !forLearner) message = RATE_LIMIT_MESSAGE;
+  else if (!reason && status === 503 && !forLearner) message = UNAVAILABLE_MESSAGE;
   else if (!reason && status === 502 && (!message || /^Gemini request failed$/i.test(message))) message = UPSTREAM_FAILED_MESSAGE;
   if (!message) message = (error && error.message) || 'Gemini request failed';
   return new GeminiProxyError(message, { status, reason });

@@ -25,7 +25,6 @@ export const LEGACY_GUEST_KEY = 'n2_guest_mode_v1';
 export const PREVIEW_CHANGED_EVENT = 'n2:preview-changed';
 
 let active = false;
-let restoreStorage = null;
 
 /**
  * Route reads and writes of `keys` on `target` (a Storage) to an in-memory map.
@@ -94,21 +93,11 @@ export function enterPreview() {
     // A pre-preview "guest mode" flag meant something else; it is never honoured.
     storage?.removeItem(LEGACY_GUEST_KEY);
     if (storage && typeof Storage !== 'undefined') {
-      restoreStorage = installStorageShadow(storage, USER_SCOPED_STORAGE_KEYS, Storage.prototype).restore;
+      // Until the tab reloads: a sign-in always leaves preview through a page load.
+      installStorageShadow(storage, USER_SCOPED_STORAGE_KEYS, Storage.prototype);
     }
   } catch { /* no storage: nothing could be persisted anyway */ }
   if (typeof document !== 'undefined') document.documentElement.dataset.preview = 'true';
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PREVIEW_CHANGED_EVENT, { detail: { active: true } }));
   return true;
-}
-
-/** End preview (tests, or a sign-in that completes without a reload). */
-export function leavePreview() {
-  if (!active) return;
-  active = false;
-  restoreStorage?.();
-  restoreStorage = null;
-  forgetPreviewChoice();
-  if (typeof document !== 'undefined') delete document.documentElement.dataset.preview;
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PREVIEW_CHANGED_EVENT, { detail: { active: false } }));
 }

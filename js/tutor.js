@@ -14,7 +14,7 @@ import {
   setTutorMemory,
 } from './store.js';
 import { renderFurigana } from './furigana.js';
-import { askText, openSettings, trimHistory } from './gemini.js';
+import { askText, lastLinesWithin, MAX_USER_TEXT_CHARS, openSettings, trimHistory } from './gemini.js';
 import { learningState } from './learning-state.js';
 import { examHistoryStore } from './exam-history.js';
 import { buildWeaknessProfile, formatWeaknessContext, calculateReadiness, examGuidance } from './learning-engine.js';
@@ -23,6 +23,17 @@ import { buildTutorSystemPrompt, firstTutorRequest, normalizeTutorReply } from '
 // How many new chat turns (user+model) pass between background memory refreshes.
 const MEMORY_REFRESH_EVERY = 6;
 let memoryRefreshInFlight = false;
+
+/**
+ * True after every MEMORY_REFRESH_EVERY / 2 learner messages. Counted in
+ * learner turns, not in messages: a chat opens with the tutor's challenge, so
+ * its length is always odd and "every 6 messages" by length never came round.
+ */
+export function shouldRefreshTutorMemory(chat) {
+  const learnerTurns = (Array.isArray(chat) ? chat : []).filter((message) => message?.role === 'user').length;
+  const every = MEMORY_REFRESH_EVERY / 2;
+  return learnerTurns >= every && learnerTurns % every === 0;
+}
 
 // Module state — one tutor view is mounted at a time.
 let rootEl = null;
@@ -53,17 +64,21 @@ function systemPrompt() {
 // sessions (and other lesson-seeded chats) can pick up where this one left off.
 // Never blocks the visible conversation and never surfaces its own errors.
 async function maybeRefreshMemory() {
-  if (memoryRefreshInFlight) return;
-  if (history.length < MEMORY_REFRESH_EVERY || history.length % MEMORY_REFRESH_EVERY !== 0) return;
+  if (memoryRefreshInFlight || !shouldRefreshTutorMemory(history)) return;
   memoryRefreshInFlight = true;
   try {
     const priorMemory = getTutorMemory().trim();
     const recent = history.slice(-MEMORY_REFRESH_EVERY * 2);
-    const transcript = recent.map((m) => `${m.role === 'user' ? 'Học viên' : 'Gia sư'}: ${m.text}`).join('\n');
+    const head = `Ghi chú cũ (nếu có): ${priorMemory || '(chưa có)'}\n\nĐoạn hội thoại gần đây:\n`;
+    // The proxy reads only the first MAX_USER_TEXT_CHARS: keep the newest turns that fit.
+    const transcript = lastLinesWithin(
+      recent.map((m) => `${m.role === 'user' ? 'Học viên' : 'Gia sư'}: ${m.text}`),
+      MAX_USER_TEXT_CHARS - head.length,
+    );
     const summary = await askText({
       system: 'Bạn là trợ lý tổng hợp hồ sơ học viên. Chỉ trả về một đoạn ghi chú ngắn (dưới 500 ký tự), tiếng Việt, không chào hỏi, không lặp lại hội thoại — mô tả thói quen học, lỗi thường lặp lại, chủ đề quan tâm, và cách trò chuyện học viên có vẻ thích. Nếu có ghi chú cũ, hãy cập nhật/hợp nhất thay vì viết lại từ đầu.',
       history: [],
-      user: `Ghi chú cũ (nếu có): ${priorMemory || '(chưa có)'}\n\nĐoạn hội thoại gần đây:\n${transcript}`,
+      user: `${head}${transcript}`,
     });
     setTutorMemory(summary);
   } catch {

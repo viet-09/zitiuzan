@@ -107,6 +107,17 @@ test('the server\'s Vietnamese budget messages reach the learner as they are', a
   assert.ok(gemini.extractFunctionError.length === 1);
 });
 
+test('every Gemini key out of quota reads as the day\'s AI quota, not as "sending too fast"', async () => {
+  // gemini-proxy answers 429 with its own Vietnamese message and no reason
+  // when all upstream keys are exhausted; only the English burst brake (or a
+  // bare 429) becomes the "slow down" message.
+  const upstream = await gemini.extractFunctionError(httpError(429, { error: 'Đã hết lượt dùng AI hôm nay, vui lòng thử lại sau.' }));
+  assert.equal(upstream.message, 'Đã hết lượt dùng AI hôm nay, vui lòng thử lại sau.');
+  assert.match(tutorErrorHint(upstream.message, 'rate'), /hết lượt/);
+  assert.equal((await gemini.extractFunctionError(httpError(429, { error: 'Rate limit exceeded, please slow down' }))).message, gemini.RATE_LIMIT_MESSAGE);
+  assert.equal((await gemini.extractFunctionError(httpError(429, {}))).message, gemini.RATE_LIMIT_MESSAGE);
+});
+
 test('the tutor hint under an error fits the reason', () => {
   assert.match(tutorErrorHint('x', 'global'), /hết lượt/);
   assert.match(tutorErrorHint('x', 'user'), /hết lượt/);
@@ -215,4 +226,48 @@ test('sign-out flushes first and asks before losing unsynced work', async () => 
   assert.match(source, /data-signout-cancel/);
   assert.match(source, /data-signout-confirm/);
   assert.ok(source.indexOf('flushBeforeSignOut(') < source.indexOf('finishSignOut();'), 'flush happens before the sign-out');
+});
+
+test('the tutor refreshes its memory note every few exchanges of a normal chat', async () => {
+  const { shouldRefreshTutorMemory } = await import('../js/tutor.js');
+  // A chat opens with the tutor's first challenge, then alternates learner/tutor:
+  // its length is always odd, so "every 6 messages" by length never came round.
+  const chat = [{ role: 'model', text: 'challenge' }];
+  const refreshedAt = [];
+  for (let exchange = 1; exchange <= 9; exchange += 1) {
+    chat.push({ role: 'user', text: `a${exchange}` }, { role: 'model', text: `b${exchange}` });
+    if (shouldRefreshTutorMemory(chat)) refreshedAt.push(exchange);
+  }
+  assert.deepEqual(refreshedAt, [3, 6, 9]);
+  // A chat whose opening challenge failed starts with the learner.
+  const noOpening = [];
+  const opened = [];
+  for (let exchange = 1; exchange <= 6; exchange += 1) {
+    noOpening.push({ role: 'user', text: `a${exchange}` }, { role: 'model', text: `b${exchange}` });
+    if (shouldRefreshTutorMemory(noOpening)) opened.push(exchange);
+  }
+  assert.deepEqual(opened, [3, 6]);
+  assert.equal(shouldRefreshTutorMemory([]), false);
+});
+
+test('a long conversation is reviewed by its latest turns, not cut after the first 4,000 characters', async () => {
+  // gemini-proxy forwards only the first 4,000 characters of `user`.
+  const { PROXY_LIMITS } = await import('../supabase/functions/_shared/proxy-request.js');
+  assert.equal(gemini.MAX_USER_TEXT_CHARS, PROXY_LIMITS.forwardTextChars);
+  const { transcriptForReview } = await import('../js/voice.js');
+  const transcript = Array.from({ length: 120 }, (_, i) => ({ speaker: i % 2 ? 'partner' : 'learner', jpPlain: `第${i}番目の発話です。毎日日本語を練習しています。` }));
+  const text = transcriptForReview(transcript);
+  assert.ok(text.length <= 4000, `${text.length} characters`);
+  assert.match(text, /第119番目/, 'the last turn is kept');
+  assert.doesNotMatch(text, /第0番目/, 'the oldest turns go first');
+  assert.ok(text.startsWith('Học viên: ') || text.startsWith('Đối tác: '), 'only whole lines are kept');
+  const short = transcriptForReview(transcript.slice(0, 2));
+  assert.equal(short, 'Học viên: 第0番目の発話です。毎日日本語を練習しています。\nĐối tác: 第1番目の発話です。毎日日本語を練習しています。');
+});
+
+test('lastLinesWithin keeps the newest whole lines, or the end of one line too long alone', () => {
+  assert.equal(gemini.lastLinesWithin(['aaa', 'bbb', 'ccc'], 7), 'bbb\nccc');
+  assert.equal(gemini.lastLinesWithin(['aaa', 'bbb', 'ccc'], 100), 'aaa\nbbb\nccc');
+  assert.equal(gemini.lastLinesWithin(['aaa', 'xxxxxxxxxx'], 4), 'xxxx');
+  assert.equal(gemini.lastLinesWithin([], 10), '');
 });
