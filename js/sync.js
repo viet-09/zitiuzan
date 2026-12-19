@@ -19,7 +19,7 @@ import { isSafeImageDataUrl } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
 import { ensureLessonContent } from './book-content.js?v=48';
 import { examHistoryStore, fetchExamHistory } from './exam-history.js';
-import { migrateLegacyStorage, STORAGE_OWNER_KEY } from './account-storage.js';
+import { migrateLegacyStorage, STORAGE_CLEARED_EVENT, STORAGE_OWNER_KEY, writeDurably } from './account-storage.js';
 import { learningState, REVIEW_CAPACITY } from './learning-state.js';
 import { mergeReviewCollections, reviewFromRow, reviewToRow } from './review-sync.js';
 import { applyAnswerKeyMigration } from './learning-engine.js';
@@ -130,31 +130,56 @@ export async function maybeMigrateLocalData(userId) {
   return result.migrated;
 }
 
-function readCompletionQueue() {
+// A queue whose last write did not fit in storage (it is full, or blocked) is
+// kept here instead, so this page still syncs it and still counts it before a
+// sign-out; js/app-health.js tells the learner storage is full. The stored
+// copy takes over again at the next write that fits.
+const unsavedQueues = new Map();
+
+globalThis.addEventListener?.(STORAGE_CLEARED_EVENT, () => unsavedQueues.clear());
+
+function readQueue(key) {
+  if (unsavedQueues.has(key)) return [...unsavedQueues.get(key)];
   try {
-    const parsed = JSON.parse(localStorage.getItem(COMPLETION_QUEUE_KEY) || '[]');
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
+}
+
+function writeQueue(key, queue) {
+  let stored = false;
+  try { stored = writeDurably(localStorage, key, JSON.stringify(queue)); } catch { stored = false; }
+  if (stored) unsavedQueues.delete(key);
+  else {
+    unsavedQueues.set(key, [...queue]);
+    console.warn(`[sync] ${key} kept in memory: storage refused the write`);
+  }
+}
+
+function readCompletionQueue() {
+  return readQueue(COMPLETION_QUEUE_KEY);
 }
 
 function writeCompletionQueue(queue) {
   // One entry per lesson, so the curriculum bounds it. Never truncate: a dropped entry is a lost completion.
-  try { localStorage.setItem(COMPLETION_QUEUE_KEY, JSON.stringify(queue)); } catch (error) { console.warn('[sync] cannot persist completion queue:', error?.message || error); }
+  writeQueue(COMPLETION_QUEUE_KEY, queue);
 }
 
 function readReviewQueue() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(REVIEW_QUEUE_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  return readQueue(REVIEW_QUEUE_KEY);
 }
 
 function writeReviewQueue(queue) {
-  try { localStorage.setItem(REVIEW_QUEUE_KEY, JSON.stringify(queue.slice(-REVIEW_CAPACITY))); } catch (error) { console.warn('[sync] cannot persist review queue:', error?.message || error); }
+  writeQueue(REVIEW_QUEUE_KEY, queue.slice(-REVIEW_CAPACITY));
+}
+
+/** How many queued writes live only in this page's memory (storage refused them). */
+export function unsavedQueueCount(userId) {
+  let count = 0;
+  for (const queue of unsavedQueues.values()) count += queue.filter((item) => !userId || item.userId === userId).length;
+  return count;
 }
 
 export function queueReviewMutation(review, userId) {

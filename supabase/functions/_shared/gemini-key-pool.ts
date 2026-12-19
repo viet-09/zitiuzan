@@ -13,7 +13,7 @@
 //
 //   supabase secrets set GEMINI_API_KEYS="key1,key2,key3" --project-ref <ref>
 
-import { MODEL_FALLBACK_STATUSES, modelChain, redactSecrets } from './gemini-models.js';
+import { CHAIN_DEADLINE_MS, MODEL_FALLBACK_STATUSES, modelChain, redactSecrets } from './gemini-models.js';
 import { createCooldownLedger } from './gemini-cooldown.js';
 
 declare const Deno: { env: { get(name: string): string | undefined } };
@@ -60,6 +60,7 @@ export function hasGeminiKeys(): boolean {
 export async function withGeminiKeyFailover<T>(
   attempt: (key: string) => Promise<GeminiTry<T>>,
   scope = 'default',
+  deadline = Date.now() + CHAIN_DEADLINE_MS,
 ): Promise<GeminiTry<T>> {
   if (KEY_POOL.length === 0) {
     return { ok: false, status: 500, errorText: 'Server misconfigured: no Gemini API key configured' };
@@ -75,6 +76,9 @@ export async function withGeminiKeyFailover<T>(
   for (const idx of order) {
     const key = KEY_POOL[idx];
     if (cooldowns.blocked(scope, key, now)) continue;
+    // Out of time: answer with what failed so far instead of starting a call
+    // the runtime would cut off mid-way.
+    if (Date.now() >= deadline) return { ...last, status: 504, errorText: `deadline reached (${last.errorText})` };
 
     let result: GeminiTry<T>;
     try {
@@ -121,12 +125,14 @@ export async function withGeminiModelFallback<T>(
   attempt: (model: string, key: string) => Promise<GeminiTry<T>>,
 ): Promise<GeminiTry<T>> {
   const chain = modelChain(preferred);
+  const deadline = Date.now() + CHAIN_DEADLINE_MS;
   let last: GeminiTry<T> = { ok: false, status: 500, errorText: 'No Gemini model available' };
 
   for (const model of chain) {
+    if (Date.now() >= deadline) return { ok: false, status: 504, errorText: `deadline reached (${last.errorText})` };
     // The scope is what keeps one model's outage from benching every key for
     // the models below it, which is what used to break this whole loop.
-    const result = await withGeminiKeyFailover((key) => attempt(model, key), model);
+    const result = await withGeminiKeyFailover((key) => attempt(model, key), model, deadline);
     if (result.ok) return result;
     last = result;
     if (!MODEL_RETRY.has(result.status)) return result;

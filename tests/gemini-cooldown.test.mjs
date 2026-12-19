@@ -61,7 +61,7 @@ test('exhausting every key reports as unavailable, so the chain moves on', () =>
   assert.ok(MODEL_FALLBACK_STATUSES.includes(503));
 
   // The scope threaded through is what makes the cooldown per model.
-  assert.match(pool, /withGeminiKeyFailover\(\(key\) => attempt\(model, key\), model\)/);
+  assert.match(pool, /withGeminiKeyFailover\(\(key\) => attempt\(model, key\), model, deadline\)/);
   assert.match(pool, /cooldowns\.blocked\(scope, key, now\)/);
   assert.match(pool, /cooldowns\.penalise\(scope, key, result\.status, now\)/);
   assert.doesNotMatch(pool, /cooldownUntil/, 'the key-only ledger must be gone');

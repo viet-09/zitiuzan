@@ -18,6 +18,8 @@
 // in the same tab resumes at once; a new visit asks first ("Tiếp tục bài thi
 // đang làm"), which the tab-scoped live marker below tells apart.
 
+import { writeDurably } from './account-storage.js';
+
 export const EXAM_SESSION_STORAGE_KEY = 'n2_exam_session_v1';
 /** sessionStorage: which sitting this very tab was taking (refresh = resume). */
 export const EXAM_SESSION_LIVE_KEY = 'n2_exam_session_live_v1';
@@ -121,7 +123,9 @@ const liveId = (snapshot) => [snapshot?.userId, snapshot?.level, snapshot?.sitti
 export function writeExamSession(snapshot, storage = defaultStorage()) {
   if (!snapshot) return false;
   try {
-    storage?.setItem(EXAM_SESSION_STORAGE_KEY, JSON.stringify(snapshot));
+    // A full storage first gives up its caches; if even that is not enough the
+    // learner is told (js/app-health.js) while the answers stay in the page.
+    if (!writeDurably(storage, EXAM_SESSION_STORAGE_KEY, JSON.stringify(snapshot))) return false;
     if (storage === globalThis.localStorage) tabStorage()?.setItem(EXAM_SESSION_LIVE_KEY, liveId(snapshot));
     return true;
   } catch {
@@ -191,4 +195,33 @@ export function answersFromSnapshot(snapshot) {
     map.set(key, index);
   }
   return map;
+}
+
+/**
+ * Is a mock-exam sitting being taken in this page right now? The update prompt
+ * (js/app-health.js) waits while one is: a reload mid-sitting would cost the
+ * learner their place on the page, even though the answers survive it.
+ *
+ * True when the exam's live timer is on screen (that covers a sitting with no
+ * answer yet, which has no snapshot), or when the exam route is open and a
+ * sitting in storage still has time on its clock.
+ *
+ * @param {{ doc?: Document, hash?: string, storage?: Storage, now?: number }} [options]
+ */
+export function isExamSittingActive({
+  doc = globalThis.document,
+  hash = globalThis.location?.hash ?? '',
+  storage = defaultStorage(),
+  now = Date.now(),
+} = {}) {
+  try {
+    if (doc?.querySelector?.('.exam-page [data-timer]')) return true;
+  } catch { /* no DOM */ }
+  if (!/^#\/exam(?:[/?]|$)/.test(String(hash))) return false;
+  try {
+    const parsed = JSON.parse(storage?.getItem(EXAM_SESSION_STORAGE_KEY) || 'null');
+    return Boolean(parsed && Array.isArray(parsed.answers) && isSessionResumable(parsed, now));
+  } catch {
+    return false;
+  }
 }

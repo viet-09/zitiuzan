@@ -41,6 +41,7 @@ class FakeCacheStorage {
     return this.stores.get(name);
   }
   async keys() { return [...this.stores.keys()]; }
+  async has(name) { return this.stores.has(name); }
   async delete(name) { return this.stores.delete(name); }
   async match(request) {
     for (const store of this.stores.values()) {
@@ -72,7 +73,7 @@ function loadWorker() {
     self: {
       location: { origin: ORIGIN },
       addEventListener: (type, fn) => { listeners[type] = fn; },
-      skipWaiting: () => {},
+      skipWaiting: () => { sandbox.self.skipped = (sandbox.self.skipped || 0) + 1; },
       clients: { claim: async () => {} },
     },
   };
@@ -251,4 +252,42 @@ test('the app shell stays small: no book data, page scans or cosmetic skins', ()
   for (const url of shell) bytes += fs.statSync(path.join(root, url === './' ? 'index.html' : url.split('?')[0])).size;
   assert.ok(bytes < 2_000_000, `app shell is ${bytes} bytes`);
   for (const url of shell) assert.doesNotMatch(url, /data\/book\/|assets\/pets\/skins\/|\.png$(?<!icons\/[\w-]+\.png)/);
+});
+
+
+// ── updates wait for the learner (js/app-health.js shows the prompt) ─────────
+
+test('a new version waits for the learner once pages can offer the update', async () => {
+  const { listeners, caches } = loadWorker();
+  await caches.open('n2-update-ui');
+  await lifecycle(listeners, 'install');
+  assert.equal(sandbox.self.skipped || 0, 0, 'no skipWaiting on install');
+  listeners.message({ data: { type: 'SOMETHING_ELSE' } });
+  assert.equal(sandbox.self.skipped || 0, 0);
+  listeners.message({ data: { type: 'SKIP_WAITING' } });
+  assert.equal(sandbox.self.skipped, 1, 'the click activates it');
+});
+
+test('a page from before the prompt existed still gets the update at once', async () => {
+  const { listeners } = loadWorker();
+  await lifecycle(listeners, 'install');
+  assert.equal(sandbox.self.skipped, 1);
+});
+
+test('activation drops every retired app cache but keeps images, data and the prompt marker', async () => {
+  const { listeners, caches } = loadWorker();
+  for (const name of ['n2-journal-v1', 'n2-journal-v47', 'n2-fonts-old', 'n2-images', 'n2-data', 'n2-update-ui', 'unrelated']) await caches.open(name);
+  await caches.open(VERSION);
+  await lifecycle(listeners, 'activate');
+  assert.deepEqual((await caches.keys()).sort(), [VERSION, 'n2-data', 'n2-images', 'n2-update-ui', 'unrelated'].sort());
+});
+
+test('activation trims the image cache to its limit, oldest first', async () => {
+  const { listeners, caches, imageLimit } = loadWorker();
+  const images = await caches.open('n2-images');
+  for (let i = 0; i < imageLimit + 5; i += 1) await images.put(`${ORIGIN}/img${i}.webp`, reply('x'));
+  await lifecycle(listeners, 'activate');
+  const keys = await images.keys();
+  assert.equal(keys.length, imageLimit);
+  assert.equal(keyOf(keys[0]), `${ORIGIN}/img5.webp`);
 });

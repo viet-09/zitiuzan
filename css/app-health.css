@@ -1,0 +1,44 @@
+/* css/app-health.css — the update bar and the error/storage toasts of
+   js/app-health.js. Loaded by that module, so the shell stylesheet is untouched. */
+
+.app-health {
+    position: fixed; z-index: 1200; left: 50%; bottom: 24px; transform: translateX(-50%);
+    display: grid; gap: 8px; width: min(460px, calc(100vw - 32px));
+    pointer-events: none;
+}
+.app-health__toast {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 8px 10px 14px;
+    border: 1px solid var(--border-dark, #141210); border-top: 3px solid var(--accent-green, #1E7A4D);
+    border-radius: var(--radius, 3px);
+    background: var(--bg-card, #FCFBF7); color: var(--text-primary, #141210);
+    box-shadow: 0 6px 0 rgba(20, 18, 16, .08);
+    animation: app-health-in .28s cubic-bezier(.2, .7, .2, 1) both;
+}
+.app-health__toast--error { border-top-color: var(--accent-red, #C52620); }
+.app-health__toast--storage { border-top-color: var(--cat-listening, #8A4B08); }
+.app-health__text { display: grid; gap: 2px; flex: 1 1 200px; min-width: 0; }
+.app-health__text strong { font: 800 1rem/1.25 var(--font-sans, system-ui, sans-serif); }
+.app-health__text span { color: var(--text-muted, #6C665B); font: 500 .8rem/1.4 var(--font-sans, system-ui, sans-serif); }
+.app-health__actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.app-health__btn {
+    min-height: 40px; padding: 0 12px; border: 1px solid var(--border-dark, #141210); border-radius: var(--radius, 3px);
+    background: transparent; color: var(--text-primary, #141210); font: 700 .85rem/1 var(--font-sans, system-ui, sans-serif);
+    cursor: pointer;
+}
+.app-health__btn--primary { background: var(--text-primary, #141210); color: var(--bg-card, #FCFBF7); }
+.app-health__btn:disabled { opacity: .6; cursor: progress; }
+.app-health__btn:focus-visible, .app-health__close:focus-visible { outline: 2px solid var(--accent-red, #C52620); outline-offset: 2px; }
+.app-health__close {
+    flex: none; width: 40px; height: 40px; border: 0; background: none; color: var(--text-muted, #6C665B);
+    font: 400 1.4rem/1 var(--font-sans, system-ui, sans-serif); cursor: pointer;
+}
+.app-health__close:hover { color: var(--text-primary, #141210); }
+.app-health__copy { position: fixed; left: -9999px; top: 0; opacity: 0; }
+@keyframes app-health-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1099px) {
+    .app-health { bottom: calc(var(--bottom-nav-height, 76px) + 14px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .app-health__toast { animation: none; }
+}

@@ -26,6 +26,8 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { UNANSWERED_LABEL } from '../_shared/exam-rules.js';
+import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
+import { readJsonBody } from '../_shared/proxy-request.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -35,19 +37,6 @@ declare const Deno: {
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
 
 interface Question {
   section: string;
@@ -85,8 +74,10 @@ function questionId(q: { section: string; part: string; number: number }): strin
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405);
+  // CORS for the app's own origins only, POST only (_shared/http.js).
+  const refused = guardRequest(req);
+  if (refused) return refused;
+  const jsonResponse = (body: unknown, status = 200) => respondJson(req, body, status);
 
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
     return jsonResponse({ error: 'Server misconfigured: missing secrets' }, 500);
@@ -104,12 +95,11 @@ Deno.serve(async (req) => {
   const { data: { user }, error: userErr } = await authedClient.auth.getUser();
   if (userErr || !user) return jsonResponse({ error: 'Invalid session' }, 401);
 
-  let raw: { level?: unknown; sitting?: unknown; answers?: unknown } = {};
-  try {
-    raw = await req.json();
-  } catch {
-    return jsonResponse({ error: 'Body must be JSON' }, 400);
-  }
+  // 200 answers of a section id, a part label, a number and an index are a
+  // few KB; the cap refuses anything far larger before it is parsed.
+  const body = await readJsonBody(req, 64_000);
+  if (!body.ok) return jsonResponse({ error: body.error }, body.status);
+  const raw = body.value as { level?: unknown; sitting?: unknown; answers?: unknown };
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return jsonResponse({ error: 'Body must be a JSON object' }, 400);
   }

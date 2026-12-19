@@ -6,6 +6,11 @@ const IMAGE_CACHE = 'n2-images';
 const DATA_CACHE = 'n2-data';
 // ~400 images is about 20 MB of WebP page strips: a few lessons' worth of book pages.
 const IMAGE_CACHE_LIMIT = 400;
+// Exists once a page that can show the "Có bản cập nhật" prompt (js/app-health.js)
+// has run. Until then an update cannot be offered, so it activates at once as before.
+const UPDATE_UI_CACHE = 'n2-update-ui';
+// Everything else this app ever cached is dropped when a new version activates.
+const KEPT_CACHES = new Set([IMAGE_CACHE, DATA_CACHE, UPDATE_UI_CACHE]);
 
 // Everything the app needs to start offline after one visit: the page, the styles, the
 // boot script and the whole module graph of js/app.js — the routes it imports on first
@@ -99,6 +104,8 @@ const APP_SHELL = [
   './js/onboarding.js',
   './js/resume.js',
   './js/voice.js',
+  './js/app-health.js',
+  './css/app-health.css',
   './vendor/supabase.js',
   './assets/pets/fox-motion-atlas.webp',
   './assets/pets/rabbit-motion-atlas.webp',
@@ -109,16 +116,35 @@ const APP_SHELL = [
   './data/lessons.json',
 ];
 
+// A new version installs in the background and then waits: the page offers
+// "Có bản cập nhật · Tải lại" and only the learner's click (a SKIP_WAITING
+// message) swaps it in, so a deploy never reloads a lesson or an exam under them.
+// A page from before that prompt existed cannot offer it, so for one of those
+// the new version takes over at once, as every version used to.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL))
+      .then(() => caches.has(UPDATE_UI_CACHE))
+      .then((pagesCanPrompt) => { if (!pagesCanPrompt) return self.skipWaiting(); })
+  );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+/** Old app-shell versions and any retired cache go; the image LRU and lesson data stay. */
+function isStaleCache(key) {
+  return key !== CACHE_NAME && !KEPT_CACHES.has(key) && key.startsWith('n2-');
+}
+
 self.addEventListener('activate', (event) => {
-  // Only old app-shell versions go; IMAGE_CACHE and DATA_CACHE are kept across versions.
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('n2-journal-v') && key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter(isStaleCache).map((key) => caches.delete(key))))
+      .then(() => trimImageCache())
+      .catch(() => {})
       .then(() => self.clients.claim())
   );
 });

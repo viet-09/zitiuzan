@@ -40,6 +40,7 @@ import {
 import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
 import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
 import { readJsonBody } from '../_shared/proxy-request.js';
+import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -62,19 +63,6 @@ const lastCallByUser = new Map<string, number>();
 // environments: the function then still generates for the caller, it just
 // refuses to publish the result to the table every learner reads.
 const CORPUS_BASE_URL = (Deno.env.get('LESSON_CORPUS_BASE_URL') ?? '').replace(/\/$/, '');
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
 
 /**
  * The lesson corpus, fetched from the deployed book data. A request body must
@@ -147,8 +135,10 @@ const RESPONSE_SCHEMA = {
 };
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return jsonResponse({ error: 'Method not allowed' }, 405);
+  // CORS for the app's own origins only, POST only (_shared/http.js).
+  const refused = guardRequest(req);
+  if (refused) return refused;
+  const jsonResponse = (body: unknown, status = 200) => respondJson(req, body, status);
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
     return jsonResponse({ error: 'Server misconfigured: missing secrets' }, 500);
   }

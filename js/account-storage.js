@@ -61,6 +61,20 @@ export function clearUserScopedStorage(storage = globalThis.localStorage, { keep
     if (keepQueues && SYNC_QUEUE_KEYS.includes(key)) continue;
     try { storage.removeItem(key); } catch { /* storage may be blocked */ }
   }
+  // Queue entries held in memory because storage was full (js/sync.js) go too.
+  if (!keepQueues) dispatch(STORAGE_CLEARED_EVENT, { keepQueues });
+}
+
+/** Dispatched on window when clearUserScopedStorage() dropped the sync queues. */
+export const STORAGE_CLEARED_EVENT = 'n2:storage-cleared';
+
+function dispatch(type, detail) {
+  try {
+    const target = globalThis.window ?? globalThis;
+    if (typeof target.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      target.dispatchEvent(new CustomEvent(type, { detail }));
+    }
+  } catch { /* announcing is best effort */ }
 }
 
 /** Records which account the user-scoped keys belong to. Not itself cleared on sign-out. */
@@ -145,4 +159,58 @@ export async function migrateLegacyStorage({ storage, userId, definitions }) {
     try { storage.removeItem(LEGACY_MIGRATED_KEYS); } catch { /* storage may be blocked */ }
   }
   return { migrated: done.length > 0, skipped: false, done, failed };
+}
+
+// --- writes that must not be lost when the browser's storage is full --------
+
+/** Dispatched on window when a write that matters could not be stored. */
+export const STORAGE_QUOTA_EVENT = 'n2:storage-quota';
+
+/**
+ * Local copies of server data, safe to drop to make room: the exam history
+ * cache is re-read from the server, and a kanji gloss is asked for again.
+ */
+export const EVICTABLE_STORAGE_KEYS = Object.freeze([
+  'n2_exam_history_cache_v1',
+  'n2_kanji_gloss_v2',
+]);
+
+/** A storage write refused for lack of space, in any browser's spelling. */
+export function isQuotaError(error) {
+  if (!error || typeof error !== 'object') return false;
+  return error.name === 'QuotaExceededError'
+    || error.name === 'NS_ERROR_DOM_QUOTA_REACHED'
+    || error.code === 22
+    || error.code === 1014;
+}
+
+/**
+ * Store `value` (a string) under `key`. When storage is full, drop the
+ * evictable caches and try once more. Returns true when the value is stored;
+ * on failure it announces STORAGE_QUOTA_EVENT (quota only) and returns false,
+ * so the caller can keep the data some other way instead of losing it.
+ *
+ * @param {Storage | undefined} storage
+ * @param {string} key
+ * @param {string} value
+ */
+export function writeDurably(storage, key, value, { evictable = EVICTABLE_STORAGE_KEYS } = {}) {
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch (error) {
+    if (!isQuotaError(error)) return false;
+  }
+  for (const other of evictable) {
+    if (other === key) continue;
+    try { storage.removeItem(other); } catch { /* keep going */ }
+  }
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch (error) {
+    if (isQuotaError(error)) dispatch(STORAGE_QUOTA_EVENT, { key });
+    return false;
+  }
 }

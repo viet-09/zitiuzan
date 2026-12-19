@@ -15,8 +15,60 @@ const client = new pg.Client({
   host: `db.${env.SUPABASE_PROJECT_REF}.supabase.co`,
   port: 5432, database: 'postgres', user: 'postgres',
   password: env.SUPABASE_DB_PASSWORD,
-  ssl: { rejectUnauthorized: false },
+  // With SUPABASE_DB_CA_CERT (the path of the project's CA certificate, from
+  // Dashboard → Database → SSL) the server is verified; without it the
+  // connection is encrypted but unverified, as before.
+  ssl: env.SUPABASE_DB_CA_CERT
+    ? { ca: fs.readFileSync(path.resolve(ROOT, env.SUPABASE_DB_CA_CERT), 'utf8'), rejectUnauthorized: true }
+    : { rejectUnauthorized: false },
 });
+
+// 20261219090000_security_hardening: what must hold for the browser roles.
+// Every list should be empty and every flag true; the script exits non-zero
+// otherwise (see securityProblems below).
+const securityQuery = `json_build_object(
+    'tables_without_rls', (select coalesce(json_agg(tablename order by tablename), '[]'::json)
+      from pg_tables where schemaname = 'public' and not rowsecurity),
+    'functions_without_pinned_search_path', (select coalesce(json_agg(p.oid::regprocedure::text order by 1), '[]'::json)
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosecdef
+        and not coalesce(p.proconfig @> array['search_path=public, pg_temp'], false)),
+    'definer_functions_anon_can_run', (select coalesce(json_agg(p.oid::regprocedure::text order by 1), '[]'::json)
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')),
+    'service_functions_browser_can_run', (select coalesce(json_agg(fn order by fn), '[]'::json)
+      from unnest(array['public.consume_ai_budget(uuid,integer,integer)', 'public.claim_lesson_review_refresh(text,integer,boolean)']) as fn
+      where to_regprocedure(fn) is not null and has_function_privilege('authenticated', to_regprocedure(fn), 'execute')),
+    'private_tables_anon_can_read', (select coalesce(json_agg(c.relname order by c.relname), '[]'::json)
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'curriculum_lessons'
+        and has_table_privilege('anon', c.oid, 'select')),
+    'public_buckets', (select coalesce(json_agg(id order by id), '[]'::json) from storage.buckets where public),
+    'profile_insert_open', has_table_privilege('authenticated', 'public.user_profiles', 'insert'),
+    'has_row_caps', to_regprocedure('public.limit_rows_per_user()') is not null,
+    'has_avatar_format_check', exists (select 1 from pg_constraint where conname = 'user_profiles_avatar_data_format')
+  )`;
+
+/** Human-readable problems in the `security` object; empty when all is well. */
+function securityProblems(security) {
+  if (!security) return ['security checks missing from the result'];
+  const problems = [];
+  for (const key of ['tables_without_rls', 'functions_without_pinned_search_path', 'definer_functions_anon_can_run',
+    'service_functions_browser_can_run', 'private_tables_anon_can_read', 'public_buckets']) {
+    if (Array.isArray(security[key]) && security[key].length) problems.push(`${key}: ${security[key].join(', ')}`);
+  }
+  if (security.profile_insert_open) problems.push('profile_insert_open: browsers can insert user_profiles rows');
+  if (!security.has_row_caps) problems.push('has_row_caps: apply 20261219090000_security_hardening.sql');
+  if (!security.has_avatar_format_check) problems.push('has_avatar_format_check: apply 20261219090000_security_hardening.sql');
+  return problems;
+}
+
+function reportSecurity(security) {
+  const problems = securityProblems(security);
+  console.log('SECURITY (20261219090000):', problems.length ? 'PROBLEMS' : 'OK');
+  for (const problem of problems) console.log('  -', problem);
+  if (problems.length) process.exitCode = 1;
+}
 
 const verificationQuery = `
   select json_build_object(
@@ -30,7 +82,8 @@ const verificationQuery = `
     -- 20261218090000_abuse_limits: the Edge Functions fail closed (503) without these.
     'has_ai_budget_rpc', to_regprocedure('public.consume_ai_budget(uuid,integer,integer)') is not null,
     'has_review_refresh_rpc', to_regprocedure('public.claim_lesson_review_refresh(text,integer,boolean)') is not null,
-    'has_leaderboard_avatar_rpc', to_regprocedure('public.get_leaderboard_avatar(uuid)') is not null
+    'has_leaderboard_avatar_rpc', to_regprocedure('public.get_leaderboard_avatar(uuid)') is not null,
+    'security', ${securityQuery}
   ) as verification;
 `;
 
@@ -43,6 +96,10 @@ if (env.SUPABASE_PAT) {
   const body = await response.text();
   if (!response.ok) throw new Error(`Management API ${response.status}: ${body.slice(0, 500)}`);
   console.log('SCHEMA VERIFICATION:', body);
+  let parsed = null;
+  try { parsed = JSON.parse(body); } catch { /* reported as missing below */ }
+  const row = Array.isArray(parsed) ? parsed[0] : parsed;
+  reportSecurity(row?.verification?.security);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -73,5 +130,7 @@ if (env.SUPABASE_PAT) {
            to_regprocedure('public.get_leaderboard_avatar(uuid)') is not null as has_leaderboard_avatar_rpc;
   `);
   console.log('ABUSE LIMITS (20261218090000):', JSON.stringify(abuseLimits.rows[0]));
+  const security = await client.query(`select ${securityQuery} as security;`);
+  reportSecurity(security.rows[0].security);
   await client.end();
 }
