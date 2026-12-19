@@ -5,7 +5,7 @@
 //   · that fixture host answers nothing unless the spec routes it (requests are aborted as a
 //     dropped connection, which the app already handles);
 //   · a request or socket to the real backend's host fails the test.
-// Contexts a test opens itself with browser.newContext() get the same routes.
+// Contexts a test opens itself with browser.newContext() or browser.newPage() get the same routes.
 import { test as base, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -37,15 +37,23 @@ export const test = base.extend({
     const hits = [];
     await isolateBackend(context, hits);
     const newContext = browser.newContext;
+    const newPage = browser.newPage;
     browser.newContext = async (...args) => {
       const opened = await newContext.apply(browser, args);
       await isolateBackend(opened, hits);
+      return opened;
+    };
+    // browser.newPage() opens a context of its own, which the wrapper above never sees (v56).
+    browser.newPage = async (...args) => {
+      const opened = await newPage.apply(browser, args);
+      await isolateBackend(opened.context(), hits);
       return opened;
     };
     try {
       await use(hits);
     } finally {
       browser.newContext = newContext;
+      browser.newPage = newPage;
     }
     expect(hits, 'requests to the real backend').toEqual([]);
   }, { auto: true }],

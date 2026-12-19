@@ -22,6 +22,9 @@ test('the fixture answers config.json for every context and blocks the real back
   assert.match(source, /context\.route\('\*\*\/config\.json'/);
   assert.match(source, /routeWebSocket/);
   assert.match(source, /browser\.newContext = /);
+  // A page opened with browser.newPage() lives in a context of its own: it is isolated too (v56).
+  assert.match(source, /browser\.newPage = /);
+  assert.match(source, /isolateBackend\(opened\.context\(\), hits\)/);
   const real = new URL(JSON.parse(fs.readFileSync(new URL('../config.json', import.meta.url), 'utf8')).url).host;
   // No spec names the real host.
   for (const name of specs) assert.ok(!fs.readFileSync(new URL(name, dir), 'utf8').includes(real), name);
