@@ -188,7 +188,8 @@ function renderWeeklyTable(buckets) {
 // --- forecast -------------------------------------------------------------------
 
 function forecastLabel(day, index) {
-  if (index === 0) return { top: 'Hôm nay', bottom: shortDate(day) };
+  // Short like its neighbours ("Mai", "T2"): "Hôm nay" was cut to "Hôm …" in a 390px column.
+  if (index === 0) return { top: 'Nay', bottom: shortDate(day) };
   if (index === 1) return { top: 'Mai', bottom: shortDate(day) };
   return { top: weekdayShort(day), bottom: shortDate(day) };
 }

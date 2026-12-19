@@ -294,3 +294,17 @@ test('clearing a chat the learner wrote in asks once more; an untouched one clea
   assert.equal(clearConfirmLabel(chat, false), 'Bấm lần nữa để xóa 2 câu đã hỏi');
   assert.equal(clearConfirmLabel(chat, true), '');
 });
+
+test('voice errors ask only a learner who is not signed in to sign in', async () => {
+  const { voiceErrorText } = await import('../js/voice.js');
+  const { SESSION_EXPIRED_MESSAGE } = await import('../js/supabase.js');
+  const failure = new Error('Không thể kết nối tới máy chủ AI');
+  assert.match(voiceErrorText(failure, { signedIn: false }), /Nếu chưa đăng nhập/);
+  const signedIn = voiceErrorText(failure, { signedIn: true });
+  assert.doesNotMatch(signedIn, /đăng nhập/);
+  assert.match(signedIn, /Không thể kết nối tới máy chủ AI\. Hãy thử lại/);
+  // An ended session says what to do itself, once.
+  const expired = voiceErrorText(new Error(SESSION_EXPIRED_MESSAGE), { signedIn: true });
+  assert.equal(expired, SESSION_EXPIRED_MESSAGE);
+  assert.doesNotMatch(voiceErrorText(new Error('Hôm nay đã hết lượt dùng AI.'), { signedIn: true }), /đăng nhập/);
+});

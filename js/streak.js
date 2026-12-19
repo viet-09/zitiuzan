@@ -33,6 +33,26 @@ export function tokyoDay(now = new Date()) {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
+/**
+ * Did this device record study in the current streak day (Asia/Tokyo)? The device's
+ * activity log is kept by local day, which for a learner west of Tokyo (Việt Nam: the Tokyo
+ * day starts at 22:00) is a different day for part of every evening: then only answers
+ * timed after Tokyo midnight count. `todayEntry` is the log's entry for the local day.
+ */
+export function studiedThisStreakDay({ todayEntry = null, reviews = [], now = new Date() } = {}) {
+  const at = now instanceof Date ? now : new Date(now);
+  const day = tokyoDay(at);
+  const tokyoStart = Date.parse(`${day}T00:00:00+09:00`);
+  const answeredSince = (Array.isArray(reviews) ? reviews : []).some((review) => Date.parse(review?.lastReviewedAt) >= tokyoStart);
+  if (answeredSince) return true;
+  const entry = todayEntry || {};
+  const logActive = Number(entry.a) > 0 || (Array.isArray(entry.l) && entry.l.length > 0) || Number(entry.s) >= 60;
+  // The local day lies inside the Tokyo day only when they share a date and the local
+  // midnight is not before Tokyo's (devices east of Tokyo start their day earlier).
+  const localStart = new Date(at.getTime()).setHours(0, 0, 0, 0);
+  return logActive && dayKey(at) === day && localStart >= tokyoStart;
+}
+
 const int = (value, max = 100_000) => {
   const number = Math.floor(Number(value));
   return Number.isFinite(number) ? Math.min(max, Math.max(0, number)) : 0;

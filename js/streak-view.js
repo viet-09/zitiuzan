@@ -6,7 +6,7 @@ import { activityLog, ACTIVITY_CHANGED_EVENT } from './activity-log.js';
 import { activeStreak, dailySeries } from './study-stats.js';
 import { learningState } from './learning-state.js';
 import { STORAGE_OWNER_KEY } from './account-storage.js';
-import { STREAK_UPDATED_EVENT, readStreakStatus, restDayBadge, restDayLabel, restDayText, streakStatMarkup, streakView } from './streak.js';
+import { STREAK_UPDATED_EVENT, readStreakStatus, restDayBadge, restDayLabel, restDayText, streakStatMarkup, streakView, studiedThisStreakDay } from './streak.js';
 
 const ownerId = () => {
   try { return globalThis.localStorage?.getItem(STORAGE_OWNER_KEY) || ''; } catch { return ''; }
@@ -16,12 +16,13 @@ const ownerId = () => {
 export function currentStreakView(now = new Date()) {
   const log = activityLog.read(now);
   const series = dailySeries(log, learningState.getReviews(), { now, days: 60 });
-  const today = activityLog.today(now);
+  const reviews = learningState.getReviews();
   return streakView({
     status: readStreakStatus(),
     ownerId: ownerId(),
     deviceStreak: activeStreak(series, now),
-    studiedToday: today.a > 0 || today.l.length > 0 || today.s >= 60,
+    // The server counts Asia/Tokyo days; the device log counts local ones.
+    studiedToday: studiedThisStreakDay({ todayEntry: activityLog.today(now), reviews, now }),
     online: globalThis.navigator?.onLine !== false,
     now,
   });
