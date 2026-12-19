@@ -1,0 +1,184 @@
+// Nghe chép data (js/dictation.js): transcript lines, estimated places, records, the
+// session step; and the transcript reading aids (js/transcript-tools.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createFakeStorage } from './helpers/fake-storage.mjs';
+
+const {
+  DICTATION_CAPACITY, DICTATION_STORAGE_KEY, SESSION_LINES, addDictationStep, cleanLine, createDictationStore, dictationLines, doneListeningLessons,
+  emptyRecords, estimateBounds, findTrackBlock, lineForMark, lineHash, normalizeRecords, pickSessionLines, recordAttempt, splitSentences, trackSummary,
+} = await import('../js/dictation.js');
+const { lineMarkup, markKeyFor, popoverMarkup, wordRuns } = await import('../js/transcript-tools.js');
+const { USER_SCOPED_STORAGE_KEYS } = await import('../js/account-storage.js');
+const { parseListeningMarkKey } = await import('../js/mistake-notebook.js');
+const { listeningBlocks } = await import('../js/book-layout.js');
+
+const listening = JSON.parse(fs.readFileSync(new URL('../data/book/listening.json', import.meta.url), 'utf8'));
+const lessons = JSON.parse(fs.readFileSync(new URL('../data/lessons.json', import.meta.url), 'utf8'));
+
+test('a line is cleaned of its speaker, numbering, printed notes and ※', () => {
+  assert.deepEqual(cleanLine('{男|おとこ}：{大人|おとな}3{人|にん}です。'), { speaker: '男', text: '{大人|おとな}3{人|にん}です。' });
+  assert.deepEqual(cleanLine('{例題|れいだい}）まち（{町|まち}）　マッチ'), { speaker: '', text: 'まち マッチ' });
+  assert.deepEqual(cleanLine('①ひっこしのトラック（{引|ひ}っ{越|こ}しのトラック）'), { speaker: '', text: 'ひっこしのトラック' });
+  assert.equal(cleanLine('{女|おんな}：まったく、{調子|ちょうし}がいいんだから（※）。').text, 'まったく、{調子|ちょうし}がいいんだから。');
+  assert.equal(cleanLine('店員：はい。').speaker, '店員');
+});
+
+test('long lines are cut at their sentence ends, short ones are kept whole', () => {
+  assert.deepEqual(splitSentences('はい。そうです。'), ['はい。そうです。']);
+  const long = 'きょうはとてもいいてんきですね。あしたもはれるといいですね。でもあさってはあめらしいですよ。';
+  const parts = splitSentences(long);
+  assert.equal(parts.length, 3);
+  assert.equal(parts.join(''), long);
+  // A tiny piece goes with the one before it.
+  assert.deepEqual(splitSentences(`${'あ'.repeat(40)}。え？${'い'.repeat(10)}。`), [`${'あ'.repeat(40)}。え？`, `${'い'.repeat(10)}。`]);
+});
+
+test('dictation lines carry ids, speakers and their share of the track', () => {
+  const lines = dictationLines(['{男|おとこ}：はい。', '（注）ちゅうい', '《ベルの音》', '{女|おんな}：そうですね、わかりました。', 'え']);
+  assert.deepEqual(lines.map((line) => [line.id, line.speaker]), [['0.0', '男'], ['3.0', '女']]);
+  assert.equal(lines[0].start, 0);
+  assert.ok(lines[0].end > 0 && lines[0].end < lines[1].start + 1e-9);
+  assert.ok(Math.abs(lines[1].end - (lines[1].end)) < 1e-9 && lines[1].end <= 1);
+  assert.deepEqual(dictationLines(null), []);
+});
+
+test('every listening lesson with a transcript gives usable lines', () => {
+  let tracks = 0;
+  for (const [lessonId, content] of Object.entries(listening)) {
+    for (const block of listeningBlocks(lessonId, content)) {
+      if (!block.transcript?.length || !block.track?.src) continue;
+      const lines = dictationLines(block.transcript);
+      tracks += 1;
+      assert.ok(lines.length, `${lessonId} ${block.track.src} has no dictation lines`);
+      for (const line of lines) {
+        assert.ok(!/^[\s（(]/.test(line.text), `${lessonId} ${line.id}: ${line.text}`);
+        assert.ok(line.end > line.start && line.end <= 1 + 1e-9);
+      }
+      assert.equal(findTrackBlock(lessonId, content, block.track.src).lines.length, lines.length);
+    }
+  }
+  assert.ok(tracks >= 90, String(tracks));
+  assert.equal(findTrackBlock('l2d2', listening.l2d2, 'cd9/99.mp3'), null);
+  assert.equal(findTrackBlock('l2d2', null, 'cd1/25.mp3'), null);
+});
+
+test('a line\'s estimated place is padded and clamped to the track', () => {
+  const line = { start: 0.5, end: 0.6 };
+  assert.deepEqual(estimateBounds(line, 100), { a: 48.8, b: 60.7 });
+  assert.deepEqual(estimateBounds({ start: 0, end: 0.01 }, 10), { a: 0, b: 1 });
+  assert.equal(estimateBounds(line, NaN), null);
+  assert.equal(estimateBounds(line, 0), null);
+  assert.equal(estimateBounds(null, 10), null);
+});
+
+test('records: best and attempts per line, per track, capped', () => {
+  let records = emptyRecords();
+  records = recordAttempt(records, { lessonId: 'l2d2', track: 'cd1/25.mp3', line: '1.0', score: 60 }, new Date('2026-12-01T00:00:00Z'));
+  records = recordAttempt(records, { lessonId: 'l2d2', track: 'cd1/25.mp3', line: '1.0', score: 95 }, new Date('2026-12-02T00:00:00Z'));
+  records = recordAttempt(records, { lessonId: 'l2d2', track: 'cd1/25.mp3', line: '2.0', score: 140 }, new Date('2026-12-03T00:00:00Z'));
+  const summary = trackSummary(records, 'l2d2', 'cd1/25.mp3', 11);
+  assert.deepEqual(summary.lines['1.0'], [95, 2, 95]);
+  assert.deepEqual(summary.lines['2.0'], [100, 1, 100]);
+  assert.equal(summary.attempts, 3);
+  assert.equal(summary.best, 100);
+  assert.equal(summary.average, 98);
+  assert.equal(summary.tried, 2);
+  assert.equal(trackSummary(records, 'l9d9', 'x').attempts, 0);
+  for (let index = 0; index < DICTATION_CAPACITY + 5; index += 1) {
+    records = recordAttempt(records, { lessonId: `l${index}`, track: 't', line: '0.0', score: 50 }, new Date(Date.UTC(2027, 0, 1, 0, index)));
+  }
+  assert.equal(Object.keys(records.items).length, DICTATION_CAPACITY);
+  assert.ok(!records.items['l2d2|cd1/25.mp3'], 'the oldest track went first');
+});
+
+test('stored records are made safe to read', () => {
+  assert.deepEqual(normalizeRecords(null), emptyRecords());
+  assert.deepEqual(normalizeRecords({ items: 'x' }), emptyRecords());
+  const safe = normalizeRecords({ items: { nobar: {}, 'a|b': { n: -3, best: 'x', t: 'bad', lines: { 'x': [1, 2, 3], '1.0': [101, 2.7, -4], '2.0': 'bad' } } } });
+  assert.deepEqual(Object.keys(safe.items), ['a|b']);
+  assert.deepEqual(safe.items['a|b'].lines, { '1.0': [100, 2, 0] });
+  assert.equal(safe.items['a|b'].n, 0);
+  assert.equal(safe.items['a|b'].t, new Date(0).toISOString());
+});
+
+test('the store is account-scoped storage and announces each attempt', () => {
+  assert.ok(USER_SCOPED_STORAGE_KEYS.includes(DICTATION_STORAGE_KEY), 'preview shadows it and a sign-out clears it');
+  const storage = createFakeStorage();
+  const seen = [];
+  const store = createDictationStore(storage, { notify: (detail) => seen.push(detail) });
+  store.record({ lessonId: 'l2d2', track: 'cd1/25.mp3', line: '3.0', score: 88.6 });
+  assert.equal(store.read().items['l2d2|cd1/25.mp3'].lines['3.0'][0], 89);
+  assert.deepEqual(seen, [{ key: 'l2d2|cd1/25.mp3', line: '3.0', score: 89 }]);
+  const broken = createDictationStore({ getItem: () => '{', setItem: () => { throw new Error('full'); } }, { notify: () => {} });
+  assert.deepEqual(broken.read(), emptyRecords());
+  assert.doesNotThrow(() => broken.record({ lessonId: 'a', track: 'b', line: '0.0', score: 1 }));
+});
+
+test('the session gets a 3-minute dictation step only once a listening lesson is done', () => {
+  const plan = { day: '2026-12-19', minutes: 30, steps: [{ kind: 'cards', items: [] }, { kind: 'summary', title: 'Tổng kết' }] };
+  assert.equal(addDictationStep(plan, { lessons, progress: {} }), plan);
+  assert.deepEqual(doneListeningLessons(lessons, { l2d2: true, k1d1: true, l1d1: true }), ['l1d1', 'l2d2']);
+  const withStep = addDictationStep(plan, { lessons, progress: { l1d1: true, l2d2: true } });
+  assert.deepEqual(withStep.steps.map((step) => step.kind), ['cards', 'dictation', 'summary']);
+  assert.equal(withStep.steps[1].minutes, 3);
+  assert.ok(['l1d1', 'l2d2'].includes(withStep.steps[1].lessonId));
+  assert.equal(addDictationStep(withStep, { lessons, progress: { l1d1: true } }), withStep, 'never twice');
+  // The lesson dictated least recently comes first.
+  const records = recordAttempt(emptyRecords(), { lessonId: 'l1d1', track: 'cd1/02.mp3', line: '0.0', score: 50 });
+  assert.equal(addDictationStep(plan, { lessons, progress: { l1d1: true, l2d2: true }, records }).steps[1].lessonId, 'l2d2');
+  // The same day picks the same lesson.
+  const again = addDictationStep(plan, { lessons, progress: { l1d1: true, l2d2: true } });
+  assert.equal(again.steps[1].lessonId, withStep.steps[1].lessonId);
+});
+
+test('the session step picks lines not yet heard right, in track order', () => {
+  const picked = pickSessionLines('l2d2', listening.l2d2, emptyRecords(), { day: '2026-12-19' });
+  assert.ok(picked);
+  assert.equal(picked.lines.length, SESSION_LINES);
+  assert.deepEqual(picked.lines.map((line) => line.start), [...picked.lines.map((line) => line.start)].sort((a, b) => a - b));
+  // Heard right before: those lines wait.
+  let records = emptyRecords();
+  for (const line of picked.lines) records = recordAttempt(records, { lessonId: 'l2d2', track: picked.block.track.src, line: line.id, score: 100 });
+  const sameTrack = pickSessionLines('l2d2', listening.l2d2, records, { day: '2026-12-19' });
+  if (sameTrack.block.track.src === picked.block.track.src) {
+    assert.ok(sameTrack.lines.every((line) => !picked.lines.some((old) => old.id === line.id)));
+  } else assert.notEqual(sameTrack.block.track.src, picked.block.track.src, 'another track, practised less');
+  assert.equal(pickSessionLines('l2d2', {}, emptyRecords()), null);
+});
+
+test('a listening mark finds its line again, and notices a changed text', () => {
+  const found = findTrackBlock('l2d2', listening.l2d2, 'cd1/25.mp3');
+  const line = found.lines[2];
+  const key = markKeyFor('l2d2', 'cd1/25.mp3', line);
+  const parsed = parseListeningMarkKey(key);
+  assert.deepEqual({ ...parsed, hash: undefined }, { lessonId: 'l2d2', track: 'cd1/25.mp3', line: line.id, hash: undefined });
+  const back = lineForMark(parsed, listening.l2d2);
+  assert.equal(back.text, line.text);
+  assert.equal(back.stale, false);
+  assert.equal(lineForMark({ ...parsed, hash: 'zzzzzz' }, listening.l2d2).stale, true);
+  assert.equal(lineForMark({ ...parsed, line: '99.0' }, listening.l2d2), null);
+  assert.equal(lineHash('{窓口|まどぐち}'), lineHash('窓口'), 'the fingerprint reads the printed text');
+  assert.match(lineHash('あ'), /^[0-9a-z]{6}$/);
+});
+
+test('transcript words: furigana groups and katakana words are tappable', () => {
+  const runs = wordRuns('{窓口|まどぐち}でパソコンを《{買|か}う》ー');
+  assert.deepEqual(runs, [
+    { type: 'word', surface: '窓口', reading: 'まどぐち' },
+    { type: 'text', text: 'で' },
+    { type: 'word', surface: 'パソコン', reading: 'ぱそこん' },
+    { type: 'text', text: 'を' },
+    { type: 'word', surface: '買', reading: 'か' },
+    { type: 'text', text: 'うー' },
+  ]);
+  const html = lineMarkup('{窓口|まどぐち}<script>');
+  assert.match(html, /<button type="button" class="lp-word" data-lp-word="窓口" data-lp-reading="まどぐち"/);
+  assert.match(html, /<ruby>窓口<rt>まどぐち<\/rt><\/ruby>/);
+  assert.match(html, /&lt;script&gt;/);
+  assert.doesNotMatch(lineMarkup('パソコン'), /<ruby>/, 'katakana needs no reading above it');
+  const pop = popoverMarkup({ word: '窓口', reading: 'まどぐち', explain: true });
+  assert.match(pop, /data-action="explain-word" data-word="窓口" data-reading="まどぐち"/);
+  assert.doesNotMatch(popoverMarkup({ word: 'パソコン', reading: 'ぱそこん' }), /explain-word|lp-pop__reading/);
+});
