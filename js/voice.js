@@ -11,7 +11,8 @@ import {
   clearVoiceTranscript,
 } from './store.js';
 import { createLiveSession, getLiveSupport } from './live.js';
-import { getClient, SESSION_EXPIRED_MESSAGE } from './supabase.js';
+import { getClient, SESSION_EXPIRED_MESSAGE, storedSessionUser } from './supabase.js';
+import { isPreview } from './preview-mode.js';
 
 /** Mint a short-lived Gemini Live access token via the mint-live-token Edge
  *  Function — the real GEMINI_API_KEY never reaches this file. Throws if
@@ -169,9 +170,26 @@ function stripFurigana(text) {
   return String(text == null ? '' : text).replace(/\{([^|{}]*)\|([^{}]*)\}/g, '$1');
 }
 
+/** Signed in on this device: a stored session, outside preview (the same test js/tutor.js uses). */
+function isSignedIn() {
+  try { return !isPreview() && Boolean(storedSessionUser()); } catch { return false; }
+}
+
+/**
+ * The error line under the speaking practice. Only a learner who is not signed in is told to
+ * sign in; an ended session already says so in its own message, and a signed-in learner is
+ * told what will actually help.
+ */
+export function voiceErrorText(err, { signedIn = false } = {}) {
+  const msg = String(err && err.message ? err.message : err ?? '').trim().replace(/[.。]\s*$/, '') || 'lỗi không xác định';
+  if (msg === SESSION_EXPIRED_MESSAGE.replace(/[.。]\s*$/, '')) return `${SESSION_EXPIRED_MESSAGE}`;
+  if (/hết lượt|quota/i.test(msg)) return `${msg}. Bạn vẫn có thể học bài và ôn lỗi sai bình thường.`;
+  if (!signedIn) return `Đã có lỗi xảy ra: ${msg}. Nếu chưa đăng nhập, hãy đăng nhập rồi thử lại.`;
+  return `Đã có lỗi xảy ra: ${msg}. Hãy thử lại; nếu vẫn lỗi, kiểm tra kết nối mạng hoặc thử lại sau ít phút.`;
+}
+
 function describeError(err) {
-  const msg = err && err.message ? err.message : String(err);
-  return `Đã có lỗi xảy ra: ${msg}. Nếu chưa đăng nhập, hãy đăng nhập rồi thử lại.`;
+  return voiceErrorText(err, { signedIn: isSignedIn() });
 }
 
 /**
