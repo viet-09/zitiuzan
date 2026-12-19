@@ -324,8 +324,13 @@ kbd {
     font: 500 .8rem/1.5 var(--font-sans); text-transform: none; letter-spacing: 0; white-space: normal;
     opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s ease;
 }
-.streak-rest:hover .streak-rest__tip, .streak-rest__badge:focus-visible + .streak-rest__tip,
+/* Hover opens the tip only where there is a real pointer: a touch screen keeps :hover on
+   the tapped badge, so a second tap could not close it. A tap toggles aria-expanded. */
+@media (hover: hover) { .streak-rest:hover .streak-rest__tip { opacity: 1; visibility: visible; } }
+.streak-rest__badge:focus-visible + .streak-rest__tip,
 .streak-rest__badge[aria-expanded='true'] + .streak-rest__tip { opacity: 1; visibility: visible; }
+.streak-rest__badge { white-space: nowrap; max-inline-size: 100%; }
+.streak-rest__icon { flex: none; }
 .stats-summary__streak dd .streak-rest { display: block; margin-top: 6px; }
 .stats-summary__streak dd .streak-rest__badge { font-family: var(--font-sans); }
 .stat-streak .streak-rest__tip { inset-inline-start: auto; inset-inline-end: 0; }
@@ -353,7 +358,7 @@ kbd {
 @media (prefers-reduced-motion: reduce) { .streak-rest__tip { transition: none; } }
 .streak-rest[data-tip-dismissed] .streak-rest__tip { opacity: 0; visibility: hidden; }
 @media (max-width: 420px) {
-    .stat-streak .streak-rest__badge { gap: 4px; padding: 3px 8px; font-size: .72rem; }
+    .stat-streak .streak-rest__badge { gap: 3px; padding: 3px 7px; font-size: .7rem; letter-spacing: 0; }
 }
 .settings-scheduler > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; cursor: pointer; list-style-position: inside; }
 .settings-summary__hint { color: var(--text-muted); font: 500 .76rem/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
@@ -373,4 +378,8 @@ kbd {
 }
 .pet-widget__quest-toggle[data-unread='true'] span {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-red) 38%, transparent);
+}
+@media (max-width: 380px) {
+    /* The narrowest phones: the stat column cannot hold "☾ Ngày nghỉ 2/7" on one line. */
+    .stat-streak .streak-rest__badge { white-space: normal; text-align: start; line-height: 1.15; }
 }

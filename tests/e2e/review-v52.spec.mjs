@@ -36,3 +36,42 @@ test('on a wide screen the fox still speaks in a bubble', async ({ page }) => {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('n2:lesson-complete', { detail: { id: 'g1d1', streak: 2 } })));
   await expect(page.locator('#pet-widget-mount .pet-widget__bubble')).toHaveClass(/is-visible/);
 });
+
+test.describe('rest-day badge on a phone', () => {
+  test.use({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true });
+
+  test('the badge fits its stat column, and a second tap closes its tip', async ({ page }) => {
+    // A signed-in learner whose server streak has rest days (the v51 fixture shape).
+    const SUPABASE = 'https://fixture.supabase.co';
+    const user = { id: 'learner-v52', aud: 'authenticated', role: 'authenticated', email: 'v52@example.com', user_metadata: {}, app_metadata: {} };
+    const tokyo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    await page.route('**/config.json', (route) => route.fulfill({ json: { url: SUPABASE, anonKey: 'local-fixture' } }));
+    await page.route(`${SUPABASE}/**`, (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/auth/v1/user') return route.fulfill({ json: user });
+      if (url.pathname === '/rest/v1/rpc/get_streak_status') {
+        return route.fulfill({ json: [{ streak: 12, last_study_date: tokyo, covered_through: tokyo, freezes: 0, freeze_progress: 2, freeze_used_on: null, today: tokyo, studied_today: true, goal_met_today: false, daily_goal_unit: 'minutes', daily_goal_value: 20 }] });
+      }
+      if (route.request().method() === 'GET' && url.pathname === '/rest/v1/user_profiles') return route.fulfill({ json: [{ display_name: 'Learner', avatar_type: 'preset', avatar_data: 'fox', streak: 12 }] });
+      if (route.request().method() === 'GET' && url.pathname === '/rest/v1/learning_progress') return route.fulfill({ json: [{ lesson_id: 'k1d1' }, { lesson_id: 'g1d1' }] });
+      return route.fulfill({ json: url.pathname.startsWith('/functions/') ? { exams: [] } : [] });
+    });
+    await page.addInitScript((u) => {
+      localStorage.setItem('n2_migrated_v1', '1');
+      localStorage.setItem('n2_storage_owner_v1', u.id);
+      localStorage.setItem('n2_sb_session', JSON.stringify({ access_token: 'isolated-test', refresh_token: 'isolated-test', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: u }));
+    }, user);
+    await page.goto('/');
+    const stat = page.locator('[data-streak-stat]');
+    await expect(stat).toHaveAttribute('data-streak-source', 'server');
+    const badge = stat.locator('[data-streak-rest]');
+    await expect(badge).toHaveText(/Ngày nghỉ 2\/7/);
+    const [cell, box] = await Promise.all([stat.boundingBox(), badge.boundingBox()]);
+    expect(box.x + box.width).toBeLessThanOrEqual(cell.x + cell.width);
+    const tip = stat.locator('.streak-rest__tip');
+    await badge.tap();
+    await expect(tip).toBeVisible();
+    await badge.tap();
+    await expect(tip).toBeHidden();
+  });
+});
