@@ -187,16 +187,6 @@ export async function currentUser() {
 /** How long currentUser() waits for the SDK before reading the stored session. */
 export const SESSION_LOOKUP_TIMEOUT_MS = 4000;
 
-/** The user as the auth server confirms them right now (network). Null when
- *  offline or when the server no longer accepts the session. */
-export async function verifiedUser() {
-  const sb = await getClient();
-  if (!sb) return null;
-  const { data, error } = await sb.auth.getUser();
-  if (error) return null;
-  return data.user ?? null;
-}
-
 /**
  * The learner an auth event leaves signed in, or null for a real sign-out.
  *
