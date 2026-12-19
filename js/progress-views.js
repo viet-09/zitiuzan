@@ -127,7 +127,8 @@ export function renderReadinessSection(result) {
 export function renderReadinessCard(result) {
   const anyData = result.measured > 0 || result.skills.some((row) => row.signals.coverage?.covered);
   if (!anyData) return '';
-  const first = result.actions[0];
+  // The exam date is set in the plan right below the card, so the card names the next study step.
+  const first = result.actions.find((item) => item.id !== 'set-date');
   return `
     <section class="readiness-mini" aria-labelledby="readiness-mini-title" data-readiness-band="${esc(result.band)}">
       <div class="readiness-mini__head">
