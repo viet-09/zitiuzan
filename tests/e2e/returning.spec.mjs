@@ -113,10 +113,10 @@ test('returning learner sync, recovery, real session, mobile review and exam his
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   }
+  // The hub shows the plan; its start button goes straight into step 1 (v51).
+  await expect(page.locator('#learning-hub .session-preview')).toContainText('Nghe');
+  await expect(page.locator('#learning-hub .session-preview')).toContainText('Đọc');
   await page.locator('[data-learning-route="#/session"]').click();
-  await expect(page.locator('.session-steps')).toContainText('Nghe hiểu');
-  await expect(page.locator('.session-steps')).toContainText('Đọc hiểu');
-  await page.locator('[data-session-start]').click();
   await page.locator('[data-session-option="' + q.answerIndex + '"]').click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toMatchObject({ source:'lesson-book', user_id:user.id, attempts:3, correct_attempts:2 });

@@ -153,3 +153,21 @@ test.describe('exam open in two tabs', () => {
     await expect(second.getByRole('heading', { name: 'Bài thi đang mở ở tab khác' })).toBeVisible();
   });
 });
+
+test.describe('starting the day\'s session', () => {
+  test('Bắt đầu phiên học on the hub opens step 1 at once, not a second overview', async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await account(page, baseURL, { rows: { learning_progress: [{ lesson_id: 'k1d1' }], user_profiles: [{ display_name: 'Learner', avatar_type: 'fox', streak: 1 }] } });
+    await page.goto('/');
+    const start = page.locator('#learning-hub').getByRole('button', { name: 'Bắt đầu phiên học' });
+    await expect(start).toBeVisible();
+    await start.click();
+    await expect(page).toHaveURL(/#\/session$/);
+    await expect(page.locator('[data-session-start]')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Học theo kế hoạch' })).toHaveCount(0);
+    expect(await page.evaluate(() => Boolean(JSON.parse(localStorage.getItem('n2_study_session_v1') || 'null')))).toBe(true);
+    // Back on the hub the same button continues it.
+    await page.goto('/');
+    await expect(page.locator('#learning-hub').getByRole('button', { name: 'Tiếp tục phiên học' })).toBeVisible();
+  });
+});

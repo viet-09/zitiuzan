@@ -740,3 +740,6 @@ a.study-btn { text-decoration: none; }
 }
 .profile-page__actions .profile-page__signout:hover { border-color: var(--danger); text-decoration: none; }
 :root[data-theme='dark'] .profile-page__actions .profile-page__signout { color: var(--accent-red); }
+
+/* v51: the step label beside "← Trang chính" wraps on a phone; line-height 1 stacked its lines. */
+.review-session__head > span { line-height: 1.35; min-width: 0; }

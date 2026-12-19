@@ -38,6 +38,7 @@ import { renderPlanBand } from './feature-panels.js'; // features: exam plan + d
 import { renderOnboarding } from './onboarding.js';
 import { getResume, installResumeTracking, isResumeFresh, openResume, relativeTimeVi, resumePlaceLabel } from './resume.js';
 import { requireAccount } from './auth-gate.js';
+import { isPreview } from './preview-mode.js';
 
 installResumeTracking();
 
@@ -227,7 +228,7 @@ function renderLearningHub(data) {
   const focus = settings.studyFocus || '';
   const plan = buildDailyPlan({ lessons: data, progress, reviews, examHistory, maxItems: 3, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
   const activeSession = sessionStore.active();
-  const session = activeSession || buildStudySession({ lessons: data, progress, reviews, examHistory, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
+  const session = activeSession || todaysSession(data);
   const sessionSteps = session.steps.filter((step) => step.kind !== 'summary');
   const weaknessProfile = buildWeaknessProfile(reviews, { limit: 3 });
   const miniTest = buildMiniTest(reviews, { limit: 5, includeRetention: true });
@@ -290,7 +291,7 @@ function renderLearningHub(data) {
             </details>
           </div>
           <div class="session-cta-actions">
-            ${sessionSteps.length ? `<button type="button" class="complete-modal-btn" data-learning-route="#/session">${activeSession ? 'Tiếp tục phiên học' : 'Bắt đầu phiên học'}</button>` : `<button type="button" class="complete-modal-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>`}
+            ${sessionSteps.length ? `<button type="button" class="complete-modal-btn" data-learning-route="#/session"${activeSession ? '' : ' data-session-begin'}>${activeSession ? 'Tiếp tục phiên học' : 'Bắt đầu phiên học'}</button>` : `<button type="button" class="complete-modal-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>`}
             ${sessionSteps.length && nextAction.type === 'review' ? `<button type="button" class="study-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>` : ''}
           </div>
         </section>
@@ -347,8 +348,25 @@ function renderLearningHub(data) {
   bindLearningHub(data, hub);
 }
 
+/** Today's session plan, as the hub shows it and #/session would build it. */
+function todaysSession(data) {
+  const settings = getSettings();
+  return buildStudySession({
+    lessons: data, progress: getProgressMap(), reviews: learningState.getReviews(), examHistory: examHistoryStore.get(),
+    minutes: settings.studyMinutes, focus: settings.studyFocus || '', startWeeks: settings.startWeeks,
+  });
+}
+
 function bindLearningHub(data, hub) {
   hub.onclick = (event) => {
+    // The hub already shows the plan: "Bắt đầu phiên học" starts it, straight into step 1
+    // (the #/session overview repeated the same list and asked again, below the fold on a phone).
+    // In preview the session page asks for an account instead.
+    if (event.target.closest('[data-session-begin]') && !isPreview() && !sessionStore.active()) {
+      sessionStore.start(todaysSession(data));
+      navigate('#/session');
+      return;
+    }
     if (event.target.closest('[data-resume]')) {
       captureDashboardState();
       openResume();
