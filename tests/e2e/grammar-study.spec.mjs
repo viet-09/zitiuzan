@@ -192,8 +192,9 @@ test('the hub: three drills, today’s due patterns, the pairs the learner mixed
   await expect(page.locator('.gq-mode')).toHaveCount(3);
   await expect(page.locator('[data-gq-due]')).toContainText('3');
   await expect(page.locator('#gq-pairs-title')).toHaveText('Mẫu bạn từng nhầm');
-  const pair = page.locator('.gq-pair--mine', { hasText: 'ばかりに' });
-  await expect(pair).toHaveCount(1);
+  // ばかりに, answered wrong with ばかりか, is set beside its lesson-mate first.
+  const pair = page.locator('.gq-pair--mine', { hasText: 'ばかりに' }).first();
+  await expect(pair).toContainText('ばかりか');
   await pair.click();
   await expect(pair).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#gq-pair-panel .gq-compare__side')).toHaveCount(2);

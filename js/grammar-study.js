@@ -565,7 +565,14 @@ export function comparePairs(index) {
       if (shared || wordShared) add(a, b, 'core', wordShared || shared);
     }
   }
-  for (const list of result.values()) list.sort((x, y) => Number(y.reason === 'same') - Number(x.reason === 'same'));
+  // Patterns a reader mixes up first, then the book's own lesson-mates, then the rest in book order.
+  const position = new Map(patterns.map((entry, i) => [entry.key, i]));
+  for (const [key, list] of result) {
+    const lesson = key.split(':')[0];
+    list.sort((x, y) => Number(y.reason === 'same') - Number(x.reason === 'same')
+      || Number(y.key.startsWith(`${lesson}:`)) - Number(x.key.startsWith(`${lesson}:`))
+      || position.get(x.key) - position.get(y.key));
+  }
   return result;
 }
 

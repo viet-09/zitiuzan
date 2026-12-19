@@ -253,6 +253,8 @@ test('so-sánh pairs: confusable patterns and shared cores, never across connect
       assert.ok(has(entry.key, key), 'pairs go both ways');
     }
   }
+  // A lesson-mate comes before a pattern of another lesson that shares the word.
+  assert.equal(pairs.get('g5d4:2')[0].key, 'g5d4:1');
   // だけあって is not set beside ないことはない for the こと of だけのことはある.
   assert.equal(has('g5d4:0', 'g1d5:0'), false);
 });
