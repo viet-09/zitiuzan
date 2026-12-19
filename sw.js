@@ -108,6 +108,7 @@ const APP_SHELL = [
   './js/settings-dialog.js',
   './js/onboarding.js',
   './js/resume.js',
+  './js/study-state-sync.js',
   './js/voice.js',
   './js/app-health.js',
   './css/app-health.css',

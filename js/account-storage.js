@@ -37,7 +37,22 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_learning_prefs_v1',
   // The server's streak and rest days as last fetched (js/streak.js).
   'n2_streak_status_v1',
+  // Study state changes not yet merged on the server, per learner (js/study-state-sync.js).
+  'n2_study_state_v1',
 ]);
+
+/** js/study-state-sync.js: per learner, the changes not yet on the server and what was last synced. */
+export const STUDY_STATE_STORAGE_KEY = 'n2_study_state_v1';
+
+/**
+ * Dispatched on window by a module that just changed a piece of study state the account
+ * syncs (js/study-state-sync.js listens, and sends it a moment later).
+ */
+export const STUDY_STATE_CHANGED_EVENT = 'n2:study-state-changed';
+
+export function announceStudyStateChange(detail = {}) {
+  dispatch(STUDY_STATE_CHANGED_EVENT, detail);
+}
 
 /**
  * The offline write queues. Every entry carries the userId it was made by, and
@@ -50,7 +65,33 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
 export const SYNC_QUEUE_KEYS = Object.freeze([
   'n2_completion_queue_v1',
   'n2_review_sync_queue_v1',
+  // Kept as its changes alone (see stripStudyStateToPending): what was last synced, and
+  // so what the device's copies looked like, goes with the rest of the account's data.
+  'n2_study_state_v1',
 ]);
+
+/**
+ * Keep only each learner's unsent study state changes. The rest of the record (what this
+ * device last synced) describes local copies that are being cleared: kept, it would make
+ * the next comparison read the cleared copies as the learner removing everything.
+ */
+export function stripStudyStateToPending(storage = globalThis.localStorage) {
+  if (!storage) return;
+  try {
+    const raw = storage.getItem(STUDY_STATE_STORAGE_KEY);
+    if (raw == null) return;
+    const parsed = JSON.parse(raw);
+    const users = {};
+    for (const [userId, slot] of Object.entries(parsed?.users || {})) {
+      const pending = slot && typeof slot.pending === 'object' && slot.pending ? slot.pending : null;
+      if (pending && Object.keys(pending).length) users[userId] = { pending };
+    }
+    if (Object.keys(users).length) storage.setItem(STUDY_STATE_STORAGE_KEY, JSON.stringify({ v: 1, users }));
+    else storage.removeItem(STUDY_STATE_STORAGE_KEY);
+  } catch {
+    try { storage.removeItem(STUDY_STATE_STORAGE_KEY); } catch { /* storage may be blocked */ }
+  }
+}
 
 export function shouldRunLegacyMigration(markerValue) {
   return markerValue == null || markerValue === '';
@@ -67,6 +108,7 @@ export function clearUserScopedStorage(storage = globalThis.localStorage, { keep
     if (keepQueues && SYNC_QUEUE_KEYS.includes(key)) continue;
     try { storage.removeItem(key); } catch { /* storage may be blocked */ }
   }
+  if (keepQueues) stripStudyStateToPending(storage);
   // Queue entries held in memory because storage was full (js/sync.js) go too.
   if (!keepQueues) dispatch(STORAGE_CLEARED_EVENT, { keepQueues });
 }

@@ -214,3 +214,28 @@ test('scripts/verify-schema.mjs finds the v52 schema complete and closed to brow
     await before.close();
   }
 });
+
+test('the client merge (js/study-state-sync.js mergeDocs) agrees with the server on random changes', { skip }, async () => {
+  const { mergeDocs } = await import('../js/study-state-sync.js');
+  const now = 1_800_000_000_000;
+  let seed = 52;
+  const random = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const value = () => [random(5), `s${random(4)}`, null, true][random(4)];
+  const change = () => {
+    const changes = {};
+    for (const key of ['alpha', 'beta', 'gamma'].filter(() => random(2))) {
+      changes[key] = random(3)
+        ? { t: now - 10_000 + random(20_000), v: value() }
+        : { t: now - random(5000), s: Object.fromEntries(['x', 'y', 'z'].filter(() => random(2)).map((id) => [id, { t: now - 10_000 + random(20_000), v: random(3) ? value() : null }])) };
+    }
+    return changes;
+  };
+  let client = {};
+  let serverDoc = {};
+  for (let round = 0; round < 60; round += 1) {
+    const changes = change();
+    client = mergeDocs(client, changes, now);
+    serverDoc = await pure(serverDoc, changes, now);
+    assert.deepEqual(client, serverDoc, `round ${round}: ${JSON.stringify(changes)}`);
+  }
+});

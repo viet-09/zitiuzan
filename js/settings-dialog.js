@@ -1,6 +1,7 @@
 // js/settings-dialog.js — "Cài đặt": the app's own settings.
-// Appearance (Sáng / Tối / Theo hệ thống), the first-run guide, and the way
-// into the AI settings, which js/gemini.js owns and loads only when asked for.
+// Appearance (Sáng / Tối / Theo hệ thống), Lịch ôn, the sync line with "Đồng bộ ngay"
+// (also on the profile page: syncStatusMarkup / wireSyncStatus), the first-run guide,
+// and the way into the AI settings, which js/gemini.js owns and loads only when asked for.
 
 import { activateModalDialog } from './modal-dialog.js';
 import { getThemeChoice, setThemeChoice } from './theme.js';
@@ -8,6 +9,9 @@ import { isPreview } from './preview-mode.js';
 import { restartOnboarding } from './onboarding.js';
 import { getSettings, setSettings } from './store.js';
 import { BACKLOG_DAY_OPTIONS, NEW_LESSON_OPTIONS, RETENTION_OPTIONS, REVIEW_CAP_OPTIONS, normalizeScheduler } from './review-load.js';
+import { announceStudyStateChange } from './account-storage.js';
+import { STUDY_SYNC_STATUS_EVENT, getStudySyncStatus, syncStatusText } from './study-state-sync.js';
+import { queuedSyncCount, syncNow } from './sync.js';
 
 const THEME_OPTIONS = Object.freeze([
   { value: 'light', label: 'Sáng', jp: '昼' },
@@ -16,6 +20,75 @@ const THEME_OPTIONS = Object.freeze([
 ]);
 
 let active = null;
+
+// --- "Đồng bộ": one calm line, a manual button, and plain words when it cannot sync ---
+
+const SYNC_HINT = 'Dấu trang, Sổ lỗi sai, chỗ đang học dở, tốc độ nghe và cài đặt học tập theo tài khoản sang mọi máy. Giao diện sáng/tối giữ riêng từng máy.';
+const SYNC_HINT_LOCAL = 'Bài đã học và lịch ôn đã theo tài khoản. Dấu trang, Sổ lỗi sai và cài đặt học tập hiện được lưu trên máy này.';
+
+/** The sync panel, or '' in preview or signed out. */
+export function syncStatusMarkup(status = getStudySyncStatus()) {
+  if (!status || ['preview', 'signed-out'].includes(status.state)) return '';
+  return `
+        <section class="settings-group settings-sync" aria-labelledby="sync-panel-title" data-sync-panel>
+          <h3 class="settings-group__title" id="sync-panel-title"><span lang="ja">同期</span> · Đồng bộ</h3>
+          <p class="settings-sync__status" data-sync-status>${syncStatusText(status, { queued: queuedSyncCount(status.userId) })}</p>
+          <p class="settings-group__hint" data-sync-hint>${status.serverSupportsState === false ? SYNC_HINT_LOCAL : SYNC_HINT}</p>
+          <button type="button" class="study-btn" data-sync-now>Đồng bộ ngay</button>
+          <p class="settings-group__hint" role="status" aria-live="polite" data-sync-result></p>
+        </section>`;
+}
+
+function syncResultText(result, status) {
+  if (result.offline || status.state === 'offline') return 'Không có mạng. Thay đổi vẫn được giữ trên máy này và sẽ tự đồng bộ khi có mạng.';
+  if (status.state === 'error') return 'Chưa đồng bộ được. Hãy thử lại sau ít phút.';
+  if (result.pending > 0) return `Còn ${result.pending} thay đổi chưa đồng bộ. Ứng dụng sẽ tự thử lại.`;
+  return 'Đã đồng bộ.';
+}
+
+/** Keeps the panel inside `root` current and wires its button; returns a cleanup. */
+export function wireSyncStatus(root) {
+  const panel = root?.querySelector?.('[data-sync-panel]');
+  if (!panel) return () => {};
+  const line = panel.querySelector('[data-sync-status]');
+  const hint = panel.querySelector('[data-sync-hint]');
+  const result = panel.querySelector('[data-sync-result]');
+  const button = panel.querySelector('[data-sync-now]');
+  const paint = () => {
+    const status = getStudySyncStatus();
+    if (['preview', 'signed-out'].includes(status.state)) {
+      panel.hidden = true;
+      return;
+    }
+    line.textContent = syncStatusText(status, { queued: queuedSyncCount(status.userId) });
+    hint.textContent = status.serverSupportsState === false ? SYNC_HINT_LOCAL : SYNC_HINT;
+  };
+  const onClick = async () => {
+    const { userId } = getStudySyncStatus();
+    if (!userId || button.disabled) return;
+    button.disabled = true;
+    result.textContent = '';
+    line.textContent = 'Đang đồng bộ…';
+    try {
+      const outcome = await syncNow(userId);
+      if (panel.isConnected) result.textContent = syncResultText(outcome, getStudySyncStatus());
+    } finally {
+      button.disabled = false;
+      paint();
+    }
+  };
+  button.addEventListener('click', onClick);
+  window.addEventListener(STUDY_SYNC_STATUS_EVENT, paint);
+  window.addEventListener('online', paint);
+  window.addEventListener('offline', paint);
+  const timer = setInterval(paint, 30_000);
+  return () => {
+    clearInterval(timer);
+    window.removeEventListener(STUDY_SYNC_STATUS_EVENT, paint);
+    window.removeEventListener('online', paint);
+    window.removeEventListener('offline', paint);
+  };
+}
 
 const percent = (value) => `${Math.round(value * 100)}%`;
 const selectMarkup = (options, current, label = (value) => String(value)) => options
@@ -73,6 +146,7 @@ function saveSchedulerField(field, control) {
   const value = control.type === 'checkbox' ? control.checked : Number(control.value);
   const next = normalizeScheduler({ ...current, [field]: value });
   setSettings({ scheduler: next });
+  announceStudyStateChange({ key: 'scheduler' });
   const messages = {
     fsrs: next.fsrs ? 'Đã bật lịch ôn thông minh (FSRS).' : 'Đã chuyển về lịch ôn cũ.',
     retention: `Mức nhớ mong muốn: ${percent(next.retention)}.`,
@@ -86,8 +160,9 @@ function saveSchedulerField(field, control) {
 
 export function closeAppSettings({ restoreFocus = true } = {}) {
   if (!active) return;
-  const { overlay, dialog } = active;
+  const { overlay, dialog, stopSync } = active;
   active = null;
+  stopSync?.();
   dialog.release({ restoreFocus });
   overlay.remove();
 }
@@ -120,6 +195,7 @@ export function openAppSettings() {
           <p class="settings-group__hint">“Theo hệ thống” tự đổi sáng/tối theo điện thoại hoặc máy tính của bạn.</p>
         </fieldset>
         ${schedulerMarkup(normalizeScheduler(getSettings().scheduler))}
+        ${syncStatusMarkup()}
         ${isPreview() ? '' : `
         <section class="settings-group" aria-labelledby="app-settings-start">
           <h3 class="settings-group__title" id="app-settings-start"><span lang="ja">はじめに</span> · Bắt đầu</h3>
@@ -187,6 +263,6 @@ export function openAppSettings() {
     initialFocus: overlay.querySelector('[data-theme-choice]:checked'),
     onEscape: () => closeAppSettings(),
   });
-  active = { overlay, dialog };
+  active = { overlay, dialog, stopSync: wireSyncStatus(overlay) };
   return overlay;
 }

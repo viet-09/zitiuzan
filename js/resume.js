@@ -6,9 +6,50 @@
 // straight back there. The record lives in the account-scoped settings
 // (n2_settings_v2), so it follows the account's storage rules: cleared on
 // sign-out, never claimed by another account, held in memory during preview.
+// Since v52 it also follows the account to the learner's other devices
+// (js/study-state-sync.js), stamped with the device it was made on, so the
+// card can say "… trên điện thoại" when the learner switches devices.
 
 import { getSettings, setSettings, findLesson } from './store.js';
 import { ROUTE_CHANGED_EVENT, navigate } from './router.js';
+import { announceStudyStateChange } from './account-storage.js';
+
+// --- this device -------------------------------------------------------------------
+
+/** A random id for this browser (not account data: it names a device, nobody). */
+export const DEVICE_ID_KEY = 'n2_device_id_v1';
+const DEVICE_KINDS = Object.freeze({ phone: 'điện thoại', tablet: 'máy tính bảng', computer: 'máy tính' });
+let memoryDeviceId = '';
+
+/** 'phone' | 'tablet' | 'computer', from the browser's own description of itself. */
+export function deviceKind(nav = globalThis.navigator) {
+  const ua = String(nav?.userAgent || '');
+  if (nav?.userAgentData?.mobile === true || /iPhone|iPod|Windows Phone|Android.*Mobile|Mobile.*Firefox/i.test(ua)) return 'phone';
+  if (/iPad|Tablet|Android/i.test(ua) || (/Macintosh/.test(ua) && Number(nav?.maxTouchPoints) > 1)) return 'tablet';
+  return 'computer';
+}
+
+/** This browser's id, made once. */
+export function deviceId(storage = globalThis.localStorage) {
+  try {
+    const stored = storage?.getItem(DEVICE_ID_KEY);
+    if (stored && /^[A-Za-z0-9-]{8,40}$/.test(stored)) return stored;
+    const made = globalThis.crypto?.randomUUID?.() || `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    storage?.setItem(DEVICE_ID_KEY, made);
+    return made;
+  } catch {
+    memoryDeviceId ||= `d-${Math.random().toString(36).slice(2, 12)}`;
+    return memoryDeviceId;
+  }
+}
+
+/** "trên điện thoại", when the resume point was made on another device; '' on this one. */
+export function resumeDeviceNote(resume, here = { id: deviceId(), kind: deviceKind() }) {
+  const device = normalizeResume(resume)?.device;
+  if (!device || device.id === here?.id) return '';
+  const label = DEVICE_KINDS[device.kind] || 'máy khác';
+  return device.kind && device.kind === here?.kind ? `trên ${label} khác` : `trên ${label}`;
+}
 
 /** The lesson page's own landmarks, in page order (ids from js/lesson.js). */
 export const LESSON_PARTS = Object.freeze({
@@ -30,12 +71,17 @@ export function normalizeResume(value) {
   const part = Object.hasOwn(LESSON_PARTS, value.part) ? value.part : 'lesson-content';
   const heading = typeof value.heading === 'string' ? value.heading.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
   const ratio = Number(value.ratio);
+  const device = value.device && typeof value.device === 'object'
+    && typeof value.device.id === 'string' && /^[A-Za-z0-9-]{8,40}$/.test(value.device.id)
+    ? { id: value.device.id, kind: Object.hasOwn(DEVICE_KINDS, value.device.kind) ? value.device.kind : '' }
+    : null;
   return {
-    lessonId: value.lessonId,
+    lessonId: value.lessonId.slice(0, 64),
     part,
     heading,
     ratio: Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0,
     at: new Date(at).toISOString(),
+    ...(device ? { device } : {}),
   };
 }
 
@@ -60,12 +106,17 @@ export function relativeTimeVi(iso, now = new Date()) {
   return days <= 1 ? 'hôm qua' : `${days} ngày trước`;
 }
 
-/** What the card says the learner stopped at. */
-export function resumePlaceLabel(resume) {
+/**
+ * What the card says the learner stopped at; with the device when it was another one:
+ * "Luyện tập · 文法 trên điện thoại".
+ */
+export function resumePlaceLabel(resume, here) {
   const safe = normalizeResume(resume);
   if (!safe) return '';
   const part = LESSON_PARTS[safe.part];
-  return safe.heading && safe.heading !== part ? `${part} · ${safe.heading}` : part;
+  const place = safe.heading && safe.heading !== part ? `${part} · ${safe.heading}` : part;
+  const note = here === undefined ? resumeDeviceNote(safe) : resumeDeviceNote(safe, here);
+  return note ? `${place} ${note}` : place;
 }
 
 export function getResume() {
@@ -74,6 +125,7 @@ export function getResume() {
 
 export function clearResume() {
   setSettings({ resume: null });
+  announceStudyStateChange({ key: 'resume' });
 }
 
 // --- tracking ------------------------------------------------------------------
@@ -119,11 +171,12 @@ function save() {
   const lessonId = currentLessonId();
   if (!lessonId || !document.querySelector('.lesson-page') || !findLesson(lessonId)) return;
   const position = readPosition();
-  const record = normalizeResume({ lessonId, ...position, at: new Date().toISOString() });
+  const record = normalizeResume({ lessonId, ...position, at: new Date().toISOString(), device: { id: deviceId(), kind: deviceKind() } });
   const signature = `${record.lessonId}|${record.part}|${record.heading}|${record.ratio.toFixed(2)}`;
   if (signature === lastSaved) return;
   lastSaved = signature;
   setSettings({ resume: record });
+  announceStudyStateChange({ key: 'resume' });
 }
 
 function schedule() {

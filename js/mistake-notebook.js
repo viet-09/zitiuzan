@@ -7,9 +7,12 @@
 // answer (a same-day re-drill included, which the scheduler deliberately ignores), and
 // when an item was moved to "Đã thuộc". That small record lives on this device under an
 // account-scoped key (js/account-storage.js), so preview keeps nothing and a sign-out
-// clears it. On another device the streak comes from the synced record: the FSRS card
-// counts right answers in a row itself; a record the old scheduler wrote last is read
-// from its interval, which that scheduler only grew 1 → 3 → 7 days on spaced right answers.
+// clears it. Since v52 its newest entries also follow the account (js/study-state-sync.js:
+// notebookSyncItems / mergeNotebookItems, each entry merged by its last answer's time), so
+// an item learned or put back on one device shows the same on the others. Before an entry
+// arrives, the streak comes from the synced record: the FSRS card counts right answers in a
+// row itself; a record the old scheduler wrote last is read from its interval, which that
+// scheduler only grew 1 → 3 → 7 days on spaced right answers.
 
 import { isPracticeForm, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 
@@ -232,6 +235,57 @@ export function requeueAfterMistake(queue, index, { gap = 3, alreadyRequeued = f
   const position = Math.min(next.length, index + 1 + gap);
   next.splice(position, 0, { ...queue[index], retry: true });
   return next;
+}
+
+// --- across devices (js/study-state-sync.js) ------------------------------------
+
+/** Entries that follow the account: the newest this many (a few dozen KB at most). */
+export const NOTEBOOK_SYNC_LIMIT = 400;
+
+/**
+ * The newest entries as synced items: { key: { t: last answer (ms), v: [streak, wrong count,
+ * learned at in seconds or 0] } }.
+ */
+export function notebookSyncItems(notebook, limit = NOTEBOOK_SYNC_LIMIT) {
+  const entries = Object.entries(normalizeNotebook(notebook).items)
+    .sort(([keyA, a], [keyB, b]) => time(b.t) - time(a.t) || (keyA < keyB ? -1 : 1))
+    .slice(0, Math.max(0, limit));
+  const items = {};
+  for (const [key, entry] of entries) {
+    items[key] = { t: time(entry.t), v: [entry.s, entry.w, entry.c ? Math.floor(time(entry.c) / 1000) : 0] };
+  }
+  return items;
+}
+
+/** One synced item back into an entry, or null when it is malformed. */
+export function entryFromSyncItem(item) {
+  const t = Number(item?.t);
+  const v = item?.v;
+  if (!Number.isFinite(t) || t <= 0 || !Array.isArray(v) || v.length < 3) return null;
+  const learned = Number(v[2]);
+  return normalizeNotebook({ items: { x: {
+    s: v[0], w: v[1], t: new Date(t).toISOString(), c: Number.isFinite(learned) && learned > 0 ? new Date(learned * 1000).toISOString() : null,
+  } } }).items.x;
+}
+
+/**
+ * Lays synced items over the local notebook: an item replaces the local entry when its last
+ * answer is newer; nothing local is removed except by the capacity limit. Returns
+ * { notebook, changed } (the keys that changed).
+ */
+export function mergeNotebookItems(notebook, items) {
+  const next = normalizeNotebook(notebook);
+  const changed = [];
+  for (const [key, item] of Object.entries(items || {})) {
+    if (!key || item?.v == null) continue;
+    const entry = entryFromSyncItem(item);
+    if (!entry) continue;
+    const local = next.items[key];
+    if (local && time(local.t) >= time(entry.t)) continue;
+    next.items[key] = entry;
+    changed.push(key);
+  }
+  return { notebook: changed.length ? prune(next) : next, changed };
 }
 
 // --- storage -----------------------------------------------------------------

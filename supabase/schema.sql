@@ -1459,7 +1459,7 @@ create policy "study state read self" on public.user_study_state
 
 -- Merges p_changes into p_doc and returns the result (pure; raises on a
 -- malformed change). p_now is the server clock in epoch milliseconds.
--- Ties on "t" go to the larger JSON text, so every merge order agrees.
+-- Ties on "t" go to the larger JSON text (byte order), so every merge order agrees.
 create or replace function public.study_state_merge(p_doc jsonb, p_changes jsonb, p_now bigint)
 returns jsonb
 language plpgsql immutable set search_path = public, pg_temp as $$
@@ -1502,7 +1502,7 @@ begin
         v_old_item := v_items -> v_item_key;
         if v_old_item is null
           or v_item_t > floor((v_old_item ->> 't')::numeric)
-          or (v_item_t = floor((v_old_item ->> 't')::numeric) and v_value::text > coalesce(v_old_item -> 'v', 'null'::jsonb)::text) then
+          or (v_item_t = floor((v_old_item ->> 't')::numeric) and v_value::text collate "C" > coalesce(v_old_item -> 'v', 'null'::jsonb)::text collate "C") then
           v_items := v_items || jsonb_build_object(v_item_key, jsonb_build_object('t', v_item_t, 'v', v_value));
         end if;
       end loop;
@@ -1528,7 +1528,7 @@ begin
         raise exception 'study_state_too_large: %', left(v_key, 40) using errcode = '54000';
       end if;
       if v_old is null or v_old ? 's' or v_old_t is null or v_t > v_old_t
-        or (v_t = v_old_t and v_value::text > coalesce(v_old -> 'v', 'null'::jsonb)::text) then
+        or (v_t = v_old_t and v_value::text collate "C" > coalesce(v_old -> 'v', 'null'::jsonb)::text collate "C") then
         v_doc := v_doc || jsonb_build_object(v_key, jsonb_build_object('t', v_t, 'v', v_value));
       end if;
     end if;
