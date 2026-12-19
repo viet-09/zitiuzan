@@ -3,8 +3,12 @@
 // sentence, and "Dừng để nhắc lại": after each pass of the loop the audio waits as long
 // as the sentence lasted, so the learner can say it back (shadowing) before it repeats.
 // Keyboard: Space play/pause, ←/→ 3 seconds, L sets A, B, then clears the loop, , and .
-// change the speed. The transcripts carry no timings, so loops are set by ear.
-// Loaded on demand by js/learning-features.js the first time a track is on screen.
+// change the speed. The transcripts carry no timings, so loops are set by ear (or from a
+// line's estimated place, by js/listening-practice.js).
+// Loaded on demand by js/learning-features.js the first time a track is on screen. Under a
+// lesson's track it also brings in the deeper practice panel (v53): Nghe chép (dictation),
+// Lời thoại (the transcript with word look-up and "Câu này nghe khó") and Nhại theo
+// (shadowing with the learner's own recordings), js/listening-practice.js.
 
 import { readLearningPrefs, updateLearningPrefs } from './learning-prefs.js';
 
@@ -12,6 +16,8 @@ export const RATES = Object.freeze([0.75, 1, 1.25]);
 export const SKIP_SECONDS = 3;
 /** A loop shorter than this is a slip of the finger, not a sentence. */
 export const MIN_LOOP_SECONDS = 0.6;
+/** Dispatched on an <audio> whenever its A–B loop changes (js/listening-practice.js follows it). */
+export const LOOP_CHANGED_EVENT = 'listenloopchange';
 const GAP_MIN = 2;
 const GAP_MAX = 12;
 
@@ -106,7 +112,7 @@ function toolsMarkup(id, rate) {
 function stateOf(audio) {
   let state = states.get(audio);
   if (!state) {
-    state = { loop: null, shadow: false, countdown: 0, timer: 0, frame: 0 };
+    state = { loop: null, shadow: false, countdown: 0, timer: 0, frame: 0, once: null };
     states.set(audio, state);
   }
   return state;
@@ -138,6 +144,10 @@ function paint(audio) {
   shadow.hidden = !(state.loop && state.loop.b != null);
 }
 
+function loopChanged(audio) {
+  try { audio.dispatchEvent(new CustomEvent(LOOP_CHANGED_EVENT, { detail: { loop: stateOf(audio).loop } })); } catch { /* best effort */ }
+}
+
 function cancelWait(audio) {
   const state = stateOf(audio);
   if (state.timer) clearInterval(state.timer);
@@ -163,6 +173,7 @@ function seekBy(audio, seconds) {
 function pressLoop(audio) {
   const state = stateOf(audio);
   cancelWait(audio);
+  finishOnce(audio, false);
   const before = state.loop;
   state.loop = nextLoop(state.loop, audio.currentTime || 0);
   if (state.loop === before && before) announce(audio, 'Điểm B phải cách điểm A ít nhất một giây.');
@@ -175,6 +186,66 @@ function pressLoop(audio) {
   }
   paint(audio);
   watch(audio);
+  loopChanged(audio);
+}
+
+/** The track's A–B loop ({ a, b }, b null while only A is set) or null. */
+export function getLoop(audio) {
+  return audio instanceof HTMLMediaElement ? stateOf(audio).loop : null;
+}
+
+/**
+ * Sets (or with null clears) a complete A–B loop, as if A and B had been pressed there.
+ * `play` starts it from A. Returns the loop set.
+ */
+export function setLoop(audio, loop, { play = false, say = true } = {}) {
+  if (!(audio instanceof HTMLMediaElement)) return null;
+  const state = stateOf(audio);
+  cancelWait(audio);
+  finishOnce(audio, false);
+  const a = Math.max(0, Number(loop?.a));
+  const b = Number(loop?.b);
+  state.loop = loop && Number.isFinite(a) && Number.isFinite(b) && b - a >= MIN_LOOP_SECONDS ? { a, b } : null;
+  if (say) announce(audio, state.loop ? `Đang lặp ${formatClock(state.loop.a)} đến ${formatClock(state.loop.b)}.` : 'Đã bỏ lặp.');
+  if (state.loop) {
+    audio.currentTime = state.loop.a;
+    if (play) void audio.play?.()?.catch?.(() => {});
+  }
+  paint(audio);
+  watch(audio);
+  loopChanged(audio);
+  return state.loop;
+}
+
+function finishOnce(audio, reached) {
+  const state = stateOf(audio);
+  const once = state.once;
+  if (!once) return;
+  state.once = null;
+  if (reached) audio.pause();
+  once.resolve(reached);
+}
+
+/**
+ * Plays a..b once and stops there, whatever the loop (shadowing's "Bản gốc").
+ * Resolves true at b, false when the learner paused, seeked away or another segment began.
+ */
+export function playSegmentOnce(audio, { a, b }) {
+  if (!(audio instanceof HTMLMediaElement) || !(Number(b) > Number(a))) return Promise.resolve(false);
+  const state = stateOf(audio);
+  cancelWait(audio);
+  finishOnce(audio, false);
+  return new Promise((resolve) => {
+    state.once = { a: Number(a), b: Number(b), resolve, starting: true };
+    audio.currentTime = Number(a);
+    const started = audio.play?.();
+    if (started?.then) {
+      started.then(() => { if (state.once) state.once.starting = false; watch(audio); }, () => finishOnce(audio, false));
+    } else {
+      state.once.starting = false;
+      watch(audio);
+    }
+  });
 }
 
 /** Called on every frame while a loop plays, so the jump back lands on the sentence's end, not up to 250 ms late. */
@@ -182,12 +253,17 @@ function watch(audio) {
   const state = stateOf(audio);
   if (state.frame) cancelAnimationFrame(state.frame);
   state.frame = 0;
-  if (!state.loop || state.loop.b == null || audio.paused) return;
+  if (((!state.loop || state.loop.b == null) && !state.once) || audio.paused) return;
   const tick = () => {
     state.frame = 0;
-    if (!audio.isConnected || audio.paused || !state.loop) return;
-    if (loopEnded(state.loop, audio.currentTime)) restartLoop(audio);
-    else state.frame = requestAnimationFrame(tick);
+    if (!audio.isConnected) return finishOnce(audio, false);
+    if (audio.paused) return undefined;
+    if (state.once) {
+      if (audio.currentTime >= state.once.b - 0.03) return finishOnce(audio, true);
+    } else if (!state.loop) return undefined;
+    else if (loopEnded(state.loop, audio.currentTime)) return restartLoop(audio);
+    state.frame = requestAnimationFrame(tick);
+    return undefined;
   };
   state.frame = requestAnimationFrame(tick);
 }
@@ -268,12 +344,25 @@ export function enhanceAudio(audio) {
     watch(audio);
   });
   // A pause during "Dừng để nhắc lại" is the wait itself; pressing play ends it early.
-  audio.addEventListener('pause', () => paint(audio));
+  audio.addEventListener('pause', () => {
+    // Paused before the end of a "play once": the learner stopped it.
+    if (stateOf(audio).once && !stateOf(audio).once.starting) finishOnce(audio, false);
+    paint(audio);
+  });
   audio.addEventListener('timeupdate', () => {
     const state = stateOf(audio);
-    if (!audio.paused && loopEnded(state.loop, audio.currentTime) && !state.frame) restartLoop(audio);
+    if (audio.paused || state.frame) return;
+    if (state.once) {
+      if (audio.currentTime >= state.once.b - 0.03) finishOnce(audio, true);
+    } else if (loopEnded(state.loop, audio.currentTime)) restartLoop(audio);
   });
   bindKeys();
+  // A lesson's track also gets the practice panel (dictation, transcript, shadowing).
+  if (holder.closest('.listening-block')) {
+    void import('./listening-practice.js').then((module) => module.attachPractice(audio)).catch((error) => {
+      console.warn('[listening] practice panel unavailable:', error?.message || error);
+    });
+  }
   return true;
 }
 

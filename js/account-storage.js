@@ -37,6 +37,8 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_learning_prefs_v1',
   // The server's streak and rest days as last fetched (js/streak.js).
   'n2_streak_status_v1',
+  // Nghe chép: attempts and best score of each transcript line, per track (js/dictation.js).
+  'n2_dictation_v1',
   // Study state changes not yet merged on the server, per learner (js/study-state-sync.js).
   'n2_study_state_v1',
 ]);

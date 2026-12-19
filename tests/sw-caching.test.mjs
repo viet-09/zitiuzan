@@ -250,8 +250,10 @@ test('the app shell stays small: no book data, page scans or cosmetic skins', ()
   const { shell } = loadWorker();
   let bytes = 0;
   for (const url of shell) bytes += fs.statSync(path.join(root, url === './' ? 'index.html' : url.split('?')[0])).size;
-  // 2.1 MB since v52 (js/study-state-sync.js, +35 KB uncompressed); still no data, scans or skins.
-  assert.ok(bytes < 2_100_000, `app shell is ${bytes} bytes`);
+  // 2.1 MB since v52 (js/study-state-sync.js, +35 KB uncompressed); 2.2 MB since v53, whose
+  // listening practice (dictation, transcript aids, shadowing: ~95 KB uncompressed) must open
+  // offline too. Still no data, scans or skins.
+  assert.ok(bytes < 2_200_000, `app shell is ${bytes} bytes`);
   for (const url of shell) assert.doesNotMatch(url, /data\/book\/|assets\/pets\/skins\/|\.png$(?<!icons\/[\w-]+\.png)/);
 });
 

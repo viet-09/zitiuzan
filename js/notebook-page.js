@@ -46,7 +46,24 @@ function lessonLabel(lessonId) {
   return { title: found.lesson.title || lessonId, place: `${unit} ${found.week?.week ?? ''} · Ngày ${found.lesson.day ?? ''}` };
 }
 
+/** A "Câu này nghe khó" line (js/listening-practice.js): its text, and how it is cleared. */
+function listeningItemMarkup(entry) {
+  const text = entry.review.prompt;
+  return `
+    <li class="nb-item nb-item--listening${entry.learned ? ' is-learned' : ''}">
+      <p class="nb-item__prompt" lang="ja">${text ? renderFurigana(text) : `Một câu của track <span lang="ja">${escapeHtml(entry.review.track)}</span> (đánh dấu trên máy khác)`}</p>
+      <p class="nb-item__answer">Câu nghe khó · luyện bằng <strong>Nghe chép</strong> trong bài: chép đúng từ 90% trở lên ${CLEAR_AFTER} lần liên tiếp.</p>
+      <div class="nb-item__meta">
+        ${entry.learned ? '' : streakDots(entry.streak)}
+        <span>Đánh dấu ${entry.wrongTimes} lần</span>
+        ${entry.learned ? '' : '<span class="nb-badge nb-badge--lesson">Ôn trong bài gốc</span>'}
+      </div>
+      ${entry.learned ? `<p class="nb-item__learned"><span>Đã nghe rõ</span><button type="button" class="learn-link" data-nb-restore="${escapeHtml(entry.key)}">Đưa lại vào sổ</button></p>` : ''}
+    </li>`;
+}
+
 function itemMarkup(entry) {
+  if (entry.review?.source === 'listening-mark') return listeningItemMarkup(entry);
   const { review } = entry;
   const isCard = review.source === 'flashcard';
   const chosen = !isCard && review.lastResult === 'wrong' && review.selectedAnswer

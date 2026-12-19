@@ -13,6 +13,7 @@ import { bookQuestion } from './book-layout.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, reviewEntry } from './quiz-items.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { activityLog } from './activity-log.js';
+import { addDictationStep, dictationStore } from './dictation.js';
 
 export const CATEGORY_NAME = { kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' };
 const LESSON_GUIDE = {
@@ -33,7 +34,8 @@ export function hasNoEvidence() {
 
 function todaysPlan() {
   const settings = getSettings();
-  return buildStudySession({
+  // v53: a 3-minute "Nghe chép" step once a listening lesson is done (js/dictation.js).
+  return addDictationStep(buildStudySession({
     lessons: getLessons(),
     progress: getProgressMap(),
     reviews: learningState.getReviews(),
@@ -43,7 +45,7 @@ function todaysPlan() {
     startWeeks: settings.startWeeks,
     scheduler: settings.scheduler,
     lessonsToday: activityLog.today().l.length,
-  });
+  }), { lessons: getLessons(), progress: getProgressMap(), records: dictationStore.read() });
 }
 
 /** What the daily limits held back today, said calmly; '' when nothing was. */
@@ -61,6 +63,7 @@ function lessonName(lessonId) {
 function stepSummary(step) {
   if (step.kind === 'questions') return `${step.items.length} câu`;
   if (step.kind === 'cards') return `${step.items.length} thẻ`;
+  if (step.kind === 'dictation') return 'Nghe hiểu · chép lại 3 câu';
   if (step.kind === 'lesson') {
     const { title, category } = lessonName(step.lessonId);
     return `${CATEGORY_NAME[category] || ''} · <span lang="ja">${renderFurigana(title)}</span>`;
@@ -191,6 +194,7 @@ export function renderStudySession(root) {
   let revealed = false;
   let disposed = false;
   let failedKey = '';
+  let dictation = null;
 
   /** Loads the lesson a practice-form question lives in, then repaints if it is still on screen. */
   const loadForm = (item) => {
@@ -237,11 +241,23 @@ export function renderStudySession(root) {
           <button type="button" class="complete-modal-btn" data-session-open="${escapeHtml(step.lessonId)}">Mở bài học</button>
           <button type="button" class="study-btn" data-session-skip>Bỏ qua bước này</button>
         </div>`;
+    } else if (step.kind === 'dictation') {
+      body = `<p class="eyebrow">Nghe hiểu · ${escapeHtml(step.title)} · khoảng ${step.minutes} phút</p>
+        <h1 class="section-heading" data-route-heading>Nghe chép</h1><div data-lp-session></div>
+        <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-session-skip>Xong, sang bước tiếp</button></div>`;
     } else {
       body = summaryMarkup(session);
     }
     root.innerHTML = `<section class="review-session study-session">${head}${body}${step.kind === 'summary' ? '' : stepList(session.steps, session.stepIndex)}</section>`;
     hydrateLessonAudio(root);
+    dictation?.destroy();
+    dictation = null;
+    const dictationHost = root.querySelector('[data-lp-session]');
+    if (dictationHost) {
+      void import('./listening-practice.js').then((module) => {
+        if (!disposed && dictationHost.isConnected) dictation = module.mountDictationStep(dictationHost, step, { day: session.day });
+      });
+    }
     root.querySelector('[data-session-option]:not(:disabled), .review-question [data-action]:not(:disabled), [data-session-next], [data-session-reveal], [data-session-card="right"], [data-session-open], [data-session-retry]')?.focus({ preventScroll: true });
   };
 
@@ -348,6 +364,7 @@ export function renderStudySession(root) {
     preserveScroll: false,
     cleanup: () => {
       disposed = true;
+      dictation?.destroy();
       if (root.onclick === onClick) root.onclick = null;
     },
   };
