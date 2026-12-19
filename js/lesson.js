@@ -9,6 +9,7 @@ import {
   clearTutorHistory,
   isDone,
   getStreak,
+  getLessons,
 } from './store.js';
 import { navigate, getCurrentRoute, isRouteActive } from './router.js';
 import { getLessonReturnRoute } from './dashboard.js';
@@ -472,6 +473,70 @@ function renderBookContent(categoryId, content, lessonId = '') {
   return '<p class="text-muted">Không có renderer cho danh mục này.</p>';
 }
 
+/** COPY_GLOSSARY: "Đánh dấu đã học" / "Đã học". aria-pressed carries the state, so the label names it. */
+function completionLabel(done) {
+  return done ? '<span aria-hidden="true">✓ </span>Đã học' : 'Đánh dấu đã học';
+}
+
+/** The lesson after this one in the same skill's book order, or null at the end of the book. */
+export function nextLessonAfter(lessonId, lessons = getLessons()) {
+  for (const category of lessons?.categories || []) {
+    const ordered = (category.weeks || []).flatMap((week) => week.lessons || []);
+    const index = ordered.findIndex((lesson) => lesson.id === lessonId);
+    if (index >= 0) return ordered[index + 1] || null;
+  }
+  return null;
+}
+
+/**
+ * "Kết thúc bài": the closing beat of a lesson read outside a study session.
+ * Marks it learned (or says it is), then offers the next lesson of the book.
+ * In a session the session bar already owns "what next", so this stays out.
+ */
+function renderLessonFinish(lessonId, done) {
+  if (sessionLessonBar(lessonId)) return '';
+  const next = nextLessonAfter(lessonId);
+  const nextTitle = String(next?.title || '');
+  return `
+      <section class="lesson-finish${done ? ' is-done' : ''}" data-lesson-finish aria-labelledby="lesson-finish-title">
+        <div class="lesson-finish__text">
+          <p class="eyebrow"><span lang="ja">おわり</span> · Kết thúc bài</p>
+          <h2 class="lesson-finish__title" id="lesson-finish-title" data-finish-title>${done ? 'Đã học bài này' : 'Xong bài này?'}</h2>
+          <p class="lesson-finish__note" data-finish-note>${finishNote(done)}</p>
+        </div>
+        <div class="lesson-finish__actions">
+          <button type="button" class="complete-toggle-btn lesson-finish__complete${done ? ' is-done' : ''}" data-action="finish-complete" aria-pressed="${done}"${done ? ' title="Bấm để bỏ đánh dấu"' : ''}>${completionLabel(done)}</button>
+          ${next ? `<button type="button" class="lesson-finish__next" data-action="open-lesson" data-lesson-id="${escapeHtml(next.id)}"><span class="lesson-finish__next-label">Bài tiếp theo <span aria-hidden="true">→</span></span><span class="lesson-finish__next-title" lang="ja">${renderFurigana(nextTitle)}</span></button>`
+    : '<button type="button" class="lesson-finish__next" data-action="back"><span class="lesson-finish__next-label">Hết kỹ năng này · về giáo trình</span></button>'}
+        </div>
+      </section>`;
+}
+
+function finishNote(done) {
+  return done
+    ? 'Bài đã tính vào tiến độ; các câu bạn trả lời được lên lịch ôn.'
+    : 'Làm hết phần luyện tập thì bài tự được đánh dấu. Đã nắm rồi thì đánh dấu ngay.';
+}
+
+/** Every completion control on the page shows the same state. */
+function paintCompletion(scope, done) {
+  scope?.querySelectorAll('[data-action="toggle-complete"], [data-action="finish-complete"]').forEach((control) => {
+    control.classList.toggle('is-done', done);
+    control.setAttribute('aria-pressed', String(done));
+    if (done) control.title = 'Bấm để bỏ đánh dấu';
+    else control.removeAttribute('title');
+    control.innerHTML = completionLabel(done);
+  });
+  const finish = scope?.querySelector('[data-lesson-finish]');
+  if (finish) {
+    finish.classList.toggle('is-done', done);
+    const title = finish.querySelector('[data-finish-title]');
+    const note = finish.querySelector('[data-finish-note]');
+    if (title) title.textContent = done ? 'Đã học bài này' : 'Xong bài này?';
+    if (note) note.textContent = finishNote(done);
+  }
+}
+
 function renderToolbar(done, bookmarked) {
   return `
     <div class="lesson-toolbar">
@@ -479,7 +544,7 @@ function renderToolbar(done, bookmarked) {
       <div class="lesson-toolbar-actions">
         <button type="button" class="furigana-toggle-btn" data-action="toggle-furigana" aria-pressed="${getFurigana()}">${getFurigana() ? 'あ' : 'ア'}<span class="sr-only">Furigana</span></button>
         <button type="button" class="bookmark-btn${bookmarked ? ' is-saved' : ''}" data-action="bookmark" aria-pressed="${bookmarked}" aria-label="${bookmarked ? 'Bỏ lưu bài học' : 'Lưu bài học'}">${bookmarked ? '★' : '☆'}</button>
-        <button type="button" class="complete-toggle-btn${done ? ' is-done' : ''}" data-action="toggle-complete" aria-pressed="${done}">${done ? 'Bỏ đánh dấu' : 'Đánh dấu đã học'}</button>
+        <button type="button" class="complete-toggle-btn${done ? ' is-done' : ''}" data-action="toggle-complete" aria-pressed="${done}"${done ? ' title="Bấm để bỏ đánh dấu"' : ''}>${completionLabel(done)}</button>
       </div>
     </div>`;
 }
@@ -519,6 +584,7 @@ function pageHtml(found, lessonId, content) {
         <p class="lesson-revision-status" data-revision-status role="status" aria-live="polite">Luyện thêm với câu hỏi AI theo yêu cầu. Đáp án AI chỉ dùng tham khảo.</p>
       </section>
       ${sessionLessonBar(lessonId)}
+      ${renderLessonFinish(lessonId, isDone(lesson.id))}
       <div class="lesson-footer-actions">
         <button type="button" class="tutor-lesson-btn" data-action="ask-tutor">🎓 Hỏi gia sư AI</button>
         <button type="button" class="back-btn back-btn-bottom" data-action="back">← Quay lại tổng quan</button>
@@ -597,12 +663,7 @@ async function maybeAutoComplete(scope, lessonId, categoryId) {
   announceLessonCompleted({ id: lessonId, done: true, streak: Number((getStreak() || {}).streak) || 0 });
   if (!scope.isConnected) return;
 
-  const button = scope.querySelector('[data-action="toggle-complete"]');
-  if (button) {
-    button.classList.add('is-done');
-    button.setAttribute('aria-pressed', 'true');
-    button.textContent = 'Bỏ đánh dấu';
-  }
+  paintCompletion(scope, true);
   const status = scope.querySelector('[data-lesson-progress-text]');
   if (status) status.textContent = `${questions.length}/${questions.length} câu · đã hoàn thành`;
 }
@@ -926,15 +987,17 @@ export function renderLesson(root, id) {
       button.setAttribute('aria-pressed', String(getFurigana()));
       button.innerHTML = `${getFurigana() ? 'あ' : 'ア'}<span class="sr-only">Furigana</span>`;
     }
-    else if (action === 'toggle-complete') {
+    else if (action === 'toggle-complete' || action === 'finish-complete') {
       const found = findLesson(id);
       const result = await toggleLessonCompletion({ lessonId: id, categoryId: found?.category?.id || '' });
       if (result.requiresAuth) return;
       const done = isDone(id);
-      button.classList.toggle('is-done', done);
-      button.setAttribute('aria-pressed', String(done));
-      button.textContent = done ? 'Bỏ đánh dấu' : 'Đánh dấu đã học';
+      paintCompletion(button.closest('.lesson-page'), done);
+      if (done) announceLessonCompleted({ id, done, streak: Number((getStreak() || {}).streak) || 0 });
+      // From the closing card, the next lesson is the natural next stop.
+      if (done && action === 'finish-complete') button.closest('[data-lesson-finish]')?.querySelector('.lesson-finish__next')?.focus({ preventScroll: true });
     }
+    else if (action === 'open-lesson' && button.dataset.lessonId) navigate(`#/lesson/${encodeURIComponent(button.dataset.lessonId)}`);
     else if (action === 'bookmark') {
       const saved = learningState.toggleBookmark(id);
       button.classList.toggle('is-saved', saved);
