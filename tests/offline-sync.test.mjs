@@ -281,7 +281,7 @@ test('sign-out gives the queues a bounded chance to drain and reports what is le
 test('a review answered offline is queued with its owner and sent on reconnect', async () => {
   reset();
   const rows = [];
-  server.tables.learning_reviews = (call, json) => { if (call.method === 'POST') rows.push(call.body); return json([]); };
+  server.tables.learning_reviews = (call, json) => { if (call.method === 'POST') rows.push(...[call.body].flat()); return json([]); };
   setOnline(false);
   const review = { key: 'k1d1:q0', lessonId: 'k1d1', categoryId: 'kanji', prompt: 'p', attempts: 1, lastReviewedAt: '2026-12-18T00:00:00Z', dueAt: '2026-12-19T00:00:00Z' };
   await assert.rejects(sync.syncReviewRemote(review, USER.id), /offline/);
@@ -398,4 +398,75 @@ test('a profile push never sends an avatar type without matching bytes, nor a na
     { display_name: 'Lan' },
   ]);
   delete server.tables.user_profiles;
+});
+
+// --- many reviews: batched, and never quadratic ---
+
+function manyReviews(count, { offset = 0 } = {}) {
+  return Array.from({ length: count }, (_, i) => ({
+    key: `k3d${(i % 9) + 1}:bulk${offset + i}`, lessonId: `k3d${(i % 9) + 1}`, categoryId: 'kanji', prompt: 'p'.repeat(120),
+    correctAnswer: 'a', options: ['a', 'b', 'c', 'd'], correctIndex: 0, attempts: 1, lastResult: 'wrong', intervalDays: 0,
+    lastReviewedAt: new Date(Date.UTC(2026, 11, 1) - (offset + i) * 1000).toISOString(), dueAt: '2026-12-02T00:00:00.000Z',
+  }));
+}
+
+function reviewServer({ reject = () => false } = {}) {
+  const state = { requests: 0, rows: new Map() };
+  server.tables.learning_reviews = (call, json) => {
+    if (call.method !== 'POST') return json([]);
+    state.requests += 1;
+    const rows = Array.isArray(call.body) ? call.body : [call.body];
+    if (rows.some(reject)) return json({ code: '23514', message: 'new row violates check constraint' }, 400);
+    for (const row of rows) state.rows.set(row.review_key, row);
+    return json([]);
+  };
+  return state;
+}
+
+test('a first sign-in sends a large local review history in batches, not one request per review', async () => {
+  reset();
+  const local = manyReviews(1200);
+  storage.setItem('n2_reviews_v1', JSON.stringify(local));
+  const remote = reviewServer();
+  server.tables.user_profiles = (_call, json) => json(null);
+  await sync.pullFromCloud(USER.id);
+  assert.equal(remote.rows.size, 1200, 'every review reached the account');
+  assert.ok(remote.requests <= 12, `${remote.requests} requests for 1200 reviews`);
+  assert.deepEqual(JSON.parse(storage.getItem('n2_review_sync_queue_v1') || '[]'), []);
+  delete server.tables.user_profiles;
+  delete server.tables.learning_reviews;
+  storage.removeItem('n2_reviews_v1');
+});
+
+test('a long offline queue drains in batches and quickly; one row the server refuses does not hold back the rest', async () => {
+  reset();
+  const local = manyReviews(1500, { offset: 5000 });
+  storage.setItem('n2_reviews_v1', JSON.stringify(local));
+  setOnline(false);
+  for (const review of local) await sync.syncReviewRemote(review, USER.id).catch(() => {});
+  setOnline(true);
+  const bad = local[700].key;
+  const remote = reviewServer({ reject: (row) => row.review_key === bad });
+  const started = Date.now();
+  assert.equal(await sync.flushReviewQueue(USER.id), 1, 'only the refused review is still pending');
+  assert.ok(Date.now() - started < 1500, `flush took ${Date.now() - started} ms`);
+  assert.equal(remote.rows.size, 1499);
+  assert.ok(remote.requests <= 15 + 200, `${remote.requests} requests`);
+  assert.deepEqual(JSON.parse(storage.getItem('n2_review_sync_queue_v1')).map((item) => item.review.key), [bad]);
+  delete server.tables.learning_reviews;
+  storage.removeItem('n2_reviews_v1');
+});
+
+test('a server that refuses every review is not asked once per review', async () => {
+  reset();
+  const local = manyReviews(1000, { offset: 9000 });
+  storage.setItem('n2_reviews_v1', JSON.stringify(local));
+  const remote = reviewServer({ reject: () => true });
+  sync.queueReviewMutation(local[0], USER.id);
+  for (const review of local.slice(1)) sync.queueReviewMutation(review, USER.id);
+  assert.equal(await sync.flushReviewQueue(USER.id), 1000, 'nothing dropped');
+  assert.ok(remote.requests <= 1 + 200, `${remote.requests} requests`);
+  delete server.tables.learning_reviews;
+  storage.removeItem('n2_reviews_v1');
+  storage.removeItem('n2_review_sync_queue_v1');
 });

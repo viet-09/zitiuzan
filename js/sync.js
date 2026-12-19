@@ -183,9 +183,17 @@ export function unsavedQueueCount(userId) {
 }
 
 export function queueReviewMutation(review, userId) {
-  if (!userId || !review?.key) return;
-  const queue = readReviewQueue().filter((item) => !(item.userId === userId && item.review?.key === review.key));
-  queue.push({ userId, review: { ...review }, queuedAt: new Date().toISOString() });
+  queueReviewMutations([review], userId);
+}
+
+/** Queue several reviews in one read and one write of the queue. */
+function queueReviewMutations(reviews, userId) {
+  const fresh = new Map();
+  for (const review of reviews || []) if (review?.key) fresh.set(review.key, review);
+  if (!userId || !fresh.size) return;
+  const queuedAt = new Date().toISOString();
+  const queue = readReviewQueue().filter((item) => !(item.userId === userId && fresh.has(item.review?.key)));
+  for (const review of fresh.values()) queue.push({ userId, review: { ...review }, queuedAt });
   writeReviewQueue(queue);
 }
 
@@ -197,6 +205,57 @@ export async function pushReviewRemote(review, userId) {
   const { error } = await sb.from('learning_reviews').upsert(row, { onConflict: 'user_id,review_key' });
   if (error) throw error;
   return row;
+}
+
+/** Reviews per upsert request: a few hundred KB at most. */
+export const REVIEW_BATCH_SIZE = 200;
+
+/**
+ * Upsert many reviews, REVIEW_BATCH_SIZE to a request. A batch the server
+ * refuses for one bad row (a CHECK, the row cap) is retried row by row so the
+ * others still land. Resolves with the keys that reached the server; never
+ * throws. `shouldStop()` is asked between requests (an account change).
+ */
+async function pushReviewsRemote(reviews, userId, { shouldStop = () => false } = {}) {
+  const sent = new Set();
+  const unique = [...new Map((reviews || []).filter((review) => review?.key && review?.lessonId)
+    .map((review) => [review.key, review])).values()];
+  const sb = await getClient();
+  if (!sb || !userId || !unique.length) return sent;
+  for (let start = 0; start < unique.length; start += REVIEW_BATCH_SIZE) {
+    if (shouldStop() || isOffline()) break;
+    const batch = unique.slice(start, start + REVIEW_BATCH_SIZE);
+    const updatedAt = new Date().toISOString();
+    const rows = batch.map((review) => ({ ...reviewToRow(review, userId), updated_at: updatedAt }));
+    let error = null;
+    try {
+      ({ error } = await sb.from('learning_reviews').upsert(rows, { onConflict: 'user_id,review_key' }));
+    } catch (thrown) {
+      error = thrown;
+    }
+    if (!error) {
+      for (const review of batch) sent.add(review.key);
+      continue;
+    }
+    // A network failure would fail every row the same way: leave the rest queued.
+    if (isOffline() || error instanceof TypeError || !error.code) {
+      console.warn('[sync] review batch failed:', error?.message || error);
+      break;
+    }
+    let landed = 0;
+    for (const review of batch) {
+      if (shouldStop()) break;
+      try {
+        await pushReviewRemote(review, userId);
+        sent.add(review.key);
+        landed += 1;
+      } catch (rowError) { console.warn('[sync] pending review:', rowError?.message || rowError); }
+    }
+    // Not one row of the batch went through: the server refuses everything
+    // (an expired session, say). The rest waits in the queue for next time.
+    if (!landed) break;
+  }
+  return sent;
 }
 
 export async function syncReviewRemote(review, userId) {
@@ -213,15 +272,14 @@ export async function flushReviewQueue(userId) {
   const queue = readReviewQueue();
   const mine = queue.filter((entry) => entry.userId === userId);
   if (isOffline()) return mine.length;
-  const succeeded = new Set();
-  for (const item of mine) {
-    if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return mine.length;
-    const review = learningState.getStoredReviews().find((row) => row.key === item.review?.key) || item.review;
-    try {
-      await pushReviewRemote(review, userId);
-      succeeded.add(JSON.stringify(item));
-    } catch (error) { console.warn('[sync] pending review:', error?.message || error); }
-  }
+  if (!mine.length) return 0;
+  const ownerChanged = () => localStorage.getItem(STORAGE_OWNER_KEY) !== userId;
+  if (ownerChanged()) return mine.length;
+  // The stored record is the latest answer; the queued copy stands in when it
+  // has gone (capacity). Read once, not once per queued item.
+  const stored = new Map(learningState.getStoredReviews().map((row) => [row.key, row]));
+  const sent = await pushReviewsRemote(mine.map((item) => stored.get(item.review?.key) || item.review), userId, { shouldStop: ownerChanged });
+  const succeeded = new Set(mine.filter((item) => sent.has(item.review?.key)).map((item) => JSON.stringify(item)));
   const pending = readReviewQueue().filter((item) => !succeeded.has(JSON.stringify(item)));
   writeReviewQueue(pending);
   return pending.filter((item) => item.userId === userId).length;
@@ -489,11 +547,12 @@ export async function pullFromCloud(userId) {
     await loadLegacySources();
     const changedKeys = new Set(changed.map((review) => review.key));
     const remoteByKey = new Map(remote.map((review) => [review.key, review.lastReviewedAt]));
-    for (const review of merged) {
-      if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return;
-      if (!changedKeys.has(review.key) && remoteByKey.get(review.key) === review.lastReviewedAt) continue;
-      try { await pushReviewRemote(review, userId); } catch { queueReviewMutation(review, userId); }
-    }
+    const toPush = merged.filter((review) => changedKeys.has(review.key) || remoteByKey.get(review.key) !== review.lastReviewedAt);
+    const ownerChanged = () => localStorage.getItem(STORAGE_OWNER_KEY) !== userId;
+    if (ownerChanged()) return;
+    const sent = await pushReviewsRemote(toPush, userId, { shouldStop: ownerChanged });
+    if (ownerChanged()) return;
+    queueReviewMutations(toPush.filter((review) => review.key && !sent.has(review.key)), userId);
   } else {
     await loadLegacySources();
   }
