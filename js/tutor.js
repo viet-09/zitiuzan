@@ -16,6 +16,7 @@ import {
 import { renderFurigana } from './furigana.js';
 import { storedSessionUser } from './supabase.js';
 import { isPreview } from './preview-mode.js';
+import { STORAGE_OWNER_KEY } from './account-storage.js';
 import { askText, lastLinesWithin, MAX_USER_TEXT_CHARS, openSettings, trimHistory } from './gemini.js';
 import { learningState } from './learning-state.js';
 import { examHistoryStore } from './exam-history.js';
@@ -81,6 +82,9 @@ function systemPrompt() {
 async function maybeRefreshMemory() {
   if (memoryRefreshInFlight || !shouldRefreshTutorMemory(history)) return;
   memoryRefreshInFlight = true;
+  // The note belongs to the account that had this conversation: one that signed out meanwhile
+  // must not hand it to the next learner, and an empty answer must not wipe the old note.
+  const owner = readOwner();
   try {
     const priorMemory = getTutorMemory().trim();
     const recent = history.slice(-MEMORY_REFRESH_EVERY * 2);
@@ -95,7 +99,7 @@ async function maybeRefreshMemory() {
       history: [],
       user: `${head}${transcript}`,
     });
-    setTutorMemory(summary);
+    if (String(summary || '').trim() && readOwner() === owner) setTutorMemory(summary);
   } catch {
     // Silent — this is a nice-to-have, never worth surfacing an error for.
   } finally {
@@ -340,6 +344,10 @@ function messageFromError(err) {
   errorReason = String(err?.reason || (err?.status === 429 ? 'rate' : err?.status === 503 ? 'unavailable' : err?.status === 401 ? 'session' : ''));
   const raw = err && err.message ? String(err.message) : 'Đã có lỗi không xác định.';
   return raw;
+}
+
+function readOwner() {
+  try { return globalThis.localStorage?.getItem(STORAGE_OWNER_KEY) || ''; } catch { return ''; }
 }
 
 /** Signed in on this device: a stored session, outside preview. */
