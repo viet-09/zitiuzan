@@ -4565,7 +4565,7 @@ body.modal-open { overflow: hidden; }
     text-align: left;
   }
   .nav-btn .nav-btn-jp { min-width: 3.4em; font-size: 1rem; }
-  .nav-btn .nav-btn-vi { font-size: .78rem; letter-spacing: .03em; }
+  .nav-btn .nav-btn-vi { font-size: .78rem; letter-spacing: .03em; white-space: nowrap; }
   .nav-btn:hover { color: var(--text-primary); }
   .nav-btn.active { border-left-color: var(--accent-red); background: var(--accent-red-bg); }
 }
