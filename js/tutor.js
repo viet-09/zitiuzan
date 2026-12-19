@@ -572,7 +572,13 @@ async function generatePractice() {
     practice = { status: 'error', items: [], answers: {}, added: {}, error: messageFromError(err) };
   }
   paintMessages({ keepScroll: true });
-  rootEl?.querySelector('[data-tutor-practice] h2, [data-tutor-practice] [role="alert"]')?.focus?.();
+  // v59: the new questions start at the top of the conversation's view; focusing the title
+  // alone scrolled just far enough to show that one line at the bottom of a phone's screen.
+  const landing = rootEl?.querySelector('[data-tutor-practice] h2, [data-tutor-practice] [role="alert"]');
+  landing?.focus?.({ preventScroll: true });
+  const panel = landing?.closest?.('[data-tutor-practice]');
+  const list = rootEl?.querySelector('#tutor-messages');
+  if (panel && list) list.scrollTop += panel.getBoundingClientRect().top - list.getBoundingClientRect().top - 8;
 }
 
 function messageFromError(err) {

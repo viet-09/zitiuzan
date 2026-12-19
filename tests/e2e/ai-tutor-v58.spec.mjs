@@ -252,10 +252,12 @@ test('a drill opens the tutor in hint mode: "Gợi ý thay vì đáp án" is on 
   }
   const feedback = page.locator('[data-kq-feedback]');
   await expect(feedback).toBeVisible();
-  if (await feedback.evaluate((el) => el.classList.contains('is-right'))) {
-    // The first option happened to be right: the next question is answered with another one.
+  // An option that happened to be right: the next question is answered with another one
+  // (v59: as many times as it takes, so a lucky round never leaves the test without a mistake).
+  for (let attempt = 1; attempt < 6 && await feedback.evaluate((el) => el.classList.contains('is-right')); attempt += 1) {
     await page.locator('[data-kq-next]').click();
-    await page.locator('[data-kq-option]').nth(1).click();
+    await page.locator('[data-kq-option]').nth(attempt % 4).click();
+    await expect(feedback).toBeVisible();
   }
   const ask = page.locator('[data-kq-feedback].is-wrong').getByRole('button', { name: 'Hỏi gia sư về lỗi này' });
   await ask.click();

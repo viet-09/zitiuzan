@@ -45,14 +45,11 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'sma
       await options.first().click();
       const feedback = page.locator('[data-vq-feedback]');
       await expect(feedback).toBeVisible();
-      if (await feedback.evaluate((el) => el.classList.contains('is-right'))) {
-        // The first option happened to be right: the next item is answered with another one.
+      // An option that happened to be right: the next item is answered with another one.
+      for (let attempt = 1; attempt < 6 && await feedback.evaluate((el) => el.classList.contains('is-right')); attempt += 1) {
         await page.locator('[data-vq-next]').click();
-        await page.locator('[data-vq-option]').nth(1).click();
-        if (await page.locator('[data-vq-feedback]').evaluate((el) => el.classList.contains('is-right'))) {
-          await page.locator('[data-vq-next]').click();
-          await page.locator('[data-vq-option]').nth(2).click();
-        }
+        await page.locator('[data-vq-option]').nth(attempt % 4).click();
+        await expect(feedback).toBeVisible();
       }
       const ask = page.locator('[data-vq-feedback].is-wrong').getByRole('button', { name: 'Hỏi gia sư về lỗi này' });
       await expect(ask).toBeVisible();
@@ -74,6 +71,55 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'sma
       // The drill is still there behind the sheet.
       await sheet.getByRole('button', { name: 'Đóng gia sư AI' }).click();
       await expect(page.locator('[data-vq-feedback]')).toBeVisible();
+      expect(await page.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    });
+
+    test('the tutor sheet leaves the screen to the conversation: slim header, one row of preferences, full-width answers, new practice in view', async ({ page }) => {
+      await setUp(page, 'account');
+      const question = grammar.g1d1.practice[0];
+      await page.addInitScript((row) => {
+        if (sessionStorage.getItem('seeded-v59-sheet')) return;
+        sessionStorage.setItem('seeded-v59-sheet', '1');
+        localStorage.setItem('n2_reviews_v1', JSON.stringify([row]));
+      }, {
+        key: 'g1d1:q0', lessonId: 'g1d1', categoryId: 'grammar', source: 'lesson-book', prompt: question.prompt, options: question.options,
+        correctIndex: question.answerIndex, correctAnswer: question.options[question.answerIndex],
+        selectedAnswer: question.options[(question.answerIndex + 1) % question.options.length],
+        attempts: 2, correctAttempts: 1, lapses: 2, intervalDays: 0, lastResult: 'wrong', lastReviewedAt: '2026-12-10T00:00:00Z', dueAt: '2026-12-10T00:00:00Z',
+      });
+      await page.route('**/functions/v1/gemini-proxy', async (route) => {
+        const body = route.request().postDataJSON() || {};
+        if (body.mode === 'status') return route.fulfill({ json: { protocol: 2, budget: { used: 2, limit: 240, remaining: 238 } } });
+        if (body.mode === 'tutor.practice') {
+          const item = (n) => ({ prompt: `{彼|かれ}は{疲|つか}れ（　）だ。${n}`, options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ' });
+          return route.fulfill({ json: { protocol: 2, text: JSON.stringify({ items: [item(1), item(2), item(3)] }) } });
+        }
+        return route.fulfill({ json: { protocol: 2, text: 'Đáp án đúng là {水|みず}っぽくて: 〜っぽい nói khuynh hướng, cảm giác giống như. Ví dụ: この{牛乳|ぎゅうにゅう}は{水|みず}っぽくて、おいしくない。Bạn thử nói: {子供|こども}っぽい nghĩa là gì?' } });
+      });
+      await page.goto('/#/mistakes');
+      await page.getByRole('button', { name: 'Hỏi gia sư về lỗi này' }).first().click();
+      const sheet = page.getByRole('dialog', { name: 'Hỏi gia sư AI' });
+      const bubble = sheet.locator('.chat-msg.model .chat-msg-bubble').first();
+      await expect(bubble).toBeVisible();
+      const header = await sheet.locator('.modal-header').boundingBox();
+      const prefs = await sheet.locator('[data-tutor-prefs]').boundingBox();
+      const messages = await sheet.locator('#tutor-messages').boundingBox();
+      expect(header.height).toBeLessThanOrEqual(56);
+      expect(prefs.height, 'language and hint mode on one row').toBeLessThanOrEqual(56);
+      expect(messages.height, 'the conversation gets most of the screen').toBeGreaterThanOrEqual(viewport.height * 0.45);
+      expect((await bubble.boundingBox()).width, 'the answer uses the width; its 🔊 sits under it').toBeGreaterThanOrEqual(messages.width * 0.85);
+      for (const target of [sheet.getByRole('checkbox', { name: 'Gợi ý thay vì đáp án' }).locator('xpath=..'), sheet.locator('[data-tutor-lang]'), sheet.locator('.chat-msg.model .tts-btn').first()]) {
+        expect((await target.boundingBox()).height).toBeGreaterThanOrEqual(40);
+      }
+      // New practice questions start at the top of the conversation's view.
+      await sheet.getByRole('button', { name: 'Tạo 3 câu luyện tương tự' }).click();
+      const panel = sheet.locator('[data-tutor-practice]');
+      await expect(panel.locator('.tutor-practice__item')).toHaveCount(3);
+      const top = (await panel.boundingBox()).y;
+      const view = await sheet.locator('#tutor-messages').boundingBox();
+      expect(top).toBeGreaterThanOrEqual(view.y - 1);
+      expect(top).toBeLessThanOrEqual(view.y + 40);
+      await expect(panel.getByRole('heading', { name: /3 câu luyện tương tự/ })).toBeFocused();
       expect(await page.evaluate(() => document.scrollingElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     });
 
