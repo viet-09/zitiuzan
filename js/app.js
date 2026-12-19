@@ -30,7 +30,7 @@ import { STREAK_UPDATED_EVENT } from './streak.js';
 import { REVIEW_RECORDED_EVENT, learningState } from './learning-state.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
 import { mountAppViewportFit } from './viewport-fit.js?v=54';
-import { installStudyStateSync } from './study-state-sync.js';
+import { installStudyStateSync, redrawIfIdle } from './study-state-sync.js';
 
 // Routes past the first screen load their code on first visit (js/route-loader.js);
 // sw.js still precaches every one of them, so they open offline after one visit.
@@ -305,15 +305,16 @@ async function bootstrap() {
             }
             // Keep a lesson, exam, chat or in-progress session intact on a slow pull.
             if (syncedUserId !== authedUser.id) return;
-            const route = location.hash || '#/';
-            if (['#/', '#/curriculum'].includes(route)
-                // A dashboard shown for an unknown hash: its first-run card waited for this pull.
-                || document.getElementById('learning-hub')
-                || (route === '#/review' && document.querySelector('.review-session--empty'))
-                || (route === '#/mistakes' && document.querySelector('.notebook'))
-                || (route === '#/session' && document.querySelector('[data-session-start]'))) {
-                navigate(route);
-            }
+            // Drawn again only while the learner isn't typing or in a dialog
+            // (redrawIfIdle), so a slow pull never wipes a half-typed search.
+            await redrawIfIdle({
+                when: (route) => Boolean(
+                    // A dashboard shown for an unknown hash: its first-run card waited for this pull.
+                    document.getElementById('learning-hub')
+                    || (route === '#/review' && document.querySelector('.review-session--empty'))
+                    || (route === '#/mistakes' && document.querySelector('.notebook'))
+                    || (route === '#/session' && document.querySelector('[data-session-start]'))),
+            });
         });
 
         // Back online: send what was queued while offline, then refresh.
@@ -325,8 +326,7 @@ async function bootstrap() {
             } catch (err) {
                 console.warn('[sync] reconnect sync failed:', err);
             }
-            const route = location.hash || '#/';
-            if (syncedUserId === userId && ['#/', '#/curriculum'].includes(route)) navigate(route);
+            if (syncedUserId === userId) await redrawIfIdle();
         });
 
         // Keep the leaderboard's display name/avatar current whenever the

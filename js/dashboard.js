@@ -59,6 +59,10 @@ const dashboardState = {
   restorePending: false,
   returnRoute: '#/',
   sessionSettingsOpen: false,
+  // What the learner typed in the curriculum search, so a redraw (sync arriving,
+  // coming back from a lesson opened from the results) never wipes it.
+  searchQuery: '',
+  searchFocused: false,
 };
 
 function escapeHtml(value) {
@@ -470,7 +474,13 @@ function bindLessonSearch(data, scope) {
   const results = scope.querySelector('[data-learning-results]');
   const searchInput = scope.querySelector('[data-learning-search]');
   if (!searchInput || !results) return;
+  // A redraw removes the focused field, which also fires blur: only a blur that
+  // leaves the field on the page means the learner moved on.
+  searchInput.addEventListener('blur', () => {
+    queueMicrotask(() => { if (searchInput.isConnected) dashboardState.searchFocused = false; });
+  });
   searchInput.addEventListener('focus', () => {
+    dashboardState.searchFocused = true;
     if (fullIndexPending) return;
     fullIndexPending = true;
     void ensureAllBookContent().then(() => {
@@ -481,6 +491,7 @@ function bindLessonSearch(data, scope) {
     });
   });
   searchInput.addEventListener('input', (event) => {
+    dashboardState.searchQuery = event.target.value;
     const query = event.target.value.trim();
     if (!query) {
       results.innerHTML = '';
@@ -497,6 +508,16 @@ function bindLessonSearch(data, scope) {
     captureDashboardState();
     navigate(`#/lesson/${encodeURIComponent(open.dataset.learningOpen)}`);
   });
+  if (dashboardState.searchQuery) {
+    const hadFocus = dashboardState.searchFocused;
+    searchInput.value = dashboardState.searchQuery;
+    searchInput.dispatchEvent(new Event('input'));
+    if (hadFocus) {
+      searchInput.focus({ preventScroll: true });
+      const end = searchInput.value.length;
+      try { searchInput.setSelectionRange(end, end); } catch { /* type=search may refuse */ }
+    }
+  }
 }
 
 function renderStats() {

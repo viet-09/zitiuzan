@@ -100,7 +100,9 @@ export const SCENARIOS = [
     await expect(page.locator('.curriculum-browser')).toBeVisible();
   }, open: async (page) => {
     await page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' }).fill('ngữ pháp');
-    await expect(page.locator('.search-result-grid .plan-item').first()).toBeVisible();
+    // The first search loads every category of the book (about 2 MB); under a
+    // full parallel run that can take longer than the default 10 s.
+    await expect(page.locator('.search-result-grid .plan-item').first()).toBeVisible({ timeout: 30_000 });
   } },
   { name: 'leaderboard', mode: 'account', path: '/#/leaderboard', ready: async (page) => {
     await expect(page.locator('.lb-table tbody tr').first()).toBeVisible();
