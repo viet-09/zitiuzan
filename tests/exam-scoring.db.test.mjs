@@ -43,6 +43,13 @@ test('the estimate function gives the same numbers as js/exam-score.js', { skip 
     score(5, 56, 20, 21, 30, 32), // a section under 19 fails even when the total passes
     { bySection: { vocab_grammar: { correct: 'x', total: 10 }, reading: { correct: -3, total: 10 }, listening: { correct: 12, total: 10 } } },
   ];
+  // v58: rows as older servers really stored them — a section with nothing gradable left out of
+  // bySection, numbers as JSON text, extra keys, a score with the totals only.
+  samples.push(
+    { total: 30, max: 77, percentage: '39%', bySection: { vocab_grammar: { correct: 20, total: 56 }, reading: { correct: 10, total: 21 } } },
+    { bySection: { vocab_grammar: { correct: '28', total: '56' }, reading: { correct: 10.5, total: 21 }, listening: { correct: 16, total: 32 }, language: { correct: 99, total: 99 } } },
+    { bySection: { vocab_grammar: { correct: 37, total: 120 }, reading: { correct: 0, total: 0 }, listening: {} } },
+  );
   for (let i = 0; i < 60; i += 1) {
     const lt = 30 + (i % 30); const rt = 10 + (i % 15); const st = 20 + (i % 17);
     samples.push(score((i * 7) % (lt + 1), lt, (i * 5) % (rt + 1), rt, (i * 3) % (st + 1), st));
@@ -50,7 +57,7 @@ test('the estimate function gives the same numbers as js/exam-score.js', { skip 
   for (const sample of samples) {
     const { rows: [{ estimate }] } = await db().query('select public.exam_estimate_from_score($1::jsonb) as estimate', [JSON.stringify(sample)]);
     const expected = asJson(estimateFromScore({ bySection: Object.fromEntries(Object.entries(sample.bySection).map(([id, v]) => [id, {
-      correct: typeof v.correct === 'number' && v.correct >= 0 ? v.correct : 0, total: v.total,
+      correct: Number(v.correct) >= 0 ? Number(v.correct) : 0, total: v.total,
     }])) }));
     assert.deepEqual(asJson(estimate), expected, JSON.stringify(sample));
   }
