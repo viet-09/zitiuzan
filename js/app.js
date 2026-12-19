@@ -59,6 +59,9 @@ const renderStudySession = accountRoute('session', lazyRoute(loadSessionPage, 'r
 const renderPlacement = lazyRoute(loadSessionPage, 'renderPlacement');
 const renderStatsPage = accountRoute('stats', lazyRoute(() => import('./stats-page.js'), 'renderStatsPage'));
 const renderNotebook = accountRoute('mistakes', lazyRoute(() => import('./notebook-page.js'), 'renderNotebook', { skeleton: 'list' }));
+// v54: kanji drills. Open in preview too, like a lesson: answers go to the preview's
+// in-memory records (js/preview-mode.js) and are gone with the tab.
+const renderKanjiDrills = lazyRoute(() => import('./kanji-drills.js'), 'renderKanjiDrills', { skeleton: 'list' });
 function resetExamAccount() {
     if (examModule) examModule.resetExamAccount();
     else clearExamSession();
@@ -366,6 +369,7 @@ async function bootstrap() {
             placement: renderPlacement,
             stats: renderStatsPage,
             mistakes: renderNotebook,
+            kanji: renderKanjiDrills,
         },
         rootEl
     );

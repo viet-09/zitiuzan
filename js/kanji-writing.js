@@ -1,5 +1,28 @@
 import { activateModalDialog } from './modal-dialog.js';
 import { STROKE_FEEDBACK, matchStroke, resamplePolyline } from './kanji-stroke-match.js';
+import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
+
+/**
+ * How much of the model the pad shows (v54): trace over the whole faint character, follow
+ * only the next stroke, or write from memory with a hint on request. Strokes are checked
+ * for place, order and direction in all three; the model shows once the character is done.
+ */
+export const WRITING_MODES = Object.freeze([
+  { id: 'trace', label: 'Tô theo mẫu', hint: 'Tô theo chữ mờ, đúng thứ tự nét. Nét sai chỗ hoặc sai chiều sẽ không được nhận.' },
+  { id: 'guide', label: 'Từng nét', hint: 'Chỉ hiện nét tiếp theo. Nhớ hình chữ, theo đúng thứ tự nét.' },
+  { id: 'recall', label: 'Tự viết', hint: 'Viết từ trí nhớ. Bí thì bấm “Gợi ý nét”. Viết xong, chữ mẫu hiện ra để so.' },
+]);
+
+/** The line said when a character is finished, from how it went. */
+export function writingSummary({ total = 0, misses = 0, hints = 0, mode = 'trace' } = {}) {
+  if (!total) return '';
+  const parts = [`Xong cả ${total} nét`];
+  if (misses) parts.push(`${misses} lần viết lại nét`);
+  if (hints) parts.push(`${hints} lần gợi ý`);
+  if (mode === 'recall' && !misses && !hints) return `Xong cả ${total} nét, viết đúng từ trí nhớ!`;
+  if (!misses && !hints) return `Xong cả ${total} nét. Viết rất tốt!`;
+  return `${parts.join(' · ')}.`;
+}
 
 let activePad = null;
 let strokeDataPromise = null;
@@ -92,9 +115,14 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
         <button type="button" class="modal-close" data-writing-action="close" aria-label="Đóng bảng luyện viết">×</button>
       </header>
       <div class="modal-body kanji-writing-body">
+        <p class="kanji-writing-meta" data-writing-meta hidden></p>
+        <fieldset class="kanji-writing-modes" data-writing-modes>
+          <legend class="sr-only">Cách luyện</legend>
+          ${WRITING_MODES.map((mode, position) => `<label class="kanji-writing-mode"><input type="radio" name="${titleId}-mode" value="${mode.id}" data-writing-mode${position === 0 ? ' checked' : ''}><span>${mode.label}</span></label>`).join('')}
+        </fieldset>
         <p class="kanji-writing-hint" data-writing-hint>Dùng bút, ngón tay hoặc chuột. Nét bút sẽ thay đổi nhẹ theo lực nhấn.</p>
         <p class="kanji-writing-status" data-writing-status role="status" aria-live="polite"></p>
-        <div class="kanji-writing-sheet">
+        <div class="kanji-writing-sheet" data-mode="trace">
           <span class="kanji-writing-guide" lang="ja" aria-hidden="true">${escapeHtml(kanji)}</span>
           <canvas class="kanji-writing-canvas" width="512" height="512" aria-label="Vùng viết chữ ${escapeHtml(kanji)}"></canvas>
         </div>
@@ -102,6 +130,8 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
       <footer class="modal-footer kanji-writing-actions">
         <button type="button" class="profile-skip-btn" data-writing-action="undo" aria-label="Xóa nét vừa viết">↶ Nét trước</button>
         <button type="button" class="profile-skip-btn" data-writing-action="clear" aria-label="Làm sạch bảng viết">Xóa bảng</button>
+        <button type="button" class="profile-skip-btn" data-writing-action="peek" hidden>Gợi ý nét</button>
+        <button type="button" class="profile-skip-btn" data-writing-action="demo" hidden>Xem thứ tự nét</button>
         <button type="button" class="complete-modal-btn" data-writing-action="close">Xong</button>
       </footer>
     </section>`;
@@ -112,7 +142,18 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
   const sheet = overlay.querySelector('.kanji-writing-sheet');
   const statusEl = overlay.querySelector('[data-writing-status]');
   const hintEl = overlay.querySelector('[data-writing-hint]');
+  const metaEl = overlay.querySelector('[data-writing-meta]');
+  const peekButton = overlay.querySelector('[data-writing-action="peek"]');
+  const demoButton = overlay.querySelector('[data-writing-action="demo"]');
   const strokes = [];
+  let mode = 'trace';
+  let misses = 0;
+  let hints = 0;
+  let peekUntil = 0;
+  let peekTimer = 0;
+  let demoFrame = 0;
+  /** Reduced motion: the numbered model stays on the sheet until the next stroke. */
+  let demoStill = false;
   /** Expected strokes in writing order, in 0..1 space. Empty = freeform mode. */
   let guideStrokes = [];
   let currentStroke = null;
@@ -130,9 +171,11 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
     statusEl.dataset.tone = kind;
   }
 
+  const finished = () => guided() && strokes.length >= guideStrokes.length;
+
   function progressMessage() {
     if (!guided()) return '';
-    if (strokes.length >= guideStrokes.length) return `Xong cả ${guideStrokes.length} nét. Viết rất tốt!`;
+    if (finished()) return writingSummary({ total: guideStrokes.length, misses, hints, mode });
     return `Nét ${strokes.length + 1}/${guideStrokes.length}`;
   }
 
@@ -162,7 +205,9 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
    * both from one source makes a mismatch impossible rather than tuned away.
    */
   function drawGhost() {
-    if (!guided()) return;
+    // Tracing shows it all along; the other modes show it once the character is done,
+    // so the learner can compare their own character with the model.
+    if (!guided() || (mode !== 'trace' && !finished())) return;
     context.save();
     context.strokeStyle = 'rgba(20, 18, 16, .13)';
     context.lineWidth = 11;
@@ -175,7 +220,8 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
 
   /** The next expected stroke, faint, with a dot at the point to start from. */
   function drawGuide() {
-    if (!guided() || strokes.length >= guideStrokes.length) return;
+    if (!guided() || finished()) return;
+    if (mode === 'recall' && Date.now() >= peekUntil) return;
     const points = canvasPoints(guideStrokes[strokes.length]);
     if (points.length < 2) return;
 
@@ -193,8 +239,25 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
     context.restore();
   }
 
+  /** The model with each stroke's number at its start (the reduced-motion stroke order). */
+  function drawNumbered() {
+    context.save();
+    context.strokeStyle = 'rgba(196, 64, 48, .45)';
+    context.lineWidth = 9;
+    context.fillStyle = 'rgba(196, 64, 48, .95)';
+    context.font = '700 26px system-ui, sans-serif';
+    guideStrokes.forEach((stroke, position) => {
+      const points = canvasPoints(stroke);
+      if (points.length < 2) return;
+      tracePath(points);
+      context.fillText(String(position + 1), Math.min(canvas.width - 30, points[0].x + 8), Math.max(28, points[0].y - 6));
+    });
+    context.restore();
+  }
+
   function redraw() {
     clearCanvas();
+    if (demoStill) drawNumbered();
     drawGhost();
     drawGuide();
     strokes.forEach((stroke) => {
@@ -207,6 +270,7 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
 
   /** Flash the sheet so a rejected stroke reads as rejected, not as a glitch. */
   function rejectStroke(reason) {
+    misses += 1;
     setStatus(STROKE_FEEDBACK[reason] || STROKE_FEEDBACK['wrong-place'], 'error');
     sheet.classList.remove('is-rejected');
     // Reading offsetWidth restarts the animation when two strokes in a row miss.
@@ -234,9 +298,63 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
     else rejectStroke(verdict.reason);
   }
 
+  function stopDemo() {
+    cancelAnimationFrame(demoFrame);
+    demoFrame = 0;
+  }
+
+  /** Draws the model stroke by stroke, in writing order, then gives the sheet back. */
+  function playDemo() {
+    if (!guided()) return;
+    stopDemo();
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      demoStill = true;
+      redraw();
+      setStatus(`Thứ tự ${guideStrokes.length} nét được đánh số trên bảng. Bắt đầu viết là số tự ẩn.`);
+      return;
+    }
+    const perStroke = 520;
+    const started = performance.now();
+    setStatus(`Thứ tự ${guideStrokes.length} nét…`);
+    const frame = (now) => {
+      if (closed) return;
+      const elapsed = now - started;
+      redraw();
+      context.save();
+      context.strokeStyle = 'rgba(196, 64, 48, .8)';
+      context.lineWidth = 11;
+      guideStrokes.forEach((stroke, position) => {
+        const progress = Math.min(1, Math.max(0, (elapsed - position * perStroke) / perStroke));
+        if (!progress) return;
+        const points = canvasPoints(stroke);
+        tracePath(points.slice(0, Math.max(2, Math.ceil(points.length * progress))));
+      });
+      context.restore();
+      if (elapsed < guideStrokes.length * perStroke + 300) demoFrame = requestAnimationFrame(frame);
+      else {
+        demoFrame = 0;
+        redraw();
+        setStatus(progressMessage());
+      }
+    };
+    demoFrame = requestAnimationFrame(frame);
+  }
+
+  function setMode(next) {
+    mode = WRITING_MODES.some((entry) => entry.id === next) ? next : 'trace';
+    sheet.dataset.mode = mode;
+    if (guided()) hintEl.textContent = WRITING_MODES.find((entry) => entry.id === mode).hint;
+    peekButton.hidden = !(guided() && mode === 'recall');
+    peekUntil = 0;
+    redraw();
+    setStatus(progressMessage());
+  }
+
   function close() {
     if (closed) return;
     closed = true;
+    stopDemo();
+    clearTimeout(peekTimer);
     modalDialog?.release();
     overlay.remove();
     if (activePad?.element === overlay) activePad = null;
@@ -244,8 +362,13 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
 
   canvas.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 && event.pointerType !== 'pen') return;
-    if (guided() && strokes.length >= guideStrokes.length) return;
+    if (finished()) return;
     event.preventDefault();
+    if (demoFrame || demoStill) {
+      stopDemo();
+      demoStill = false;
+      redraw();
+    }
     // Same reason as js/kanji-sheet.js: a throwing capture must not cost the
     // learner their stroke.
     currentStroke = [pointerPoint(event, canvas)];
@@ -286,11 +409,27 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
     } else if (action === 'clear') {
       strokes.length = 0;
       currentStroke = null;
+      misses = 0;
+      hints = 0;
       redraw();
       setStatus(progressMessage());
+    } else if (action === 'peek') {
+      if (!guided() || finished()) return;
+      hints += 1;
+      peekUntil = Date.now() + 1600;
+      redraw();
+      setStatus(`Gợi ý nét ${strokes.length + 1}/${guideStrokes.length}.`);
+      clearTimeout(peekTimer);
+      peekTimer = setTimeout(() => { if (!closed) redraw(); }, 1650);
+    } else if (action === 'demo') {
+      playDemo();
     } else if (action === 'close' || event.target === overlay) {
       close();
     }
+  });
+
+  overlay.addEventListener('change', (event) => {
+    if (event.target.matches('[data-writing-mode]')) setMode(event.target.value);
   });
 
   modalDialog = activateModalDialog(overlay, {
@@ -311,12 +450,17 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
       .map((d) => samplePath(d, viewBox, 24))
       .filter((points) => points.length >= 2);
     if (!guideStrokes.length) return;
-    hintEl.textContent = 'Viết theo đúng thứ tự nét. Nét sai chỗ hoặc sai chiều sẽ không được nhận.';
     // The font glyph would sit at its own size and position next to the real
     // outline, so it steps aside once the outline is available.
     sheet.dataset.guided = 'true';
-    redraw();
-    setStatus(progressMessage());
+    demoButton.hidden = false;
+    setMode(mode);
+    void loadHanViet().then(() => {
+      if (closed) return;
+      const reading = formatHanViet(hanVietOf(kanji));
+      metaEl.textContent = [`${guideStrokes.length} nét`, reading].filter(Boolean).join(' · ');
+      metaEl.hidden = false;
+    });
   });
 
   return activePad;

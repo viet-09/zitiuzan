@@ -467,9 +467,10 @@ export function dueKanjiWordReviews(reviews, now = new Date()) {
  * The words a round draws from, best first: due cards (mistakes first), words answered
  * wrong before, then words of lessons the learner has studied (done, or answered in),
  * least recently practised first. With nothing studied yet, the first week of the book.
- * `focus` (a kanji) puts its words and its look-alikes' words in front.
+ * `focus` (a kanji) puts its words and its look-alikes' words in front; `lesson` (a kanji
+ * lesson id, from its end card) puts that lesson's words in front.
  */
-export function pickPool(index, { reviews = [], progress = {}, now = new Date(), focus = '', confusables = null } = {}) {
+export function pickPool(index, { reviews = [], progress = {}, now = new Date(), focus = '', lesson = '', confusables = null } = {}) {
   const byKey = reviewsByKey(reviews);
   const cutoff = dueCutoff(now);
   const studied = new Set(Object.entries(progress || {}).filter(([, done]) => done).map(([id]) => id));
@@ -479,6 +480,7 @@ export function pickPool(index, { reviews = [], progress = {}, now = new Date(),
   const rank = (word) => {
     const review = byKey.get(word.key);
     const due = review && time(review.dueAt) <= cutoff;
+    if (lesson && word.lessonId === lesson) return 0;
     if (focusSet.size && word.kanji.some((char) => focusSet.has(char))) return word.kanji.includes(focus) ? 0 : 1;
     if (due && review.lastResult !== 'correct') return 2;
     if (due) return 3;
