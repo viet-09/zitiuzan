@@ -58,3 +58,35 @@ test('a signed-in visit talks only to the backend config.json names, the page-cl
   await expect.poll(() => keepalive.length).toBeGreaterThan(0);
   expect([...hosts]).toEqual(['fixture.supabase.co']);
 });
+
+// --- the listening journey on a phone ------------------------------------------------------
+
+test.describe('listening practice on a phone keeps what just happened in view', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  const inView = (locator) => locator.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const bar = document.querySelector('.bottom-nav');
+    const floor = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().top : innerHeight;
+    return box.top >= 50 && box.bottom <= floor + 1;
+  });
+
+  test('a checked line shows its score, and a looked-up word its card, clear of the bars', async ({ page }) => {
+    const { openLesson } = await import('./support/listening.mjs');
+    const panel = await openLesson(page);
+    await panel.locator('[data-lp-mode="dictation"]').click();
+    await panel.locator('[data-lp-input]').fill('どうぶつえんにいきたいです');
+    await panel.locator('[data-lp-check]').click();
+    await expect(panel.locator('[data-lp-result] [data-lp-retry]')).toBeFocused();
+    await expect.poll(() => inView(panel.locator('.lp-result__head'))).toBe(true);
+
+    await panel.locator('[data-lp-mode="transcript"]').click();
+    // A word near the bottom of the screen.
+    await page.evaluate(() => {
+      const word = document.querySelectorAll('.lp [data-lp-word]')[2];
+      window.scrollBy(0, word.getBoundingClientRect().top - (innerHeight - 140));
+    });
+    await panel.locator('[data-lp-word]').nth(2).click();
+    await expect(panel.locator('[data-lp-pop]')).toBeVisible();
+    await expect.poll(() => inView(panel.locator('[data-lp-pop]'))).toBe(true);
+  });
+});

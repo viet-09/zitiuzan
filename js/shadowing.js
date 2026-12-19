@@ -568,6 +568,12 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
     paintTakes();
     announce(`Đã ghi xong ${clock(take.ms)}.${note} Bấm “Gốc rồi bạn” để so sánh.`);
     host.querySelector('[data-lp-sh-both]:not(:disabled), [data-lp-sh-mine]')?.focus({ preventScroll: true });
+    // The new take and the buttons that compare it were below the fold on a phone.
+    const compare = host.querySelector('.lp-sh__compare');
+    if (compare?.scrollIntoView) {
+      const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      compare.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    }
   };
 
   const unsubscribe = recorder.subscribe((state) => {

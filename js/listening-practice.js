@@ -36,6 +36,13 @@ const panels = new Set();
 let uid = 0;
 let globalsBound = false;
 
+/** Brings `element` into view, clear of the sticky lesson bar and the phone's bottom bar (css/ux.css scroll margins). */
+function reveal(element, block = 'nearest') {
+  if (!element?.scrollIntoView) return;
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  element.scrollIntoView({ block, behavior: reduce ? 'auto' : 'smooth' });
+}
+
 /** notebookStore.listeningState() for a notebook already read: 'active', 'learned' or ''. */
 const listeningStateIn = (notebook, key) => {
   const entry = notebook?.items?.[key];
@@ -143,15 +150,15 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
     return `<li class="lp-dot${tone}${position === index ? ' is-current' : ''}"></li>`;
   }).join('');
 
-  const paint = ({ focus = '' } = {}) => {
+  const paint = ({ focus = '', show = '' } = {}) => {
     painting = records();
     try {
-      paintNow({ focus });
+      paintNow({ focus, show });
     } finally {
       painting = null;
     }
   };
-  const paintNow = ({ focus = '' } = {}) => {
+  const paintNow = ({ focus = '', show = '' } = {}) => {
     const line = lines[index];
     if (!line) {
       host.innerHTML = '<p class="lp-note">Phần này chưa có lời thoại để chép.</p>';
@@ -185,7 +192,11 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
         <div class="lp-result" data-lp-result>${resultMarkup(line)}</div>
       </div>`;
     const target = focus ? host.querySelector(focus) : null;
-    target?.focus({ preventScroll: false });
+    // A checked line: the score and the marked line come into view from their top (on a
+    // phone the focused button below them used to scroll the score away), focus goes on.
+    const shown = show ? host.querySelector(show) : null;
+    target?.focus({ preventScroll: Boolean(shown) });
+    if (shown) reveal(shown, 'start');
   };
 
   const go = (next, focus = '[data-lp-input]') => {
@@ -214,7 +225,7 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
       dictationStore.record({ lessonId, track, line: line.id, score: result.score });
       notebookStore.listeningResult(markKey(line), result.score >= HEARD_RIGHT);
     }
-    paint({ focus: '[data-lp-result] [data-lp-next-line], [data-lp-result] [data-lp-retry]' });
+    paint({ focus: '[data-lp-result] [data-lp-next-line], [data-lp-result] [data-lp-retry]', show: '[data-lp-result] .lp-result__head' });
     const count = result.issues.length;
     announce(`${result.score} phần trăm, ${scoreLabel(result.score)}${count ? `, ${count} chỗ cần nghe lại` : ''}.`);
   };
@@ -375,6 +386,8 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
     button.setAttribute('aria-expanded', 'true');
     popover = { element, trigger: button };
     element.querySelector('[data-lp-lookup]')?.focus({ preventScroll: true });
+    // Opened near the bottom of a phone screen it sat under the bottom bar, unseen.
+    reveal(element);
   };
 
   const onClick = (event) => {

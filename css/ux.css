@@ -748,3 +748,18 @@ a.study-btn { text-decoration: none; }
 
 /* v51: "Xóa hội thoại" asks once more before wiping a chat (js/tutor.js). */
 .chat-clear-btn.is-armed { border-color: var(--accent-red); color: var(--accent-red); }
+
+/* v54: what a listening practice step brings into view clears the sticky lesson bar and, on a
+   phone, the bottom bar (js/listening-practice.js, js/shadowing.js). */
+.lp-result__head,
+.lp-pop,
+.lp-sh__compare {
+    scroll-margin-top: 72px;
+    scroll-margin-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
+}
+@media (min-width: 1100px) {
+    .lp-result__head, .lp-pop, .lp-sh__compare { scroll-margin-bottom: 16px; }
+}
+/* The compare row also shows the newest take under it. */
+.lp-sh__compare { scroll-margin-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 120px); }
+@media (min-width: 1100px) { .lp-sh__compare { scroll-margin-bottom: 120px; } }

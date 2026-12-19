@@ -37,6 +37,11 @@ test.describe('shadowing with a fake microphone', () => {
       await expect(panel.locator('.lp-take:not(.lp-take--empty)')).toHaveCount(Math.min(take + 1, 3));
     }
     await expect(panel.locator('[data-lp-sh-both]')).toBeEnabled();
+    // v54: the new take and the buttons that compare it are on screen, above the bottom bar.
+    await expect.poll(() => panel.locator('.lp-sh__compare').evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return box.top >= 50 && box.bottom <= document.querySelector('.bottom-nav').getBoundingClientRect().top;
+    })).toBe(true);
     await expectAccessible(page, '.lp');
     // The original plays once, then stops by itself at B.
     await panel.locator('[data-lp-sh-orig]').click();
