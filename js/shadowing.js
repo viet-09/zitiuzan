@@ -283,6 +283,11 @@ export function createIdbTakeStore({ indexedDB = globalThis.indexedDB, owner, db
         }
       };
       const db = await request(req);
+      // A sign-out deletes the database (js/account-storage.js): let go so the delete runs now.
+      db.onversionchange = () => {
+        db.close();
+        opened = null;
+      };
       const tx = db.transaction(TAKES_STORE, 'readwrite');
       const all = await request(tx.objectStore(TAKES_STORE).getAll());
       all.filter((take) => take.owner !== owner).forEach((take) => tx.objectStore(TAKES_STORE).delete(take.id));
