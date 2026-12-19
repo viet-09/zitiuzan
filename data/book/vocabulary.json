@@ -679,15 +679,17 @@
           },
           {
             "jp": "遠慮なくいただきます。」",
-            "reading": "えんりょ",
+            "reading": "えんりょなくいただきます",
             "en": "",
-            "note": ""
+            "note": "",
+            "cardIdentity": "遠慮なくいただきます。」|えんりょ"
           },
           {
             "jp": "「お茶をお持ちします。」",
-            "reading": "ちゃ も",
+            "reading": "おちゃをおもちします",
             "en": "I will bring you a cup of tea.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "「お茶をお持ちします。」|ちゃ も"
           },
           {
             "jp": "「どうぞおかまいなく。」",
@@ -703,9 +705,10 @@
           },
           {
             "jp": "「ごゆっくりお召し上がりください。」",
-            "reading": "め あ",
+            "reading": "ごゆっくりおめしあがりください",
             "en": "Please enjoy.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "「ごゆっくりお召し上がりください。」|め あ"
           },
           {
             "jp": "＊レストランなどでよく聞く表現。",
@@ -738,15 +741,17 @@
           },
           {
             "jp": "⇒居心地が※いい家",
-            "reading": "い ごこち い",
+            "reading": "いごこちがいいいえ",
             "en": "a comfortable house",
-            "note": ""
+            "note": "",
+            "cardIdentity": "⇒居心地が※いい家|い ごこち い"
           },
           {
             "jp": "家で過ごす",
-            "reading": "いえ す",
+            "reading": "いえですごす",
             "en": "stay home",
-            "note": ""
+            "note": "",
+            "cardIdentity": "家で過ごす|いえ す"
           },
           {
             "jp": "ゆっくりする",
@@ -768,21 +773,24 @@
           },
           {
             "jp": "快適に暮らす",
-            "reading": "かいてき く",
+            "reading": "かいてきにくらす",
             "en": "have a comfortable life",
-            "note": ""
+            "note": "",
+            "cardIdentity": "快適に暮らす|かいてき く"
           },
           {
             "jp": "半額セール",
-            "reading": "はんがく",
+            "reading": "はんがくセール",
             "en": "a half price sale",
-            "note": ""
+            "note": "",
+            "cardIdentity": "半額セール|はんがく"
           },
           {
             "jp": "手ごろな価格",
-            "reading": "かかく",
+            "reading": "てごろなかかく",
             "en": "an affordable price",
-            "note": ""
+            "note": "",
+            "cardIdentity": "手ごろな価格|かかく"
           }
         ]
       }
@@ -1551,9 +1559,10 @@
           },
           {
             "jp": "手数料がかかる",
-            "reading": "てすうりょう が かかる",
+            "reading": "てすうりょうがかかる",
             "en": "a bank charge",
-            "note": ""
+            "note": "",
+            "cardIdentity": "手数料がかかる|てすうりょう が かかる"
           },
           {
             "jp": "収入",
@@ -1581,15 +1590,17 @@
           },
           {
             "jp": "外食する",
-            "reading": "がいしょく する",
+            "reading": "がいしょくする",
             "en": "eat out",
-            "note": ""
+            "note": "",
+            "cardIdentity": "外食する|がいしょく する"
           },
           {
             "jp": "自炊する",
-            "reading": "じすい する",
+            "reading": "じすいする",
             "en": "cook one's own meals",
-            "note": ""
+            "note": "",
+            "cardIdentity": "自炊する|じすい する"
           },
           {
             "jp": "高くつく",
@@ -1623,9 +1634,10 @@
           },
           {
             "jp": "食費を節約する",
-            "reading": "しょくひ を せつやく する",
+            "reading": "しょくひをせつやくする",
             "en": "economize on food expenses",
-            "note": ""
+            "note": "",
+            "cardIdentity": "食費を節約する|しょくひ を せつやく する"
           },
           {
             "jp": "むだづかいをする",
@@ -1647,9 +1659,10 @@
           },
           {
             "jp": "収入につりあう生活",
-            "reading": "しゅうにゅう に つりあう せいかつ",
+            "reading": "しゅうにゅうにつりあうせいかつ",
             "en": "affordable lifestyle",
-            "note": ""
+            "note": "",
+            "cardIdentity": "収入につりあう生活|しゅうにゅう に つりあう せいかつ"
           }
         ]
       }
@@ -2132,15 +2145,17 @@
           },
           {
             "jp": "お金をかせぐ",
-            "reading": "かねをかせぐ",
+            "reading": "おかねをかせぐ",
             "en": "make money",
-            "note": ""
+            "note": "",
+            "cardIdentity": "お金をかせぐ|かねをかせぐ"
           },
           {
             "jp": "お金をもうける",
-            "reading": "かねをもうける",
+            "reading": "おかねをもうける",
             "en": "make a lot of money",
-            "note": ""
+            "note": "",
+            "cardIdentity": "お金をもうける|かねをもうける"
           },
           {
             "jp": "店がもうかる",
@@ -2287,9 +2302,10 @@
           },
           {
             "jp": "4月に入社する",
-            "reading": "がつにゅうしゃする",
+            "reading": "しがつににゅうしゃする",
             "en": "start working in April",
-            "note": ""
+            "note": "",
+            "cardIdentity": "4月に入社する|がつにゅうしゃする"
           },
           {
             "jp": "新入社員",
@@ -2539,9 +2555,10 @@
           },
           {
             "jp": "会議 ミーティング の準備をする",
-            "reading": "かいぎ じゅんび を する",
+            "reading": "かいぎ ミーティング のじゅんびをする",
             "en": "prepare for the meeting",
-            "note": ""
+            "note": "",
+            "cardIdentity": "会議 ミーティング の準備をする|かいぎ じゅんび を する"
           },
           {
             "jp": "意見を述べる",
@@ -2641,21 +2658,24 @@
           },
           {
             "jp": "電話を転送する",
-            "reading": "でんわ を てんそう する",
+            "reading": "でんわをてんそうする",
             "en": "transfer a call",
-            "note": ""
+            "note": "",
+            "cardIdentity": "電話を転送する|でんわ を てんそう する"
           },
           {
             "jp": "電話を保留する",
-            "reading": "でんわ を ほりゅう する",
+            "reading": "でんわをほりゅうする",
             "en": "put someone on hold",
-            "note": ""
+            "note": "",
+            "cardIdentity": "電話を保留する|でんわ を ほりゅう する"
           },
           {
             "jp": "残業する",
-            "reading": "ざんぎょう する",
+            "reading": "ざんぎょうする",
             "en": "work overtime",
-            "note": ""
+            "note": "",
+            "cardIdentity": "残業する|ざんぎょう する"
           },
           {
             "jp": "出張が多い",
@@ -2665,15 +2685,17 @@
           },
           {
             "jp": "出世する",
-            "reading": "しゅっせ する",
+            "reading": "しゅっせする",
             "en": "get promoted",
-            "note": ""
+            "note": "",
+            "cardIdentity": "出世する|しゅっせ する"
           },
           {
             "jp": "昇進する",
-            "reading": "しょうしん する",
+            "reading": "しょうしんする",
             "en": "get a promotion",
-            "note": ""
+            "note": "",
+            "cardIdentity": "昇進する|しょうしん する"
           },
           {
             "jp": "本社に転勤になる",
@@ -2683,9 +2705,10 @@
           },
           {
             "jp": "転職する",
-            "reading": "てんしょく する",
+            "reading": "てんしょくする",
             "en": "find a job in another company",
-            "note": ""
+            "note": "",
+            "cardIdentity": "転職する|てんしょく する"
           },
           {
             "jp": "会社を首になる",
@@ -2701,15 +2724,17 @@
           },
           {
             "jp": "退職する",
-            "reading": "たいしょく する",
+            "reading": "たいしょくする",
             "en": "retire",
-            "note": ""
+            "note": "",
+            "cardIdentity": "退職する|たいしょく する"
           },
           {
             "jp": "失業する",
-            "reading": "しつぎょう する",
+            "reading": "しつぎょうする",
             "en": "lose your job",
-            "note": ""
+            "note": "",
+            "cardIdentity": "失業する|しつぎょう する"
           }
         ]
       }
@@ -2814,9 +2839,10 @@
           },
           {
             "jp": "パソコン本体",
-            "reading": "ほんたい",
+            "reading": "パソコンほんたい",
             "en": "PC body",
-            "note": ""
+            "note": "",
+            "cardIdentity": "パソコン本体|ほんたい"
           },
           {
             "jp": "ウィンドウ",
@@ -3058,9 +3084,10 @@
         "words": [
           {
             "jp": "書類を作成する",
-            "reading": "しょるい を さくせい する",
+            "reading": "しょるいをさくせいする",
             "en": "prepare a document",
-            "note": ""
+            "note": "",
+            "cardIdentity": "書類を作成する|しょるい を さくせい する"
           },
           {
             "jp": "かなを漢字に変換する",
@@ -3070,21 +3097,24 @@
           },
           {
             "jp": "漢字を確定する",
-            "reading": "かんじ を かくてい する",
+            "reading": "かんじをかくていする",
             "en": "select the correct Kanji",
-            "note": ""
+            "note": "",
+            "cardIdentity": "漢字を確定する|かんじ を かくてい する"
           },
           {
             "jp": "文字を削除する",
-            "reading": "もじ を さくじょ する",
+            "reading": "もじをさくじょする",
             "en": "delete words",
-            "note": ""
+            "note": "",
+            "cardIdentity": "文字を削除する|もじ を さくじょ する"
           },
           {
             "jp": "改行する",
-            "reading": "かいぎょう する",
+            "reading": "かいぎょうする",
             "en": "start a new line",
-            "note": ""
+            "note": "",
+            "cardIdentity": "改行する|かいぎょう する"
           },
           {
             "jp": "文字のサイズを設定する",
@@ -3106,9 +3136,10 @@
           },
           {
             "jp": "範囲を選択する",
-            "reading": "はんい を せんたく する",
+            "reading": "はんいをせんたくする",
             "en": "select the area",
-            "note": ""
+            "note": "",
+            "cardIdentity": "範囲を選択する|はんい を せんたく する"
           },
           {
             "jp": "目的の位置に合わせる",
@@ -3160,21 +3191,24 @@
           },
           {
             "jp": "縮小する",
-            "reading": "しゅくしょう する",
+            "reading": "しゅくしょうする",
             "en": "shrink",
-            "note": ""
+            "note": "",
+            "cardIdentity": "縮小する|しゅくしょう する"
           },
           {
             "jp": "内容を修正する",
-            "reading": "ないよう を しゅうせい する",
+            "reading": "ないようをしゅうせいする",
             "en": "modify the content",
-            "note": ""
+            "note": "",
+            "cardIdentity": "内容を修正する|ないよう を しゅうせい する"
           },
           {
             "jp": "文書を編集する",
-            "reading": "ぶんしょ を へんしゅう する",
+            "reading": "ぶんしょをへんしゅうする",
             "en": "compile a document",
-            "note": ""
+            "note": "",
+            "cardIdentity": "文書を編集する|ぶんしょ を へんしゅう する"
           },
           {
             "jp": "元にもどす",
@@ -3226,9 +3260,10 @@
           },
           {
             "jp": "文書を保存する",
-            "reading": "ぶんしょ を ほぞん する",
+            "reading": "ぶんしょをほぞんする",
             "en": "save a document",
-            "note": ""
+            "note": "",
+            "cardIdentity": "文書を保存する|ぶんしょ を ほぞん する"
           },
           {
             "jp": "上書き保存する",
@@ -3339,9 +3374,10 @@
           },
           {
             "jp": "プリンターの用紙が切れる",
-            "reading": "ようしき",
+            "reading": "プリンターのようしがきれる",
             "en": "the printer is out of paper",
-            "note": ""
+            "note": "",
+            "cardIdentity": "プリンターの用紙が切れる|ようしき"
           },
           {
             "jp": "インク / トナーがなくなる",
@@ -3351,82 +3387,94 @@
           },
           {
             "jp": "印刷の範囲を指定する",
-            "reading": "いんさつ はんい してい",
+            "reading": "いんさつのはんいをしていする",
             "en": "select a range for printing",
-            "note": ""
+            "note": "",
+            "cardIdentity": "印刷の範囲を指定する|いんさつ はんい してい"
           },
           {
             "jp": "印刷の向きを確認する",
-            "reading": "いんさつ む かくにん",
+            "reading": "いんさつのむきをかくにんする",
             "en": "check the vertical alignment of the print job",
-            "note": ""
+            "note": "",
+            "cardIdentity": "印刷の向きを確認する|いんさつ む かくにん"
           },
           {
             "jp": "余白を多くする",
-            "reading": "よはく おお",
+            "reading": "よはくをおおくする",
             "en": "set bigger margins",
-            "note": ""
+            "note": "",
+            "cardIdentity": "余白を多くする|よはく おお"
           },
           {
             "jp": "標準サイズの用紙",
-            "reading": "ひょうじゅん ようし",
+            "reading": "ひょうじゅんサイズのようし",
             "en": "standard sized paper",
             "note": "",
             "cardIdentity": "標準サイズの用紙|ひょうじゅんしゅん ようし"
           },
           {
             "jp": "印刷がずれる",
-            "reading": "いんさつ",
+            "reading": "いんさつがずれる",
             "en": "the printing on the page is askew",
-            "note": ""
+            "note": "",
+            "cardIdentity": "印刷がずれる|いんさつ"
           },
           {
             "jp": "手間がかかる",
-            "reading": "てま",
+            "reading": "てまがかかる",
             "en": "takes a lot of work",
-            "note": ""
+            "note": "",
+            "cardIdentity": "手間がかかる|てま"
           },
           {
             "jp": "手間を省く",
-            "reading": "てま はぶ",
+            "reading": "てまをはぶく",
             "en": "save a lot of work",
-            "note": ""
+            "note": "",
+            "cardIdentity": "手間を省く|てま はぶ"
           },
           {
             "jp": "表示を切り替える",
-            "reading": "ひょうじ き か",
+            "reading": "ひょうじをきりかえる",
             "en": "change the setting",
-            "note": ""
+            "note": "",
+            "cardIdentity": "表示を切り替える|ひょうじ き か"
           },
           {
             "jp": "データが消える",
-            "reading": "き",
+            "reading": "データがきえる",
             "en": "lose data",
-            "note": ""
+            "note": "",
+            "cardIdentity": "データが消える|き"
           },
           {
             "jp": "消去する",
-            "reading": "しょうきょ",
+            "reading": "しょうきょする",
             "en": "delete data",
-            "note": ""
+            "note": "",
+            "cardIdentity": "消去する|しょうきょ"
           },
           {
             "jp": "迷惑メール",
-            "reading": "めいわく",
+            "reading": "めいわくメール",
             "en": "junk mail",
-            "note": ""
+            "note": "",
+            "cardIdentity": "迷惑メール|めいわく"
           },
           {
             "jp": "受信を拒否する",
-            "reading": "じゅしん きょひ",
+            "reading": "じゅしんをきょひする",
             "en": "reject messages",
-            "note": ""
+            "note": "",
+            "cardIdentity": "受信を拒否する|じゅしん きょひ"
           },
           {
             "jp": "個人情報を盗まれる",
-            "reading": "こ じんじょうほう ぬす",
+            "reading": "こじんじょうほうをぬすまれる",
             "en": "have personal information stolen",
-            "note": ""
+            "note": "",
+            "cardIdentity": "個人情報を盗まれる|こ じんじょうほう ぬす"
           },
           {
             "jp": "(コンピューター) ウイルスに感染する",
@@ -3436,27 +3484,31 @@
           },
           {
             "jp": "新しいウイルスに対応する",
-            "reading": "あたら たいおう",
+            "reading": "あたらしいウイルスにたいおうする",
             "en": "deal with a new computer virus",
-            "note": ""
+            "note": "",
+            "cardIdentity": "新しいウイルスに対応する|あたら たいおう"
           },
           {
             "jp": "チャットを楽しむ",
-            "reading": "たの",
+            "reading": "チャットをたのしむ",
             "en": "enjoy chatting on line",
-            "note": ""
+            "note": "",
+            "cardIdentity": "チャットを楽しむ|たの"
           },
           {
             "jp": "コミュニケーションを楽しむ",
-            "reading": "たの",
+            "reading": "コミュニケーションをたのしむ",
             "en": "enjoy communicating",
-            "note": ""
+            "note": "",
+            "cardIdentity": "コミュニケーションを楽しむ|たの"
           },
           {
             "jp": "掲示板に書き込む",
-            "reading": "けいじばん か こ",
+            "reading": "けいじばんにかきこむ",
             "en": "write in online",
-            "note": ""
+            "note": "",
+            "cardIdentity": "掲示板に書き込む|けいじばん か こ"
           },
           {
             "jp": "ネットオークション",
@@ -3466,9 +3518,10 @@
           },
           {
             "jp": "品物を売り買いする",
-            "reading": "しなもの う か",
+            "reading": "しなものをうりかいする",
             "en": "trade goods",
-            "note": ""
+            "note": "",
+            "cardIdentity": "品物を売り買いする|しなもの う か"
           },
           {
             "jp": "オンラインゲームをする",
@@ -4232,9 +4285,10 @@
         "words": [
           {
             "jp": "豊かな / 豊かな国",
-            "reading": "ゆたな / ゆたな くに",
+            "reading": "ゆたかな / ゆたかな くに",
             "en": "wealthy country",
-            "note": ""
+            "note": "",
+            "cardIdentity": "豊かな / 豊かな国|ゆたな / ゆたな くに"
           },
           {
             "jp": "快適な / 快適な暮らし",
@@ -4461,9 +4515,10 @@
           },
           {
             "jp": "部屋の中をのぞく",
-            "reading": "へや なか",
+            "reading": "へやのなかをのぞく",
             "en": "peek in the room",
-            "note": ""
+            "note": "",
+            "cardIdentity": "部屋の中をのぞく|へや なか"
           },
           {
             "jp": "たばこをくわえる",
@@ -4479,9 +4534,10 @@
           },
           {
             "jp": "耳元でささやく",
-            "reading": "みみもと",
+            "reading": "みみもとでささやく",
             "en": "whisper in the ear",
-            "note": ""
+            "note": "",
+            "cardIdentity": "耳元でささやく|みみもと"
           },
           {
             "jp": "ガムをかむ",
@@ -4497,15 +4553,17 @@
           },
           {
             "jp": "肩にかつぐ",
-            "reading": "かた",
+            "reading": "かたにかつぐ",
             "en": "carry... on one's shoulder",
-            "note": ""
+            "note": "",
+            "cardIdentity": "肩にかつぐ|かた"
           },
           {
             "jp": "わきに抱える",
-            "reading": "かか",
+            "reading": "わきにかかえる",
             "en": "carry ...under one's arm",
-            "note": ""
+            "note": "",
+            "cardIdentity": "わきに抱える|かか"
           },
           {
             "jp": "かごをぶらさげる",
@@ -4521,27 +4579,31 @@
           },
           {
             "jp": "触る",
-            "reading": "さわ",
+            "reading": "さわる",
             "en": "touch",
-            "note": ""
+            "note": "",
+            "cardIdentity": "触る|さわ"
           },
           {
             "jp": "「触るな!」",
-            "reading": "さわ",
+            "reading": "さわるな",
             "en": "Don't touch!",
-            "note": ""
+            "note": "",
+            "cardIdentity": "「触るな!」|さわ"
           },
           {
             "jp": "頭をかく",
-            "reading": "あたま",
+            "reading": "あたまをかく",
             "en": "scratch your head",
-            "note": ""
+            "note": "",
+            "cardIdentity": "頭をかく|あたま"
           },
           {
             "jp": "ポケットに手をつっこむ",
-            "reading": "て",
+            "reading": "ポケットにてをつっこむ",
             "en": "put one's hand in one's pocket",
-            "note": ""
+            "note": "",
+            "cardIdentity": "ポケットに手をつっこむ|て"
           },
           {
             "jp": "パンにハムをはさむ",
@@ -4557,15 +4619,17 @@
           },
           {
             "jp": "水道の蛇口をひねる",
-            "reading": "すいどう じゃぐち",
+            "reading": "すいどうのじゃぐちをひねる",
             "en": "turn on a tap",
-            "note": ""
+            "note": "",
+            "cardIdentity": "水道の蛇口をひねる|すいどう じゃぐち"
           },
           {
             "jp": "ひざを曲げる",
-            "reading": "ま",
+            "reading": "ひざをまげる",
             "en": "bend one's knees",
-            "note": ""
+            "note": "",
+            "cardIdentity": "ひざを曲げる|ま"
           },
           {
             "jp": "みぞをまたぐ",
@@ -4575,57 +4639,66 @@
           },
           {
             "jp": "石につまずく",
-            "reading": "いし",
+            "reading": "いしにつまずく",
             "en": "stumble on a rock",
-            "note": ""
+            "note": "",
+            "cardIdentity": "石につまずく|いし"
           },
           {
             "jp": "雪道ですべる",
-            "reading": "ゆきみち",
+            "reading": "ゆきみちですべる",
             "en": "slip on a snowy road",
-            "note": ""
+            "note": "",
+            "cardIdentity": "雪道ですべる|ゆきみち"
           },
           {
             "jp": "道路でしゃがむ",
-            "reading": "どうろ",
+            "reading": "どうろでしゃがむ",
             "en": "sit down on the road",
-            "note": ""
+            "note": "",
+            "cardIdentity": "道路でしゃがむ|どうろ"
           },
           {
             "jp": "体をねじる",
-            "reading": "からだ",
+            "reading": "からだをねじる",
             "en": "twist your body",
-            "note": ""
+            "note": "",
+            "cardIdentity": "体をねじる|からだ"
           },
           {
             "jp": "壁にもたれる",
-            "reading": "かべ",
+            "reading": "かべにもたれる",
             "en": "lean against the wall",
-            "note": ""
+            "note": "",
+            "cardIdentity": "壁にもたれる|かべ"
           },
           {
             "jp": "壁にぶつかる",
-            "reading": "かべ",
+            "reading": "かべにぶつかる",
             "en": "bump into the wall",
-            "note": ""
+            "note": "",
+            "cardIdentity": "壁にぶつかる|かべ"
           },
           {
             "jp": "壁にボールをぶつける",
-            "reading": "かべ",
+            "reading": "かべにボールをぶつける",
             "en": "throw a ball against the wall",
-            "note": ""
+            "note": "",
+            "cardIdentity": "壁にボールをぶつける|かべ"
           },
           {
             "jp": "自転車とすれ違う",
-            "reading": "じてんしゃ ちが",
+            "reading": "じてんしゃとすれちがう",
             "en": "go by a bicycle",
-            "note": ""
+            "note": "",
+            "cardIdentity": "自転車とすれ違う|じてんしゃ ちが"
           },
           {
             "jp": "地面をはう",
-            "reading": "じめん",
+            "reading": "じめんをはう",
             "en": "crawl on the ground",
-            "note": ""
+            "note": "",
+            "cardIdentity": "地面をはう|じめん"
           },
           {
             "jp": "おじぎ(を)する",
@@ -4730,9 +4803,10 @@
           },
           {
             "jp": "恋しい",
-            "reading": "こい",
+            "reading": "こいしい",
             "en": "miss / long for",
-            "note": ""
+            "note": "",
+            "cardIdentity": "恋しい|こい"
           },
           {
             "jp": "あきれる",
@@ -4808,9 +4882,10 @@
           },
           {
             "jp": "落ち込む",
-            "reading": "お こ",
+            "reading": "おちこむ",
             "en": "feel depressed",
-            "note": ""
+            "note": "",
+            "cardIdentity": "落ち込む|お こ"
           },
           {
             "jp": "にくらしい",
@@ -4820,33 +4895,38 @@
           },
           {
             "jp": "面倒くさい",
-            "reading": "めんどう",
+            "reading": "めんどうくさい",
             "en": "feel weary of",
-            "note": ""
+            "note": "",
+            "cardIdentity": "面倒くさい|めんどう"
           },
           {
             "jp": "面倒な仕事",
-            "reading": "めんどう しごと",
+            "reading": "めんどうなしごと",
             "en": "a troublesome task",
-            "note": ""
+            "note": "",
+            "cardIdentity": "面倒な仕事|めんどう しごと"
           },
           {
             "jp": "夢中になる",
-            "reading": "むちゅう",
+            "reading": "むちゅうになる",
             "en": "be mad about",
-            "note": ""
+            "note": "",
+            "cardIdentity": "夢中になる|むちゅう"
           },
           {
             "jp": "退屈する",
-            "reading": "たいくつ",
+            "reading": "たいくつする",
             "en": "be bored",
-            "note": ""
+            "note": "",
+            "cardIdentity": "退屈する|たいくつ"
           },
           {
             "jp": "悩む",
-            "reading": "なや",
+            "reading": "なやむ",
             "en": "be distressed",
-            "note": ""
+            "note": "",
+            "cardIdentity": "悩む|なや"
           },
           {
             "jp": "悩み (N)",
@@ -4856,21 +4936,24 @@
           },
           {
             "jp": "神に祈る",
-            "reading": "かみ いの",
+            "reading": "かみにいのる",
             "en": "pray to God",
-            "note": ""
+            "note": "",
+            "cardIdentity": "神に祈る|かみ いの"
           },
           {
             "jp": "神にちかう",
-            "reading": "かみ",
+            "reading": "かみにちかう",
             "en": "swear by God",
-            "note": ""
+            "note": "",
+            "cardIdentity": "神にちかう|かみ"
           },
           {
             "jp": "仏をおがむ",
-            "reading": "ほとけ",
+            "reading": "ほとけをおがむ",
             "en": "worship the Buddha",
-            "note": ""
+            "note": "",
+            "cardIdentity": "仏をおがむ|ほとけ"
           }
         ]
       }
@@ -5094,9 +5177,10 @@
         "words": [
           {
             "jp": "仕事を任せる",
-            "reading": "しごとまかせる",
+            "reading": "しごとをまかせる",
             "en": "entrust the job with...",
-            "note": ""
+            "note": "",
+            "cardIdentity": "仕事を任せる|しごとまかせる"
           },
           {
             "jp": "ほほえむ",
@@ -5112,9 +5196,10 @@
           },
           {
             "jp": "逆らう",
-            "reading": "さかう",
+            "reading": "さからう",
             "en": "defy",
-            "note": ""
+            "note": "",
+            "cardIdentity": "逆らう|さかう"
           },
           {
             "jp": "わびる",
@@ -6917,148 +7002,195 @@
         "words": [
           {
             "jp": "いわば",
-            "reading": "きのう かいさい えんかい",
+            "reading": "いわば",
             "en": "Yesterday's meeting was like a party.",
-            "note": ""
+            "note": "",
+            "example": "{昨日|きのう}の{会議|かいぎ}は、いわば{宴会|えんかい}のようなものだった。",
+            "cardIdentity": "いわば|きのう かいさい えんかい"
           },
           {
             "jp": "いわゆる",
-            "reading": "こてんおんがく",
+            "reading": "いわゆる",
             "en": "Traditional music means so-called classical music.",
-            "note": ""
+            "note": "",
+            "example": "{古典音楽|こてんおんがく}とは、いわゆるクラシックのことを{言|い}う。",
+            "cardIdentity": "いわゆる|こてんおんがく"
           },
           {
             "jp": "まさか",
-            "reading": "じけん お",
+            "reading": "まさか",
             "en": "We never imagined that such an event would ever happen.",
-            "note": ""
+            "note": "",
+            "example": "まさかこんな{事件|じけん}が{起|お}きるとは……。",
+            "cardIdentity": "まさか|じけん お"
           },
           {
             "jp": "まさに",
-            "reading": "い",
+            "reading": "まさに",
             "en": "What you are saying is perfectly right.",
-            "note": ""
+            "note": "",
+            "example": "まさにあなたの{言|い}うとおりです。\n{今|いま}まさに{夜|よ}が{明|あ}けようとしている。",
+            "cardIdentity": "まさに|い"
           },
           {
             "jp": "一度に\nいっぺんに",
-            "reading": "いちど\nいっぺんに",
+            "reading": "いちどに\nいっぺんに",
             "en": "It is impossible to memorize everything at once.",
             "note": "",
+            "example": "{一度|いちど}に{覚|おぼ}えるのは{無理|むり}だ。",
             "cardIdentity": "一度に\nいっぺんに|いちど おぼ む"
           },
           {
-            "jp": "一気に\nいっき",
-            "reading": "いっき の",
+            "jp": "一気に",
+            "reading": "いっきに",
             "en": "gulp down a mug of beer",
-            "note": ""
+            "note": "",
+            "example": "ビールを{一気|いっき}に{飲|の}む",
+            "cardIdentity": "一気に\nいっき|いっき の"
           },
           {
-            "jp": "思い切り\nおも き",
-            "reading": "ちち おも き",
+            "jp": "思い切り",
+            "reading": "おもいきり",
             "en": "My father reprimanded me.",
-            "note": ""
+            "note": "",
+            "example": "{父|ちち}に{思|おも}い(っ){切|き}りしかられた。",
+            "cardIdentity": "思い切り\nおも き|ちち おも き"
           },
           {
-            "jp": "思い切って\nおも き",
-            "reading": "おも き てんしょく",
+            "jp": "思い切って",
+            "reading": "おもいきって",
             "en": "take the plunge and change jobs",
-            "note": ""
+            "note": "",
+            "example": "{思|おも}い{切|き}って{転職|てんしょく}する",
+            "cardIdentity": "思い切って\nおも き|おも き てんしょく"
           },
           {
-            "jp": "思わず\nおも",
-            "reading": "いた おも さけ",
+            "jp": "思わず",
+            "reading": "おもわず",
             "en": "I cried out with pain.",
-            "note": ""
+            "note": "",
+            "example": "{痛|いた}くて{思|おも}わず{叫|さけ}んだ。",
+            "cardIdentity": "思わず\nおも|いた おも さけ"
           },
           {
-            "jp": "思いがけず\nおも\n思いがけなく\nおも",
-            "reading": "おも むかし ゆうじん あ",
+            "jp": "思いがけず\n思いがけなく",
+            "reading": "おもいがけず\nおもいがけなく",
             "en": "Unexpectedly I bumped into my old friend.",
-            "note": ""
+            "note": "",
+            "example": "{思|おも}いがけず{昔|むかし}の{友人|ゆうじん}に{会|あ}った。",
+            "cardIdentity": "思いがけず\nおも\n思いがけなく\nおも|おも むかし ゆうじん あ"
           },
           {
             "jp": "なにしろ",
-            "reading": "いそが しょくじ かん",
+            "reading": "なにしろ",
             "en": "I've been too busy to eat.",
-            "note": ""
+            "note": "",
+            "example": "なにしろ(=とにかく){忙|いそが}しくて{食事|しょくじ}をとる{時間|じかん}もない。",
+            "cardIdentity": "なにしろ|いそが しょくじ かん"
           },
           {
             "jp": "なにかと",
-            "reading": "らいしゅう いそが",
+            "reading": "なにかと",
             "en": "I will be very busy with this and that next week.",
-            "note": ""
+            "note": "",
+            "example": "{来週|らいしゅう}はなにかと{忙|いそが}しい。",
+            "cardIdentity": "なにかと|らいしゅう いそが"
           },
           {
-            "jp": "相変わらず\nあいか",
-            "reading": "みせ あいか こ",
+            "jp": "相変わらず",
+            "reading": "あいかわらず",
             "en": "That shop is as busy as ever.",
-            "note": ""
+            "note": "",
+            "example": "あの{店|みせ}は{相変|あいか}わらず{混|こ}んでいる。",
+            "cardIdentity": "相変わらず\nあいか|みせ あいか こ"
           },
           {
             "jp": "とりあえず",
-            "reading": "なに た\nもんだい",
+            "reading": "とりあえず",
             "en": "Let's eat firsts. / Let's not worry about it for now.",
-            "note": ""
+            "note": "",
+            "example": "{取|と}りあえず{何|なに}か{食|た}べよう。\n{取|と}りあえず{問題|もんだい}はないだろう。",
+            "cardIdentity": "とりあえず|なに た\nもんだい"
           },
           {
             "jp": "わざと",
-            "reading": "とけい すす",
+            "reading": "わざと",
             "en": "intentionally set the clock ahead",
-            "note": ""
+            "note": "",
+            "example": "{時計|とけい}をわざと{進|すす}ませる",
+            "cardIdentity": "わざと|とけい すす"
           },
           {
             "jp": "わざわざ",
-            "reading": "こ",
+            "reading": "わざわざ",
             "en": "I appreciate you coming ..",
-            "note": ""
+            "note": "",
+            "example": "わざわざお{越|こ}しいただいて……",
+            "cardIdentity": "わざわざ|こ"
           },
           {
             "jp": "いっそう",
-            "reading": "おお",
+            "reading": "いっそう",
             "en": "This one is a lot bigger.",
-            "note": ""
+            "note": "",
+            "example": "これのほうが、(なお)いっそう{大|おお}きい。",
+            "cardIdentity": "いっそう|おお"
           },
           {
             "jp": "いっそ",
-            "reading": "くる し だん",
+            "reading": "いっそ",
             "en": "I cannot bear the pain anymore. I'd rather die.",
-            "note": ""
+            "note": "",
+            "example": "{苦|くる}しくてがまんできない。いっそ{死|し}にたい。",
+            "cardIdentity": "いっそ|くる し だん"
           },
           {
-            "jp": "今に\nいま",
-            "reading": "いま こうかい",
+            "jp": "今に",
+            "reading": "いまに",
             "en": "You will someday regret what you are doing now.",
-            "note": ""
+            "note": "",
+            "example": "そんなことをしていると、{今|いま}に{後悔|こうかい}しますよ。",
+            "cardIdentity": "今に\nいま|いま こうかい"
           },
           {
-            "jp": "今にも\nいま",
-            "reading": "いま あめ ふ",
+            "jp": "今にも",
+            "reading": "いまにも",
             "en": "It looks like it's going to rain any minute.",
-            "note": ""
+            "note": "",
+            "example": "{今|いま}にも{雨|あめ}が{降|ふ}りそうだ。",
+            "cardIdentity": "今にも\nいま|いま あめ ふ"
           },
           {
-            "jp": "今さら\nいま",
-            "reading": "いま こま",
+            "jp": "今さら",
+            "reading": "いまさら",
             "en": "It is too late for you to renege.",
-            "note": ""
+            "note": "",
+            "example": "{今|いま}さらできないと{言|い}われても{困|こま}る。",
+            "cardIdentity": "今さら\nいま|いま こま"
           },
           {
-            "jp": "未だに\nいま",
-            "reading": "いま じけん かいけつ",
+            "jp": "未だに",
+            "reading": "いまだに",
             "en": "The crime has still not been solved.",
-            "note": ""
+            "note": "",
+            "example": "{未|いま}だにその{事件|じけん}は{解決|かいけつ}していない。",
+            "cardIdentity": "未だに\nいま|いま じけん かいけつ"
           },
           {
-            "jp": "ただ今\nいま",
-            "reading": "たなか いま せき はず",
+            "jp": "ただ今",
+            "reading": "ただいま",
             "en": "Tanaka-san is not here at the moment.",
-            "note": ""
+            "note": "",
+            "example": "{田中|たなか}は、ただ{今|いま}、{席|せき}を{外|はず}しています。",
+            "cardIdentity": "ただ今\nいま|たなか いま せき はず"
           },
           {
-            "jp": "たった今\nいま",
-            "reading": "かれ いまかえ",
+            "jp": "たった今",
+            "reading": "たったいま",
             "en": "He has just left.",
-            "note": ""
+            "note": "",
+            "example": "{彼|かれ}はたった{今|いま}{帰|かえ}った。",
+            "cardIdentity": "たった今\nいま|かれ いまかえ"
           }
         ]
       }
@@ -7956,9 +8088,10 @@
           },
           {
             "jp": "大半が賛成する",
-            "reading": "たいはん が さんせい する",
+            "reading": "たいはんがさんせいする",
             "en": "majority has agreed",
-            "note": ""
+            "note": "",
+            "cardIdentity": "大半が賛成する|たいはん が さんせい する"
           },
           {
             "jp": "大金を使う",
@@ -7979,9 +8112,10 @@
         "words": [
           {
             "jp": "円の中心",
-            "reading": "えん の ちゅうしん",
+            "reading": "えんのちゅうしん",
             "en": "the center of the circle",
-            "note": ""
+            "note": "",
+            "cardIdentity": "円の中心|えん の ちゅうしん"
           },
           {
             "jp": "中世の文学",
@@ -8003,9 +8137,10 @@
           },
           {
             "jp": "集中して勉強する",
-            "reading": "しゅうちゅう して べんきょう する",
+            "reading": "しゅうちゅうしてべんきょうする",
             "en": "study intensively",
-            "note": ""
+            "note": "",
+            "cardIdentity": "集中して勉強する|しゅうちゅう して べんきょう する"
           },
           {
             "jp": "夜中まで起きている",
@@ -8085,9 +8220,10 @@
           },
           {
             "jp": "作品が完成した。",
-            "reading": "さくひん が かんせい した",
+            "reading": "さくひんがかんせいした",
             "en": "The work has been completed.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "作品が完成した。|さくひん が かんせい した"
           },
           {
             "jp": "作業が進む",
@@ -8102,9 +8238,10 @@
         "words": [
           {
             "jp": "右側を通行する",
-            "reading": "みぎがわ を つうこう する",
+            "reading": "みぎがわをつうこうする",
             "en": "keep to the right",
-            "note": ""
+            "note": "",
+            "cardIdentity": "右側を通行する|みぎがわ を つうこう する"
           },
           {
             "jp": "合格通知",
@@ -8227,15 +8364,17 @@
           },
           {
             "jp": "一生\n一生忘れない",
-            "reading": "いっしょう\nいっしょう わすれない",
+            "reading": "いっしょう\nいっしょうわすれない",
             "en": "remember for the rest of one's life",
-            "note": ""
+            "note": "",
+            "cardIdentity": "一生\n一生忘れない|いっしょう\nいっしょう わすれない"
           },
           {
             "jp": "人生\nつらい人生",
-            "reading": "じんせい\nつらい じんせい",
+            "reading": "じんせい\nつらいじんせい",
             "en": "a harsh life",
-            "note": ""
+            "note": "",
+            "cardIdentity": "人生\nつらい人生|じんせい\nつらい じんせい"
           },
           {
             "jp": "生産(する)\n野菜を生産する",
@@ -8493,9 +8632,10 @@
           },
           {
             "jp": "地方に住む",
-            "reading": "ちほう す",
+            "reading": "ちほうにすむ",
             "en": "live in a countryside",
-            "note": ""
+            "note": "",
+            "cardIdentity": "地方に住む|ちほう す"
           },
           {
             "jp": "地区",
@@ -8553,9 +8693,10 @@
           },
           {
             "jp": "パンの生地",
-            "reading": "きじ",
+            "reading": "パンのきじ",
             "en": "bread dough",
-            "note": ""
+            "note": "",
+            "cardIdentity": "パンの生地|きじ"
           },
           {
             "jp": "名所",
@@ -8589,9 +8730,10 @@
           },
           {
             "jp": "あだ名",
-            "reading": "な",
+            "reading": "あだな",
             "en": "nickname",
-            "note": ""
+            "note": "",
+            "cardIdentity": "あだ名|な"
           },
           {
             "jp": "発売(する)",
@@ -8781,21 +8923,24 @@
           },
           {
             "jp": "手入れ(する)",
-            "reading": "てい",
+            "reading": "ていれ",
             "en": "look after the camera",
-            "note": ""
+            "note": "",
+            "cardIdentity": "手入れ(する)|てい"
           },
           {
             "jp": "手書き",
-            "reading": "てが",
+            "reading": "てがき",
             "en": "write a paper by hand",
-            "note": ""
+            "note": "",
+            "cardIdentity": "手書き|てが"
           },
           {
             "jp": "手作り",
-            "reading": "てづく",
+            "reading": "てづくり",
             "en": "home-made cake",
-            "note": ""
+            "note": "",
+            "cardIdentity": "手作り|てづく"
           },
           {
             "jp": "手品",
@@ -8949,15 +9094,17 @@
           },
           {
             "jp": "力強い",
-            "reading": "ちからづよ",
+            "reading": "ちからづよい",
             "en": "an inspiring speech",
-            "note": ""
+            "note": "",
+            "cardIdentity": "力強い|ちからづよ"
           },
           {
             "jp": "力強い味方",
-            "reading": "ちからづよ みかた",
+            "reading": "ちからづよいみかた",
             "en": "a strong supporter",
-            "note": ""
+            "note": "",
+            "cardIdentity": "力強い味方|ちからづよ みかた"
           }
         ]
       }
@@ -9839,9 +9986,10 @@
         "words": [
           {
             "jp": "アイドル歌手",
-            "reading": "かしゅ",
+            "reading": "アイドルかしゅ",
             "en": "a popular young singer",
-            "note": ""
+            "note": "",
+            "cardIdentity": "アイドル歌手|かしゅ"
           },
           {
             "jp": "テレビタレント",
@@ -9863,9 +10011,10 @@
           },
           {
             "jp": "サービス精神旺盛",
-            "reading": "せいしんおうせい",
+            "reading": "サービスせいしんおうせい",
             "en": "Enthusiastic and pleasant",
-            "note": ""
+            "note": "",
+            "cardIdentity": "サービス精神旺盛|せいしんおうせい"
           },
           {
             "jp": "ホテルのフロント",
@@ -9887,9 +10036,10 @@
           },
           {
             "jp": "コース料理",
-            "reading": "りょうり",
+            "reading": "コースりょうり",
             "en": "a multiple course meal",
-            "note": ""
+            "note": "",
+            "cardIdentity": "コース料理|りょうり"
           },
           {
             "jp": "フルコース",
@@ -9899,15 +10049,17 @@
           },
           {
             "jp": "バイキング形式の食事",
-            "reading": "けいしき しょくじ",
+            "reading": "バイキングけいしきのしょくじ",
             "en": "buffet meal",
-            "note": ""
+            "note": "",
+            "cardIdentity": "バイキング形式の食事|けいしき しょくじ"
           },
           {
             "jp": "ドライな性格",
-            "reading": "せいかく",
+            "reading": "ドライなせいかく",
             "en": "a cold personality",
-            "note": ""
+            "note": "",
+            "cardIdentity": "ドライな性格|せいかく"
           },
           {
             "jp": "(車の)ハンドル",
@@ -9923,27 +10075,31 @@
           },
           {
             "jp": "学校のグラウンド",
-            "reading": "がっこう",
+            "reading": "がっこうのグラウンド",
             "en": "the school yard",
-            "note": ""
+            "note": "",
+            "cardIdentity": "学校のグラウンド|がっこう"
           },
           {
             "jp": "コピー機",
-            "reading": "き",
+            "reading": "コピーき",
             "en": "a photo copying machine",
-            "note": ""
+            "note": "",
+            "cardIdentity": "コピー機|き"
           },
           {
             "jp": "コピー用紙",
-            "reading": "ようし",
+            "reading": "コピーようし",
             "en": "photo copy paper",
-            "note": ""
+            "note": "",
+            "cardIdentity": "コピー用紙|ようし"
           },
           {
             "jp": "デパートの化粧品コーナー",
-            "reading": "けしょうひん",
+            "reading": "デパートのけしょうひんコーナー",
             "en": "cosmetic section in a department store",
-            "note": ""
+            "note": "",
+            "cardIdentity": "デパートの化粧品コーナー|けしょうひん"
           },
           {
             "jp": "ガソリンスタンド",
@@ -9953,9 +10109,10 @@
           },
           {
             "jp": "電気スタンド",
-            "reading": "でんき",
+            "reading": "でんきスタンド",
             "en": "a desk lamp",
-            "note": ""
+            "note": "",
+            "cardIdentity": "電気スタンド|でんき"
           },
           {
             "jp": "ビジネスマン",
@@ -9977,9 +10134,10 @@
           },
           {
             "jp": "重要なポイント",
-            "reading": "じゅうよう",
+            "reading": "じゅうようなポイント",
             "en": "an important point",
-            "note": ""
+            "note": "",
+            "cardIdentity": "重要なポイント|じゅうよう"
           },
           {
             "jp": "コメントをする／述べる",
@@ -9995,27 +10153,31 @@
           },
           {
             "jp": "予算がオーバーする",
-            "reading": "よさん",
+            "reading": "よさんがオーバーする",
             "en": "be over budget",
-            "note": ""
+            "note": "",
+            "cardIdentity": "予算がオーバーする|よさん"
           },
           {
             "jp": "オーバーに話す",
-            "reading": "はな",
+            "reading": "オーバーにはなす",
             "en": "exaggerate",
-            "note": ""
+            "note": "",
+            "cardIdentity": "オーバーに話す|はな"
           },
           {
             "jp": "日本人とドイツ人のハーフ",
-            "reading": "にほんじん じん",
+            "reading": "にほんじんとドイツじんのハーフ",
             "en": "a person who is half Japanese and half German",
-            "note": ""
+            "note": "",
+            "cardIdentity": "日本人とドイツ人のハーフ|にほんじん じん"
           },
           {
             "jp": "ユニークな人",
-            "reading": "ひと",
+            "reading": "ユニークなひと",
             "en": "a unique person",
-            "note": ""
+            "note": "",
+            "cardIdentity": "ユニークな人|ひと"
           },
           {
             "jp": "*ちょっと変わった人という意味",
@@ -10025,21 +10187,24 @@
           },
           {
             "jp": "ユニークな考え",
-            "reading": "かんが",
+            "reading": "ユニークなかんがえ",
             "en": "a unique opinion",
-            "note": ""
+            "note": "",
+            "cardIdentity": "ユニークな考え|かんが"
           },
           {
             "jp": "彼はこの分野のベテランだ。",
-            "reading": "かれ ぶんや",
+            "reading": "かれはこのぶんやのベテランだ",
             "en": "He is an expert in this area.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "彼はこの分野のベテランだ。|かれ ぶんや"
           },
           {
             "jp": "ベテランの女優",
-            "reading": "じょゆう",
+            "reading": "ベテランのじょゆう",
             "en": "a well established actress",
-            "note": ""
+            "note": "",
+            "cardIdentity": "ベテランの女優|じょゆう"
           },
           {
             "jp": "*日本語では経験が豊富な人、あるいは技術や知識がある人という意味によく使われる。",
@@ -10049,9 +10214,10 @@
           },
           {
             "jp": "トレーナーを着て運動する",
-            "reading": "き うんどう",
+            "reading": "トレーナーをきてうんどうする",
             "en": "exercise in a sweat shirt",
-            "note": ""
+            "note": "",
+            "cardIdentity": "トレーナーを着て運動する|き うんどう"
           },
           {
             "jp": "スポーツクラブのトレーナー",
@@ -10061,9 +10227,10 @@
           },
           {
             "jp": "受け取りのサインをする",
-            "reading": "う と",
+            "reading": "うけとりのサインをする",
             "en": "sign the receipt",
-            "note": ""
+            "note": "",
+            "cardIdentity": "受け取りのサインをする|う と"
           }
         ]
       }
@@ -10879,9 +11046,10 @@
           },
           {
             "jp": "単に 原因は、単に不注意だったということだ。\n➔単なる不注意",
-            "reading": "たんに げんいん たん ふちゅうい\nたん ふちゅうい",
+            "reading": "たんに げんいんは、たんにふちゅういだったということだ。\nたん ふちゅうい",
             "en": "The cause was simply carelessness.\nmere carelessness",
-            "note": ""
+            "note": "",
+            "cardIdentity": "単に 原因は、単に不注意だったということだ。\n➔単なる不注意|たんに げんいん たん ふちゅうい\nたん ふちゅうい"
           },
           {
             "jp": "ただ 「具合悪いの?」「いや、ただ眠いだけ。」\n➔ただの(=普通)人",
@@ -10915,7 +11083,7 @@
           },
           {
             "jp": "無理に引っ張る",
-            "reading": "むり ひ ぱ",
+            "reading": "むりにひっぱる",
             "en": "",
             "note": "",
             "cardIdentity": "無理に引っ張る|むり ひ ば"
@@ -10976,21 +11144,24 @@
           },
           {
             "jp": "案外(と) これは簡単そうで案外難しい。",
-            "reading": "あんがい かんたん あんがい むずか",
+            "reading": "あんがい これはかんたんそうであんがいむずかしい。",
             "en": "It is more difficult than it looks.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "案外(と) これは簡単そうで案外難しい。|あんがい かんたん あんがい むずか"
           },
           {
             "jp": "意外(に/と) 今年の夏は意外と涼しかった。\n彼らが結婚したのは意外だった。 ➔ダメ意外だった",
-            "reading": "ことし なつ いがい すず\nかれ けっこん いがい",
+            "reading": "いがい ことしのなつはいがいとすずしかった。\nかれらがけっこんしたのはいがいだった。 ダメいがいだった",
             "en": "Last summer was not as hot as we had anticipated.\nTheir marriage was quite unexpected.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "意外(に/と) 今年の夏は意外と涼しかった。\n彼らが結婚したのは意外だった。 ➔ダメ意外だった|ことし なつ いがい すず\nかれ けっこん いがい"
           },
           {
             "jp": "余計に 他人より余計に勉強する",
-            "reading": "よけい たにん よけい べんきょう",
+            "reading": "よけいに たにんよりよけいにべんきょうする",
             "en": "study more than others",
-            "note": ""
+            "note": "",
+            "cardIdentity": "余計に 他人より余計に勉強する|よけい たにん よけい べんきょう"
           },
           {
             "jp": "余分に いつもより余分に食事を作る",
@@ -11670,15 +11841,17 @@
           },
           {
             "jp": "100メートル競走で10秒を切る",
-            "reading": "100メートルきょうそうで10びょうき る",
+            "reading": "100メートルきょうそうで10びょうをきる",
             "en": "run 100 meters in less than 10 seconds",
-            "note": ""
+            "note": "",
+            "cardIdentity": "100メートル競走で10秒を切る|100メートルきょうそうで10びょうき る"
           },
           {
             "jp": "ハンドルを右に切る",
-            "reading": "ハンドルをみぎき る",
+            "reading": "ハンドルをみぎにきる",
             "en": "turn right",
-            "note": ""
+            "note": "",
+            "cardIdentity": "ハンドルを右に切る|ハンドルをみぎき る"
           },
           {
             "jp": "カードをよく切る",
@@ -11885,9 +12058,10 @@
         "words": [
           {
             "jp": "迷惑がかかる",
-            "reading": "めいわくが かかる",
+            "reading": "めいわくがかかる",
             "en": "inconvenience",
-            "note": ""
+            "note": "",
+            "cardIdentity": "迷惑がかかる|めいわくが かかる"
           },
           {
             "jp": "太陽に雲がかかる",
@@ -11903,9 +12077,10 @@
           },
           {
             "jp": "優勝がかかる",
-            "reading": "ゆうしょうが かかる",
+            "reading": "ゆうしょうがかかる",
             "en": "the championship depends on the result of this game",
-            "note": ""
+            "note": "",
+            "cardIdentity": "優勝がかかる|ゆうしょうが かかる"
           },
           {
             "jp": "壁に絵をかける",
@@ -11939,9 +12114,10 @@
           },
           {
             "jp": "体重をかける",
-            "reading": "たいじゅうを かける",
+            "reading": "たいじゅうをかける",
             "en": "put some weight on",
-            "note": ""
+            "note": "",
+            "cardIdentity": "体重をかける|たいじゅうを かける"
           },
           {
             "jp": "命をかけて、子どもたちを守る",
@@ -11951,9 +12127,10 @@
           },
           {
             "jp": "保険をかける",
-            "reading": "ほけんを かける",
+            "reading": "ほけんをかける",
             "en": "insure",
-            "note": ""
+            "note": "",
+            "cardIdentity": "保険をかける|ほけんを かける"
           },
           {
             "jp": "(なべを)火にかける",
@@ -12160,129 +12337,150 @@
         "words": [
           {
             "jp": "軽い（⇔重い）けが",
-            "reading": "かる おも",
+            "reading": "かるい（⇔おもい）けが",
             "en": "a slight injury",
-            "note": ""
+            "note": "",
+            "cardIdentity": "軽い（⇔重い）けが|かる おも"
           },
           {
             "jp": "台風の被害は軽かった（⇔大きかった）。",
-            "reading": "たいふう ひがい かる おお",
+            "reading": "たいふうのひがいはかるかった（⇔おおきかった）。",
             "en": "The typhoon damage was minimal.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "台風の被害は軽かった（⇔大きかった）。|たいふう ひがい かる おお"
           },
           {
             "jp": "軽く（⇔激しく）運動する",
-            "reading": "かる はげ うんどう",
+            "reading": "かるく（⇔はげしく）うんどうする",
             "en": "do some light exercise",
-            "note": ""
+            "note": "",
+            "cardIdentity": "軽く（⇔激しく）運動する|かる はげ うんどう"
           },
           {
             "jp": "軽い（⇔重い）罪",
-            "reading": "かる おも つみ",
+            "reading": "かるい（⇔おもい）つみ",
             "en": "a minor offence",
-            "note": ""
+            "note": "",
+            "cardIdentity": "軽い（⇔重い）罪|かる おも つみ"
           },
           {
             "jp": "試験が終わって気持ちが軽く（⇔重く）なった。",
-            "reading": "しけん おわ きも かる おも",
+            "reading": "しけんがおわってきもちがかるく（⇔おもく）なった。",
             "en": "I felt happy & cheerful as the exam was over.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "試験が終わって気持ちが軽く（⇔重く）なった。|しけん おわ きも かる おも"
           },
           {
             "jp": "息子が就職して親の負担が軽く（⇔重く）なった。",
-            "reading": "むすこ しゅうしょく おや ふたん かる おも",
+            "reading": "むすこがしゅうしょくしておやのふたんがかるく（⇔おもく）なった。",
             "en": "His parents' financial burden has become lighter as he has started working.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "息子が就職して親の負担が軽く（⇔重く）なった。|むすこ しゅうしょく おや ふたん かる おも"
           },
           {
             "jp": "口が軽い（⇔かたい）",
-            "reading": "くち かる",
+            "reading": "くちがかるい（⇔かたい）",
             "en": "can't keep a secret",
-            "note": ""
+            "note": "",
+            "cardIdentity": "口が軽い（⇔かたい）|くち かる"
           },
           {
             "jp": "軽い（＝簡単な）気持ちで引き受ける",
-            "reading": "かる かんたん きも ひ う",
+            "reading": "かるい（＝かんたんな）きもちでひきうける",
             "en": "accept ... without much thinking",
-            "note": ""
+            "note": "",
+            "cardIdentity": "軽い（＝簡単な）気持ちで引き受ける|かる かんたん きも ひ う"
           },
           {
             "jp": "マッサージで体が軽く（⇔重く）なる",
-            "reading": "からだ かる おも",
+            "reading": "マッサージでからだがかるく（⇔おもく）なる",
             "en": "feel refreshed after the massage",
-            "note": ""
+            "note": "",
+            "cardIdentity": "マッサージで体が軽く（⇔重く）なる|からだ かる おも"
           },
           {
             "jp": "暗い夜道を歩く",
-            "reading": "くら よみち ある",
+            "reading": "くらいよみちをあるく",
             "en": "walk on a dark road at night",
-            "note": ""
+            "note": "",
+            "cardIdentity": "暗い夜道を歩く|くら よみち ある"
           },
           {
             "jp": "暗い（⇔明るい）色のシャツ",
-            "reading": "くら あか いろ",
+            "reading": "くらい（⇔あかるい）いろのシャツ",
             "en": "a dark coloured shirt",
-            "note": ""
+            "note": "",
+            "cardIdentity": "暗い（⇔明るい）色のシャツ|くら あか いろ"
           },
           {
             "jp": "暗い（⇔明るい）声で話す",
-            "reading": "くら あか こえ はな",
+            "reading": "くらい（⇔あかるい）こえではなす",
             "en": "speak with a low sad voice",
-            "note": ""
+            "note": "",
+            "cardIdentity": "暗い（⇔明るい）声で話す|くら あか こえ はな"
           },
           {
             "jp": "将来の見通しは暗い（⇔明るい）。",
-            "reading": "しょうらい みとお_し くら あか",
+            "reading": "しょうらいのみとおしはくらい（⇔あかるい）。",
             "en": "The outlook for the future is dim.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "将来の見通しは暗い（⇔明るい）。|しょうらい みとお_し くら あか"
           },
           {
             "jp": "彼女には暗い（⇔明るい）過去がある。",
-            "reading": "かのじょ くら あか かこ",
+            "reading": "かのじょにはくらい（⇔あかるい）かこがある。",
             "en": "She does not want to talk about her sad past.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "彼女には暗い（⇔明るい）過去がある。|かのじょ くら あか かこ"
           },
           {
             "jp": "最近の学生は政治に暗い（⇔明るい）。",
-            "reading": "さいきん がくせい せいじ くら あか",
+            "reading": "さいきんのがくせいはせいじにくらい（⇔あかるい）。",
             "en": "Students these days know very little about politics.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "最近の学生は政治に暗い（⇔明るい）。|さいきん がくせい せいじ くら あか"
           },
           {
             "jp": "高い技術",
-            "reading": "たか ぎじゅつ",
+            "reading": "たかいぎじゅつ",
             "en": "high level technology",
-            "note": ""
+            "note": "",
+            "cardIdentity": "高い技術|たか ぎじゅつ"
           },
           {
             "jp": "芸術への関心が高い（⇔低い）",
-            "reading": "げいじゅつ かんしん たか ひく",
+            "reading": "げいじゅつへのかんしんがたかい（⇔ひくい）",
             "en": "be very interested in art",
-            "note": ""
+            "note": "",
+            "cardIdentity": "芸術への関心が高い（⇔低い）|げいじゅつ かんしん たか ひく"
           },
           {
             "jp": "理想が高い（⇔低い）",
-            "reading": "りそう たか ひく",
+            "reading": "りそうがたかい（⇔ひくい）",
             "en": "aim high",
-            "note": ""
+            "note": "",
+            "cardIdentity": "理想が高い（⇔低い）|りそう たか ひく"
           },
           {
             "jp": "鼻が高い（＝自慢だ）",
-            "reading": "はな たか じまん",
+            "reading": "はながたかい（＝じまんだ）",
             "en": "be proud of",
-            "note": ""
+            "note": "",
+            "cardIdentity": "鼻が高い（＝自慢だ）|はな たか じまん"
           },
           {
             "jp": "プライドが高い",
-            "reading": "たか",
+            "reading": "プライドがたかい",
             "en": "be very proud",
-            "note": ""
+            "note": "",
+            "cardIdentity": "プライドが高い|たか"
           },
           {
             "jp": "格式が高いホテル",
-            "reading": "かくしき たか",
+            "reading": "かくしきがたかいホテル",
             "en": "a high class hotel",
-            "note": ""
+            "note": "",
+            "cardIdentity": "格式が高いホテル|かくしき たか"
           },
           {
             "jp": "ベルトがきつい（⇔ゆるい）",
@@ -12292,57 +12490,66 @@
           },
           {
             "jp": "きつい（＝つらい/厳しい）けいこ",
-            "reading": "きび",
+            "reading": "きつい（＝つらい/きびしい）けいこ",
             "en": "very hard training",
-            "note": ""
+            "note": "",
+            "cardIdentity": "きつい（＝つらい/厳しい）けいこ|きび"
           },
           {
             "jp": "早起きはきつい（＝つらい）。",
-            "reading": "はやお",
+            "reading": "はやおきはきつい（＝つらい）。",
             "en": "It is very difficult to get up early in the morning.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "早起きはきつい（＝つらい）。|はやお"
           },
           {
             "jp": "きつく（＝厳しく）注意する",
-            "reading": "きび ちゅうい",
+            "reading": "きつく（＝きびしく）ちゅういする",
             "en": "give someone a severe scolding",
-            "note": ""
+            "note": "",
+            "cardIdentity": "きつく（＝厳しく）注意する|きび ちゅうい"
           },
           {
             "jp": "この旅行の日程はきつい（⇔余裕がある）。",
-            "reading": "りょこう にってい よゆう",
+            "reading": "このりょこうのにっていはきつい（⇔よゆうがある）。",
             "en": "The trip itinerary is tight.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "この旅行の日程はきつい（⇔余裕がある）。|りょこう にってい よゆう"
           },
           {
             "jp": "妻はきつい（＝気が強い）性格の女性だ。",
-            "reading": "つま き つよ せいかく じょせい",
+            "reading": "つまはきつい（＝きがつよい）せいかくのじょせいだ。",
             "en": "My wife has a very strong personality.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "妻はきつい（＝気が強い）性格の女性だ。|つま き つよ せいかく じょせい"
           },
           {
             "jp": "びんのふたがきつくて（⇔ゆるくて）開かない。",
-            "reading": "あ",
+            "reading": "びんのふたがきつくて（⇔ゆるくて）あかない。",
             "en": "The lid is too tight to open.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "びんのふたがきつくて（⇔ゆるくて）開かない。|あ"
           },
           {
             "jp": "本日は日差しがきつい（＝強い）。",
-            "reading": "ほんじつ ひざし つよ",
+            "reading": "ほんじつはひざしがきつい（＝つよい）。",
             "en": "The sun is beaming today.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "本日は日差しがきつい（＝強い）。|ほんじつ ひざし つよ"
           },
           {
             "jp": "きつい（＝強い/軽い）酒",
-            "reading": "つよ かる さけ",
+            "reading": "きつい（＝つよい/かるい）さけ",
             "en": "hard liquor",
-            "note": ""
+            "note": "",
+            "cardIdentity": "きつい（＝強い/軽い）酒|つよ かる さけ"
           },
           {
             "jp": "目つきがきつい（＝するどい）",
-            "reading": "め",
+            "reading": "めつきがきつい（＝するどい）",
             "en": "a stern look",
-            "note": ""
+            "note": "",
+            "cardIdentity": "目つきがきつい（＝するどい）|め"
           }
         ]
       }
@@ -12561,9 +12768,10 @@
           },
           {
             "jp": "超忙しい",
-            "reading": "ちょう いそが",
+            "reading": "ちょういそがしい",
             "en": "☞ p.135",
-            "note": ""
+            "note": "",
+            "cardIdentity": "超忙しい|ちょう いそが"
           },
           {
             "jp": "高～ 高い～ ⇔ 低～",
@@ -12663,9 +12871,10 @@
           },
           {
             "jp": "長話(する)",
-            "reading": "なが ばなし",
+            "reading": "ながばなし",
             "en": "a long story",
-            "note": ""
+            "note": "",
+            "cardIdentity": "長話(する)|なが ばなし"
           },
           {
             "jp": "長電話(する)",
@@ -13045,9 +13254,10 @@
           },
           {
             "jp": "安全性をも確かめる",
-            "reading": "あんぜんせいを たしかめる",
+            "reading": "あんぜんせいをもたしかめる",
             "en": "ensure the safety",
-            "note": ""
+            "note": "",
+            "cardIdentity": "安全性をも確かめる|あんぜんせいを たしかめる"
           },
           {
             "jp": "可能性を試す",
@@ -14614,12 +14824,6 @@
             "jp": "上司に気をつかう",
             "reading": "じょうしにきをつかう",
             "en": "make a lot of effort to satisfy one's boss",
-            "note": ""
-          },
-          {
-            "jp": "command",
-            "reading": "こんなことをいいましたが、きをわるくしないでください。",
-            "en": "Please don't feel offended by what I said.",
             "note": ""
           },
           {

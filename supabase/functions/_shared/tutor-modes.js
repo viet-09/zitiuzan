@@ -106,8 +106,14 @@ export function sanitizeContext(raw) {
     snippet: cleanText(input.snippet, 320),
     sentence: cleanText(input.sentence, 300),
     topicId: Object.hasOwn(VOICE_TOPICS, input.topicId) ? input.topicId : '',
+    // v59: which "Tạo 3 câu khác" this is (0 = the first set). Part of the prompt, so each
+    // round is its own cache entry: a repeat press no longer returns the cached first set.
+    round: Math.max(0, Math.min(PRACTICE_ROUNDS - 1, Math.trunc(Number(input.round)) || 0)),
   };
 }
+
+/** How many different shared practice sets one item can have (rounds beyond wrap around). */
+export const PRACTICE_ROUNDS = 6;
 
 // ── Prompt pieces ────────────────────────────────────────────────────────────
 
@@ -192,10 +198,12 @@ export function voiceSystem(topicJp) {
     '3) Tổng hợp: khoảng mỗi 2–3 lượt trao đổi (tự ước lượng dựa trên lịch sử hội thoại), thay vì hỏi câu mới hãy gộp lại ý chính vừa trao đổi thành MỘT câu hoàn chỉnh, trau chuốt, và mời người học lặp lại câu đó để ghi nhớ ngữ cảnh/từ vựng.',
     'Câu tiếng Nhật ngắn, rõ, dễ nhại lại theo.',
     'Trả về JSON {correction, reply, replyFurigana, vi} — correction = phiên bản sửa tự nhiên/đúng của câu người học vừa nói, chú furigana dạng {漢字|かんじ}, để trống "" nếu không cần sửa; reply = câu nói chính của bạn (câu hỏi tiếp theo, hoặc câu tổng hợp mời lặp lại); replyFurigana = đúng câu reply nhưng chú {漢字|かんじ} cho mỗi từ có kanji; vi = dịch tiếng Việt của reply.',
+    // v59: the role-play keeps the tutor's scope (it had none, so a typed turn could ask for anything).
+    SCOPE_RULES,
   ].join(' ');
 }
 
-export const VOICE_REVIEW_SYSTEM = 'Bạn là giáo viên N2 khó tính nhưng thân thiện. Đánh giá đoạn hội thoại của người học.';
+export const VOICE_REVIEW_SYSTEM = 'Bạn là giáo viên N2 khó tính nhưng thân thiện. Đánh giá đoạn hội thoại của người học. ' + SCOPE_RULES;
 
 const VOICE_AUDIO_REQUEST = 'Hãy nghe đoạn ghi âm tiếng Nhật của người học và trả lời JSON với: '
   + '(1) heard = chép lại chính xác câu tiếng Nhật người học vừa nói (giữ nguyên, không tự sửa lỗi); '
@@ -353,8 +361,9 @@ export function buildModeRequest(mode, ctx, { user = '', book = null } = {}) {
         `Bạn là người ra đề JLPT ${ctx.level}. Viết đúng 3 câu trắc nghiệm MỚI luyện cùng điểm kiến thức với câu mẫu trong dữ liệu (cùng mẫu ngữ pháp, cùng từ/chữ Hán hoặc cùng dạng câu hỏi), không chép lại câu mẫu.`,
         'Mỗi câu: đề bằng tiếng Nhật; đúng 4 lựa chọn khác nhau, cùng loại từ; ĐÚNG MỘT lựa chọn đúng; answerIndex là vị trí (từ 0) của lựa chọn đúng; explanationVi là giải thích tiếng Việt dưới 200 ký tự vì sao đáp án đúng.',
         'Không đánh số hay đánh chữ a/b/c trong lựa chọn. Furigana dạng {漢字|かんじ} cho kanji khó.',
+        ctx.round ? `Đây là lần tạo thứ ${ctx.round + 1} cho cùng câu mẫu: chọn tình huống, từ và chỗ trống khác hẳn những bộ câu thường gặp nhất, để người học có câu mới.` : '',
         SCOPE_RULES,
-      ].join('\n') + block('Câu mẫu', source) + (ctx.focus ? lessonBlock : '');
+      ].filter(Boolean).join('\n') + block('Câu mẫu', source) + (ctx.focus ? lessonBlock : '');
       return { ...base, system, user: 'Tạo 3 câu luyện tương tự. Chỉ trả JSON theo schema.', cacheable: true };
     }
     case 'tutor.memory':

@@ -177,3 +177,4 @@ test('the practice store and the tutor preferences are cleared with the account'
   const source = readFileSync(new URL('../js/account-storage.js', import.meta.url), 'utf8');
   for (const key of ['n2_ai_practice_v1', 'n2_tutor_prefs_v1']) assert.match(source, new RegExp(`'${key}'`));
 });
+

@@ -27,6 +27,8 @@ const LEGACY_RUBY_PATTERN = /<ruby>([^<>]+)<rt>([^<>]+)<\/rt><\/ruby>/giu;
 // annotation for the learner ("this takes な", "these are the objects"), not
 // something that is read aloud.
 const ANNOTATION_PATTERN = /[（(][^（()）]*[)）]/gu;
+// A kanji's reading never starts with one of these.
+const NO_READING_START = /^[ぁぃぅぇぉゃゅょゎっんー]$/u;
 
 /**
  * Escape a string for safe insertion as HTML text content.
@@ -205,6 +207,10 @@ function alignRuns(runs, reading, treatAnnotatedAsText) {
       options.sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred) || b - a);
 
       for (const length of options) {
+        // v59: no kanji is read starting with a small kana, ん or ー, so a split that leaves
+        // one at the start of the next group is wrong (用紙に記入 / ようしにきにゅう must not
+        // become {用紙|ようしにき}に{記入|ゅう}).
+        if (length > 0 && NO_READING_START.test(alignedReading[position] || '')) continue;
         const rest = solve(slotIndex + 1, position + length);
         if (!rest) continue;
         const candidate = {

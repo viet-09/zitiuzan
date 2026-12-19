@@ -2195,6 +2195,28 @@ body.furigana-off rt {
     .tutor-modal-body .chat-wrap { height: min(82vh, 640px); }
 }
 
+/* v59 · The tutor sheet on a phone: its header, toolbar and preferences took about 40% of
+   a 360×740 screen, leaving the answer a strip. The header is slimmer and the preferences
+   (language, hint mode) sit on one row, so the conversation gets that height back. */
+@media (max-width: 600px) {
+    .tutor-modal-card .modal-header { padding: 4px 6px 4px 16px; }
+    .chat-wrap .tutor-prefs { flex-wrap: nowrap; gap: 10px; padding: 2px 10px; }
+    .chat-wrap .tutor-prefs .tutor-prefs__lang { flex: 0 1 auto; min-width: 0; }
+    .chat-wrap .tutor-prefs select { max-width: 100%; min-height: 40px; }
+    .chat-wrap .tutor-prefs .tutor-prefs__hint { flex: 1 1 0; min-width: 0; min-height: 44px; white-space: normal; line-height: 1.2; }
+}
+
+/* v59 · On a small phone the tutor's answer uses the whole width: its 🔊 sits under the
+   bubble instead of beside it (beside, it cost a sixth of the line on a 360px screen). */
+@media (max-width: 420px) {
+    .chat-wrap .chat-msg.model .chat-msg-row { flex-direction: column; align-items: flex-start; max-width: 100%; }
+    .chat-wrap .chat-msg.model .tts-btn { margin: 4px 0 0; }
+}
+
+/* v59: a vocabulary drill's wrong answer offers the lesson and the tutor side by side. */
+.vq-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px; }
+.vq-feedback .vq-links .learn-link { min-height: 44px; }
+
 /* ==========================================================================
    Mobile specific optimizations
    ========================================================================== */
@@ -3329,6 +3351,9 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     border-radius: var(--radius);
     background: var(--bg-card);
 }
+
+/* v59: "Phát tiếp" in the timer bar after an interruption (real mode), always in view. */
+.exam-timer-bar .exam-audio-resume { min-height: 44px; padding: 6px 14px; font-size: .85rem; }
 
 .exam-audio-player audio {
     width: 100%;

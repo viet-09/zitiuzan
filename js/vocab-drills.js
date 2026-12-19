@@ -23,6 +23,11 @@ import {
   plain, pickPool, reviewInput, reviewsByKey, summarizeRound,
 } from './vocab-study.js';
 import { kanaPreview } from './kanji-study.js';
+import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
+
+// v59: a wrong answer can be taken to the tutor (as in the kanji and grammar drills), which
+// opens over the drill in "gợi ý thay vì đáp án" mode.
+installTutorLinks();
 
 const MODE_INFO = Object.freeze({
   listen: { glyph: '聴', text: 'Nghe giọng đọc của thiết bị, chọn nghĩa đúng — luyện tai nhận ra từ.' },
@@ -157,6 +162,33 @@ function verdictMarkup(item, answer) {
   return `<strong>Chưa đúng.</strong> Đáp án: <span lang="ja">${renderFurigana(right)}</span>.`;
 }
 
+/** The vocabulary drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
+export function vocabTutorFocus(item, answer) {
+  const word = item?.word || {};
+  const typed = item?.mode === 'type';
+  const meaning = meaningText(word);
+  const prompts = {
+    listen: `Nghe từ và chọn nghĩa đúng (từ: ${word.jp || ''})`,
+    meaning: `Từ ${word.jp || ''} nghĩa là gì?`,
+    reading: `Chọn cách đọc của ${word.jp || ''}`,
+    type: `Gõ từ tiếng Nhật có nghĩa "${meaning}"`,
+    cloze: `Chọn từ hợp với chỗ trống: ${plain(item?.before || '')}（　）${plain(item?.after || '')}`,
+  };
+  const options = typed ? [] : (item?.options || []).map((option) => plain(option));
+  return {
+    key: word.key || '',
+    kind: `vocab-${item?.mode || ''}`,
+    prompt: prompts[item?.mode] || `${word.jp || ''}（${word.reading || ''}）`,
+    options,
+    chosen: typed ? (answer?.gaveUp ? '' : answer?.typed || '') : (Number.isInteger(answer?.selected) ? options[answer.selected] || '' : ''),
+    answer: typed ? plain(item?.target || word.jp || '') : options[item?.correctIndex] || '',
+    gloss: [word.jp && word.reading && word.reading !== word.jp ? `${word.jp}（${word.reading}）` : word.jp, meaning].filter(Boolean).join(': '),
+    source: 'book',
+    lessonId: word.lessonId,
+    label: `Từ ${word.jp || ''}`,
+  };
+}
+
 function feedbackMarkup(item, answer) {
   if (!answer) return '';
   const word = item.word;
@@ -175,7 +207,8 @@ function feedbackMarkup(item, answer) {
   } else if (word.example) {
     parts.push(`<p class="vq-example"><span class="vq-example__key">Ví dụ</span> <span lang="ja">${renderFurigana(word.example.markup)}</span>${speakButton(word.example.markup)}${word.example.en ? `<small lang="en">${escapeHtml(word.example.en)}</small>` : ''}</p>`);
   }
-  parts.push(`<p class="vq-links"><a class="learn-link" href="#/lesson/${encodeURIComponent(word.lessonId)}">Mở bài ${escapeHtml(lessonPlace(word.lessonId))}</a></p>`);
+  const tutor = answer.correct ? '' : tutorLinkMarkup({ focus: vocabTutorFocus(item, answer), origin: 'drill', socratic: true });
+  parts.push(`<p class="vq-links"><a class="learn-link" href="#/lesson/${encodeURIComponent(word.lessonId)}">Mở bài ${escapeHtml(lessonPlace(word.lessonId))}</a>${tutor}</p>`);
   return `<div class="quiz-explain vq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-vq-feedback>${parts.join('')}</div>`;
 }
 

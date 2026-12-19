@@ -33,7 +33,7 @@ import { examHistoryStore } from './exam-history.js';
 import { buildWeaknessProfile, formatWeaknessContext, calculateReadiness, examGuidance } from './learning-engine.js';
 import { LEGACY_MEMORY_SYSTEM, buildTutorSystemPrompt, firstTutorRequest, normalizeTutorReply } from './tutor-prompt.js';
 import {
-  buildRequestContext, contextParts, contextSummary, readStoredContext, readTutorPrefs, validatePracticeItems, withoutPart, writeTutorPrefs,
+  PRACTICE_ROUNDS, buildRequestContext, contextParts, contextSummary, readStoredContext, readTutorPrefs, validatePracticeItems, withoutPart, writeTutorPrefs,
 } from './tutor-context.js';
 import { aiPracticeStore } from './ai-practice.js';
 
@@ -79,6 +79,9 @@ let budget = null;
 let budgetListener = null;
 /** The "Tạo 3 câu luyện tương tự" panel: idle | loading | ready | error. */
 let practice = { status: 'idle', items: [], answers: {}, added: {}, error: '' };
+// v59: which set of practice questions this conversation asked for ("Tạo 3 câu khác" asks
+// for the next one; the server caches each set separately, so the next press gets new ones).
+let practiceRound = 0;
 
 /** The structured context of the next request (what the chip shows, minus what was removed). */
 function requestContext(detail = 'short') {
@@ -168,6 +171,7 @@ export function renderTutor(root) {
   isLoading = false;
   errorText = null;
   practice = { status: 'idle', items: [], answers: {}, added: {}, error: '' };
+  practiceRound = 0;
   history = getTutorHistory();
   storedContext = readStoredContext(getTutorContext());
   prefs = readTutorPrefs();
@@ -337,6 +341,7 @@ function bindShellEvents() {
       history = [];
       errorText = null;
       practice = { status: 'idle', items: [], answers: {}, added: {}, error: '' };
+      practiceRound = 0;
       paintMessages();
       fetchFirstChallenge(mountToken);
     });
@@ -544,6 +549,7 @@ async function generatePractice() {
     return;
   }
   const token = mountToken;
+  if (practice.status === 'ready') practiceRound = (practiceRound + 1) % PRACTICE_ROUNDS;
   practice = { status: 'loading', items: [], answers: {}, added: {}, error: '' };
   paintMessages();
   scrollToBottom();
@@ -552,7 +558,7 @@ async function generatePractice() {
     const { text } = await askAI({
       mode: 'tutor.practice',
       // Shared practice: the item without the learner's own answer.
-      context: { level: context.level, lang: context.lang, ...(context.focus ? { focus: { ...context.focus, chosen: '' } } : {}), ...(context.lessonId ? { lessonId: context.lessonId, lessonTitle: context.lessonTitle } : {}) },
+      context: { level: context.level, lang: context.lang, round: practiceRound, ...(context.focus ? { focus: { ...context.focus, chosen: '' } } : {}), ...(context.lessonId ? { lessonId: context.lessonId, lessonTitle: context.lessonTitle } : {}) },
     });
     if (token !== mountToken) return;
     let parsed = null;
@@ -566,7 +572,13 @@ async function generatePractice() {
     practice = { status: 'error', items: [], answers: {}, added: {}, error: messageFromError(err) };
   }
   paintMessages({ keepScroll: true });
-  rootEl?.querySelector('[data-tutor-practice] h2, [data-tutor-practice] [role="alert"]')?.focus?.();
+  // v59: the new questions start at the top of the conversation's view; focusing the title
+  // alone scrolled just far enough to show that one line at the bottom of a phone's screen.
+  const landing = rootEl?.querySelector('[data-tutor-practice] h2, [data-tutor-practice] [role="alert"]');
+  landing?.focus?.({ preventScroll: true });
+  const panel = landing?.closest?.('[data-tutor-practice]');
+  const list = rootEl?.querySelector('#tutor-messages');
+  if (panel && list) list.scrollTop += panel.getBoundingClientRect().top - list.getBoundingClientRect().top - 8;
 }
 
 function messageFromError(err) {
@@ -595,7 +607,8 @@ export function tutorErrorHint(message, reason = '', { signedIn = false } = {}) 
   if (reason === 'user' || reason === 'global' || /hết lượt|quota/i.test(text)) {
     return 'Hôm nay đã hết lượt dùng AI. Bạn vẫn có thể học bài và ôn lỗi sai bình thường — phần gia sư sẽ hoạt động lại sau khi hạn ngạch được làm mới.';
   }
-  if (reason === 'unavailable') return 'Máy chủ AI đang bận. Hãy thử lại sau ít phút.';
+  // v59: the server's own message usually says it is busy already; the hint then adds what to do, not the same words again.
+  if (reason === 'unavailable') return /bận/i.test(text) ? 'Câu bạn hỏi vẫn còn đây: vài phút nữa bấm Thử lại.' : 'Máy chủ AI đang bận. Hãy thử lại sau ít phút.';
   if (reason === 'rate') return 'Chờ vài giây rồi bấm Thử lại.';
   if (reason === 'session') return 'Câu bạn gửi vẫn còn đây: đăng nhập lại xong, bấm Thử lại.';
   if (!signedIn) return 'Nếu chưa đăng nhập, hãy đăng nhập rồi thử lại — trợ lý AI cần tài khoản để hoạt động.';
