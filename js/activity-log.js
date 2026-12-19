@@ -176,20 +176,32 @@ export function createActivityLog(storage = globalThis.localStorage, { clock = (
   const readLocal = (now = clock()) => {
     try { return normalizeLog(JSON.parse(raw(ACTIVITY_STORAGE_KEY) || 'null'), now); } catch { return emptyLog(now); }
   };
-  // read() runs on every render and after every answer: the sum is worked out again only
-  // when either stored text (or the day) changed.
-  let memo = { local: undefined, remote: undefined, day: '', log: null };
-  const readRemote = () => {
-    try { return normalizeRemote(JSON.parse(raw(ACTIVITY_REMOTE_KEY) || 'null')); } catch { return normalizeRemote(null); }
-  };
-  const read = (now = clock()) => {
-    const local = raw(ACTIVITY_STORAGE_KEY);
-    const remote = raw(ACTIVITY_REMOTE_KEY);
+  // read() and today() run on every render and after every answer: each stored text is
+  // parsed again only when it changed, and today() adds up today alone.
+  const memo = { localRaw: undefined, localDay: '', local: null, remoteRaw: undefined, remote: null, combined: null };
+  const parsedLocal = (now) => {
+    const text = raw(ACTIVITY_STORAGE_KEY);
     const day = dayKey(now);
-    if (memo.log && memo.local === local && memo.remote === remote && memo.day === day) return structuredCloneSafe(memo.log);
-    const log = remote ? combineLogs(readLocal(now), readRemote()) : readLocal(now);
-    memo = { local, remote, day, log };
-    return structuredCloneSafe(log);
+    if (memo.local && memo.localRaw === text && memo.localDay === day) return memo.local;
+    let local;
+    try { local = normalizeLog(JSON.parse(text || 'null'), now); } catch { local = emptyLog(now); }
+    Object.assign(memo, { localRaw: text, localDay: day, local, combined: null });
+    return local;
+  };
+  const parsedRemote = () => {
+    const text = raw(ACTIVITY_REMOTE_KEY);
+    if (memo.remote && memo.remoteRaw === text) return memo.remote;
+    let remote;
+    try { remote = normalizeRemote(JSON.parse(text || 'null')); } catch { remote = normalizeRemote(null); }
+    Object.assign(memo, { remoteRaw: text, remote, combined: null });
+    return remote;
+  };
+  const readRemote = () => parsedRemote();
+  const read = (now = clock()) => {
+    const local = parsedLocal(now);
+    const remote = parsedRemote();
+    memo.combined ||= Object.keys(remote.logs).length ? combineLogs(local, remote) : local;
+    return structuredCloneSafe(memo.combined);
   };
   const write = (log, now = clock()) => {
     if (!LOG_ID_PATTERN.test(log.id || '')) log.id = newLogId();
@@ -223,7 +235,13 @@ export function createActivityLog(storage = globalThis.localStorage, { clock = (
       return true;
     },
     /** Today's entry, every device's added up (an empty one when nothing happened yet). */
-    today(now = clock()) { return normalizeDay(read(now).days[dayKey(now)]); },
+    today(now = clock()) {
+      const key = dayKey(now);
+      const local = parsedLocal(now);
+      let day = normalizeDay(local.days[key]);
+      for (const [id, days] of Object.entries(parsedRemote().logs)) if (id !== local.id && days[key]) day = addDayEntries(day, days[key]);
+      return day;
+    },
     recordAnswer({ categoryId, correct } = {}) {
       return update((log, now) => applyAnswer(log, { categoryId, correct, now }), { kind: 'answer' });
     },
