@@ -163,3 +163,27 @@ test('typing the reading of the other word written alike (表 おもて for 表 
   await expect(page.locator('[data-kq-feedback]')).toHaveCount(0);
   expect(await page.evaluate(() => (localStorage.getItem('n2_reviews_v1') || '').length)).toBe(before);
 });
+
+test('kanji journey on a phone: honest pair heading, a sound beside every look-alike, no keyboard hints on touch', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => sessionStorage.setItem('n2_preview_v1', '1'));
+  await page.goto('/#/kanji');
+  await expect(page.locator('[data-kq-mode-start]').first()).toBeVisible();
+  // Nothing studied yet: the pairs are the first lessons', not "lessons studied".
+  await expect(page.locator('#kq-pairs-title')).toHaveText('Cặp chữ dễ nhầm ở những bài đầu');
+  const buttons = page.locator('.kq-pair .kq-kanji__btn');
+  expect(await buttons.count()).toBeGreaterThan(4);
+  expect(await page.locator('.kq-pair .kq-kanji__btn small').count()).toBe(await buttons.count());
+  await expect(page.locator('.kq-pairs .kanji-credit')).toContainText('KanjiVG');
+  // A look-alike without âm Hán Việt (延) is shown with its on-reading.
+  await page.goto('/#/kanji/confusable/煙');
+  const item = page.locator('.kq-item');
+  await expect(item).toBeVisible();
+  await expect(page.locator('.kq-keys')).toHaveClass(/key-hint/);
+  await page.locator('.kq-option:not(.is-correct)').first().click();
+  for (const text of await page.locator('.kq-swaps li').allInnerTexts()) expect(text).toMatch(/^\S+ \S+ ≠ \S+ \S+ ·/);
+  for (const button of await page.locator('.kq-feedback .kq-kanji__btn').all()) {
+    const char = (await button.locator('span').innerText()).trim();
+    if (['禁', '煙', '延', '園', '塩'].includes(char)) await expect(button.locator('small')).not.toHaveText('');
+  }
+});
