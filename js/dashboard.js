@@ -22,6 +22,7 @@ import {
   buildSearchIndex,
   buildWeaknessProfile,
   calculateReadiness, examGuidance,
+  normalizeSearchText,
   searchCurriculum,
   summarizeMastery,
   isRetentionEvidence, getDueReviews,
@@ -395,6 +396,27 @@ function bindLearningHub(data, hub) {
  * curriculum page. (Single kanji, words and grammar patterns are the masthead's
  * "Tra cứu", js/quick-search.js; the two used to share the dashboard.)
  */
+// Words too common to narrow a lesson search when the query has other words (compared without diacritics).
+const COMMON_WORDS = new Set([
+  'khong', 'la', 'cua', 'va', 'co', 'cho', 'nhung', 'cac', 'mot', 'duoc', 'trong', 'voi', 'nay', 'do', 'thi',
+  'ma', 'de', 'khi', 'nhu', 'cung', 'da', 'se', 'dang', 'rat', 'hay', 'hoac', 'bai', 'nao', 'gi', 've',
+  'the', 'of', 'to', 'a', 'an', 'and', 'in', 'is', 'how',
+]);
+
+/**
+ * Lessons for the Giáo trình search: every meaningful word of the query must appear in
+ * the lesson (a lone common word is still searched), ranked by searchCurriculum.
+ */
+export function findLessons(index, query, limit = 12) {
+  const words = normalizeSearchText(query).toLowerCase().split(' ').filter(Boolean);
+  if (!words.length) return [];
+  const meaningful = words.filter((word) => !COMMON_WORDS.has(word.replace(/đ/g, 'd')));
+  const terms = meaningful.length ? meaningful : words;
+  return searchCurriculum(index, terms.join(' '), Number.MAX_SAFE_INTEGER)
+    .filter((item) => terms.every((term) => item.searchText.toLowerCase().includes(term)))
+    .slice(0, Math.max(1, limit));
+}
+
 function bindLessonSearch(data, scope) {
   // Title-only index first: the lesson bodies are fetched per category on
   // demand (js/book-content.js), and waiting for all 2.3 MB before the search
@@ -422,7 +444,7 @@ function bindLessonSearch(data, scope) {
       results.innerHTML = '';
       return;
     }
-    const matches = searchCurriculum(searchIndex, query, 12);
+    const matches = findLessons(searchIndex, query, 12);
     results.innerHTML = matches.length
       ? `<p class="search-result-count">${matches.length} kết quả gần nhất</p><div class="search-result-grid">${matches.map((item) => lessonButton({ ...item, type: 'search' }, 'Mở')).join('')}</div>`
       : '<p class="dash-empty-state">Không tìm thấy bài phù hợp. Tìm một chữ, từ hay mẫu ngữ pháp cụ thể? Dùng <button type="button" class="link-btn" data-learn-search>Tra cứu</button>.</p>';
