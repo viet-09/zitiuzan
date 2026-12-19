@@ -221,15 +221,16 @@ const reviewRows = (reviews, userId, updatedAt) => reviews.map((review) => ({
   ...reviewToRow(review, userId, { fsrs: reviewColumnsV51 !== false }), updated_at: updatedAt,
 }));
 
-/** One upsert; against a database without the v51 columns it is sent again without them. */
+/** One upsert (one row is sent as an object, as before); against a database without the v51 columns it is sent again without them. */
 async function upsertReviewRows(sb, reviews, userId) {
   const updatedAt = new Date().toISOString();
+  const send = (rows) => sb.from('learning_reviews').upsert(rows.length === 1 ? rows[0] : rows, { onConflict: 'user_id,review_key' });
   let rows = reviewRows(reviews, userId, updatedAt);
-  let { error } = await sb.from('learning_reviews').upsert(rows, { onConflict: 'user_id,review_key' });
+  let { error } = await send(rows);
   if (error && reviewColumnsV51 !== false && isMissingV51ReviewColumns(error)) {
     reviewColumnsV51 = false;
     rows = reviewRows(reviews, userId, updatedAt);
-    ({ error } = await sb.from('learning_reviews').upsert(rows, { onConflict: 'user_id,review_key' }));
+    ({ error } = await send(rows));
   }
   return { rows, error };
 }
@@ -601,8 +602,10 @@ export async function pullFromCloud(userId) {
   } else {
     await loadLegacySources();
   }
-  // After the reviews: today's answers have reached the server before it settles the streak.
-  await refreshStreakStatus(userId).catch((error) => console.warn('[sync] streak status:', error?.message || error));
+  // After the reviews, so today's answers have reached the server before it settles the
+  // streak. Not awaited: the pull's caller re-renders the page when it returns, and the
+  // streak repaints itself when its answer arrives (STREAK_UPDATED_EVENT).
+  void refreshStreakStatus(userId).catch((error) => console.warn('[sync] streak status:', error?.message || error));
 }
 
 // --- streak status (get_streak_status, 20261219120000_fsrs_streak) -----------------
