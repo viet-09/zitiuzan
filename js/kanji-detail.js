@@ -13,6 +13,7 @@ import { formatHanViet } from './kanji-hanviet.js';
 import { formatKanjiReading, splitKanjiReadings } from './kanji-readings.js';
 import { CONFUSION_REASON, kanjiLearnerState } from './kanji-study.js';
 import { loadConfusables, loadKanjiIndex, loadStrokes } from './kanji-data.js';
+import { speakButton } from './speech.js';
 
 const WORDS_SHOWN = 8;
 const CATEGORY = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' });
@@ -118,6 +119,7 @@ function wordsMarkup(entry, char, { expanded, vocabularyStatus }) {
       ${shown.map((word, position) => `<li class="kd-word">
         <span class="kd-word__jp" lang="ja">${escapeHtml(word.jp)}</span>
         <span class="kd-word__reading" lang="ja">${escapeHtml(word.reading)}</span>
+        ${speakButton(word.jp, { say: word.reading, label: word.jp, className: 'kd-word__speak' })}
         ${word.meaning || word.meaningEn ? `<span class="kd-word__meaning"${word.meaning ? '' : ' lang="en"'}>${escapeHtml(word.meaning || word.meaningEn)}</span>` : ''}
         <button type="button" class="learn-link kd-word__lesson" data-kd-word="${position}">${escapeHtml(lessonPlace(word.lessonId))}<span class="sr-only">: mở bài ở từ ${escapeHtml(word.jp)}</span></button>
       </li>`).join('')}

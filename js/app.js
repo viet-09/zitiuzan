@@ -64,6 +64,8 @@ const renderNotebook = accountRoute('mistakes', lazyRoute(() => import('./notebo
 const renderKanjiDrills = lazyRoute(() => import('./kanji-drills.js'), 'renderKanjiDrills', { skeleton: 'list' });
 // v55: grammar drills, open in preview the same way.
 const renderGrammarDrills = lazyRoute(() => import('./grammar-drills.js'), 'renderGrammarDrills', { skeleton: 'list' });
+// v56: vocabulary drills (listen, type, meaning, reading, cloze), open in preview the same way.
+const renderVocabDrills = lazyRoute(() => import('./vocab-drills.js'), 'renderVocabDrills', { skeleton: 'list' });
 function resetExamAccount() {
     if (examModule) examModule.resetExamAccount();
     else clearExamSession();
@@ -375,6 +377,7 @@ async function bootstrap() {
             mistakes: renderNotebook,
             kanji: renderKanjiDrills,
             grammar: renderGrammarDrills,
+            vocab: renderVocabDrills,
         },
         rootEl
     );

@@ -5,7 +5,7 @@ import { learningState } from './learning-state.js';
 import { ensureLessonContent } from './book-content.js?v=55';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
-import { addGrammarStep, addKanjiStep, addResult, buildStudySession, dueLeftToday, dueTomorrow, sessionStore } from './study-session.js';
+import { addResult, buildStudySession, dueLeftToday, dueTomorrow, sessionStore, withOptionalSteps } from './study-session.js';
 import { PLACEMENT_CATEGORIES, PLACEMENT_WEEKS, pickPlacementQuestions, placementStartWeeks } from './placement.js';
 import { examHistoryStore } from './exam-history.js';
 import { summarizeMastery } from './learning-engine.js';
@@ -37,18 +37,23 @@ function todaysPlan() {
   // v53: a 3-minute "Nghe chép" step once a listening lesson is done (js/dictation.js).
   // v54: a 3-minute "Hán tự" step when kanji words are due (js/kanji-drills.js).
   // v55: a 3-minute "Ngữ pháp" step when grammar patterns are due (js/grammar-drills.js).
+  // v56: a 3-minute "Từ vựng" step when vocabulary words are due (js/vocab-drills.js); the four
+  // are chosen together by need, a few a day (js/study-session.js withOptionalSteps).
   const reviews = learningState.getReviews();
-  return addGrammarStep(addKanjiStep(addDictationStep(buildStudySession({
+  const plan = buildStudySession({
     lessons: getLessons(),
     progress: getProgressMap(),
-    reviews: learningState.getReviews(),
+    reviews,
     minutes: settings.studyMinutes,
     focus: settings.studyFocus,
     examHistory: examHistoryStore.get(),
     startWeeks: settings.startWeeks,
     scheduler: settings.scheduler,
     lessonsToday: activityLog.today().l.length,
-  }), { lessons: getLessons(), progress: getProgressMap(), records: dictationStore.read() }), { reviews, scheduler: settings.scheduler }), { reviews, scheduler: settings.scheduler });
+  });
+  const dictation = addDictationStep(plan, { lessons: getLessons(), progress: getProgressMap(), records: dictationStore.read() })
+    .steps.find((step) => step.kind === 'dictation') || null;
+  return withOptionalSteps(plan, { reviews, scheduler: settings.scheduler, dictation });
 }
 
 /** What the daily limits held back today, said calmly; '' when nothing was. */
@@ -56,6 +61,16 @@ export function loadNoteText(load) {
   if (!load?.deferred) return '';
   if (load.spread) return `Phần ôn còn tồn được chia đều: hôm nay khoảng ${load.perDay} mục tồn, phần còn lại (${load.deferred} mục) để các ngày sau. Đổi cách chia trong Cài đặt.`;
   return `${load.deferred} mục đến hạn vượt giới hạn ôn mỗi ngày nên được để sang ngày mai. Đổi giới hạn trong Cài đặt.`;
+}
+
+const OPTIONAL_NAME = { vocab: 'Từ vựng', kanji: 'Hán tự', grammar: 'Ngữ pháp', dictation: 'Nghe chép' };
+
+/** v56: the optional steps left for another day so the session keeps its length; '' when none. */
+export function heldNoteText(optional) {
+  const held = (optional?.held || []).map((kind) => OPTIONAL_NAME[kind]).filter(Boolean);
+  if (!held.length) return '';
+  const due = (optional.held || []).some((kind) => kind !== 'dictation');
+  return `Để phiên học không quá dài, hôm nay để dành bước ${held.join(', ')} cho ngày khác.${due ? ' Mục đến hạn của bước đó vẫn nằm trong lịch ôn, không mất đi.' : ''}`;
 }
 
 function lessonName(lessonId) {
@@ -69,6 +84,7 @@ function stepSummary(step) {
   if (step.kind === 'dictation') return 'Nghe hiểu · chép lại 3 câu';
   if (step.kind === 'kanji') return `${step.keys?.length || 0} từ · đọc và chọn đúng chữ`;
   if (step.kind === 'grammar') return `${step.keys?.length || 0} mẫu · điền chỗ trống, sắp xếp câu`;
+  if (step.kind === 'vocab') return `${step.keys?.length || 0} từ · nghe, gõ và điền vào câu`;
   if (step.kind === 'lesson') {
     const { title, category } = lessonName(step.lessonId);
     return `${CATEGORY_NAME[category] || ''} · <span lang="ja">${renderFurigana(title)}</span>`;
@@ -186,6 +202,7 @@ function overviewMarkup(plan, finishedToday) {
     <p>${onlySummary ? 'Không còn mục đến hạn và đã hết bài mới trong kế hoạch.' : `Khoảng ${plan.minutes} phút, hệ thống dẫn bạn qua từng bước — không cần tự mở từng bài.`}</p>
     ${onlySummary ? '' : stepList(plan.steps)}
     ${loadNoteText(plan.load) ? `<p class="session-load-note" data-session-load>${escapeHtml(loadNoteText(plan.load))}</p>` : ''}
+    ${heldNoteText(plan.optional) ? `<p class="session-load-note" data-session-held>${escapeHtml(heldNoteText(plan.optional))}</p>` : ''}
     <div class="review-result__actions">
       ${onlySummary ? '' : `<button type="button" class="complete-modal-btn" data-session-start>${finishedToday ? 'Học thêm một phiên' : 'Bắt đầu phiên học'}</button>`}
       ${hasNoEvidence() ? '<button type="button" class="study-btn" data-session-placement>Kiểm tra đầu vào (12 câu)</button>' : ''}
@@ -202,6 +219,7 @@ export function renderStudySession(root) {
   let dictation = null;
   let kanjiStep = null;
   let grammarStep = null;
+  let vocabStep = null;
 
   /** Loads the lesson a practice-form question lives in, then repaints if it is still on screen. */
   const loadForm = (item) => {
@@ -260,6 +278,10 @@ export function renderStudySession(root) {
       body = `<p class="eyebrow">Ngữ pháp · ${escapeHtml(step.title)} · khoảng ${step.minutes} phút</p>
         <h1 class="section-heading" data-route-heading>Mẫu ngữ pháp đến hạn</h1><div class="grammar-session" data-grammar-session></div>
         <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-session-skip>Xong, sang bước tiếp</button></div>`;
+    } else if (step.kind === 'vocab') {
+      body = `<p class="eyebrow">Từ vựng · ${escapeHtml(step.title)} · khoảng ${step.minutes} phút</p>
+        <h1 class="section-heading" data-route-heading>Từ vựng đến hạn</h1><div class="vocab-session" data-vocab-session></div>
+        <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-session-skip>Xong, sang bước tiếp</button></div>`;
     } else {
       body = summaryMarkup(session);
     }
@@ -271,6 +293,23 @@ export function renderStudySession(root) {
     kanjiStep = null;
     grammarStep?.destroy();
     grammarStep = null;
+    vocabStep?.destroy();
+    vocabStep = null;
+    const vocabHost = root.querySelector('[data-vocab-session]');
+    if (vocabHost) {
+      void import('./vocab-drills.js').then((module) => {
+        if (disposed || !vocabHost.isConnected) return;
+        vocabStep = module.mountVocabStep(vocabHost, step, {
+          // Words answered earlier in this session (before a reload) are not asked again.
+          since: session.startedAt,
+          onAnswer: (correct, item) => {
+            const current = sessionStore.active();
+            if (current) sessionStore.update({ results: addResult(current.results, { kind: 'question', correct, prompt: item.word.jp, correctAnswer: [item.word.reading, item.word.meaning].filter(Boolean).join(' · '), lessonId: item.word.lessonId }) });
+          },
+          onDone: () => root.querySelector('[data-session-skip]')?.focus({ preventScroll: true }),
+        });
+      });
+    }
     const grammarHost = root.querySelector('[data-grammar-session]');
     if (grammarHost) {
       void import('./grammar-drills.js').then((module) => {
@@ -416,6 +455,7 @@ export function renderStudySession(root) {
       dictation?.destroy();
       kanjiStep?.destroy();
       grammarStep?.destroy();
+      vocabStep?.destroy();
       if (root.onclick === onClick) root.onclick = null;
     },
   };

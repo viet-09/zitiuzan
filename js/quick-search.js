@@ -16,6 +16,7 @@ import { activateModalDialog } from './modal-dialog.js';
 import { navigate } from './router.js';
 import { buildItemIndex, searchItems } from './search-index.js';
 import { readLearningPrefs, updateLearningPrefs } from './learning-prefs.js';
+import { speakButton, spokenWord } from './speech.js';
 
 const CATEGORIES = Object.freeze([
   { id: 'kanji', label: 'Hán tự' },
@@ -176,6 +177,7 @@ function dialogMarkup() {
           <ul class="learn-search__list" id="learn-search-list" role="listbox" aria-label="Kết quả tra cứu" data-learn-search-list></ul>
         </div>
         <footer class="learn-search__foot">
+          <span class="learn-search__speak" data-learn-speak></span>
           <a class="learn-link learn-search__drill" href="#/grammar" data-learn-drill hidden></a>
           <span class="learn-search__keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> chọn <kbd>Enter</kbd> mở <kbd>Esc</kbd> đóng</span>
           <button type="button" class="learn-link" data-learn-shortcuts>Phím tắt <kbd aria-hidden="true">?</kbd></button>
@@ -240,14 +242,23 @@ export function openQuickSearch({ trigger = null, query = '' } = {}) {
   };
 
   // v55: a grammar pattern can be drilled straight from here (js/grammar-drills.js).
+  // v56: a word of a vocabulary lesson too (js/vocab-drills.js), and any word can be heard (🔊).
   const drill = overlay.querySelector('[data-learn-drill]');
+  const speakSlot = overlay.querySelector('[data-learn-speak]');
   const syncDrill = () => {
     const item = results[selected];
-    const show = item?.type === 'grammar' && Number.isInteger(item.target?.index);
-    drill.hidden = !show;
-    if (!show) return;
-    drill.href = `#/grammar/cloze/${encodeURIComponent(`${item.lessonId}:${item.target.index}`)}`;
-    drill.innerHTML = `Luyện mẫu <span lang="ja">${renderFurigana(String(item.jp).split('\n')[0]).replace(/&lt;\/?s&gt;/g, '')}</span> <span aria-hidden="true">→</span>`;
+    const word = item?.type === 'word' ? String(item.jp || '').split('\n')[0].split(/[／/]/)[0].trim() : '';
+    speakSlot.innerHTML = word ? speakButton(word, { say: spokenWord(item.jp, item.reading), label: word, className: 'learn-search__speak-btn' }) : '';
+    const grammar = item?.type === 'grammar' && Number.isInteger(item.target?.index);
+    const vocab = item?.type === 'word' && item.target?.kind === 'vocab' && Number.isInteger(item.target?.index);
+    drill.hidden = !grammar && !vocab;
+    if (grammar) {
+      drill.href = `#/grammar/cloze/${encodeURIComponent(`${item.lessonId}:${item.target.index}`)}`;
+      drill.innerHTML = `Luyện mẫu <span lang="ja">${renderFurigana(String(item.jp).split('\n')[0]).replace(/&lt;\/?s&gt;/g, '')}</span> <span aria-hidden="true">→</span>`;
+    } else if (vocab) {
+      drill.href = `#/vocab/type/${encodeURIComponent(`${item.lessonId}:${item.target.index}`)}`;
+      drill.innerHTML = `Luyện từ <span lang="ja">${escapeHtml(word || item.jp)}</span> <span aria-hidden="true">→</span>`;
+    }
   };
 
   const paintEmpty = () => {

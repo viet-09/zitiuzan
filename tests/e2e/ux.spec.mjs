@@ -207,7 +207,9 @@ test.describe('phone layout at 390px', () => {
     const card = page.getByRole('dialog', { name: 'Cài đặt' });
     await expect(card).toBeVisible();
     const sheet = await card.boundingBox();
-    expect(sheet.y).toBeGreaterThan(100);
+    // v56 added a closed "Phát âm" row (the device's Japanese voice), so the sheet starts a
+    // little higher; it still leaves the masthead in view and sits on the bottom edge.
+    expect(sheet.y).toBeGreaterThan(60);
     expect(Math.round(sheet.y + sheet.height)).toBeGreaterThanOrEqual(843);
     await page.keyboard.press('Escape');
     await expect(card).toHaveCount(0);
