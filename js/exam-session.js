@@ -122,6 +122,9 @@ export function toSessionSnapshot(state) {
       checks: cleanChecks(state.checks instanceof Map ? [...state.checks.entries()] : state.checks),
     } : {}),
     ...(Object.keys(cleanSectionMs(state.sectionMs)).length ? { sectionMs: cleanSectionMs(state.sectionMs) } : {}),
+    // v58: a real sitting's listening plays once — how far the current part has played
+    // (seconds), so a reload resumes there instead of replaying the part from its start.
+    ...(state.mode !== 'practice' && cleanAudioTime(state.audioTime) > 0 ? { audioTime: cleanAudioTime(state.audioTime) } : {}),
     // Set when a submission failed (offline, 429): the answers wait here,
     // past the deadline if need be, until they are submitted.
     ...(state.submitPending ? { submitPending: true } : {}),
@@ -229,7 +232,15 @@ export function practiceFromSnapshot(snapshot) {
     phaseRemaining: cleanRemaining(snapshot?.phaseRemaining),
     checks: new Map(cleanChecks(snapshot?.checks)),
     sectionMs: cleanSectionMs(snapshot?.sectionMs),
+    audioTime: mode === 'practice' ? 0 : cleanAudioTime(snapshot?.audioTime),
   };
+}
+
+/** Seconds into a listening part: 0–6 h, to a tenth, anything else 0. */
+function cleanAudioTime(value) {
+  const seconds = Number(value);
+  if (!Number.isFinite(seconds) || seconds <= 0) return 0;
+  return Math.floor(Math.min(6 * 3600, seconds) * 10) / 10;
 }
 
 /** Rebuild the answers map from a stored snapshot. */

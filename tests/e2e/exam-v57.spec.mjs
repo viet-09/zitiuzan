@@ -86,6 +86,64 @@ test.describe('real mode', () => {
     expect(await snapshot(page)).toBeNull();
   });
 
+  test('v58: listening plays once across a reload, and an interrupted recording can go on from where it stopped', async ({ page }) => {
+    await setUp(page, 'account');
+    await routeExam(page);
+    // A 30-second silent recording in place of the release's mp3.
+    const rate = 8000;
+    const seconds = 30;
+    const wav = Buffer.alloc(44 + rate * seconds, 128);
+    wav.write('RIFF', 0); wav.writeUInt32LE(36 + rate * seconds, 4); wav.write('WAVEfmt ', 8);
+    wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(rate, 24);
+    wav.writeUInt32LE(rate, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(rate * seconds, 40);
+    // Served with byte ranges, as the release host does, so the recording is seekable.
+    await page.route('https://github.com/**', (route) => {
+      const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range || '');
+      if (!range) return route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'accept-ranges': 'bytes' }, body: wav });
+      const from = Number(range[1]);
+      const to = range[2] ? Math.min(Number(range[2]), wav.length - 1) : wav.length - 1;
+      return route.fulfill({ status: 206, contentType: 'audio/wav', headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${to}/${wav.length}` }, body: wav.subarray(from, to + 1) });
+    });
+    // As on a phone: no sound before the learner presses the start button.
+    await page.addInitScript(() => {
+      const play = HTMLMediaElement.prototype.play;
+      document.addEventListener('click', (event) => { if (event.target.closest?.('[data-action="exam-audio-start"]')) window.__pressedPlay = true; }, true);
+      HTMLMediaElement.prototype.play = function playAfterPress() {
+        return window.__pressedPlay ? play.call(this) : Promise.reject(new DOMException('autoplay', 'NotAllowedError'));
+      };
+    });
+    // A sitting this tab was taking, in 聴解, the recording heard up to 12 s.
+    await seedSitting(page, { phaseIndex: 1, phaseDeadline: Date.now() + 40 * 60_000, activeSectionId: 'listening', answers: [['listening:問題1:1', 0]], audioTime: 12 });
+    await page.goto('/#/exam');
+    await expect(page.locator('.exam-timer-phase')).toContainText('聴解');
+    const start = page.locator('[data-action="exam-audio-start"]');
+    await expect(start).toHaveText('▶ Nghe tiếp');
+    await expect(page.locator('[data-exam-audio-status]')).toContainText('không nghe lại đoạn đã qua');
+    await start.click();
+    await expect(start).toHaveCount(0);
+    // It goes on from 12 s, never from the start.
+    await page.waitForFunction(() => document.querySelector('audio[data-exam-audio]')?.currentTime >= 12);
+    expect(await page.evaluate(() => document.querySelector('audio[data-exam-audio]').currentTime)).toBeGreaterThanOrEqual(12);
+    // Interrupted (a call): playing on by itself is refused, so a button says how to go on.
+    await page.evaluate(() => {
+      const el = document.querySelector('audio[data-exam-audio]');
+      el.play = () => Promise.reject(new DOMException('interrupted', 'NotAllowedError'));
+      el.pause();
+    });
+    await expect(page.locator('[data-action="exam-audio-start"]')).toHaveText('▶ Phát tiếp');
+    await expect(page.locator('[data-exam-audio-status]')).toContainText('Âm thanh bị dừng ngoài ý muốn');
+    // The button survives a repaint (an answer) and plays on from the same place.
+    await page.locator('.quiz-question[data-key="listening:問題1:2"] [data-action="quiz-option"][data-idx="1"]').click();
+    const resume = page.locator('[data-action="exam-audio-start"]');
+    await expect(resume).toHaveText('▶ Phát tiếp');
+    await resume.click();
+    await expect(resume).toHaveCount(0);
+    expect(await page.evaluate(() => document.querySelector('audio[data-exam-audio]').currentTime)).toBeGreaterThanOrEqual(12);
+    // The snapshot keeps the high-water mark for the next reload.
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    expect((await snapshot(page)).audioTime).toBeGreaterThanOrEqual(12);
+  });
+
   test('when the language clock runs out the part is handed in by itself', async ({ page }) => {
     await setUp(page, 'account');
     await routeExam(page);

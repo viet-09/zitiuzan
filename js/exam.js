@@ -107,6 +107,7 @@ const initialExamState = () => ({
   sectionMs: {},            // time spent per content section
   lastTick: 0,
   audioStarted: false,      // real mode: the one playthrough has begun
+  audioInterrupted: false,  // real mode (v58): it stopped and could not play on by itself
   overtime: false,          // practice: the phase's suggested time is up
   resultContent: null,      // the sitting's questions, for the results screen
   resultMeta: null,         // { level, sitting, mode } of the results on screen
@@ -201,6 +202,7 @@ function sittingSnapshot(extra = {}) {
     phaseRemaining: currentRemaining(),
     checks: state.checks,
     sectionMs: state.sectionMs,
+    audioTime: state.audioMaxTime,
     ...extra,
   });
 }
@@ -245,6 +247,7 @@ function resetForNewExam(mode = 'real') {
   state.sectionMs = {};
   state.lastTick = Date.now();
   state.audioStarted = false;
+  state.audioInterrupted = false;
   state.overtime = false;
   state.reviewAdded = null;
   state.resultNotice = '';
@@ -329,8 +332,11 @@ async function restoreFromSession(snapshot, token) {
     state.checksUnavailable = '';
     state.sectionMs = { ...extra.sectionMs };
     state.lastTick = Date.now();
-    // Real mode: the start button comes back in case the browser blocks the autoplay.
+    // Real mode: the start button comes back in case the browser blocks the autoplay,
+    // and (v58) the recording goes on from where it had played to, never from the start.
     state.audioStarted = false;
+    state.audioInterrupted = false;
+    state.audioMaxTime = extra.audioTime;
     state.overtime = false;
     state.reviewAdded = null;
     if (state.mode === 'practice') {
@@ -564,12 +570,23 @@ function installSeekGuard(el) {
   if (state.mode === 'practice') return;
   // Started once sound really plays ('playing'), not on a play() that a browser refused.
   el.addEventListener('playing', () => {
-    if (state.audioStarted) return;
-    state.audioStarted = true;
+    const resumed = state.audioInterrupted;
+    state.audioInterrupted = false;
     rootEl?.querySelector('[data-exam-audio-start]')?.remove();
+    if (state.audioStarted && !resumed) return;
+    state.audioStarted = true;
     const status = rootEl?.querySelector('[data-exam-audio-status]');
     if (status) status.textContent = 'Đang phát — như thi thật, không dừng hay tua lại được.';
   });
+  // v58: never behind what was already heard — also after a reload, where the element starts
+  // at 0 (iOS loads nothing before play, so the clamp runs again when playback begins).
+  const ahead = () => {
+    if (state.audioMaxTime > 0 && el.currentTime + 0.5 < state.audioMaxTime) {
+      try { el.currentTime = state.audioMaxTime; } catch { /* not seekable yet: 'play' tries again */ }
+    }
+  };
+  el.addEventListener('loadedmetadata', ahead);
+  el.addEventListener('play', ahead);
   el.addEventListener('timeupdate', () => {
     const bar = rootEl?.querySelector('[data-exam-audio-progress]');
     if (!bar || !Number.isFinite(el.duration) || el.duration <= 0) return;
@@ -580,9 +597,15 @@ function installSeekGuard(el) {
   });
   // The real exam never stops the recording: a pause from outside the page (a media
   // key, the OS) is answered by playing on.
+  // v58: when it cannot play on by itself (an iPhone during a call or after Siri), a
+  // "Phát tiếp" button goes on from where it stopped — the old status pointed to a button
+  // that was not there.
   el.addEventListener('pause', () => {
     if (state.audioStarted && !el.ended && state.view === 'taking' && !state.paused) {
       el.play().catch(() => {
+        state.audioInterrupted = true;
+        const live = rootEl?.querySelector('.exam-audio-live');
+        if (live && !live.querySelector('[data-exam-audio-start]')) live.insertAdjacentHTML('afterbegin', AUDIO_RESUME_BUTTON);
         const status = rootEl?.querySelector('[data-exam-audio-status]');
         if (status) status.textContent = 'Âm thanh bị dừng ngoài ý muốn — bấm "Phát tiếp" để nghe tiếp từ chỗ đang dừng.';
       });
@@ -613,7 +636,7 @@ function applyAudioState(saved) {
   el.volume = audioVolume;
   installSeekGuard(el);
   if (saved) {
-    el.currentTime = saved.currentTime;
+    el.currentTime = Math.max(saved.currentTime, state.mode === 'practice' ? 0 : state.audioMaxTime);
     state.audioMaxTime = Math.max(state.audioMaxTime, saved.maxTime || 0);
     if (!saved.paused) el.play().catch(() => { /* autoplay may be blocked — controls remain visible */ });
   }
@@ -1119,21 +1142,27 @@ function renderAudioPlayer() {
   }
   // Real mode: one playthrough, no pause or rewind — only start (browsers need a press
   // before sound) and volume. The progress bar shows where the recording is.
+  const resumingAudio = state.audioMaxTime > 0 || state.audioPartIndex > 0;
   return `
     <div class="exam-audio-player" data-audio-mode="real">
       <audio data-exam-audio preload="auto" src="${esc(src)}"></audio>
       <div class="exam-audio-live">
-        ${state.audioStarted ? '' : '<button type="button" class="complete-modal-btn" data-action="exam-audio-start" data-exam-audio-start>▶ Bắt đầu phần nghe</button>'}
+        ${state.audioInterrupted ? AUDIO_RESUME_BUTTON : state.audioStarted ? '' : `<button type="button" class="complete-modal-btn" data-action="exam-audio-start" data-exam-audio-start>${resumingAudio ? '▶ Nghe tiếp' : '▶ Bắt đầu phần nghe'}</button>`}
         <div class="exam-audio-progress" role="progressbar" aria-label="Tiến độ phần nghe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-exam-audio-progress><span></span></div>
         <label class="exam-audio-volume"><span>Âm lượng</span><input type="range" min="0" max="100" step="5" value="${Math.round(audioVolume * 100)}" data-exam-volume aria-label="Âm lượng phần nghe"></label>
       </div>
-      <p class="exam-audio-hint" data-exam-audio-status aria-live="polite">${state.audioStarted
-        ? 'Đang phát — như thi thật, không dừng hay tua lại được.'
-        : 'Như thi thật: âm thanh phát một lần, liên tục, không dừng hay tua lại.'}${esc(partHint)}</p>
+      <p class="exam-audio-hint" data-exam-audio-status aria-live="polite">${state.audioInterrupted
+        ? 'Âm thanh bị dừng ngoài ý muốn — bấm "Phát tiếp" để nghe tiếp từ chỗ đang dừng.'
+        : state.audioStarted
+          ? 'Đang phát — như thi thật, không dừng hay tua lại được.'
+          : resumingAudio
+            ? 'Phần nghe đi tiếp từ chỗ đã phát tới — như thi thật, không nghe lại đoạn đã qua.'
+            : 'Như thi thật: âm thanh phát một lần, liên tục, không dừng hay tua lại.'}${esc(partHint)}</p>
     </div>`;
 }
 
 let audioVolume = 1;
+const AUDIO_RESUME_BUTTON = '<button type="button" class="complete-modal-btn" data-action="exam-audio-start" data-exam-audio-start>▶ Phát tiếp</button>';
 
 function renderPausedPanel() {
   return `
