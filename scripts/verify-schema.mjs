@@ -142,6 +142,45 @@ function reportStudyState(state) {
   if (problems.length) process.exitCode = 1;
 }
 
+// 20261219180000_activity_sync: every device's study activity, and the one-pass study state
+// merge that keeps removals. The v53 client works without it (each device shows its own
+// activity, with a note), so missing pieces are reported; a browser able to write the
+// activity table directly is a problem either way.
+const activitySyncQuery = `json_build_object(
+    'has_activity_table', to_regclass('public.user_activity_days') is not null,
+    'has_activity_rpc', to_regprocedure('public.merge_activity_days(text,jsonb)') is not null,
+    'activity_rls', coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.user_activity_days')), false),
+    'browser_can_write_activity', (select coalesce(json_agg(grant_row.role_priv order by grant_row.role_priv), '[]'::json)
+      from (select role || ':' || priv as role_priv
+        from unnest(array['anon', 'authenticated']) as role, unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) as priv
+        where coalesce(has_table_privilege(role, to_regclass('public.user_activity_days'), priv), false)) as grant_row),
+    'anon_can_read_activity', coalesce(has_table_privilege('anon', to_regclass('public.user_activity_days'), 'SELECT'), false),
+    'anon_can_merge_activity', coalesce(has_function_privilege('anon', to_regprocedure('public.merge_activity_days(text,jsonb)'), 'execute'), false),
+    'study_state_merge_keeps_removals', coalesce((select pg_get_functiondef(to_regprocedure('public.study_state_merge(jsonb,jsonb,bigint)')) not like '%7776000000%'), false)
+  )`;
+
+/** Human-readable problems in the `activity_sync` object; empty when all is well. */
+function activitySyncProblems(state) {
+  if (!state) return ['activity sync checks missing from the result'];
+  const problems = [];
+  for (const key of ['has_activity_table', 'has_activity_rpc', 'activity_rls', 'study_state_merge_keeps_removals']) {
+    if (!state[key]) problems.push(`${key}: apply supabase/migrations/20261219180000_activity_sync.sql`);
+  }
+  if (Array.isArray(state.browser_can_write_activity) && state.browser_can_write_activity.length) {
+    problems.push(`browser_can_write_activity: ${state.browser_can_write_activity.join(', ')}`);
+  }
+  if (state.anon_can_read_activity) problems.push('anon_can_read_activity: revoke select on user_activity_days from anon');
+  if (state.anon_can_merge_activity) problems.push('anon_can_merge_activity: revoke execute on merge_activity_days from anon');
+  return problems;
+}
+
+function reportActivitySync(state) {
+  const problems = activitySyncProblems(state);
+  console.log('ACTIVITY SYNC (20261219180000):', problems.length ? 'PROBLEMS' : 'OK');
+  for (const problem of problems) console.log('  -', problem);
+  if (problems.length) process.exitCode = 1;
+}
+
 function reportSecurity(security) {
   const problems = securityProblems(security);
   console.log('SECURITY (20261219090000):', problems.length ? 'PROBLEMS' : 'OK');
@@ -164,7 +203,8 @@ const verificationQuery = `
     'has_leaderboard_avatar_rpc', to_regprocedure('public.get_leaderboard_avatar(uuid)') is not null,
     'security', ${securityQuery},
     'fsrs_streak', ${fsrsStreakQuery},
-    'study_state', ${studyStateQuery}
+    'study_state', ${studyStateQuery},
+    'activity_sync', ${activitySyncQuery}
   ) as verification;
 `;
 
@@ -183,6 +223,7 @@ if (env.SUPABASE_PAT) {
   reportSecurity(row?.verification?.security);
   reportFsrsStreak(row?.verification?.fsrs_streak);
   reportStudyState(row?.verification?.study_state);
+  reportActivitySync(row?.verification?.activity_sync);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -219,5 +260,7 @@ if (env.SUPABASE_PAT) {
   reportFsrsStreak(fsrsStreak.rows[0].state);
   const studyState = await client.query(`select ${studyStateQuery} as state;`);
   reportStudyState(studyState.rows[0].state);
+  const activitySync = await client.query(`select ${activitySyncQuery} as state;`);
+  reportActivitySync(activitySync.rows[0].state);
   await client.end();
 }

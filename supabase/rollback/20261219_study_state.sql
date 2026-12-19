@@ -3,7 +3,8 @@
 -- production. v52 clients keep working afterwards: they find merge_study_state
 -- missing and keep the study state on each device, as before v52, without
 -- showing an error. Roll this back before 20261219_fsrs_streak.sql, whose
--- rest-day column the v52 leaderboard reads.
+-- rest-day column the v52 leaderboard reads, and after 20261219_activity_sync.sql
+-- (roll that one back first).
 --
 -- What is lost: the study state stored for each learner (bookmarks, Sổ lỗi sai
 -- progress, resume point, listening speed, recent searches, review settings).
