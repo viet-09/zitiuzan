@@ -259,8 +259,11 @@ test('the app shell stays small: no book data, page scans or cosmetic skins', ()
   // uncompressed) must open offline too; 2.75 MB since v57, whose mock exam scoring, results,
   // progress chart and pass estimate (~90 KB uncompressed with their styles) must open
   // offline too; 2.8 MB since v58, whose tutor context, practice questions and their
-  // styles (~30 KB uncompressed) must open offline too. Still no data, scans or skins.
-  assert.ok(bytes < 2_800_000, `app shell is ${bytes} bytes`);
+  // styles (~30 KB uncompressed) must open offline too; 2.9 MB since v59, whose exam
+  // readiness, weekly report and achievements (models, views and styles: ~85 KB
+  // uncompressed, none of it on the first screen) must open offline too. Still no data,
+  // scans or skins.
+  assert.ok(bytes < 2_900_000, `app shell is ${bytes} bytes`);
   for (const url of shell) assert.doesNotMatch(url, /data\/book\/|assets\/pets\/skins\/|\.png$(?<!icons\/[\w-]+\.png)/);
 });
 

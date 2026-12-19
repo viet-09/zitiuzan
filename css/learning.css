@@ -1360,3 +1360,142 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 @media (prefers-reduced-motion: reduce) {
     .tutor-context-chip summary::after { transition: none; }
 }
+
+/* --- v59: exam readiness, weekly report, achievements -------------------------------- */
+/* Level colours: muted for no data, warm for "keep going", green for firm. The level is always
+   written out too, so colour never carries meaning alone. */
+[data-level='unknown'] { --level: var(--text-muted); }
+[data-level='low'] { --level: var(--accent-red); }
+[data-level='building'] { --level: var(--cat-listening); }
+[data-level='solid'], [data-level='strong'] { --level: var(--accent-green); }
+.readiness-pips { display: inline-flex; gap: 3px; vertical-align: middle; }
+.readiness-pips > span { width: 10px; height: 10px; border: 1.5px solid var(--level, var(--text-primary)); border-radius: 50%; }
+.readiness-pips > span.is-on { background: var(--level, var(--text-primary)); }
+
+.readiness-band { display: grid; gap: 6px; margin: 0 0 16px; padding: 14px 16px; border: 1px solid var(--border-color); border-left: 4px solid var(--text-primary); background: var(--bg-card); }
+.readiness-band__label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; }
+.readiness-band__kicker { color: var(--text-muted); font: 700 .68rem/1.3 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; }
+.readiness-band__label strong { font: 900 clamp(1.5rem, 5vw, 2rem)/1.1 var(--font-display); }
+.readiness-band .readiness-pips > span { width: 12px; height: 12px; border-color: var(--text-primary); }
+.readiness-band .readiness-pips > span.is-on { background: var(--text-primary); }
+.readiness-band__summary { margin: 0; max-width: 64ch; font: 400 .98rem/1.55 var(--font-serif); }
+.readiness-band__note { margin: 0; color: var(--text-muted); font: 500 .82rem/1.5 var(--font-sans); }
+
+.readiness-skills { display: grid; gap: 0; margin: 0 0 16px; padding: 0; list-style: none; border-top: 1px solid var(--border-color); }
+@media (min-width: 900px) { .readiness-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; } }
+.readiness-skill { min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--border-color); }
+.readiness-skill__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 3px; }
+.readiness-skill__name { font: 800 1rem/1.3 var(--font-sans); }
+.readiness-skill__level { color: var(--level); font: 700 .8rem/1.3 var(--font-sans); }
+[data-level='unknown'] .readiness-skill__level { font-weight: 600; }
+.readiness-skill__reason { margin: 0; color: var(--text-secondary); font: 400 .9rem/1.5 var(--font-serif); overflow-wrap: anywhere; }
+
+.readiness-next__title { margin: 0 0 8px; font: 800 1rem/1.3 var(--font-sans); }
+.readiness-actions { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.readiness-action {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; min-height: 52px; padding: 10px 14px;
+    border: 1px solid var(--border-dark); background: var(--bg-card); color: var(--text-primary); text-decoration: none;
+}
+.readiness-action strong { font: 800 .95rem/1.3 var(--font-sans); }
+.readiness-action > span:not(.readiness-action__go) { grid-column: 1; color: var(--text-muted); font: 500 .82rem/1.4 var(--font-sans); }
+.readiness-action__go { grid-column: 2; grid-row: 1 / span 2; font-size: 1.2rem; }
+.readiness-action:hover { border-color: var(--accent-red); }
+.readiness-basis summary, .weekly-report summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font: 700 .85rem/1.3 var(--font-sans); }
+.readiness-basis ul { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 70ch; color: var(--text-secondary); font: 400 .88rem/1.55 var(--font-serif); }
+
+/* Dashboard: the band below today's session. */
+.progress-band { display: grid; gap: 14px; margin: 0 0 24px; }
+.readiness-mini, .week-recap { min-width: 0; padding: 14px 16px; border: 1px solid var(--border-color); background: var(--bg-card); }
+.readiness-mini__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.readiness-mini__head .eyebrow { margin: 0; }
+.readiness-mini__title { margin: 0; font: 900 1.35rem/1.2 var(--font-display); }
+.readiness-mini__skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; margin: 10px 0; padding: 0; list-style: none; }
+.readiness-mini__skills li { display: grid; gap: 2px; min-width: 0; padding: 6px 8px; border-left: 3px solid var(--level); background: var(--bg-page); }
+.readiness-mini__skills span { font: 700 .78rem/1.2 var(--font-sans); }
+.readiness-mini__skills strong { color: var(--text-secondary); font: 600 .78rem/1.25 var(--font-sans); }
+.readiness-mini__next { margin: 0; font: 500 .9rem/1.5 var(--font-sans); }
+.readiness-mini__next a { color: var(--accent-red); font-weight: 700; text-underline-offset: 3px; }
+.readiness-mini__more { margin-top: 2px; }
+
+.week-recap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; border-left: 4px solid var(--accent-green); }
+.week-recap__text { flex: 1 1 280px; min-width: 0; }
+.week-recap__text .eyebrow { margin-bottom: 4px; }
+.week-recap__title { margin: 0 0 4px; font: 800 1.05rem/1.3 var(--font-sans); overflow-wrap: anywhere; }
+.week-recap__line { margin: 0; color: var(--text-secondary); font: 400 .9rem/1.5 var(--font-serif); overflow-wrap: anywhere; }
+.week-recap__line a { color: var(--accent-red); font-weight: 700; }
+.week-recap__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.week-recap__dismiss { min-height: 44px; color: var(--text-muted); font: 600 .85rem/1.2 var(--font-sans); }
+
+/* Stats: the weekly report. */
+.weekly-report__head { display: grid; gap: 8px; }
+.weekly-report__nav { display: flex; align-items: center; gap: 8px; }
+.week-nav-btn {
+    flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--border-dark);
+    background: var(--bg-card); color: var(--text-primary); font: 700 1.1rem/1 var(--font-sans); cursor: pointer;
+}
+.week-nav-btn:disabled { border-color: var(--border-color); color: var(--text-muted); cursor: default; opacity: .7; }
+.weekly-report__range { flex: 1 1 auto; min-width: 0; margin: 0; text-align: center; font: 500 .9rem/1.35 var(--font-sans); }
+.weekly-report__range strong { display: block; font: 800 1rem/1.3 var(--font-sans); }
+.weekly-report__empty { margin: 0 0 12px; max-width: 64ch; color: var(--text-secondary); font: 400 .95rem/1.55 var(--font-serif); }
+.weekly-report__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin: 0 0 14px; border-top: 1px solid var(--border-color); }
+.weekly-report__grid > div { min-width: 0; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--border-color); }
+.weekly-report__grid dt { color: var(--text-muted); font: 700 .68rem/1.3 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; }
+.weekly-report__grid dd { margin: 4px 0 0; font: 900 1.3rem/1.2 var(--font-display); font-variant-numeric: lining-nums; overflow-wrap: anywhere; }
+.weekly-report__grid dd small { color: var(--text-muted); font: 600 .78rem/1.2 var(--font-sans); }
+.week-delta { display: inline-block; margin-left: 4px; padding: 1px 6px; border: 1px solid var(--border-color); color: var(--text-secondary); font: 700 .72rem/1.4 var(--font-sans); white-space: nowrap; }
+.week-delta[data-trend='up'] { border-color: var(--accent-green-border); color: var(--accent-green); }
+.weekly-report__skills { margin: 0 0 14px; }
+.weekly-report__skills table { min-width: 0; }
+.weekly-report__notes { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.weekly-report__notes li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--border-color); font: 400 .92rem/1.5 var(--font-serif); overflow-wrap: anywhere; }
+.weekly-report__notes strong { font: 700 .72rem/1.3 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.weekly-report__notes a { color: var(--accent-red); font-weight: 700; }
+.weekly-report__share { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.weekly-report__share-note, .weekly-report__status { margin: 0; color: var(--text-muted); font: 500 .8rem/1.4 var(--font-sans); }
+.weekly-report__status:empty { display: none; }
+.weekly-report__text { flex: 1 1 100%; width: 100%; padding: 8px; border: 1px solid var(--border-dark); background: var(--bg-card); color: var(--text-primary); font: 500 .85rem/1.5 var(--font-sans); }
+
+/* Profile: achievements. */
+.achievements { margin: 24px 0; }
+.achievements__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.achievements__count { margin: 0; color: var(--text-muted); font: 600 .9rem/1.3 var(--font-sans); }
+.achievements__count strong { color: var(--text-primary); font: 900 1.2rem/1 var(--font-display); }
+.achievements__help { margin: 4px 0 10px; color: var(--text-muted); font: 400 .88rem/1.5 var(--font-serif); }
+.achievements__group { margin: 14px 0 6px; color: var(--text-muted); font: 700 .7rem/1.3 var(--font-sans); letter-spacing: .1em; text-transform: uppercase; }
+.achievement-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.achievement { display: flex; gap: 10px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border-color); background: var(--bg-card); }
+.achievement__mark {
+    display: inline-grid; place-items: center; flex: none; width: 2.4rem; height: 2.4rem; border: 2px solid var(--border-color); border-radius: 50%;
+    color: var(--text-muted); font: 900 1.05rem/1 var(--font-jp);
+}
+.achievement[data-earned='true'] { border-color: var(--accent-green-border); }
+.achievement[data-earned='true'] .achievement__mark { border-color: var(--accent-green); color: var(--accent-green); transform: rotate(-8deg); }
+.achievement__body { display: grid; gap: 3px; min-width: 0; }
+.achievement__title { font: 800 .9rem/1.3 var(--font-sans); overflow-wrap: anywhere; }
+.achievement[data-earned='false'] .achievement__title { color: var(--text-secondary); }
+.achievement__detail { color: var(--text-muted); font: 400 .8rem/1.4 var(--font-sans); overflow-wrap: anywhere; }
+.achievement__state { color: var(--text-muted); font: 700 .72rem/1.3 var(--font-sans); }
+.achievement[data-earned='true'] .achievement__state { color: var(--accent-green); }
+.achievement__progress { width: 100%; height: 6px; accent-color: var(--text-muted); }
+
+/* One quiet toast. Clicks pass through it except on its link and close button, so it never
+   blocks the page under it; it fades in only when motion is welcome. */
+.achievement-toast {
+    position: fixed; z-index: 1090; left: 16px; bottom: 24px; display: flex; align-items: center; gap: 10px;
+    width: min(380px, calc(100vw - 32px)); padding: 10px 6px 10px 12px; border: 1px solid var(--border-dark); border-left: 4px solid var(--accent-green);
+    background: var(--bg-card); color: var(--text-primary); box-shadow: 0 4px 0 rgba(20, 18, 16, .08); pointer-events: none;
+    animation: achievement-in .3s ease both;
+}
+.achievement-toast.is-still { animation: none; }
+.achievement-toast__mark { display: inline-grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border: 2px solid var(--accent-green); border-radius: 50%; color: var(--accent-green); font: 900 .95rem/1 var(--font-jp); }
+.achievement-toast__text { display: grid; gap: 1px; flex: 1 1 auto; min-width: 0; }
+.achievement-toast__text strong { font: 800 .92rem/1.25 var(--font-sans); overflow-wrap: anywhere; }
+.achievement-toast__text > span:not(.sr-only) { color: var(--text-muted); font: 500 .78rem/1.35 var(--font-sans); }
+.achievement-toast__link, .achievement-toast__close { pointer-events: auto; }
+.achievement-toast__link { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: var(--accent-red); font: 700 .85rem/1 var(--font-sans); }
+.achievement-toast__close { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--text-muted); font: 400 1.4rem/1 var(--font-sans); cursor: pointer; }
+@keyframes achievement-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1099px) { .achievement-toast { bottom: calc(var(--bottom-nav-height) + 14px + env(safe-area-inset-bottom, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .achievement-toast { animation: none; } .achievement[data-earned='true'] .achievement__mark { transform: none; } }
+/* The preview's profile: achievements below the sign-in page. */
+.account-required + .achievements { max-width: 760px; }

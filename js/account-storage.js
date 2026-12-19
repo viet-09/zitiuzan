@@ -49,6 +49,8 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_dictation_v1',
   // Study state changes not yet merged on the server, per learner (js/study-state-sync.js).
   'n2_study_state_v1',
+  // v59: the achievements this device has announced and the weekly recap dismissed (js/achievements.js).
+  'n2_progress_marks_v1',
 ]);
 
 /** js/study-state-sync.js: per learner, the changes not yet on the server and what was last synced. */

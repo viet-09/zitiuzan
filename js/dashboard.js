@@ -42,8 +42,11 @@ import { activityLog } from './activity-log.js';
 import { currentStreakView } from './streak-view.js';
 import { streakStatMarkup } from './streak.js';
 import { isPreview } from './preview-mode.js';
+import { installAchievementWatch } from './achievement-watch.js';
 
 installResumeTracking();
+// v59: achievements are checked after study, in a module loaded only then.
+installAchievementWatch();
 
 /** Nothing recorded yet: no exam, no answer with evidence, no finished lesson. */
 function hasNoEvidence() {
@@ -122,6 +125,7 @@ export function renderDashboard(root) {
     <h2 class="sr-only" data-route-heading>Tổng quan học tập</h2>
     <section class="onboarding" id="onboarding" aria-labelledby="onboarding-title" hidden></section>
     <section class="learning-hub" id="learning-hub" aria-labelledby="learning-hub-title"></section>
+    <div class="progress-band" id="progress-band" hidden></div>
     <section class="plan-band" id="plan-band" aria-labelledby="plan-band-title"></section>
     <section class="stats-bar" id="dash-stats" aria-label="Tiến độ học"></section>
     <section class="curriculum-overview" id="curriculum-overview" aria-labelledby="curriculum-overview-title"></section>
@@ -140,9 +144,26 @@ export function renderDashboard(root) {
   renderPlanBand(document.getElementById('plan-band')); // features: exam plan + daily goal band
   renderCurriculumOverview(data);
   bindEvents(data);
+  mountProgressBand();
   return {
     preserveScroll: restoreDashboardPosition(root),
   };
+}
+
+/**
+ * v59: last week's recap and the exam-readiness card, below today's session. Their code
+ * (js/progress-views.js) loads after the first paint, so the first screen carries none of it;
+ * a new learner with nothing recorded yet sees neither.
+ */
+function mountProgressBand() {
+  const band = document.getElementById('progress-band');
+  if (!band || hasNoEvidence()) return;
+  import('./progress-views.js').then((views) => {
+    if (!band.isConnected) return;
+    views.mountDashboardProgress(band, {
+      onDismiss: () => document.getElementById('learning-hub-title')?.focus({ preventScroll: true }),
+    });
+  }).catch((error) => console.warn('[progress] dashboard cards failed:', error?.message || error));
 }
 
 export function renderCurriculum(root, categoryId = '') {

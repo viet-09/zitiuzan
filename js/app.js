@@ -53,7 +53,10 @@ const renderTutor = accountRoute('tutor', lazyRoute(() => import('./tutor.js'), 
 const renderVoice = accountRoute('voice', lazyRoute(() => import('./voice.js'), 'renderVoice', { skeleton: 'chat' }));
 const renderLeaderboard = accountRoute('leaderboard', lazyRoute(() => import('./leaderboard.js'), 'renderLeaderboard', { skeleton: 'list' }));
 const renderExam = accountRoute('exam', lazyRoute(loadExam, 'renderExam'));
-const renderProfilePage = accountRoute('profile', lazyRoute(() => import('./profile-page.js'), 'renderProfilePage'));
+// v59: in preview the profile is the sign-in page with this tab's achievements under it.
+const profilePreview = lazyRoute(() => import('./profile-page.js'), 'renderPreviewProfile');
+const profileAccount = accountRoute('profile', lazyRoute(() => import('./profile-page.js'), 'renderProfilePage'));
+const renderProfilePage = (root, ...args) => (isPreview() ? profilePreview(root, ...args) : profileAccount(root, ...args));
 const renderReview = accountRoute('review', lazyRoute(() => import('./review.js'), 'renderReview', { skeleton: 'list' }));
 const renderStudySession = accountRoute('session', lazyRoute(loadSessionPage, 'renderStudySession'));
 const renderPlacement = lazyRoute(loadSessionPage, 'renderPlacement');

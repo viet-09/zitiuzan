@@ -13,6 +13,8 @@ import { flushBeforeSignOut } from './sync.js';
 import { clearExamSession } from './exam-session.js';
 import { profileStreakMarkup } from './streak-view.js';
 import { syncStatusMarkup, wireSyncStatus } from './settings-dialog.js';
+import { renderAccountRequired } from './auth-gate.js';
+import { achievementsFrom, progressInputs, renderAchievementsSection } from './progress-views.js';
 
 let profilePreviewMotion = null;
 let stopSyncStatus = null;
@@ -57,6 +59,16 @@ export function renderProfilePage(root) {
   };
 }
 
+/**
+ * v59: in preview the profile is the "needs an account" page, with this tab's achievements
+ * below it (worked out from the preview's in-memory study, kept nowhere).
+ */
+export function renderPreviewProfile(root) {
+  const result = renderAccountRequired(root, 'profile');
+  root.querySelector('.account-required')?.insertAdjacentHTML('afterend', renderAchievementsSection(achievementsFrom(progressInputs()), { preview: true }));
+  return result;
+}
+
 async function paint(el) {
   if (!el) return;
   await supabaseReady();
@@ -82,6 +94,7 @@ async function paint(el) {
       <button type="button" class="study-btn${user ? ' profile-page__signout' : ''}" data-action="${user ? 'sign-out' : 'sign-in'}">${user ? 'Đăng xuất' : 'Đăng nhập bằng Google để đồng bộ'}</button>
     </div>
     ${user ? syncStatusMarkup() : ''}
+    ${renderAchievementsSection(achievementsFrom(progressInputs()))}
 
     <section class="pet-customizer" aria-labelledby="pet-customizer-heading">
       <h2 id="pet-customizer-heading" class="subheading">Bạn đồng hành</h2>
