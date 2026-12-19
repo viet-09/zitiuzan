@@ -15,6 +15,7 @@ import { ensureLessonContent } from './book-content.js?v=57';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
+import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
 import {
   GRAMMAR_MODES, GRAMMAR_ROUND_SIZE, MODE_JLPT, MODE_LABEL, TAG_LABEL, buildGrammarIndex, buildRound, checkOrder,
   clozeBlanks, comparePairs, dueGrammarReviews, pickPool, plain, reviewInput, reviewsByKey, summarizeRound,
@@ -231,6 +232,42 @@ function verdictText(item, answer) {
     : `<strong>Chưa đúng.</strong> Đáp án: <span lang="ja">${escapeHtml(right)}</span>.`;
 }
 
+// v58: a wrong answer can be taken to the tutor, which opens in "gợi ý thay vì đáp án" mode.
+installTutorLinks();
+
+/** The drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
+export function grammarTutorFocus(item, answer) {
+  const pattern = item.pattern || {};
+  const tag = (value) => TAG_LABEL[value]?.jp || String(value ?? '');
+  let prompt = '';
+  let options = [];
+  let chosen = '';
+  let right = '';
+  if (item.mode === 'cloze') {
+    prompt = `${item.before}（　）${item.after}`;
+    options = item.options;
+    chosen = answer?.selected >= 0 ? item.options[answer.selected] : '';
+    right = item.options[item.correctIndex];
+  } else if (item.mode === 'order') {
+    prompt = `Sắp xếp thành câu: ${item.prefix}［${item.chunks.map((chunk) => chunk.markup).join(' / ')}］${item.suffix}`;
+    right = `${item.prefix}${item.chunks.map((chunk) => chunk.markup).join('')}${item.suffix}`;
+  } else {
+    prompt = `Trước mẫu ${pattern.label || ''} là thể nào? ＿＿＋${pattern.tail || ''}`;
+    options = (item.options || []).map(tag);
+    chosen = answer?.selected >= 0 ? tag(item.options[answer.selected]) : '';
+    right = tag(item.answer);
+  }
+  return {
+    key: `grammar:${item.mode}:${pattern.key || pattern.label || ''}`.slice(0, 100),
+    kind: `grammar-${item.mode}`,
+    prompt, options, chosen, answer: right, source: 'book',
+    gloss: [pattern.label, pattern.meaningVi || pattern.meaningEn].filter(Boolean).join(': '),
+    explanation: pattern.connection ? `Cách nối trong sách: ${pattern.connection}` : '',
+    lessonId: pattern.lessonId,
+    label: `Mẫu ${pattern.label || ''}`,
+  };
+}
+
 function feedbackMarkup(item, answer, { index, pairs, compareOpen }) {
   if (!answer) return '';
   const pattern = item.pattern;
@@ -255,6 +292,7 @@ function feedbackMarkup(item, answer, { index, pairs, compareOpen }) {
   } else {
     parts.push(`<p class="gq-compare-toggle"><a class="learn-link" href="#/lesson/${encodeURIComponent(pattern.lessonId)}">Mở bài ${escapeHtml(lessonPlace(pattern.lessonId))}</a></p>`);
   }
+  if (!answer.correct) parts.push(`<p class="gq-tutor">${tutorLinkMarkup({ focus: grammarTutorFocus(item, answer), origin: 'drill', socratic: true }, 'Hỏi gia sư về lỗi này')}</p>`);
   return `<div class="quiz-explain gq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-gq-feedback>${parts.join('')}</div>`;
 }
 

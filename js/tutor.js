@@ -1,6 +1,14 @@
 // js/tutor.js
-// AI text tutor chat: renders inside #app, persists conversation via store.js,
-// drives Gemini through gemini.js, and renders Japanese via furigana.js.
+// AI text tutor chat: renders inside #app (or a sheet, js/tutor-context.js), persists
+// the conversation via store.js, and renders Japanese via furigana.js.
+//
+// v58: the tutor never writes its own prompt. Each turn names a mode and sends the
+// structured context built by js/tutor-context.js (the item asked about, the lesson,
+// recent mistakes, the learner's note, preferences); gemini-proxy builds the prompt.
+// The learner sees what was sent ("Gia sư đang xem: …") and can remove any part of it.
+// Replies are short by default ("Giải thích thêm" asks for more), a drill opens the
+// tutor in "gợi ý thay vì đáp án" mode, "Tạo 3 câu luyện tương tự" adds checked
+// practice questions, and the day's remaining AI uses are shown under the chat.
 
 import { TUTOR_SYSTEM_PROMPT } from './config.js';
 import {
@@ -17,11 +25,17 @@ import { renderFurigana } from './furigana.js';
 import { storedSessionUser } from './supabase.js';
 import { isPreview } from './preview-mode.js';
 import { STORAGE_OWNER_KEY } from './account-storage.js';
-import { askText, lastLinesWithin, MAX_USER_TEXT_CHARS, openSettings, trimHistory } from './gemini.js';
+import {
+  AI_BUDGET_EVENT, aiBudgetLabel, aiServerProtocol, askAI, fetchAiBudget, lastAiBudget, lastLinesWithin, MAX_USER_TEXT_CHARS, openSettings, trimHistory,
+} from './gemini.js';
 import { learningState } from './learning-state.js';
 import { examHistoryStore } from './exam-history.js';
 import { buildWeaknessProfile, formatWeaknessContext, calculateReadiness, examGuidance } from './learning-engine.js';
-import { buildTutorSystemPrompt, firstTutorRequest, normalizeTutorReply } from './tutor-prompt.js';
+import { LEGACY_MEMORY_SYSTEM, buildTutorSystemPrompt, firstTutorRequest, normalizeTutorReply } from './tutor-prompt.js';
+import {
+  buildRequestContext, contextParts, contextSummary, readStoredContext, readTutorPrefs, validatePracticeItems, withoutPart, writeTutorPrefs,
+} from './tutor-context.js';
+import { aiPracticeStore } from './ai-practice.js';
 
 // How many new chat turns (user+model) pass between background memory refreshes.
 const MEMORY_REFRESH_EVERY = 6;
@@ -57,20 +71,57 @@ let history = [];
 let isLoading = false;
 let errorText = null;
 let errorReason = '';
-let lessonContext = null;
+let storedContext = null;
 let weaknessProfile = null;
+let prefs = readTutorPrefs();
 let mountToken = 0;
+let budget = null;
+let budgetListener = null;
+/** The "Tạo 3 câu luyện tương tự" panel: idle | loading | ready | error. */
+let practice = { status: 'idle', items: [], answers: {}, added: {}, error: '' };
 
-function systemPrompt() {
+/** The structured context of the next request (what the chip shows, minus what was removed). */
+function requestContext(detail = 'short') {
+  return buildRequestContext(storedContext, {
+    weakness: weaknessProfile?.top || [],
+    memory: getTutorMemory().trim(),
+    prefs,
+    detail,
+  });
+}
+
+/**
+ * The v57 lesson context, for a server not updated yet (js/gemini.js sends it only then):
+ * what the learner removed from the chip is left out here too.
+ */
+function legacyLessonContext() {
+  if (!storedContext) return null;
+  const removed = new Set(storedContext.removed);
+  const focus = removed.has('focus') ? null : storedContext.focus;
+  if (removed.has('lesson') && !focus) return null;
+  const lesson = removed.has('lesson') ? {} : { category: storedContext.category, title: storedContext.title, content: storedContext.content };
+  return {
+    ...lesson,
+    ...(focus ? { focusedQuestion: {
+      prompt: focus.prompt, options: focus.options, selectedAnswer: focus.chosen, correctAnswer: focus.answer,
+      source: focus.source === 'book' || focus.source === 'exam' ? 'book-key' : 'unverified',
+    } } : {}),
+  };
+}
+
+/** The v57 system prompt, sent only while the server's protocol is unknown. */
+function legacySystemPrompt() {
+  if (aiServerProtocol() === 'new') return '';
   // The learner's display name is deliberately not an input — see buildTutorSystemPrompt.
   const exam = examGuidance(calculateReadiness({
     lessons: getLessons(), progress: getProgressMap(), reviews: learningState.getReviews(), examHistory: examHistoryStore.get(),
   }));
+  const removed = new Set(storedContext?.removed || []);
   return buildTutorSystemPrompt({
     base: TUTOR_SYSTEM_PROMPT,
-    memory: getTutorMemory().trim(),
-    lessonContext,
-    weaknessContext: [formatWeaknessContext(weaknessProfile),
+    memory: removed.has('memory') ? '' : getTutorMemory().trim(),
+    lessonContext: legacyLessonContext(),
+    weaknessContext: removed.has('mistakes') ? '' : [formatWeaknessContext(weaknessProfile),
       exam && `Khi người học muốn gợi ý luyện tập: ${exam} Không coi câu bỏ trống là lỗi. Không suy ra năng lực nghe từ văn bản. Ưu tiên câu hỏi hiện tại của người học.`,
     ].filter(Boolean).join('\n'),
   });
@@ -94,10 +145,10 @@ async function maybeRefreshMemory() {
       recent.map((m) => `${m.role === 'user' ? 'Học viên' : 'Gia sư'}: ${m.text}`),
       MAX_USER_TEXT_CHARS - head.length,
     );
-    const summary = await askText({
-      system: 'Bạn là trợ lý tổng hợp hồ sơ học viên. Chỉ trả về một đoạn ghi chú ngắn (dưới 500 ký tự), tiếng Việt, không chào hỏi, không lặp lại hội thoại — mô tả thói quen học, lỗi thường lặp lại, chủ đề quan tâm, và cách trò chuyện học viên có vẻ thích. Nếu có ghi chú cũ, hãy cập nhật/hợp nhất thay vì viết lại từ đầu.',
-      history: [],
+    const { text: summary } = await askAI({
+      mode: 'tutor.memory',
       user: `${head}${transcript}`,
+      legacy: { system: LEGACY_MEMORY_SYSTEM },
     });
     if (String(summary || '').trim() && readOwner() === owner) setTutorMemory(summary);
   } catch {
@@ -116,20 +167,30 @@ export function renderTutor(root) {
   rootEl = root;
   isLoading = false;
   errorText = null;
+  practice = { status: 'idle', items: [], answers: {}, added: {}, error: '' };
   history = getTutorHistory();
-  lessonContext = getTutorContext();
-  const reviews = learningState.getReviews();
-  weaknessProfile = buildWeaknessProfile(reviews, {
-    lessonId: lessonContext?.lessonId || '',
-    limit: 5,
-  });
-  if (!weaknessProfile.total && lessonContext?.lessonId) {
-    weaknessProfile = buildWeaknessProfile(reviews, { limit: 5 });
-  }
+  storedContext = readStoredContext(getTutorContext());
+  prefs = readTutorPrefs();
+  // A drill sends its learner to the tutor for a hint, not the answer.
+  if (storedContext?.socratic && history.length === 0) prefs = { ...prefs, socratic: true };
+  refreshWeakness();
+  budget = lastAiBudget();
 
   root.innerHTML = shellTemplate();
   bindShellEvents();
   paintMessages();
+  paintBudget();
+
+  if (typeof window !== 'undefined') {
+    if (budgetListener) window.removeEventListener(AI_BUDGET_EVENT, budgetListener);
+    budgetListener = (event) => {
+      if (token !== mountToken) return;
+      budget = event.detail;
+      paintBudget();
+    };
+    window.addEventListener(AI_BUDGET_EVENT, budgetListener);
+  }
+  if (isSignedIn() && !budget) void fetchAiBudget();
 
   if (history.length === 0) {
     fetchFirstChallenge(token);
@@ -140,29 +201,70 @@ export function renderTutor(root) {
   return {
     cleanup() {
       if (mountToken === token) mountToken += 1;
+      if (budgetListener && typeof window !== 'undefined') window.removeEventListener(AI_BUDGET_EVENT, budgetListener);
+      budgetListener = null;
       if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
     },
   };
+}
+
+function refreshWeakness() {
+  const reviews = learningState.getReviews();
+  const lessonId = storedContext?.removed.includes('lesson') ? '' : storedContext?.lessonId || '';
+  weaknessProfile = buildWeaknessProfile(reviews, { lessonId, limit: 5 });
+  if (!weaknessProfile.total && lessonId) weaknessProfile = buildWeaknessProfile(reviews, { limit: 5 });
 }
 
 // ---------------------------------------------------------------------------
 // Shell (rendered once per renderTutor call)
 // ---------------------------------------------------------------------------
 
+/** "Gia sư đang xem: …" — what the next request carries, each part removable. */
+function contextChipMarkup() {
+  const parts = contextParts(requestContext(), storedContext);
+  if (!parts.length) {
+    return '<p class="tutor-context-chip tutor-context-chip--empty" data-tutor-context>Gia sư chưa xem dữ liệu học nào của bạn.</p>';
+  }
+  return `
+    <details class="tutor-context-chip" data-tutor-context>
+      <summary><span class="tutor-context-chip__eyebrow">Gia sư đang xem:</span> <span class="tutor-context-chip__summary" lang="ja">${escapeHtml(contextSummary(parts))}</span></summary>
+      <ul class="tutor-context-chip__list">
+        ${parts.map((item) => `<li><span><strong>${escapeHtml(item.label)}</strong> <span lang="ja">${escapeHtml(item.detail)}</span></span>
+          <button type="button" class="learn-link" data-tutor-remove="${item.part}" aria-label="Bỏ ${escapeHtml(item.label.toLowerCase())} khỏi những gì gia sư xem">Bỏ</button></li>`).join('')}
+      </ul>
+      <p class="tutor-context-chip__note">Chỉ những mục này được gửi kèm câu hỏi của bạn. Bỏ mục nào thì từ câu sau gia sư không còn thấy mục đó.</p>
+    </details>`;
+}
+
+function prefsMarkup() {
+  const hasFocus = Boolean(requestContext().focus);
+  return `
+    <div class="tutor-prefs" data-tutor-prefs>
+      <label class="tutor-prefs__lang"><span class="sr-only">Giải thích bằng</span>
+        <select data-tutor-lang aria-label="Giải thích bằng">
+          <option value="vi"${prefs.lang === 'vi' ? ' selected' : ''}>Giải thích tiếng Việt</option>
+          <option value="ja"${prefs.lang === 'ja' ? ' selected' : ''} lang="ja">やさしい日本語</option>
+        </select>
+      </label>
+      ${hasFocus ? `<label class="tutor-prefs__hint"><input type="checkbox" data-tutor-socratic${prefs.socratic ? ' checked' : ''}> Gợi ý thay vì đáp án</label>` : ''}
+    </div>`;
+}
+
 function shellTemplate() {
   return `
     <div class="chat-wrap">
       <h1 class="sr-only" data-route-heading>Gia sư AI</h1>
-      ${lessonContext ? `<aside class="tutor-context-banner" aria-label="Ngữ cảnh bài học"><strong>Đang học:</strong> <span lang="ja">${renderFurigana(lessonContext.title || '')}</span><button type="button" id="tutor-context-clear" aria-label="Bỏ ngữ cảnh bài học">×</button></aside>` : ''}
-      ${weaknessProfile?.total ? `<aside class="tutor-weakness-banner" aria-label="Điểm yếu đang ưu tiên"><strong>${weaknessProfile.due || weaknessProfile.total} điểm yếu ưu tiên</strong><span>Gia sư sẽ dùng đúng các lỗi đã ghi, không hỏi ngẫu nhiên.</span></aside>` : ''}
+      ${contextChipMarkup()}
       <div class="chat-toolbar">
-        ${lessonContext ? '' : '<a href="#/voice" class="chat-settings-btn">Luyện nói</a>'}
+        ${storedContext ? '' : '<a href="#/voice" class="chat-settings-btn">Luyện nói</a>'}
         <button type="button" id="tutor-clear-btn" class="chat-clear-btn">${CLEAR_LABEL}</button>
         <button type="button" id="tutor-settings-btn" class="chat-settings-btn">
           ⚙ Cài đặt
         </button>
       </div>
+      ${prefsMarkup()}
       <div class="chat-messages" id="tutor-messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
+      <p class="tutor-budget" data-tutor-budget role="status" hidden></p>
       <form class="chat-input-row" id="tutor-form">
         <label for="tutor-input" class="sr-only">Câu trả lời hoặc câu hỏi cho gia sư</label>
         <input
@@ -184,11 +286,26 @@ function shellTemplate() {
   `;
 }
 
+function repaintShell() {
+  rootEl.innerHTML = shellTemplate();
+  bindShellEvents();
+  paintMessages();
+  paintBudget();
+}
+
+function paintBudget() {
+  const line = rootEl?.querySelector('[data-tutor-budget]');
+  if (!line) return;
+  const label = aiBudgetLabel(budget);
+  line.hidden = !label;
+  line.textContent = label;
+  line.classList.toggle('is-low', Boolean(budget) && budget.remaining <= 10);
+}
+
 function bindShellEvents() {
   const form = rootEl.querySelector('#tutor-form');
   const clearBtn = rootEl.querySelector('#tutor-clear-btn');
   const settingsBtn = rootEl.querySelector('#tutor-settings-btn');
-  const contextClearBtn = rootEl.querySelector('#tutor-context-clear');
   const messagesEl = rootEl.querySelector('#tutor-messages');
 
   if (form) {
@@ -219,6 +336,7 @@ function bindShellEvents() {
       clearTutorHistory();
       history = [];
       errorText = null;
+      practice = { status: 'idle', items: [], answers: {}, added: {}, error: '' };
       paintMessages();
       fetchFirstChallenge(mountToken);
     });
@@ -231,13 +349,33 @@ function bindShellEvents() {
     });
   }
 
-  contextClearBtn?.addEventListener('click', () => {
-    setTutorContext(null);
-    lessonContext = null;
-    weaknessProfile = buildWeaknessProfile(learningState.getReviews(), { limit: 5 });
-    rootEl.innerHTML = shellTemplate();
-    bindShellEvents();
-    paintMessages();
+  // Removing a part of the context: kept removed for this conversation, and the chip says so.
+  rootEl.querySelector('[data-tutor-context]')?.addEventListener('click', (evt) => {
+    const remove = evt.target.closest('[data-tutor-remove]');
+    if (!remove) return;
+    const part = remove.dataset.tutorRemove;
+    const raw = getTutorContext() || {};
+    setTutorContext(withoutPart(raw, part));
+    storedContext = readStoredContext(getTutorContext());
+    if (!storedContext) storedContext = readStoredContext({ removed: [part] });
+    if (part === 'lesson' || part === 'mistakes') refreshWeakness();
+    if (part === 'focus') prefs = { ...prefs, socratic: readTutorPrefs().socratic };
+    repaintShell();
+    const chip = rootEl.querySelector('[data-tutor-context]');
+    if (chip instanceof HTMLDetailsElement) chip.open = true;
+    const live = rootEl.querySelector('[data-tutor-budget]');
+    chip?.querySelector('summary, p')?.focus?.();
+    if (live && !live.textContent) live.hidden = true;
+  });
+
+  rootEl.querySelector('[data-tutor-lang]')?.addEventListener('change', (evt) => {
+    prefs = writeTutorPrefs({ ...readTutorPrefs(), lang: evt.target.value });
+    prefs = { ...prefs, socratic: rootEl.querySelector('[data-tutor-socratic]')?.checked ?? prefs.socratic };
+  });
+  rootEl.querySelector('[data-tutor-socratic]')?.addEventListener('change', (evt) => {
+    // Only the learner's own choice is kept for next time; a drill's hint mode is not.
+    prefs = { ...prefs, socratic: evt.target.checked };
+    writeTutorPrefs({ ...readTutorPrefs(), socratic: evt.target.checked });
   });
 
   if (settingsBtn) {
@@ -246,8 +384,8 @@ function bindShellEvents() {
     });
   }
 
-  // Delegated click handler for per-message TTS buttons and retry buttons
-  // (survives innerHTML repaints of #tutor-messages because the container
+  // Delegated click handler for per-message TTS buttons, retry, "Giải thích thêm" and the
+  // practice panel (survives innerHTML repaints of #tutor-messages because the container
   // element itself is never replaced).
   if (messagesEl) {
     messagesEl.addEventListener('click', (evt) => {
@@ -261,9 +399,38 @@ function bindShellEvents() {
           // handleSend does not duplicate it in the transcript.
           history = history.slice(0, history.lastIndexOf(lastUser));
           setTutorHistory(history);
-          void handleSend(lastUser.text);
+          void handleSend(lastUser.text, { detail: lastUser.detail === 'long' ? 'long' : 'short' });
         } else {
           void fetchFirstChallenge(mountToken);
+        }
+        return;
+      }
+      if (evt.target.closest('[data-tutor-more]')) {
+        void handleSend(EXPLAIN_MORE, { detail: 'long' });
+        return;
+      }
+      if (evt.target.closest('[data-tutor-practice-gen]')) {
+        void generatePractice();
+        return;
+      }
+      const option = evt.target.closest('[data-practice-option]');
+      if (option) {
+        const [itemIndex, optionIndex] = option.dataset.practiceOption.split(':').map(Number);
+        if (practice.answers[itemIndex] === undefined) {
+          practice.answers[itemIndex] = optionIndex;
+          paintMessages({ keepScroll: true });
+          rootEl.querySelector(`[data-practice-item="${itemIndex}"] .tutor-practice__feedback`)?.focus();
+        }
+        return;
+      }
+      const add = evt.target.closest('[data-practice-add]');
+      if (add) {
+        const itemIndex = Number(add.dataset.practiceAdd);
+        const item = practice.items[itemIndex];
+        if (item && !practice.added[itemIndex]) {
+          aiPracticeStore.add(item, { lessonId: storedContext?.lessonId || storedContext?.focus?.lessonId || '', about: practiceTopic() });
+          practice.added[itemIndex] = true;
+          paintMessages({ keepScroll: true });
         }
         return;
       }
@@ -281,6 +448,15 @@ function bindShellEvents() {
 // Message flow
 // ---------------------------------------------------------------------------
 
+/** What "Giải thích thêm" sends as the learner's turn. */
+export const EXPLAIN_MORE = 'Giải thích thêm';
+
+/** What the practice questions are about, for the notebook's list. */
+function practiceTopic() {
+  const context = requestContext();
+  return plainLine(storedContext?.focus?.label || context.focus?.prompt || context.lessonTitle || '');
+}
+
 async function fetchFirstChallenge(token = mountToken) {
   isLoading = true;
   errorText = null;
@@ -288,8 +464,19 @@ async function fetchFirstChallenge(token = mountToken) {
   setFormDisabled(true);
 
   try {
-    const prompt = firstTutorRequest({ lessonContext, hasWeakness: Boolean(weaknessProfile?.total) });
-    const reply = await askText({ system: systemPrompt(), history: [], user: prompt });
+    const full = requestContext();
+    // A question the learner got wrong opens on its explanation: built from the item
+    // alone, which the server may share with others who ask — so nothing personal
+    // (memory, other mistakes) is even sent with it.
+    const mode = full.focus ? 'tutor.explain' : 'tutor.chat';
+    const { memory, mistakes, ...itemOnly } = full;
+    const context = mode === 'tutor.explain' ? itemOnly : full;
+    const system = legacySystemPrompt();
+    const { text: reply } = await askAI({
+      mode,
+      context,
+      legacy: system ? { system, user: firstTutorRequest({ lessonContext: legacyLessonContext(), hasWeakness: Boolean(weaknessProfile?.total) }) } : null,
+    });
     if (token !== mountToken) return;
     history = [{ role: 'model', text: normalizeTutorReply(reply) }];
     setTutorHistory(history);
@@ -305,12 +492,12 @@ async function fetchFirstChallenge(token = mountToken) {
   scrollToBottom();
 }
 
-async function handleSend(rawText) {
+async function handleSend(rawText, { detail = 'short' } = {}) {
   const text = String(rawText || '').trim();
   if (!text || isLoading) return;
 
   const priorHistory = history.slice();
-  history = [...priorHistory, { role: 'user', text }];
+  history = [...priorHistory, { role: 'user', text, ...(detail === 'long' ? { detail } : {}) }];
   setTutorHistory(history);
   errorText = null;
   isLoading = true;
@@ -321,7 +508,14 @@ async function handleSend(rawText) {
   const token = mountToken;
   try {
     // The proxy only ever reads the last 40 turns.
-    const reply = await askText({ system: systemPrompt(), history: trimHistory(priorHistory), user: text });
+    const system = legacySystemPrompt();
+    const { text: reply } = await askAI({
+      mode: 'tutor.chat',
+      context: requestContext(detail),
+      history: trimHistory(priorHistory.map(({ role, text: turn }) => ({ role, text: turn }))),
+      user: text,
+      legacy: system ? { system } : null,
+    });
     if (token !== mountToken) return;
     history = [...history, { role: 'model', text: normalizeTutorReply(reply) }];
     setTutorHistory(history);
@@ -336,6 +530,44 @@ async function handleSend(rawText) {
   setFormDisabled(false);
   paintMessages();
   scrollToBottom();
+}
+
+/** Can the tutor write practice like what it is looking at? */
+function canGeneratePractice() {
+  const context = requestContext();
+  return Boolean(context.focus || context.lessonId);
+}
+
+async function generatePractice() {
+  if (practice.status === 'loading') return;
+  if (aiServerProtocol() === 'old') {
+    practice = { status: 'error', items: [], answers: {}, added: {}, error: 'Máy chủ AI chưa được cập nhật nên chưa tạo được câu luyện. Bạn vẫn hỏi gia sư bình thường được.' };
+    paintMessages({ keepScroll: true });
+    return;
+  }
+  const token = mountToken;
+  practice = { status: 'loading', items: [], answers: {}, added: {}, error: '' };
+  paintMessages();
+  scrollToBottom();
+  try {
+    const context = requestContext();
+    const { text } = await askAI({
+      mode: 'tutor.practice',
+      context: { level: context.level, lang: context.lang, ...(context.focus ? { focus: context.focus } : {}), ...(context.lessonId ? { lessonId: context.lessonId, lessonTitle: context.lessonTitle } : {}) },
+    });
+    if (token !== mountToken) return;
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch { parsed = null; }
+    const items = validatePracticeItems(parsed);
+    practice = items.length
+      ? { status: 'ready', items, answers: {}, added: {}, error: '' }
+      : { status: 'error', items: [], answers: {}, added: {}, error: 'AI chưa tạo được câu luyện hợp lệ cho câu này. Hãy thử lại sau.' };
+  } catch (err) {
+    if (token !== mountToken) return;
+    practice = { status: 'error', items: [], answers: {}, added: {}, error: messageFromError(err) };
+  }
+  paintMessages({ keepScroll: true });
+  rootEl?.querySelector('[data-tutor-practice] h2, [data-tutor-practice] [role="alert"]')?.focus?.();
 }
 
 function messageFromError(err) {
@@ -387,16 +619,70 @@ function setFormDisabled(disabled) {
 // Rendering
 // ---------------------------------------------------------------------------
 
-function paintMessages() {
+function paintMessages({ keepScroll = false } = {}) {
   const container = rootEl && rootEl.querySelector('#tutor-messages');
   if (!container) return;
+  const scrollTop = container.scrollTop;
 
   const parts = history.map((msg, idx) => renderMessage(msg, idx));
   if (isLoading) parts.push(loadingBubble());
   if (errorText) parts.push(errorBubble(errorText));
+  if (!isLoading && !errorText && history.at(-1)?.role === 'model') parts.push(replyActions());
+  if (practice.status !== 'idle') parts.push(practicePanel());
 
   container.innerHTML = parts.join('') || emptyState();
+  if (keepScroll) container.scrollTop = scrollTop;
 }
+
+/** Under the newest reply: ask for more, or for practice like it. */
+function replyActions() {
+  const lastAsk = [...history].reverse().find((msg) => msg.role === 'user');
+  const alreadyLong = lastAsk?.detail === 'long' && history.at(-2) === lastAsk;
+  const more = alreadyLong ? '' : `<button type="button" class="study-btn tutor-action" data-tutor-more>${EXPLAIN_MORE}</button>`;
+  const make = canGeneratePractice() && practice.status !== 'loading'
+    ? `<button type="button" class="study-btn tutor-action" data-tutor-practice-gen>${practice.status === 'ready' ? 'Tạo 3 câu khác' : 'Tạo 3 câu luyện tương tự'}</button>` : '';
+  return more || make ? `<div class="tutor-actions" role="group" aria-label="Việc tiếp theo với câu trả lời này">${more}${make}</div>` : '';
+}
+
+/** The generated questions: answer each in place, then keep it in the notebook if wanted. */
+function practicePanel() {
+  if (practice.status === 'loading') {
+    return '<section class="tutor-practice" data-tutor-practice aria-busy="true"><p role="status">Đang tạo 3 câu luyện và kiểm tra từng câu…</p></section>';
+  }
+  if (practice.status === 'error') {
+    return `<section class="tutor-practice" data-tutor-practice><p role="alert" tabindex="-1">${escapeHtml(practice.error)}</p></section>`;
+  }
+  const items = practice.items.map((item, itemIndex) => {
+    const answered = practice.answers[itemIndex];
+    const done = answered !== undefined;
+    const right = done && answered === item.answerIndex;
+    const options = item.options.map((option, optionIndex) => {
+      const classes = ['quiz-option'];
+      if (done && optionIndex === item.answerIndex) classes.push('is-correct');
+      else if (done && optionIndex === answered) classes.push('is-incorrect');
+      return `<button type="button" class="${classes.join(' ')}" data-practice-option="${itemIndex}:${optionIndex}"${done ? ' disabled' : ''} lang="ja">${renderFurigana(option)}</button>`;
+    }).join('');
+    const feedback = done ? `<div class="tutor-practice__feedback quiz-explain ${right ? 'is-right' : 'is-wrong'}" tabindex="-1">
+        <p><strong>${right ? 'Đúng.' : 'Chưa đúng.'}</strong> Đáp án: <span lang="ja">${renderFurigana(item.options[item.answerIndex])}</span></p>
+        ${item.explanationVi ? `<p>${renderFurigana(item.explanationVi)}</p>` : ''}
+      </div>` : '';
+    const add = practice.added[itemIndex]
+      ? '<p class="tutor-practice__added" role="status">Đã thêm vào Sổ lỗi sai (mục "Câu luyện do AI tạo", chỉ trên máy này).</p>'
+      : `<button type="button" class="learn-link" data-practice-add="${itemIndex}">Thêm vào Sổ lỗi sai</button>`;
+    return `<li class="tutor-practice__item" data-practice-item="${itemIndex}">
+      <p class="tutor-practice__prompt" lang="ja">${renderFurigana(item.prompt)}</p>
+      <div class="quiz-options" role="group" aria-label="Chọn một đáp án">${options}</div>
+      ${feedback}${add}
+    </li>`;
+  }).join('');
+  return `<section class="tutor-practice" data-tutor-practice aria-labelledby="tutor-practice-title">
+    <h2 id="tutor-practice-title" class="tutor-practice__title" tabindex="-1">3 câu luyện tương tự <span class="tutor-practice__badge">AI tạo</span></h2>
+    <p class="tutor-practice__note">Câu do AI viết và đã được kiểm tra cấu trúc (mỗi câu một đáp án đúng, không trùng lựa chọn), nhưng không phải câu của sách. Nếu thấy câu nào sai, cứ bỏ qua.</p>
+    <ol class="tutor-practice__list">${items}</ol>
+  </section>`;
+}
+
+const plainLine = (text) => String(text ?? '').replace(/\{([^{}|]+)\|[^{}]*\}/g, '$1').split('\n')[0].slice(0, 120);
 
 function renderMessage(msg, idx) {
   const isUser = msg.role === 'user';

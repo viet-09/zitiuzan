@@ -14,6 +14,10 @@ import { formatKanjiReading, splitKanjiReadings } from './kanji-readings.js';
 import { CONFUSION_REASON, kanjiLearnerState } from './kanji-study.js';
 import { loadConfusables, loadKanjiIndex, loadStrokes } from './kanji-data.js';
 import { speakButton } from './speech.js';
+import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
+
+// v58: outside a lesson the sheet offers the tutor itself, which opens over it.
+installTutorLinks();
 
 const WORDS_SHOWN = 8;
 const CATEGORY = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' });
@@ -162,7 +166,13 @@ function bodyMarkup(char, { entry, index, state, pairs, expanded, vocabularyStat
       <button type="button" class="study-btn" data-kd-write>✎ Luyện viết</button>
       <button type="button" class="study-btn" data-kd-animate hidden>Xem thứ tự nét</button>
       ${entry ? '<button type="button" class="study-btn" data-kd-drill="reading">Luyện đọc từ</button>' : ''}
-      ${canExplain ? '<button type="button" class="study-btn" data-kd-explain>Hỏi AI về chữ này</button>' : ''}
+      ${canExplain ? '<button type="button" class="study-btn" data-kd-explain>Hỏi AI về chữ này</button>' : tutorLinkMarkup({
+        focus: {
+          key: `kanji:${char}`, kind: 'kanji', prompt: `Chữ ${char}${entry ? ` (On: ${entry.on || '—'}; Kun: ${entry.kun || '—'})` : ''}`,
+          gloss: [hv && `Hán Việt ${hv}`, entry?.meaning].filter(Boolean).join(': '), source: 'book', lessonId: entry?.lessonId, label: `Chữ ${char}`,
+        },
+        lessonId: entry?.lessonId || '', origin: 'kanji',
+      }, 'Hỏi gia sư về chữ này', 'study-btn')}
     </div>
     ${stateMarkup(entry, state)}
     ${confusablesMarkup(entry, pairs, index)}

@@ -94,6 +94,8 @@ const APP_SHELL = [
   './js/sync.js',
   './js/tutor-prompt.js',
   './js/tutor.js',
+  './js/tutor-context.js',
+  './js/ai-practice.js',
   './js/activity-log.js',
   './js/local-days.js',
   './js/feature-panels.js',

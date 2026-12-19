@@ -100,6 +100,31 @@ supabase functions deploy exam-review-explain --project-ref <ref>
 - Đề có thể gắn `weight` cho câu hoặc cho cả `問題` trong `exam_content`; khi đó điểm ước tính tính theo điểm thay vì theo số câu.
 - Rollback: `supabase/rollback/20261220_exam_scoring.sql` (giữ nguyên mọi lượt thi).
 
+### Đợt v58: gia sư AI dựng prompt trên máy chủ (`20261220120000_ai_tutor.sql`)
+
+Từ v58, trình duyệt **không còn gửi prompt**. `gemini-proxy` chỉ nhận một `mode` trong danh sách cho phép (`_shared/tutor-modes.js`: `tutor.chat`, `tutor.explain`, `tutor.practice`, `tutor.memory`, `explain.word`, `explain.sentence`, `voice.turn`, `voice.audio`, `voice.review`, và `status`) cùng ngữ cảnh có cấu trúc (id bài, khoá câu hỏi kèm câu học viên chọn, tối đa 5 lỗi gần đây, ghi chú học viên ≤ 600 ký tự, ngôn ngữ giải thích, ngắn/dài, chế độ gợi ý). Máy chủ tự đọc nội dung sách từ `/data/book/*.json` của site (`_shared/book-source.js`), tự dựng prompt, schema JSON và giới hạn độ dài trả lời. Mọi chuỗi từ trình duyệt bị cắt theo giới hạn, bỏ ký tự điều khiển và đặt trong khối "dữ liệu"; prompt có luật chỉ hỗ trợ tiếng Nhật/JLPT, nên proxy không còn dùng được như một API LLM tổng quát.
+
+Thứ tự triển khai an toàn: **deploy web trước, rồi migration, rồi function** — thứ tự nào cũng chạy được:
+
+- Web v58 + function v57: web mới vẫn gửi kèm prompt kiểu cũ (`system`, `schema`) cho tới khi thấy máy chủ trả `protocol: 2` lần đầu, nên chat, luyện nói, giải thích từ chạy như cũ. Chỉ "Tạo 3 câu luyện tương tự" báo cần cập nhật máy chủ, và không hiện số lượt còn lại.
+- Web v57 + function v58 (giai đoạn chuyển tiếp): prompt cũ chỉ được nhận nếu SHA-256 khớp đúng mẫu của app v57 (`_shared/legacy-prompts.js`); khi khớp, máy chủ trả lời bằng **prompt của chính nó** cho mode tương ứng (chat vẫn chạy, mất ngữ cảnh bài). Prompt lạ bị từ chối 400 `reason: outdated` với lời nhắc tiếng Việt "tải lại trang". Khi mọi máy đã lên v58: `supabase secrets set AI_LEGACY_PROMPTS=off`.
+- Function v58 thiếu migration: cache chỉ "thất bại êm" — mọi yêu cầu vẫn gọi Gemini như trước.
+
+```powershell
+node scripts/apply-schema.mjs      # hoặc chạy riêng supabase/migrations/20261220120000_ai_tutor.sql
+node scripts/verify-schema.mjs     # phải có dòng: AI TUTOR (20261220120000): OK
+supabase functions deploy gemini-proxy --project-ref <ref>
+# tuỳ chọn: nơi máy chủ đọc sách (mặc định LESSON_CORPUS_BASE_URL, rồi https://zitiuzan.vercel.app)
+supabase secrets set TUTOR_BOOK_BASE_URL=https://zitiuzan.vercel.app --project-ref <ref>
+```
+
+- `ai_explanation_cache`: lời giải thích dùng chung một ngày cho các mode không mang dữ liệu cá nhân (`tutor.explain`, `tutor.practice`, `explain.word`, `explain.sentence`), khoá là SHA-256 của prompt máy chủ dựng — không có user id, không lịch sử chat, không ghi chú học viên, không câu học viên tự gõ. Lần hỏi trùng được trả từ cache và **không tốn lượt AI**. Chỉ service role đọc/ghi (`ai_cache_get`, `ai_cache_put`); dòng hết hạn bị xoá dần khi ghi dòng mới.
+- Số lượt còn lại: mỗi câu trả lời kèm `budget: { used, limit, remaining }` (240 lượt / học viên / ngày Tokyo); `mode: 'status'` đọc số này mà không tiêu lượt. App hiện "Còn N lượt hỏi AI hôm nay" dưới khung chat.
+- Câu luyện AI tạo: máy chủ kiểm tra từng câu (3–4 lựa chọn khác nhau, đúng một đáp án) rồi trình duyệt kiểm tra lại; câu học viên giữ lại chỉ lưu trên máy (`n2_ai_practice_v1`), ghi rõ "AI tạo", không đồng bộ và không vào lịch ôn.
+- Không stream: app gọi qua `functions.invoke` (đọc trọn body), model chat trả lời ~1 giây, và kiểm tra câu luyện + ghi cache cần trọn câu trả lời.
+- Gemini Live (hội thoại giọng nói trực tiếp) vẫn dùng prompt do trình duyệt đặt trong lúc mở WebSocket; token Live chỉ dùng một lần, gắn một model, tối đa 15 phút và tính vào hạn mức AI.
+- Rollback: `supabase/rollback/20261220_ai_tutor.sql` (chỉ mất cache của ngày).
+
 ## Mục "Ôn lại" trong bài học
 
 Câu ôn thêm do AI soạn từ nội dung từng bài, nằm dưới phần 練習. Sinh bởi Edge Function `lesson-review-quiz` và lưu ở bảng **`lesson_review_quiz` — dùng chung cho mọi học viên**, không cache theo user: câu hỏi thuộc về bài học, mà quota Gemini free chỉ vài chục lượt/ngày nên cache theo user sẽ nhân số lần gọi lên bằng số người dùng.

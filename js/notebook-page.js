@@ -5,7 +5,7 @@
 // answer is recorded like any other (spaced-repetition record, sync, activity), and the
 // notebook follows from it (js/learning-features.js feeds js/mistake-notebook.js).
 
-import { findLesson, getBookContent, setTutorContext, clearTutorHistory } from './store.js';
+import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
 import { ensureLessonContent } from './book-content.js?v=57';
 import { renderFurigana } from './furigana.js';
@@ -16,6 +16,8 @@ import { hydrateLessonAudio } from './lesson-audio.js';
 import { recordPetMemory } from './pet.js?v=57';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
+import { focusFromReview, mistakeFromEntry, openTutorSheet } from './tutor-context.js';
+import { aiPracticeSection, handleAiPracticeClick } from './ai-practice.js';
 import {
   CLEAR_AFTER, LEECH_LAPSES, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook,
 } from './mistake-notebook.js';
@@ -102,6 +104,7 @@ function itemMarkup(entry) {
         ${entry.learned ? '' : streakDots(entry.streak)}
         <span>${isCard ? 'Quên' : 'Sai'} ${entry.wrongTimes} lần</span>
         ${badges}
+        ${!entry.learned && !tip ? `<button type="button" class="learn-link" data-nb-tutor="${escapeHtml(entry.key)}">Hỏi gia sư về lỗi này</button>` : ''}
       </div>
       ${tip}${learned}
     </li>`;
@@ -149,6 +152,7 @@ function listMarkup(view) {
           <a class="complete-modal-btn" href="#/session">Học theo kế hoạch</a>
           <a class="study-btn" href="#/curriculum">Xem giáo trình</a>
         </div>
+        ${aiPracticeSection()}
       </section>`;
   }
   const skillCount = (id) => {
@@ -191,6 +195,7 @@ function listMarkup(view) {
       <p class="sr-only" role="status" aria-live="polite" data-nb-live></p>
       ${shown.length ? groupsMarkup(shown, view.limit) : `<p class="notebook__none">${view.status === 'learned' ? 'Chưa có câu nào đã thuộc ở mục này.' : 'Không còn câu nào đang sửa ở mục này.'}</p>`}
       ${shown.length > view.limit ? `<button type="button" class="study-btn notebook__more" data-nb-more>Xem thêm ${Math.min(PAGE_SIZE, shown.length - view.limit)} câu (còn ${shown.length - view.limit})</button>` : ''}
+      ${aiPracticeSection()}
     </section>`;
 }
 
@@ -387,23 +392,24 @@ export function renderNotebook(root, param = '') {
     root.querySelector('.review-session')?.scrollIntoView({ block: 'start' });
   };
 
-  const askTutor = (items) => {
-    clearTutorHistory();
-    setTutorContext({
-      category: 'Sổ lỗi sai',
-      title: items.length === 1 ? 'Một lỗi sai hay lặp lại' : 'Lỗi sai trong vòng luyện',
-      content: items.map((entry) => `- [${entry.categoryId}] ${plain(entry.review.prompt)} → đáp án in trong sách: ${plain(entry.review.correctAnswer)}; sai ${entry.wrongTimes || 1} lần${entry.leech ? ` (đã sai từ ${LEECH_LAPSES} lần trở lên)` : ''}.`).join('\n'),
-      ...(items.length === 1 && items[0].review.options?.length ? { focusedQuestion: {
-        prompt: items[0].review.prompt, options: items[0].review.options, correctAnswer: items[0].review.correctAnswer,
-        selectedAnswer: items[0].review.selectedAnswer, source: 'book-key',
-      } } : {}),
-    });
-    navigate('#/tutor');
+  // v58: the tutor opens in a sheet over the notebook, on the item itself (question, the
+  // learner's answer, the printed answer) or on the round's missed items as recent mistakes.
+  const askTutor = (items, trigger = null) => {
+    const single = items.length === 1 ? items[0] : null;
+    const lessonId = single?.lessonId || single?.review?.lessonId || '';
+    void openTutorSheet({
+      origin: 'notebook',
+      lessonId: isExamLessonId(lessonId) ? '' : lessonId,
+      title: single && !isExamLessonId(lessonId) ? lessonLabel(lessonId).title : '',
+      focus: single ? focusFromReview(single.review || single) : null,
+      mistakes: single ? [] : items.map(mistakeFromEntry).filter(Boolean),
+    }, { trigger });
   };
 
   const onClick = (event) => {
     const target = event.target;
     if (!drill) {
+      if (handleAiPracticeClick(target, root)) return;
       if (target.closest('[data-nb-drill]')) {
         if (startDrill()) repaint();
         return;
@@ -425,7 +431,7 @@ export function renderNotebook(root, param = '') {
       const tutor = target.closest('[data-nb-tutor]');
       if (tutor) {
         const entry = currentNotebook().find((item) => item.key === tutor.dataset.nbTutor);
-        if (entry) askTutor([entry]);
+        if (entry) askTutor([entry], tutor);
         return;
       }
       if (target.closest('[data-nb-more]')) {
@@ -449,7 +455,7 @@ export function renderNotebook(root, param = '') {
       repaint();
       return;
     }
-    if (target.closest('[data-nb-tutor-round]')) return askTutor(drill.results.missed.map((item) => after(item.key) || item));
+    if (target.closest('[data-nb-tutor-round]')) return askTutor(drill.results.missed.map((item) => after(item.key) || item), target.closest('[data-nb-tutor-round]'));
     if (drill.finished) return;
     const item = drill.queue[drill.index];
     if (target.closest('[data-nb-next]') && drill.answer) return advance();

@@ -1265,3 +1265,91 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 @media (prefers-reduced-motion: reduce) {
     .exam-audio-progress span { transition: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   v58 · AI tutor: what it is looking at, preferences, remaining uses, the
+   actions under a reply, generated practice (js/tutor.js, js/tutor-context.js,
+   js/ai-practice.js) and the "Hỏi gia sư về lỗi này" links elsewhere.
+   --------------------------------------------------------------------------- */
+.tutor-context-chip {
+    margin: 0;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-card);
+    font: 500 .85rem/1.45 var(--font-sans);
+}
+.tutor-context-chip--empty { color: var(--text-muted); }
+.tutor-context-chip summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    cursor: pointer;
+    min-width: 0;
+}
+.tutor-context-chip summary > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tutor-context-chip__eyebrow { flex: none; color: var(--accent-red); font: 700 .72rem/1.3 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; }
+.tutor-context-chip__list { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.tutor-context-chip__list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; border-top: 1px dashed var(--border-color); }
+.tutor-context-chip__list li > span { min-width: 0; overflow-wrap: anywhere; }
+.tutor-context-chip__list .learn-link { flex: none; min-height: 36px; }
+.tutor-context-chip__note { margin: 6px 0 0; color: var(--text-muted); font: 500 .78rem/1.5 var(--font-serif); }
+
+.tutor-prefs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    padding: 4px 14px;
+    border-bottom: 1px solid var(--border-color);
+    font: 600 .8rem/1.3 var(--font-sans);
+    color: var(--text-secondary);
+}
+.tutor-prefs label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; white-space: nowrap; }
+.tutor-prefs select { min-height: 32px; padding: 2px 6px; border: 1px solid var(--border-dark); border-radius: var(--radius); background: var(--bg-card); color: var(--text-primary); font: inherit; }
+.tutor-prefs input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--accent-red); }
+
+.tutor-budget { margin: 0; padding: 4px 14px; color: var(--text-muted); font: 500 .75rem/1.4 var(--font-sans); text-align: right; }
+.tutor-budget.is-low { color: var(--accent-red); }
+
+.tutor-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 10px; padding-left: 4px; }
+.tutor-actions .study-btn { min-height: 36px; padding: 6px 12px; font-size: .82rem; }
+
+.tutor-practice {
+    margin: 6px 0 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+}
+.tutor-practice__title { margin: 0 0 4px; font: 700 .95rem/1.4 var(--font-sans); }
+.tutor-practice__badge,
+.nb-badge--ai {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border: 1px solid var(--accent-gold);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    font: 700 .68rem/1.5 var(--font-sans);
+    letter-spacing: .04em;
+    vertical-align: middle;
+}
+.tutor-practice__note,
+.nb-ai-practice__note { margin: 0 0 8px; color: var(--text-muted); font: 500 .78rem/1.5 var(--font-serif); }
+.tutor-practice__list { margin: 0; padding-left: 20px; display: grid; gap: 14px; }
+.tutor-practice__prompt { margin: 0 0 6px; font-family: var(--font-jp); line-height: 1.7; overflow-wrap: anywhere; }
+.tutor-practice__item .quiz-options { display: grid; gap: 6px; }
+.tutor-practice__item .quiz-option { min-height: 40px; text-align: left; overflow-wrap: anywhere; }
+.tutor-practice__feedback { margin-top: 6px; }
+.tutor-practice__feedback p { margin: 0 0 4px; }
+.tutor-practice__added { margin: 6px 0 0; color: var(--accent-green); font: 600 .8rem/1.4 var(--font-sans); }
+
+.nb-ai-practice { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-color); }
+.nb-ai-item .quiz-options { display: grid; gap: 6px; margin: 6px 0; }
+.nb-ai-item .quiz-option { min-height: 40px; text-align: left; overflow-wrap: anywhere; }
+
+.exam-review-tutor,
+.gq-tutor,
+.kq-tutor { margin: 8px 0 0; }
+.tutor-link { min-height: 36px; }

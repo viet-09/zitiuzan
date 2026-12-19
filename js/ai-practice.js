@@ -1,0 +1,124 @@
+// js/ai-practice.js — practice questions the AI tutor wrote, kept on this device (v58).
+//
+// "Tạo 3 câu luyện tương tự" in the tutor (js/tutor.js) writes questions like the one the
+// learner got wrong; each was checked on the server and again in the browser (one right
+// answer, distinct options). A question the learner keeps lands here, and the Sổ lỗi sai
+// page lists them in their own section, clearly marked as written by AI. They stay on
+// this device: they never sync, never enter the spaced-repetition schedule and never
+// count as the book's own questions.
+
+import { renderFurigana } from './furigana.js';
+
+export const AI_PRACTICE_STORAGE_KEY = 'n2_ai_practice_v1';
+export const AI_PRACTICE_MAX = 60;
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+function read(storage) {
+  try {
+    const list = JSON.parse(storage?.getItem(AI_PRACTICE_STORAGE_KEY) || '[]');
+    return Array.isArray(list) ? list.filter((item) => item && typeof item.prompt === 'string' && Array.isArray(item.options)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function write(storage, list) {
+  try { storage?.setItem(AI_PRACTICE_STORAGE_KEY, JSON.stringify(list.slice(0, AI_PRACTICE_MAX))); } catch { /* storage full or blocked */ }
+}
+
+const sameQuestion = (a, b) => a.prompt === b.prompt && a.options.join('\u0000') === b.options.join('\u0000');
+
+/** The device's store; `storage` is injectable for tests. */
+export function createAiPracticeStore(storage = globalThis.localStorage) {
+  return {
+    list: () => read(storage),
+    /** Adds a checked question (newest first); a question already kept is not added twice. */
+    add(item, { lessonId = '', about = '', now = Date.now() } = {}) {
+      if (!item || typeof item.prompt !== 'string' || !Array.isArray(item.options) || !Number.isInteger(item.answerIndex)) return null;
+      const list = read(storage);
+      const existing = list.find((entry) => sameQuestion(entry, item));
+      if (existing) return existing;
+      const entry = {
+        id: `aip-${now.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+        prompt: item.prompt.slice(0, 400),
+        options: item.options.slice(0, 4).map((option) => String(option).slice(0, 120)),
+        answerIndex: item.answerIndex,
+        explanationVi: String(item.explanationVi || '').slice(0, 400),
+        lessonId: /^[kvgrl][1-9]\d?d[1-9]\d?$/.test(lessonId) ? lessonId : '',
+        about: String(about || '').slice(0, 120),
+        addedAt: new Date(now).toISOString(),
+        source: 'ai',
+      };
+      write(storage, [entry, ...list]);
+      return entry;
+    },
+    remove(id) {
+      write(storage, read(storage).filter((entry) => entry.id !== id));
+    },
+  };
+}
+
+export const aiPracticeStore = createAiPracticeStore();
+
+/** This page view's answers, by question id (not stored: answering again is the point). */
+const answers = new Map();
+
+function itemMarkup(entry) {
+  const answered = answers.get(entry.id);
+  const done = answered !== undefined;
+  const options = entry.options.map((option, index) => {
+    const classes = ['quiz-option'];
+    if (done && index === entry.answerIndex) classes.push('is-correct');
+    else if (done && index === answered) classes.push('is-incorrect');
+    return `<button type="button" class="${classes.join(' ')}" data-aip-option="${escapeHtml(entry.id)}:${index}"${done ? ' disabled' : ''} lang="ja">${renderFurigana(option)}</button>`;
+  }).join('');
+  const feedback = done ? `<div class="quiz-explain ${answered === entry.answerIndex ? 'is-right' : 'is-wrong'}" role="status">
+      <p><strong>${answered === entry.answerIndex ? 'Đúng.' : 'Chưa đúng.'}</strong> Đáp án: <span lang="ja">${renderFurigana(entry.options[entry.answerIndex])}</span></p>
+      ${entry.explanationVi ? `<p>${renderFurigana(entry.explanationVi)}</p>` : ''}
+    </div>` : '';
+  return `<li class="nb-item nb-ai-item" data-aip-item="${escapeHtml(entry.id)}">
+    <p class="nb-item__prompt" lang="ja">${renderFurigana(entry.prompt)}</p>
+    <div class="quiz-options" role="group" aria-label="Chọn một đáp án">${options}</div>
+    ${feedback}
+    <div class="nb-item__meta">
+      <span class="nb-badge nb-badge--ai">AI tạo</span>
+      ${entry.about ? `<span>Luyện giống: <span lang="ja">${escapeHtml(entry.about)}</span></span>` : ''}
+      <button type="button" class="learn-link" data-aip-remove="${escapeHtml(entry.id)}">Xóa câu này</button>
+    </div>
+  </li>`;
+}
+
+/** The notebook's "Câu luyện do AI tạo" section, or '' when none was kept. */
+export function aiPracticeSection(list = aiPracticeStore.list()) {
+  if (!list.length) return '';
+  return `<section class="nb-ai-practice" data-aip-section aria-labelledby="nb-ai-practice-title">
+    <h2 class="subheading" id="nb-ai-practice-title">Câu luyện do AI tạo <span class="tutor-practice__badge">AI tạo</span></h2>
+    <p class="nb-ai-practice__note">Gia sư AI viết các câu này theo lỗi sai của bạn. Chúng chỉ nằm trên máy này: không đồng bộ, không vào lịch ôn, và không phải câu của sách — nếu thấy câu nào sai, cứ xóa đi.</p>
+    <ol class="nb-list">${list.map(itemMarkup).join('')}</ol>
+  </section>`;
+}
+
+/**
+ * Handles a click inside the section; returns true when it was one of its buttons.
+ * Repaints the section in place.
+ */
+export function handleAiPracticeClick(target, root) {
+  const option = target?.closest?.('[data-aip-option]');
+  const remove = target?.closest?.('[data-aip-remove]');
+  if (!option && !remove) return false;
+  if (option) {
+    const [id, index] = option.dataset.aipOption.split(':');
+    if (!answers.has(id)) answers.set(id, Number(index));
+  } else {
+    aiPracticeStore.remove(remove.dataset.aipRemove);
+    answers.delete(remove.dataset.aipRemove);
+  }
+  const section = root?.querySelector?.('[data-aip-section]');
+  if (section) {
+    const markup = aiPracticeSection();
+    if (markup) section.outerHTML = markup;
+    else section.remove();
+  }
+  return true;
+}

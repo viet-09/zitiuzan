@@ -169,6 +169,8 @@ function chosenIsOption(focus, bookQuestion) {
 const TUTOR_CHALLENGE = 'Khi chưa có câu hỏi cụ thể: đưa từng thử thách ngắn một (một từ hoặc một câu ở mức người học), chờ người học trả lời, nhận xét nhẹ nhàng, sửa lỗi, giải thích sắc thái trợ từ/ngữ pháp, rồi mới đưa thử thách tiếp.';
 
 function openingRequest(ctx) {
+  const graded = ctx.focus && (ctx.focus.answer || ctx.focus.chosen || ctx.focus.options.length);
+  if (ctx.focus && !graded) return 'Giải thích ngắn gọn mục trong dữ liệu (nghĩa, cách đọc, cách dùng) kèm 1 ví dụ, rồi hỏi tôi một câu ngắn để kiểm tra tôi đã nhớ chưa.';
   if (ctx.focus && ctx.socratic) return 'Tôi đã trả lời sai câu trong dữ liệu. Đừng nói đáp án ngay: hãy hỏi tôi một câu gợi mở ngắn để tôi tự tìm ra.';
   if (ctx.focus) return 'Giải thích ngắn gọn câu trong dữ liệu: vì sao đáp án đúng là đúng, vì sao câu tôi chọn chưa đúng (nếu có), và cách nhận ra lần sau. Kết thúc bằng một câu hỏi ngắn kiểm tra tôi đã hiểu chưa.';
   if (ctx.mistakes.length) return 'Bắt đầu bằng một câu hỏi ngắn nhắm vào lỗi số 1 trong danh sách; chưa đưa đáp án trước khi tôi trả lời.';

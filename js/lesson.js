@@ -26,7 +26,7 @@ import {
   aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, passageSegments, readingBlocks, readingIntro, splitBilingualIntro,
 } from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
-import { lessonContentForTutor } from './tutor-prompt.js';
+import { LEGACY_EXPLAIN_SYSTEM, lessonContentForTutor } from './tutor-prompt.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { startLessonTimer } from './study-time.js';
 import { completeLessonOnce, toggleLessonCompletion } from './completion.js';
@@ -934,8 +934,12 @@ export function renderLesson(root, id) {
       trigger: button,
       titleHtml: `${escapeHtml(word)}${reading ? `（${escapeHtml(reading)}）` : ''}`,
       cacheKey: `${id}|word|${word}|${reading}|${context}`,
+      // v58: the server writes the prompt (mode explain.word) and shares the answer for a
+      // day with anyone who taps the same word; `system`/`user` only reach an older server.
       buildPrompt: () => ({
-        system: 'Bạn là giáo viên tiếng Nhật N2. Trả lời ngắn gọn bằng tiếng Việt, không dùng HTML.',
+        mode: 'explain.word',
+        context: { lessonId: id, lessonTitle, word, reading, snippet: context },
+        system: LEGACY_EXPLAIN_SYSTEM,
         user: `Người học vừa bấm vào 「${word}」${reading ? `(${reading})` : ''} trong bài "${lessonTitle}"${context ? `, ngữ cảnh: "${context}"` : ''}. Hãy giải thích ngắn gọn bằng tiếng Việt nghĩa phù hợp ngữ cảnh và cách dùng. Kèm 1 ví dụ ngắn có furigana {漢字|かな}.`,
       }),
     });
@@ -951,7 +955,9 @@ export function renderLesson(root, id) {
       titleHtml: 'Dịch sang tiếng Việt',
       cacheKey: `${id}|sentence|${jp}`,
       buildPrompt: () => ({
-        system: 'Bạn là giáo viên tiếng Nhật N2. Trả lời ngắn gọn bằng tiếng Việt, không dùng HTML.',
+        mode: 'explain.sentence',
+        context: { lessonId: id, lessonTitle, sentence: jp.slice(0, 300) },
+        system: LEGACY_EXPLAIN_SYSTEM,
         user: `Người học vừa bấm vào câu tiếng Nhật sau trong bài "${lessonTitle}": "${jp}". Hãy dịch câu này sang tiếng Việt, và nếu có điểm ngữ pháp hoặc từ vựng đáng chú ý thì giải thích thật ngắn gọn.`,
       }),
     });
@@ -1059,6 +1065,9 @@ export function renderLesson(root, id) {
       const correct = Number(question.dataset.correctIdx);
       const indexes = (name) => (question.dataset[name] || '').split(',').filter(Boolean).map((i) => options[Number(i)]);
       context.focusedQuestion = {
+        // v58: the server resolves `<lessonId>:q<n>` against its own copy of the book.
+        key: question.dataset.reviewKey || '',
+        explanation: question.dataset.explanation || '',
         prompt: question.dataset.reviewPrompt || review?.prompt || '',
         options,
         selectedAnswer: options[selected] || review?.selectedAnswer || '',

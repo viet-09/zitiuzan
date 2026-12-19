@@ -331,6 +331,8 @@ async function onRecordingStop() {
       '(3) replyFurigana = đúng câu reply nhưng chú thích {漢字|かんじ} cho mỗi từ có kanji; ' +
       '(4) vi = bản dịch tiếng Việt của reply. Chỉ trả JSON đúng schema, không thêm chữ nào khác.';
     const data = await askAudio({
+      mode: 'voice.audio',
+      context: { topicId: state.topic?.id || '' },
       system: buildSystemPrompt(state.topic),
       history: state.history,
       audioBase64,
@@ -529,6 +531,8 @@ async function startFallbackOpening(error = null) {
   renderView();
   try {
     const data = await askJSON({
+      mode: 'voice.turn',
+      context: { topicId: state.topic?.id || '' },
       system: buildSystemPrompt(state.topic),
       history: state.history,
       user: state.history.length
@@ -768,6 +772,8 @@ async function sendTextTurn(rawText) {
   const token = mountToken;
   try {
     const data = await askJSON({
+      mode: 'voice.turn',
+      context: { topicId: state.topic?.id || '' },
       system: buildSystemPrompt(state.topic),
       history: state.history,
       user: trimmed,
@@ -811,6 +817,7 @@ async function endAndReview() {
   try {
     const transcriptText = transcriptForReview(state.transcript);
     const data = await askJSON({
+      mode: 'voice.review',
       system: REVIEW_SYSTEM,
       history: [],
       user: transcriptText,
