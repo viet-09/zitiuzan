@@ -25,7 +25,7 @@ export const GRAMMAR_MODES = Object.freeze(['cloze', 'order', 'connect']);
 export const MODE_LABEL = Object.freeze({
   cloze: 'Chọn mẫu đúng',
   order: 'Sắp xếp câu ★',
-  connect: 'Cách nối (接続)',
+  connect: 'Cách nối',
   mixed: 'Ngữ pháp',
 });
 export const MODE_JLPT = Object.freeze({ cloze: '文の文法1', order: '並べ替え', connect: '接続' });

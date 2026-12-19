@@ -468,20 +468,21 @@ function hubPairs(index, pairs, reviews) {
     return review && (review.lastResult === 'wrong' || Number(review.lapses) > 0);
   });
   const studied = index.patterns.filter((pattern) => progress[pattern.lessonId] || (pattern.recall && byKey.has(pattern.recall.key)));
-  const base = weak.length ? weak : studied.length ? studied : index.patterns.filter((pattern) => index.lessons.slice(0, 3).includes(pattern.lessonId));
+  const first = index.patterns.filter((pattern) => index.lessons.slice(0, 3).includes(pattern.lessonId));
   const seen = new Set();
   const list = [];
-  for (const pattern of base) {
-    for (const pair of pairs.get(pattern.key) || []) {
-      const id = [pattern.key, pair.key].sort().join('|');
-      if (seen.has(id)) continue;
-      seen.add(id);
+  // Their own mistakes first, then what they studied, then the book's first lessons.
+  for (const base of [weak, studied, first]) {
+    for (const pattern of base) {
+      if (list.length >= 6) break;
+      const pair = (pairs.get(pattern.key) || []).find((entry) => !seen.has([pattern.key, entry.key].sort().join('|')) && index.byKey.get(entry.key));
+      if (!pair) continue;
+      seen.add([pattern.key, pair.key].sort().join('|'));
       list.push({ a: pattern, b: index.byKey.get(pair.key), reason: pair.reason, shared: pair.shared, mine: weak.includes(pattern) });
-      break;
     }
-    if (list.length >= 6) break;
+    if (list.length >= 3) break;
   }
-  return list.filter((entry) => entry.b);
+  return list;
 }
 
 function hubMarkup({ index, pairs, reviews, focusPattern, lesson }) {
