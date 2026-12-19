@@ -4025,6 +4025,11 @@ body.modal-open { overflow: hidden; }
     will-change: transform;
 }
 .streak-pet-mount.is-dragging { transition-duration: 0ms !important; }
+/* Until the companion's motion code takes over (it loads once the page is idle),
+   the fox waits right of the wide-screen rail instead of over it. */
+@media (min-width: 1100px) {
+    .streak-pet-mount { transform: translate3d(calc(var(--rail-width, 196px) + 14px), calc(100dvh - 120px), 0); }
+}
 .pet-widget,
 .pet-widget__companion,
 .pet-widget__stage,
