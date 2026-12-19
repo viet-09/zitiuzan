@@ -11,6 +11,8 @@
 import { isEstimate } from './exam-score.js';
 
 export const EXAM_HISTORY_STORAGE_KEY = 'n2_exam_history_cache_v1';
+/** v60: an attempt was handed in and graded on this device (js/exam.js), for js/achievement-watch.js. */
+export const EXAM_GRADED_EVENT = 'n2:exam-graded';
 const MAX_HISTORY = 20;
 
 // Keep the server score for history. Derive practice evidence only from

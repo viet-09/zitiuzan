@@ -15,7 +15,7 @@
 import { renderFurigana } from './furigana.js';
 import { validateExam } from './exam-content.js';
 import { getClient, currentUser, SESSION_EXPIRED_MESSAGE } from './supabase.js';
-import { examHistoryStore, fetchExamAttempt, fetchExamHistory } from './exam-history.js';
+import { EXAM_GRADED_EVENT, examHistoryStore, fetchExamAttempt, fetchExamHistory } from './exam-history.js';
 import { examAudioUrls } from './audio-source.js';
 import { learningState } from './learning-state.js';
 import { activityLog } from './activity-log.js';
@@ -706,6 +706,8 @@ async function submitExam(token, auto = false) {
       section_ms: state.review.section_ms,
     });
     state.history = examHistoryStore.get();
+    // v60: graded here, by this learner: the exam achievements may be news (js/achievement-watch.js).
+    try { window.dispatchEvent(new CustomEvent(EXAM_GRADED_EVENT, { detail: { id: review.session_id } })); } catch { /* no window */ }
     state.retest = { answers: new Map() };
     state.submitPending = false;
     state.submitError = '';
