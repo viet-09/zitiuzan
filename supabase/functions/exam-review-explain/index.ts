@@ -28,6 +28,7 @@ import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-po
 import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
 import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
 import { buildExplainItems, forClient, rowsToExplain } from '../_shared/exam-rules.js';
+import { attemptEstimate } from '../_shared/exam-score.js';
 import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
 import { readJsonBody } from '../_shared/proxy-request.js';
 
@@ -198,7 +199,9 @@ Deno.serve(async (req) => {
   // a stranger's attempt_id simply comes back empty, never someone else's data.
   const { data: attempt, error: attemptErr } = await authedClient
     .from('exam_attempts')
-    .select('id, jlpt_level, source_file, score, weakness_tags, detailed_review, retest_generated, retest_questions, created_at')
+    // '*': the v57 columns (estimate, mode, section_ms) when the database has them,
+    // without failing on one that does not yet.
+    .select('*')
     .eq('id', attemptId)
     .maybeSingle();
   if (attemptErr) return jsonResponse({ error: 'Failed to load attempt' }, 500);
@@ -223,6 +226,7 @@ Deno.serve(async (req) => {
       detailed_review: forClient(detailedReview),
       retest_generated: attempt.retest_generated,
       retest_questions: attempt.retest_questions,
+      ...v57Fields(attempt),
     });
   }
 
@@ -335,5 +339,15 @@ Deno.serve(async (req) => {
     detailed_review: forClient(detailedReview),
     retest_generated: retestQuestions.length > 0,
     retest_questions: retestQuestions.length > 0 ? retestQuestions : null,
+    ...v57Fields(attempt),
   });
 });
+
+/** The v57 fields of an attempt: its stored estimate (else one from its score), mode and times. */
+function v57Fields(attempt: Record<string, unknown>) {
+  return {
+    estimate: attemptEstimate(attempt),
+    mode: attempt.mode === 'practice' ? 'practice' : 'real',
+    section_ms: attempt.section_ms && typeof attempt.section_ms === 'object' ? attempt.section_ms : {},
+  };
+}

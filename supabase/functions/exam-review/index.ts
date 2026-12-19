@@ -12,8 +12,14 @@
 //
 // POST /functions/v1/exam-review
 // Body: { level: "N2", sitting: "2019-12",
-//          answers: [{ section, part, number, selectedIndex }] }
-// Response: { session_id, timestamp, jlpt_level, source_file, score, detailed_review }
+//          answers: [{ section, part, number, selectedIndex }],
+//          mode?: "real" | "practice",            (v57; default "real")
+//          section_ms?: { vocab_grammar, reading, listening } }  (v57; time spent, informational)
+// Response: { session_id, timestamp, jlpt_level, source_file, score, detailed_review,
+//             estimate, mode, section_ms }
+//   estimate (v57) is the JLPT-style 0–60 / 0–180 estimate computed HERE from the
+//   graded answers (_shared/exam-score.js) and stored with the attempt; the client
+//   never supplies it. Questions may carry `weight` (or their part) in exam_content.
 //   detailed_review rows have empty explanation/remediation_rule until
 //   exam-review-explain fills them in. Each row also carries `answered`.
 //
@@ -26,6 +32,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { UNANSWERED_LABEL } from '../_shared/exam-rules.js';
+import { cleanSectionMs, questionWeight, scaledEstimate } from '../_shared/exam-score.js';
 import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
 import { readJsonBody } from '../_shared/proxy-request.js';
 
@@ -44,6 +51,7 @@ interface Question {
   number: number;
   options: string[];
   answerIndex: number;
+  weight: number;
 }
 
 function flattenQuestions(content: Record<string, unknown>): Question[] {
@@ -62,6 +70,7 @@ function flattenQuestions(content: Record<string, unknown>): Question[] {
           number: Number(q.number),
           options: Array.isArray(q.options) ? q.options.map(String) : [],
           answerIndex: typeof q.answerIndex === 'number' ? q.answerIndex : -1,
+          weight: questionWeight(q, part),
         });
       }
     }
@@ -113,6 +122,10 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'answers must be an array' }, 400);
   }
   const submitted = Array.isArray(raw.answers) ? raw.answers : [];
+  // Informational, and only what the learner says about their own sitting: which mode
+  // they took it in and how long each section took. Neither changes the grade.
+  const mode = (raw as { mode?: unknown }).mode === 'practice' ? 'practice' : 'real';
+  const sectionMs = cleanSectionMs((raw as { section_ms?: unknown }).section_ms);
   if (submitted.length > 200) {
     return jsonResponse({ error: 'answers must have at most 200 entries' }, 400);
   }
@@ -154,6 +167,9 @@ Deno.serve(async (req) => {
 
   const detailedReview: Array<Record<string, unknown>> = [];
   const sectionTotals = new Map<string, { correct: number; total: number }>();
+  // The same totals in points (questionWeight), for the JLPT-style estimate.
+  const sectionPoints = new Map<string, { correct: number; total: number }>();
+  let weighted = false;
 
   for (const q of questions) {
     // A question can carry answerIndex === -1 (or out of range) when its
@@ -171,6 +187,11 @@ Deno.serve(async (req) => {
     bucket.total += 1;
     if (isCorrect) bucket.correct += 1;
     sectionTotals.set(q.section, bucket);
+    const points = sectionPoints.get(q.section) ?? { correct: 0, total: 0 };
+    points.total += q.weight;
+    if (isCorrect) points.correct += q.weight;
+    sectionPoints.set(q.section, points);
+    if (q.weight !== 1) weighted = true;
 
     const wasAnswered = selectedIndex >= 0 && selectedIndex < q.options.length;
     const userAnswerText = wasAnswered ? q.options[selectedIndex] : UNANSWERED_LABEL;
@@ -195,6 +216,8 @@ Deno.serve(async (req) => {
   const totalCorrect = detailedReview.filter((r) => r.is_correct).length;
   const scorePercentage = gradedTotal > 0 ? Math.round((totalCorrect / gradedTotal) * 1000) / 10 : 0;
 
+  const estimate = scaledEstimate(Object.fromEntries(sectionPoints.entries()), { method: weighted ? 'weighted' : 'proportional' });
+
   const attempt = {
     user_id: user.id,
     jlpt_level: level,
@@ -213,11 +236,21 @@ Deno.serve(async (req) => {
     retest_questions: null,
   };
 
-  const { data: inserted, error: insertErr } = await serviceClient
+  const v57Columns = { estimate, mode, section_ms: sectionMs };
+  let { data: inserted, error: insertErr } = await serviceClient
     .from('exam_attempts')
-    .insert(attempt)
+    .insert({ ...attempt, ...v57Columns })
     .select('id, created_at')
     .single();
+  // A database without 20261220090000_exam_scoring has none of the v57 columns: the
+  // attempt is still recorded (the estimate still goes back to the learner below).
+  if (insertErr && isMissingColumn(insertErr)) {
+    ({ data: inserted, error: insertErr } = await serviceClient
+      .from('exam_attempts')
+      .insert(attempt)
+      .select('id, created_at')
+      .single());
+  }
   if (insertErr) {
     if (String(insertErr.message ?? '').includes('exam_attempt_rate_limited')) {
       return jsonResponse({ error: 'Bạn đã nộp quá nhiều bài thi trong 24 giờ qua. Vui lòng thử lại sau.' }, 429);
@@ -236,5 +269,15 @@ Deno.serve(async (req) => {
     detailed_review: detailedReview,
     retest_generated: false,
     retest_questions: null,
+    estimate,
+    mode,
+    section_ms: sectionMs,
   });
 });
+
+/** PostgREST's answer when a column the insert names does not exist (yet). */
+function isMissingColumn(error: { code?: string; message?: string }): boolean {
+  const message = String(error?.message ?? '');
+  return error?.code === '42703' || error?.code === 'PGRST204'
+    || (/column/i.test(message) && /(estimate|section_ms|mode)/.test(message));
+}

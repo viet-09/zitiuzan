@@ -252,7 +252,7 @@ test('lesson-review-quiz ignores client prompts when publishing a refresh', asyn
 
 // ── CORS, request size and upstream timeouts, for every function ─────────────
 
-const FUNCTIONS = ['gemini-proxy', 'mint-live-token', 'exam-fetch', 'exam-review', 'exam-review-explain', 'lesson-review-quiz'];
+const FUNCTIONS = ['gemini-proxy', 'mint-live-token', 'exam-fetch', 'exam-review', 'exam-check', 'exam-review-explain', 'lesson-review-quiz'];
 
 function countingClient() {
   const client = fakeClient({ rpc: budgetOk });
@@ -305,6 +305,8 @@ test('oversized or malformed bodies are refused before the database is asked', a
     ['exam-review-explain', JSON.stringify({ attempt_id: 'x'.repeat(3_000) }), 413],
     ['exam-review-explain', JSON.stringify({ attempt_id: "1' or 1=1 --" }), 400],
     ['exam-review-explain', '[]', 400],
+    ['exam-check', JSON.stringify({ level: 'N2', sitting: '2024-07', part: 'x'.repeat(3_000) }), 413],
+    ['exam-check', JSON.stringify({ level: 'N2', sitting: '2024-07', section: 'v', part: '問題1', number: 1 }), 400],
   ];
   for (const [name, body, status] of cases) {
     const client = fakeClient({ rpc: budgetOk });

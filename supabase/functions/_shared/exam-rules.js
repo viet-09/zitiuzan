@@ -3,12 +3,18 @@
 //
 // exam_content holds the answer key, so every path that turns it into a
 // response or an AI prompt goes through one of these functions. Plain
-// JavaScript on purpose: Deno bundles it into exam-fetch, exam-review and
-// exam-review-explain, and Node imports the same file from
+// JavaScript on purpose: Deno bundles it into exam-fetch, exam-review,
+// exam-check and exam-review-explain, and Node imports the same file from
 // tests/exam-rules.test.mjs, so the tests pin what the server actually runs.
 
 /** What exam-review records as the learner's answer to a question left blank. */
 export const UNANSWERED_LABEL = '(không trả lời)';
+
+/**
+ * Practice mode (v57): answers shown one question at a time by exam-check, at most
+ * this many per learner per Tokyo day (consume_exam_checks) — three full sittings.
+ */
+export const EXAM_CHECKS_PER_DAY = 300;
 
 /** At most this many wrong answers are explained per attempt. */
 export const MAX_EXPLAINED_QUESTIONS = 30;
