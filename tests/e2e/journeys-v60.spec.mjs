@@ -6,6 +6,7 @@
 import { test, expect } from './support/test.mjs';
 import { setUp } from './support/fixture-account.mjs';
 import { seedProgress } from './support/progress-seed.mjs';
+import { routeExam, startSitting, answerSome, handIn } from './support/exam-fixture.mjs';
 
 test.use({ serviceWorkers: 'block', timezoneId: 'Asia/Tokyo', viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -128,4 +129,17 @@ test('data synced from another device is not announced by the next answer here',
   await page.waitForTimeout(2500);
   await expect(page.locator('.achievement-toast')).toHaveCount(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('n2_progress_marks_v1')).seen['answers-100'])).toBe(1);
+});
+
+test('the first mock exam, opened straight after the app, is announced once the learner leaves it', async ({ page }) => {
+  await setUp(page, 'account');
+  await routeExam(page);
+  await page.goto('/#/exam');
+  await startSitting(page, 'practice');
+  await answerSome(page);
+  await handIn(page);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.achievement-toast')).toHaveCount(0);
+  await page.locator('.bottom-nav [data-route="dashboard"], .nav-btn[data-route="dashboard"]').first().click();
+  await expect(page.locator('.achievement-toast')).toContainText('Đề thi thử đầu tiên');
 });

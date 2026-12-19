@@ -79,16 +79,27 @@ test('v60: data from another device is recorded at once, apart from the next ans
   assert.deepEqual(calls.slice(2), [[], []]);
 });
 
-test('v60: remote data during an exam waits for the learner to leave', async () => {
+test('v60: a quiet check runs during an exam (it shows nothing); one with news waits', async () => {
+  const quiet = setUp('exam');
+  quiet.fire('n2:route-changed', { route: 'exam' });
+  quiet.watch.schedule([]); // the first look of a device opened onto #/exam
+  await wait(20);
+  assert.deepEqual(quiet.calls, [[]]);
+  quiet.fire('n2:activity-changed', { kind: 'remote' });
+  assert.deepEqual(quiet.calls, [[], []]);
+});
+
+test('v60: remote data during an exam with study waiting waits for the learner to leave', async () => {
   const { calls, fire, doc } = setUp('exam');
   fire('n2:route-changed', { route: 'exam' });
+  fire('n2:activity-changed', { kind: 'answer' });
   fire('n2:activity-changed', { kind: 'remote' });
   await wait(20);
   assert.deepEqual(calls, []);
   doc.documentElement.dataset.route = 'stats';
   fire('n2:route-changed', { route: 'stats' });
   await wait(20);
-  assert.deepEqual(calls, [[]]);
+  assert.deepEqual(calls, [['answers', 'fixed', 'mastery', 'streak']]);
 });
 
 test('v60: the exam achievements are news only for an attempt graded on this device', async () => {

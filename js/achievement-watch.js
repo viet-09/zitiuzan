@@ -46,9 +46,13 @@ export function createAchievementWatch({ win = globalThis.window, doc = globalTh
   let wasOnExam = false;
   let gradedHere = false;
   const onExam = () => (doc?.documentElement?.dataset.route || '') === 'exam';
+  // A check that would announce nothing may run during an exam (it shows nothing): the first
+  // look of a device opened straight onto #/exam records its baseline then, not after the
+  // sitting, when it would swallow the exam's own news.
+  const quietOnly = () => !pending.size && !gradedHere;
   const run = () => {
     timer = 0;
-    if (onExam()) return; // kept in `pending` until the learner leaves the exam
+    if (onExam() && !quietOnly()) return; // kept in `pending` until the learner leaves the exam
     const announce = [...pending];
     pending = new Set();
     check(announce);
@@ -61,7 +65,7 @@ export function createAchievementWatch({ win = globalThis.window, doc = globalTh
   // Another device's data: checked now, before study still to come here can be mixed in
   // with it. During an exam it waits like everything else.
   const remote = () => {
-    if (onExam()) { schedule([]); return; }
+    if (onExam() && !quietOnly()) { schedule([]); return; }
     clearTimeout(timer);
     run();
   };
