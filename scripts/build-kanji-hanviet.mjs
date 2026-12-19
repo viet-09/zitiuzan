@@ -18,6 +18,12 @@
 // Anything still contested is left out and reported — a learner memorising a
 // wrong reading is worse than seeing none.
 //
+// A few characters the passes could not settle were then checked by hand
+// against a Hán-Việt dictionary (Thiều Chửu) and live in CURATED below; they
+// ship with provenance "curated" and survive every rebuild. Kokuji (込, 畑)
+// have no Hán-Việt reading at all, and 伺 (tứ / tý) stays out because the
+// dictionaries disagree.
+//
 // Usage:
 //   node scripts/build-kanji-hanviet.mjs --unihan-only   # no AI, no quota
 //   node scripts/build-kanji-hanviet.mjs                 # full two-pass build
@@ -143,6 +149,17 @@ async function askGemini(characters, variant = 0) {
   throw new Error('every model is out of quota');
 }
 
+/**
+ * Hand-checked readings for characters the two passes left contested.
+ * 販 is phán (thương phán 商販), not phiến; 処 is xử, the reading of every
+ * book word that uses it (処理 xử lý, 処分 xử phân, 処置 xử trí); 芸 is the
+ * shinjitai of 藝 nghệ, not Chinese 芸 vân.
+ */
+const CURATED = {
+  賃: 'nhẫm', 販: 'phán', 箱: 'tương', 鋭: 'nhuệ', 経: 'kinh', 延: 'diên', 署: 'thự',
+  秒: 'miểu', 処: 'xử', 坂: 'phản', 芸: 'nghệ', 疑: 'nghi', 爆: 'bộc', 環: 'hoàn', 況: 'huống',
+};
+
 const characters = collectCurriculumKanji();
 const unihan = await unihanReadings();
 
@@ -198,6 +215,10 @@ if (UNIHAN_ONLY) {
   }
 }
 
+for (const [character, reading] of Object.entries(CURATED)) {
+  if (characters.includes(character) && !readings[character]) readings[character] = { reading, source: 'curated' };
+}
+
 const output = {
   sources: {
     unihan: {
@@ -208,6 +229,9 @@ const output = {
     ai: {
       model: MODELS[modelIndex] || MODELS[MODELS.length - 1],
       note: 'Two independently worded passes. A reading ships only when the passes agree with each other, or one agrees with Unihan.',
+    },
+    curated: {
+      note: 'Characters the two passes left contested, checked by hand against a Hán-Việt dictionary (Thiều Chửu).',
     },
   },
   readings: Object.fromEntries(

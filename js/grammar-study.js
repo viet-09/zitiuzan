@@ -16,7 +16,7 @@
 
 import { buildKnowledgeItems } from './knowledge-items.js';
 import { dueCutoff } from './learning-engine.js';
-import { INTERCHANGEABLE, PATTERN_META, SKIP_EXAMPLES, TAG_LABEL } from './grammar-meta.js';
+import { CONTEXT_FITS, INTERCHANGEABLE, PATTERN_META, SKIP_EXAMPLES, TAG_LABEL } from './grammar-meta.js';
 
 export { dueGrammarReviews, isDueGrammarCard } from './grammar-due.js';
 
@@ -262,8 +262,19 @@ const FREE_WORDS = new Set(['もう', 'また', 'まだ', 'よく', 'ますま�
 const MIN_CHUNK = 2;
 const MAX_CHUNK = 10;
 
-/** A chunk that could trade places with another: a particle phrase or a free word. */
-const isFree = (chunk) => PARTICLE_END.test(chunk.plain) || FREE_WORDS.has(chunk.plain);
+// Surfaces that close a phrase a sentence can move as a whole (経験に基づき, 年齢を問わず,
+// 友人を通じて): the continuative ends of the patterns that take a noun.
+const ADVERBIAL_CORES = [...new Set(Object.values(PATTERN_META)
+  .filter((meta) => (meta.takes || []).includes('N'))
+  .flatMap((meta) => meta.core || [])
+  .filter((core) => core.length >= 2 && /[てでずきりにしばらくも]$/u.test(core)))];
+const isAdverbial = (chunk) => ADVERBIAL_CORES.some((core) => chunk.plain.length > core.length && chunk.plain.endsWith(core));
+const DEMONSTRATIVES = ['この', 'その', 'あの', 'どの', 'こんな', 'そんな', 'あんな'];
+/** A chunk that ends in a word belonging to the next one (ようにとただ｜祈る, 子は｜この). */
+const endsOpen = (chunk) => [...FREE_WORDS, ...DEMONSTRATIVES].some((word) => chunk.plain.length > word.length && chunk.plain.endsWith(word));
+
+/** A chunk that could trade places with another: a particle phrase, a free word or a whole adverbial phrase. */
+const isFree = (chunk) => PARTICLE_END.test(chunk.plain) || FREE_WORDS.has(chunk.plain) || isAdverbial(chunk);
 
 const windowOk = (chunks) => {
   if (chunks.some((chunk) => chunk.plain.length < MIN_CHUNK || chunk.plain.length > MAX_CHUNK)) return false;
@@ -272,10 +283,20 @@ const windowOk = (chunks) => {
   // Two phrases closed by a case particle (or a free word) can usually trade places: one at most.
   if (chunks.filter(isFree).length > 1) return false;
   if (chunks.filter(MODIFIER).length > 1) return false;
+  if (chunks.some(endsOpen)) return false;
   // A chunk that starts with small kana or is a bare particle is not a unit a learner can place.
   if (chunks.some((chunk) => /^[ぁぃぅぇぉっゃゅょゎー]/u.test(chunk.plain))) return false;
   return true;
 };
+
+/**
+ * Does a cut split the pattern right after its opening particle and before kana (目的と｜して,
+ * 点に｜おいて)? JLPT keeps such a pattern whole; 経験に｜基づき, before a kanji, reads fine.
+ * `offsets` are where the chunks start in the sentence.
+ */
+function splitsCoreKana(chunks, offsets, coreSpans) {
+  return chunks.some((chunk, i) => i > 0 && coreSpans.some(({ at, length, lead }) => offsets[i] === at + 1 && length > 1 && /[にをと]/u.test(lead) && HIRA.test(chunk.plain[0])));
+}
 
 /**
  * A sentence as a JLPT 並べ替え: { prefix, chunks: [4 × { markup, plain }], suffix } with the
@@ -307,12 +328,16 @@ export function orderPuzzle(markup, cores = [], random = Math.random) {
     break;
   }
   if (coreStart < 0) return null;
+  // Where each surface of the pattern sits in the sentence, for splitsCoreKana.
+  const coreSpans = [];
+  for (const core of cores) for (let at = fullPlain.indexOf(core); core && at >= 0; at = fullPlain.indexOf(core, at + 1)) coreSpans.push({ at, length: core.length, lead: core[0] });
   const candidates = [];
   const n = units.length;
   for (let start = 0; start < n; start += 1) {
     for (let end = start + 4; end <= n; end += 1) {
       if (start > coreStart || end <= coreEnd) continue;
       const span = units.slice(start, end);
+      const spanFrom = units.slice(0, start).reduce((sum, unit) => sum + unit.plain.length, 0);
       // Punctuation stays outside the chunks: a comma inside them makes free order.
       if (span.some((unit) => unit.end)) continue;
       // Split the span into exactly four chunks of consecutive units.
@@ -326,6 +351,7 @@ export function orderPuzzle(markup, cores = [], random = Math.random) {
               return { markup: part.map((unit) => unit.markup).join(''), plain: part.map((unit) => unit.plain).join('') };
             });
             if (!windowOk(chunks)) continue;
+            if (splitsCoreKana(chunks, cuts.map(([from]) => spanFrom + span.slice(0, from).reduce((sum, unit) => sum + unit.plain.length, 0)), coreSpans)) continue;
             const prefix = units.slice(0, start).map((unit) => unit.plain).join('');
             const suffix = units.slice(end).map((unit) => unit.plain).join('');
             // JLPT keeps a few words on each side; even chunk sizes read best.
@@ -500,6 +526,29 @@ export function interchangeable(a, b) {
   return keyA === keyB || Boolean(interchangeGroups.get(keyA)?.includes(keyB));
 }
 
+/**
+ * Does the sentence around a blank let `other` in as well (js/grammar-meta.js CONTEXT_FITS)?
+ * `before` and `after` are the blank's surroundings, markup or plain.
+ */
+export function contextFits(other, { before = '', after = '' } = {}) {
+  const key = typeof other === 'string' ? other : other?.key;
+  const left = plain(before);
+  const right = plain(after);
+  return CONTEXT_FITS.some((rule) => rule.keys.includes(key)
+    && (!rule.before || rule.before.test(left)) && (!rule.after || rule.after.test(right)));
+}
+
+// One surface in its plain and polite dress, colloquial or written: 次第です = 次第だ,
+// てはなりません = てはならない, ものですから = ものだから, もん = もの.
+const POLITE = [[/ではありません$/u, 'ではない'], [/じゃない/gu, 'ではない'], [/じゃ$/u, 'では'], [/なりません$/u, 'ならない'],
+  [/ありません$/u, 'ない'], [/でした$/u, 'だった'], [/ですから$/u, 'だから'], [/です$/u, 'だ'], [/ます$/u, 'る'], [/もん/gu, 'もの']];
+const dress = (text) => POLITE.reduce((value, [pattern, plainForm]) => value.replace(pattern, plainForm), String(text ?? ''));
+
+/** Are two option texts one surface, said more or less politely? */
+export function sameSurface(a, b) {
+  return dress(a) === dress(b);
+}
+
 const PLAIN_TAGS = ['Vru', 'Vta', 'Vnai', 'Ai', 'nana'];
 
 /** The connection tags a pattern takes, with the plain family filled in (and Vている with it). */
@@ -510,11 +559,15 @@ export function takesClosure(takes) {
   return set;
 }
 
-/** True when nothing that can stand before `a` can stand before `b`: `b` is then surely wrong in `a`'s blank. */
+/**
+ * True when nothing that can stand before `a` can stand before `b`: `b` is then surely wrong in
+ * `a`'s blank. What can stand before a pattern is its 接続 and the forms everyday Japanese adds
+ * (meta `not`): 雨にしろ is fine though the book's 接続 for にしろ lists no bare noun.
+ */
 export function connectionClash(a, b) {
   if (!a?.takes?.length || !b?.takes?.length) return false;
-  const left = takesClosure(a.takes);
-  const right = takesClosure(b.takes);
+  const left = new Set([...takesClosure(a.takes), ...(a.not || [])]);
+  const right = new Set([...takesClosure(b.takes), ...(b.not || [])]);
   // Bare nouns and nouns with の reach many patterns through other routes: they clash only both ways.
   return ![...left].some((tag) => right.has(tag));
 }
@@ -639,13 +692,14 @@ const startsWithParticle = (text) => /^[にをとでのはがもへ]/u.test(text
  * core whose connection cannot follow the blank, (3) patterns of the same week, then any
  * pattern, whose connection cannot follow it. Connectors (第8週) only meet connectors.
  */
-export function clozeDistractors(index, pattern, answer, { count = 3, random = Math.random } = {}) {
+export function clozeDistractors(index, pattern, answer, { count = 3, random = Math.random, before = '', after = '' } = {}) {
   const own = new Set(pattern.core);
   const picked = [];
   const texts = new Set([answer]);
-  const okText = (text) => text && !texts.has(text) && !own.has(text) && !text.includes(answer) && !answer.includes(text);
+  const okText = (text) => text && ![...texts].some((taken) => sameSurface(taken, text)) && ![...own].some((core) => sameSurface(core, text))
+    && !text.includes(answer) && !answer.includes(text) && !dress(text).includes(dress(answer)) && !dress(answer).includes(dress(text));
   const okPattern = (other) => other.key !== pattern.key && other.core.length && other.connector === pattern.connector
-    && !interchangeable(pattern, other)
+    && !interchangeable(pattern, other) && !contextFits(other, { before, after })
     && !(pattern.meaningEn && other.meaningEn && pattern.meaningEn === other.meaningEn)
     && !(pattern.meaningVi && other.meaningVi && pattern.meaningVi === other.meaningVi);
   const take = (list) => {
@@ -665,7 +719,11 @@ export function clozeDistractors(index, pattern, answer, { count = 3, random = M
   const all = index?.patterns || [];
   // Outside its lesson a pattern is wrong for sure only when its connection clashes.
   const sure = (other) => pattern.connector || connectionClash(pattern, other);
-  take(shuffle(all.filter((other) => other.lessonId === pattern.lessonId), random));
+  // Lesson-mates that clash with fewer of the others go first, so one that reads like two of
+  // them (がち beside っぽい and 気味) does not crowd both out (v56).
+  const mates = shuffle(all.filter((other) => other.lessonId === pattern.lessonId && okPattern(other)), random);
+  const clashes = (other) => mates.filter((mate) => mate !== other && interchangeable(mate, other)).length;
+  take(mates.map((other, i) => ({ other, i, n: clashes(other) })).sort((a, b) => a.n - b.n || a.i - b.i).map((entry) => entry.other));
   const answerKana = kanaOf(answer);
   take(shuffle(all.filter((other) => other.lessonId !== pattern.lessonId && sure(other)
     && sharedRun(answerKana, kanaOf(other.core[0]), 2)), random));
@@ -680,7 +738,7 @@ function clozeItem(index, pattern, random, exampleTurn = 0) {
   const blanks = clozeBlanks(pattern);
   if (!blanks.length) return null;
   const { example, blank } = blanks[exampleTurn % blanks.length];
-  const distractors = clozeDistractors(index, pattern, blank.answerPlain, { random });
+  const distractors = clozeDistractors(index, pattern, blank.answerPlain, { random, before: blank.before, after: blank.after });
   if (distractors.length < 2) return null;
   const options = shuffle([{ key: pattern.key, text: blank.answerPlain }, ...distractors], random);
   return {

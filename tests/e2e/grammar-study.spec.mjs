@@ -72,7 +72,11 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
       await expect(options).toHaveCount(4);
       await expect(options.first()).toBeFocused();
       const texts = await options.allTextContents();
-      expect(texts.map((text) => text.replace(/^\d/, '')).sort()).toEqual(['がち', 'げ', 'っぽい', '気味'].sort());
+      // げ beside がち; っぽい and 気味 read as well in some of its sentences (忘れがち /
+      // 忘れっぽい, 疲れがち / 疲れ気味), so they stay out (v56 review).
+      const shown = texts.map((text) => text.replace(/^\d/, ''));
+      expect(shown).toEqual(expect.arrayContaining(['がち', 'げ']));
+      expect(shown.some((text) => ['っぽい', '気味'].includes(text))).toBe(false);
       await expect(page.locator('.gq-sentence .gq-blank')).toBeVisible();
       await expect(page.locator('.gq-gloss [lang="en"]')).not.toBeEmpty();
       await expectAccessible(page, '#app');

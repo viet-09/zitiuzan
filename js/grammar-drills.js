@@ -213,8 +213,10 @@ function promptMarkup(item, state, answer) {
 function verdictText(item, answer) {
   const pattern = item.pattern;
   if (item.mode === 'cloze') {
-    if (answer.correct) return '<strong>Đúng.</strong>';
-    return `<strong>Chưa đúng.</strong> Đáp án: <span lang="ja">${escapeHtml(item.options[item.correctIndex])}</span> (${ja(pattern.label)}).`;
+    // The whole sentence again, beside the explanation: on a phone the question has scrolled away.
+    const sentence = `<span lang="ja" class="gq-verdict__sentence">${renderFurigana(item.before)}<mark>${renderFurigana(item.answerMarkup)}</mark>${renderFurigana(item.after)}</span>`;
+    if (answer.correct) return `<strong>Đúng.</strong> ${sentence}`;
+    return `<strong>Chưa đúng.</strong> Đáp án: <span lang="ja">${escapeHtml(item.options[item.correctIndex])}</span> (${ja(pattern.label)}). Câu đúng: ${sentence}`;
   }
   if (item.mode === 'order') {
     const sentence = `<span lang="ja">${renderFurigana(item.prefix)}<mark>${item.chunks.map((chunk) => renderFurigana(chunk.markup)).join('')}</mark>${renderFurigana(item.suffix)}</span>`;

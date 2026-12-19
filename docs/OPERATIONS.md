@@ -163,6 +163,15 @@ npx vercel --prod
 
 Sau deploy, kiểm tra `https://zitiuzan.vercel.app/`: CSP, manifest, service worker, cổng đăng nhập Google bắt buộc, hoàn thành bài, leaderboard, audio và Edge Functions.
 
+## config.json
+
+`config.json` được commit có chủ ý: đó là cấu hình phía trình duyệt của bản production, gồm URL project Supabase và **publishable key** (`sb_publishable_…`). Cả hai vốn được gửi tới mọi trình duyệt mở app, nên không phải bí mật; dữ liệu được bảo vệ bằng Row Level Security (RLS) trên từng bảng, không phải bằng việc giấu key.
+
+- Không bao giờ đặt secret key (`sb_secret_…`) hay service-role key vào file này. Các key đó chỉ nằm trong `.env.local` và `supabase secrets`.
+- Không script hay test nào được ghi vào `config.json`. Test trình duyệt trả lời `config.json` bằng một backend giả cho mọi context (`tests/e2e/support/test.mjs`), nên không test nào chạm tới backend thật.
+- `tests/config-committed.test.mjs` kiểm tra cả ba điều trên.
+- Muốn trỏ bản dev sang project khác thì sửa `config.json` trên máy mình và đừng commit thay đổi đó.
+
 ## Rollback
 
 1. Redeploy commit production trước đó trên Vercel.

@@ -194,9 +194,11 @@ test('wrong options of a blank: never the answer twice, never a duplicate, never
     }
   }
   assert.ok(items > 400, `${items} blanks built`);
-  // The book's lesson-mates come first: げ / がち / っぽい / 気味.
+  // The book's lesson-mates come first: げ beside がち. っぽい and 気味 read as well in some of
+  // its sentences (忘れがち / 忘れっぽい, 疲れがち / 疲れ気味), so they stay out (v56 review).
   const [gachi] = study.buildRound(index, { mode: 'cloze', pool: [pattern('g1d1:1')], seed: 4 });
-  assert.deepEqual([...gachi.options].sort(), ['がち', 'げ', 'っぽい', '気味'].sort());
+  assert.ok(gachi.options.includes('げ'), gachi.options.join());
+  assert.ok(!gachi.options.some((option) => ['っぽい', '気味'].includes(option)), gachi.options.join());
   // 〜てたまらない and 〜て仕方がない say the same: neither is the other's wrong option.
   for (const seed of [1, 2, 3, 4, 5]) {
     const [item] = study.buildRound(index, { mode: 'cloze', pool: [pattern('g1d4:0')], seed });
@@ -235,7 +237,11 @@ test('connection drill: one form the book allows, three nothing allows', () => {
     assert.ok(!item.options.some((tag, i) => i !== item.correctIndex && ['Ai', 'Nno'].includes(tag)), item.options.join());
   }
   assert.deepEqual([...study.takesClosure(['Vru', 'Vta'])].sort(), ['Ai', 'Vnai', 'Vru', 'Vta', 'Vteiru', 'nana'].sort());
-  assert.equal(study.connectionClash(pattern('g1d1:1'), pattern('g1d1:0')), true);
+  // げ after a stem is clash enough for がち, except that 自信ありげ puts げ after Vます too (v56).
+  assert.equal(study.connectionClash(pattern('g1d1:1'), pattern('g1d1:0')), false);
+  assert.equal(study.connectionClash(pattern('g1d1:1'), pattern('g1d5:2')), true);
+  // 雨にしろ: a bare noun goes before にしろ, so にしろ is no sure wrong option in a noun's blank.
+  assert.equal(study.connectionClash(pattern('g4d3:1'), pattern('g7d2:2')), false);
   assert.equal(study.connectionClash(pattern('g1d1:1'), pattern('g1d1:3')), false);
 });
 

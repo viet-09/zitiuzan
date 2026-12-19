@@ -773,3 +773,8 @@ a.study-btn { text-decoration: none; }
 /* KanjiVG's attribution wherever its strokes are drawn or its shapes compared (CC BY-SA 3.0). */
 .kanji-credit { margin: 8px 0 0; color: var(--text-muted); font: 500 .68rem/1.4 var(--font-sans); }
 .kanji-credit[hidden] { display: none; }
+/* v56: a 並べ替え chunk is one unit, never broken mid-word (亡くしてか｜ら) on a phone: the
+   chunks wrap as whole buttons, each as wide as its words. */
+.gq-item .gq-chunks { display: flex; flex-wrap: wrap; }
+.gq-item .gq-chunk { flex: 1 1 auto; min-width: min(100%, 140px); }
+.gq-item .gq-chunk > [lang="ja"] { white-space: nowrap; }

@@ -52,7 +52,7 @@ test('Hán Việt readings ship only where two sources agreed', () => {
   }
   // Provenance is what makes the gap-filling defensible rather than a guess.
   const sources = new Set(Object.values(hanviet.provenance));
-  assert.ok([...sources].every((source) => ['confirmed', 'two-pass', 'unihan'].includes(source)), [...sources].join(','));
+  assert.ok([...sources].every((source) => ['confirmed', 'two-pass', 'unihan', 'curated'].includes(source)), [...sources].join(','));
   assert.match(hanviet.sources.unihan.url, /^https:\/\//);
 });
 
@@ -64,6 +64,27 @@ test('readings the build could not settle are absent, not guessed', () => {
   }
   assert.equal(formatHanViet(''), '');
   assert.equal(formatHanViet('cấm'), 'Cấm');
+});
+
+test('the hand-curated readings fill the gaps the two-pass build left', () => {
+  // Standard dictionary (Thiều Chửu) readings, checked one by one. 販 is phán
+  // (thương phán), not phiến; 処 is read xử because every book word with it
+  // is xử: 処理 xử lý, 処分 xử phân, 処置 xử trí.
+  const curated = {
+    賃: 'nhẫm', 販: 'phán', 箱: 'tương', 鋭: 'nhuệ', 経: 'kinh', 延: 'diên', 署: 'thự',
+    秒: 'miểu', 処: 'xử', 坂: 'phản', 芸: 'nghệ', 疑: 'nghi', 爆: 'bộc', 環: 'hoàn', 況: 'huống',
+  };
+  for (const [character, reading] of Object.entries(curated)) {
+    assert.equal(hanviet.readings[character], reading, `${character} should read ${reading}`);
+    assert.equal(hanviet.provenance[character], 'curated', `${character} is marked as curated`);
+  }
+  // 伺 is left on the on-reading fallback: dictionaries disagree (tứ / tý).
+  assert.equal(hanviet.readings['伺'], undefined);
+  // The generator keeps them, so a rebuild cannot silently drop them again.
+  const script = read('scripts/build-kanji-hanviet.mjs');
+  for (const [character, reading] of Object.entries(curated)) {
+    assert.match(script, new RegExp(`${character}: '${reading}'`), `${character} is in the generator's CURATED table`);
+  }
 });
 
 test('known readings are the Hán Việt one, not the Nôm reading Unihan carries', () => {
