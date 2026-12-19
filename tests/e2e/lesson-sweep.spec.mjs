@@ -3,7 +3,7 @@
 // light and dark) is `node scripts/lesson-sweep.mjs`; this keeps the checks
 // honest in CI. Each run takes a fixed set that covers every renderer plus a
 // rotating handful, so over a few weeks of runs every lesson comes round.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import fs from 'node:fs';
 import { prepareContext, sweepLesson } from '../../scripts/lib/lesson-sweep-run.mjs';
 import { allLessons } from '../../scripts/lesson-sweep.mjs';

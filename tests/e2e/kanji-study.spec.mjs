@@ -2,7 +2,7 @@
 // notebook), the kanji drills (#/kanji: typed and picked readings, meaning → word, the right
 // kanji among look-alikes) and their records, the daily session's "Hán tự" step, the
 // writing pad's modes — at phone and desktop widths, in preview (nothing kept) and offline.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import axeCore from 'axe-core';
 import { readFileSync } from 'node:fs';
 import { buildKanjiIndex } from '../../js/kanji-study.js';

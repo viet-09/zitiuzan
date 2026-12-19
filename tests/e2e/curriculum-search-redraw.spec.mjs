@@ -1,7 +1,7 @@
 // Data that arrives while the learner is typing in the curriculum search must not
 // wipe what they typed, and coming back from a lesson opened from the results
 // shows the same search again.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import { setUp } from './support/fixture-account.mjs';
 
 test('a sync landing mid-search leaves the typed text and its results alone', async ({ page }) => {

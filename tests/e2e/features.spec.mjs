@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import axeCore from 'axe-core';
 import fs from 'node:fs';
 import { upcomingJlptDates } from '../../js/study-plan.js';

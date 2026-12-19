@@ -1,7 +1,7 @@
 // v51: the server streak with rest days on every screen, the Lịch ôn settings, the daily
 // load (backlog spread over days) and the fallback against a database without the v51
 // migration. Real app and Supabase SDK against an isolated REST fixture.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import axeCore from 'axe-core';
 
 test.use({ serviceWorkers: 'block' });

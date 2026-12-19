@@ -1,7 +1,7 @@
 // v54 review: "Học tiếp" never offers a lesson the learner already finished, and the
 // listening practice journey's rough edges found on a phone.
 // Signed-in screens use the isolated Supabase fixture of the a11y sweep (k1d1 and g1d1 done).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import { setUp } from './support/fixture-account.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });

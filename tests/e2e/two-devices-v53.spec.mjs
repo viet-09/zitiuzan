@@ -3,7 +3,7 @@
 // completed (set_lesson_completion / learning_progress). Thống kê adds up both devices without
 // counting anything twice, "Đồng bộ ngay" brings the other device's lessons too, and a phone
 // picked up again after ten minutes fetches what the laptop did. Real app and Supabase SDK.
-import { test, expect, devices } from '@playwright/test';
+import { test, expect, devices } from './support/test.mjs';
 
 test.use({ serviceWorkers: 'block' });
 

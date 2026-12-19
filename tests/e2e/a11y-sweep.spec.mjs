@@ -4,7 +4,7 @@
 // $A11Y_REPORT (JSON lines) when that variable is set, for the audit report.
 // Signed-in screens use an isolated Supabase fixture on a *.supabase.co host
 // the CSP allows, so nothing leaves the test.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import axeCore from 'axe-core';
 import fs from 'node:fs';
 import { setUp } from './support/fixture-account.mjs';

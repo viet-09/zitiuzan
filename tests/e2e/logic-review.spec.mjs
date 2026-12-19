@@ -1,5 +1,5 @@
 // Logic found by the v50 review: flows that span a route change.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import { setUp } from './support/fixture-account.mjs';
 
 const GRADED = {

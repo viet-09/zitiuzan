@@ -1,6 +1,6 @@
 // Real application and Supabase SDK, isolated identity and REST fixtures.
 // No production login, secret, learner content or account mutation.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import { readFileSync } from 'node:fs';
 import axe from 'axe-core';
 

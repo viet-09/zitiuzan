@@ -1,6 +1,6 @@
 // Phone and tablet layout: no route may scroll sideways, and the sign-in gate
 // must not shift while it settles (fonts, the preview bar, the fox).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import fs from 'node:fs';
 import { setUp } from './support/fixture-account.mjs';
 

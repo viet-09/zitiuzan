@@ -1,6 +1,6 @@
 // v51 review fixes: quick-search headwords, preview reload, onboarding gating for a
 // returning learner, exam open in two tabs.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 
 test.use({ serviceWorkers: 'block' });
 

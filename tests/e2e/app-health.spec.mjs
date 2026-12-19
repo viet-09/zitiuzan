@@ -7,7 +7,7 @@
 //  - a full storage shows a gentle warning.
 // The update test serves a private mirror of the app on its own port, so it
 // can change sw.js between "deploys" without touching the worktree.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';

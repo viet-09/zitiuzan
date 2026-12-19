@@ -1,6 +1,6 @@
 // v55 review: carried-over fixes (kanji typed in a dictation, the kanji session step's
 // tally across a reload, the writing pad's self-grade) and the kanji journey's rough edges.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import { readFileSync } from 'node:fs';
 import { buildKanjiIndex } from '../../js/kanji-study.js';
 import { openLesson } from './support/listening.mjs';
@@ -121,4 +121,23 @@ test('a kanji written from memory can be self-graded onto its own recall card; t
   expect(card.key).toMatch(/^k2d6:/);
   expect(card.key).toContain(':kanji:');
   expect(card.lastResult).toBe('correct');
+});
+
+test('data that arrived while the learner typed is drawn once they leave the field', async ({ page }) => {
+  const { setUp } = await import('./support/fixture-account.mjs');
+  await setUp(page, 'account');
+  await page.goto('/#/curriculum');
+  const search = page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' });
+  await search.fill('ngữ pháp');
+  await expect(page.locator('.search-result-grid .plan-item').first()).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => { document.querySelector('.curriculum-browser').dataset.beforeSync = '1'; });
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(1500);
+  // Still typing: nothing moves.
+  await expect(page.locator('.curriculum-browser[data-before-sync]')).toHaveCount(1);
+  // The field is left: the page is drawn with what arrived, the search still there.
+  await search.blur();
+  await expect(page.locator('.curriculum-browser[data-before-sync]')).toHaveCount(0);
+  await expect(page.locator('.curriculum-browser')).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' })).toHaveValue('ngữ pháp');
 });

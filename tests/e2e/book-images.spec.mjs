@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 
 async function dismissAuthGate(page) {
   const gate = page.locator('.auth-modal');

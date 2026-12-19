@@ -1,7 +1,7 @@
 // UX layer: preview without an account, dark theme, phone layout, lazily
 // loaded routes, the first-run card and "Học tiếp".
 // Signed-in cases use the same isolated Supabase fixtures as returning.spec.mjs.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import axeCore from 'axe-core';
 import { USER_SCOPED_STORAGE_KEYS } from '../../js/account-storage.js';
 

@@ -745,18 +745,60 @@ function refreshQuietly(keys, reason) {
   void redrawIfIdle();
 }
 
+/** A learner busy on the page: a dialog open, or focus in a field. */
+function learnerBusy() {
+  const active = document.activeElement;
+  return Boolean(document.querySelector('.modal-overlay') || (active && active !== document.body && active.matches?.('input, select, textarea')));
+}
+
 /**
- * Draws the page again after data arrived on its own, unless the learner is busy (a dialog,
- * a field being typed in). The dashboard and the curriculum keep their scroll position and
- * focus; `when` adds pages that are safe to draw again in their current state.
+ * A redraw held back while the learner was busy: { route, options }. It runs once focus leaves
+ * the field or the dialog closes (focus moves), if the page is still the one it was held on;
+ * a later held redraw replaces it, and going to another page drops it (that page is drawn fresh).
  */
-export async function redrawIfIdle({ routes = ['#/', '#/curriculum'], when = () => false } = {}) {
+let heldRedraw = null;
+function holdRedraw(route, options) {
+  const first = !heldRedraw;
+  heldRedraw = { route, options };
+  if (!first) return;
+  const retry = () => setTimeout(() => {
+    const held = heldRedraw;
+    if (!held) return;
+    if ((location.hash || '#/') !== held.route) {
+      release();
+      return;
+    }
+    if (learnerBusy()) return;
+    release();
+    void redrawIfIdle(held.options);
+  }, 0);
+  const release = () => {
+    heldRedraw = null;
+    document.removeEventListener('focusout', retry, true);
+    document.removeEventListener('focusin', retry, true);
+    window.removeEventListener('hashchange', retry);
+  };
+  document.addEventListener('focusout', retry, true);
+  document.addEventListener('focusin', retry, true);
+  window.addEventListener('hashchange', retry);
+}
+
+/**
+ * Draws the page again after data arrived on its own. While the learner is busy (a dialog, a
+ * field being typed in) the redraw waits until they leave it, so what arrived is never lost
+ * and nothing moves under their fingers. The dashboard and the curriculum keep their scroll
+ * position and focus; `when` adds pages that are safe to draw again in their current state.
+ */
+export async function redrawIfIdle(options = {}) {
+  const { routes = ['#/', '#/curriculum'], when = () => false } = options;
   if (typeof document === 'undefined' || typeof location === 'undefined') return false;
   const route = location.hash || '#/';
   const keepsPlace = routes.includes(route);
   if (!keepsPlace && !when(route)) return false;
-  const active = document.activeElement;
-  if (document.querySelector('.modal-overlay') || (active && active !== document.body && active.matches?.('input, select, textarea'))) return false;
+  if (learnerBusy()) {
+    holdRedraw(route, options);
+    return false;
+  }
   if (keepsPlace) {
     try { (await import('./dashboard.js')).captureDashboardState(); } catch { /* drawn from the top instead */ }
   }
