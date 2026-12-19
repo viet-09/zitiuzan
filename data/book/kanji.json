@@ -4752,17 +4752,17 @@
           {
             "jp": "登録",
             "reading": "とうろく",
-            "en": "registration 登记 "
+            "en": "registration"
           },
           {
             "jp": "登場",
             "reading": "とうじょう",
-            "en": "appearance 登场 "
+            "en": "appearance"
           },
           {
             "jp": "登山",
             "reading": "とざん",
-            "en": "mountain climbing 爬山 "
+            "en": "mountain climbing"
           },
           {
             "jp": "山登り",
@@ -4780,22 +4780,22 @@
           {
             "jp": "編集",
             "reading": "へんしゅう",
-            "en": "editing 编辑 "
+            "en": "editing"
           },
           {
             "jp": "短編",
             "reading": "たんぺん",
-            "en": "short work 短篇 "
+            "en": "short work"
           },
           {
             "jp": "長編",
             "reading": "ちょうへん",
-            "en": "long work 长篇 "
+            "en": "long work"
           },
           {
             "jp": "編み物",
             "reading": "あみもの",
-            "en": "knitting 针织品 "
+            "en": "knitting"
           }
         ]
       },
@@ -4808,17 +4808,17 @@
           {
             "jp": "機能",
             "reading": "きのう",
-            "en": "a function 功能 "
+            "en": "a function"
           },
           {
             "jp": "能力",
             "reading": "のうりょく",
-            "en": "ability 能力 "
+            "en": "ability"
           },
           {
             "jp": "可能（な）",
             "reading": "かのう",
-            "en": "possible 可能  可 431"
+            "en": "possible"
           }
         ]
       },
@@ -4831,17 +4831,17 @@
           {
             "jp": "修正",
             "reading": "しゅうせい",
-            "en": "amendment/modification 修正 "
+            "en": "amendment/modification"
           },
           {
             "jp": "修士",
             "reading": "しゅうし",
-            "en": "master (holder of a masters degree) 硕士 "
+            "en": "master (holder of a masters degree)"
           },
           {
             "jp": "修理",
             "reading": "しゅうり",
-            "en": "repairs/fixing 修理 "
+            "en": "repairs/fixing"
           }
         ]
       },
@@ -4854,17 +4854,17 @@
           {
             "jp": "完了",
             "reading": "かんりょう",
-            "en": "finishing/completion 完了 "
+            "en": "finishing/completion"
           },
           {
             "jp": "完備",
             "reading": "かんび",
-            "en": "being fully equipped 完备 "
+            "en": "being fully equipped"
           },
           {
             "jp": "完成",
             "reading": "かんせい",
-            "en": "completion/accomplishment 完成 "
+            "en": "completion/accomplishment"
           }
         ]
       },
@@ -4877,12 +4877,12 @@
           {
             "jp": "終了",
             "reading": "しゅうりょう",
-            "en": "end/expiration 完了 "
+            "en": "end/expiration"
           },
           {
             "jp": "修了",
             "reading": "しゅうりょう",
-            "en": "completion (of a course) 修完 "
+            "en": "completion (of a course)"
           }
         ]
       },
@@ -4895,17 +4895,17 @@
           {
             "jp": "画像",
             "reading": "がぞう",
-            "en": "a picture/image 影像 "
+            "en": "a picture/image"
           },
           {
             "jp": "現像",
             "reading": "げんぞう",
-            "en": "developing (a photograph) 冲洗(照片) "
+            "en": "developing (a photograph)"
           },
           {
             "jp": "映像",
             "reading": "えいぞう",
-            "en": "a reflection/image/video 映像 "
+            "en": "a reflection/image/video"
           }
         ]
       },
@@ -4918,17 +4918,17 @@
           {
             "jp": "書類",
             "reading": "しょるい",
-            "en": "a document 文书 "
+            "en": "a document"
           },
           {
             "jp": "人類",
             "reading": "じんるい",
-            "en": "the human race 人类 "
+            "en": "the human race"
           },
           {
             "jp": "分類",
             "reading": "ぶんるい",
-            "en": "classification 分类 "
+            "en": "classification"
           }
         ]
       },
@@ -4941,22 +4941,22 @@
           {
             "jp": "書式",
             "reading": "しょしき",
-            "en": "prescribed form 公文格式 "
+            "en": "prescribed form"
           },
           {
             "jp": "日本式",
             "reading": "にほんしき",
-            "en": "Japanese style 日式 "
+            "en": "Japanese style"
           },
           {
             "jp": "入学式",
             "reading": "にゅうがくしき",
-            "en": "entrance ceremony 入学典礼 "
+            "en": "entrance ceremony"
           },
           {
             "jp": "正式（な）",
             "reading": "せいしき",
-            "en": "formal/official 正式 "
+            "en": "formal/official"
           }
         ]
       },
@@ -4969,7 +4969,7 @@
           {
             "jp": "中央",
             "reading": "ちゅうおう",
-            "en": "center 中央 "
+            "en": "center"
           }
         ]
       },
@@ -4982,22 +4982,22 @@
           {
             "jp": "保存",
             "reading": "ほぞん",
-            "en": "preservation 保存 "
+            "en": "preservation"
           },
           {
             "jp": "ご存知",
             "reading": "ごぞんじ",
-            "en": "knowing (humble form) 知道 (尊敬语)  "
+            "en": "knowing (humble form)"
           },
           {
             "jp": "生存",
             "reading": "せいそん",
-            "en": "survival 生存 "
+            "en": "survival"
           },
           {
             "jp": "存在",
             "reading": "そんざい",
-            "en": "existence 存在  在 185"
+            "en": "existence"
           }
         ]
       },
@@ -5010,17 +5010,17 @@
           {
             "jp": "認め印",
             "reading": "みとめいん",
-            "en": "a private seal (常用的) 图章、便章 "
+            "en": "a private seal"
           },
           {
             "jp": "印",
             "reading": "しるし",
-            "en": "a mark/token 记号 , "
+            "en": "a mark/token"
           },
           {
             "jp": "目印",
             "reading": "めじるし",
-            "en": "a sign/landmark 记号、标记 , "
+            "en": "a sign/landmark"
           }
         ]
       },
@@ -5033,7 +5033,7 @@
           {
             "jp": "印刷",
             "reading": "いんさつ",
-            "en": "printing 印刷 "
+            "en": "printing"
           }
         ]
       },
@@ -5046,12 +5046,12 @@
           {
             "jp": "拡大",
             "reading": "かくだい",
-            "en": "enlargement 扩大 扩大"
+            "en": "enlargement"
           },
           {
             "jp": "縮小",
             "reading": "しゅくしょう",
-            "en": "reduction 缩小 "
+            "en": "reduction"
           }
         ]
       }
@@ -6828,45 +6828,45 @@
           {
             "jp": "必要",
             "reading": "ひつよう",
-            "en": "necessary 必要 "
+            "en": "necessary"
           },
           {
             "jp": "必ず",
             "reading": "かならず",
-            "en": "always/certainly 一定 "
+            "en": "always/certainly"
           },
           {
             "jp": "必死",
             "reading": "ひっし",
-            "en": "desperate(ly) 拼命地 "
+            "en": "desperate(ly)"
           }
         ]
       },
       {
         "char": "袋",
         "strokes": 11,
-        "on": "ふくろ",
-        "kun": "",
+        "on": "",
+        "kun": "ふくろ",
         "words": [
           {
             "jp": "袋",
             "reading": "ふくろ",
-            "en": "a bag 袋子 "
+            "en": "a bag"
           },
           {
             "jp": "手袋",
             "reading": "てぶくろ",
-            "en": "a glove 手套 "
+            "en": "a glove"
           },
           {
             "jp": "レジ袋",
             "reading": "れじぶくろ",
-            "en": "a plastic bag (received at the checkout counter) 塑料袋(在交款台领到的)  (   )"
+            "en": "a plastic bag (received at the checkout counter)"
           },
           {
             "jp": "足袋",
             "reading": "たび",
-            "en": "tabi (traditional Japanese socks worn with a kimono) 日本式布袜子  "
+            "en": "tabi (traditional Japanese socks worn with a kimono)"
           }
         ]
       },
@@ -6879,22 +6879,22 @@
           {
             "jp": "ゴミ集積所",
             "reading": "ごみしゅうせきじょ",
-            "en": "a rubbish collection point 垃圾堆放处  "
+            "en": "a rubbish collection point"
           },
           {
             "jp": "面積",
             "reading": "めんせき",
-            "en": "an (surface) area 面积 "
+            "en": "an (surface) area"
           },
           {
             "jp": "積もる",
             "reading": "つもる",
-            "en": "pile up 堆积 "
+            "en": "pile up"
           },
           {
             "jp": "積む",
             "reading": "つむ",
-            "en": "load 堆 "
+            "en": "load"
           }
         ]
       },
@@ -6907,22 +6907,22 @@
           {
             "jp": "燃料",
             "reading": "ねんりょう",
-            "en": "fuel 燃料 "
+            "en": "fuel"
           },
           {
             "jp": "可燃",
             "reading": "かねん",
-            "en": "burnable 可燃"
+            "en": "burnable"
           },
           {
             "jp": "不燃",
             "reading": "ふねん",
-            "en": "nonflammable/incombustible 不可燃 "
+            "en": "nonflammable/incombustible"
           },
           {
             "jp": "燃やせる",
             "reading": "もやせる",
-            "en": "burnable 可燃、能燃烧 ,   "
+            "en": "burnable"
           }
         ]
       },
@@ -6935,12 +6935,12 @@
           {
             "jp": "枝",
             "reading": "えだ",
-            "en": "a branch 枝、分支 ()"
+            "en": "a branch"
           },
           {
             "jp": "小枝",
             "reading": "こえだ",
-            "en": "a twig/stick 小树枝  "
+            "en": "a twig/stick"
           }
         ]
       },
@@ -6953,27 +6953,27 @@
           {
             "jp": "紅葉",
             "reading": "こうよう",
-            "en": "autumn leaves 红叶、枫叶 "
+            "en": "autumn leaves"
           },
           {
             "jp": "紅葉",
             "reading": "もみじ",
-            "en": "a maple 枫叶 "
+            "en": "a maple"
           },
           {
             "jp": "葉",
             "reading": "は",
-            "en": "a leaf 叶 "
+            "en": "a leaf"
           },
           {
             "jp": "落ち葉",
             "reading": "おちば",
-            "en": "fallen leaves 落叶 "
+            "en": "fallen leaves"
           },
           {
             "jp": "言葉",
             "reading": "ことば",
-            "en": "word/language 语言 "
+            "en": "word/language"
           }
         ]
       },
@@ -6986,17 +6986,17 @@
           {
             "jp": "埋める",
             "reading": "うめる",
-            "en": "bury 埋 "
+            "en": "bury"
           },
           {
             "jp": "埋め立てる",
             "reading": "うめたてる",
-            "en": "reclaim (land) / fill in 填平 "
+            "en": "reclaim (land) / fill in"
           },
           {
             "jp": "埋まる",
             "reading": "うまると",
-            "en": "be buried 埋上 "
+            "en": "be buried"
           }
         ]
       },
@@ -7009,12 +7009,12 @@
           {
             "jp": "製品",
             "reading": "せいひん",
-            "en": "a product 制品 "
+            "en": "a product"
           },
           {
             "jp": "~製",
             "reading": "せい",
-            "en": "made in/of ... ~制 ~"
+            "en": "made in/of ..."
           }
         ]
       },
@@ -7027,17 +7027,17 @@
           {
             "jp": "内容",
             "reading": "ないよう",
-            "en": "contents/substance 内容 "
+            "en": "contents/substance"
           },
           {
             "jp": "容器",
             "reading": "ようき",
-            "en": "a container 容器 "
+            "en": "a container"
           },
           {
             "jp": "美容",
             "reading": "びよう",
-            "en": "beauty treatment 美容 "
+            "en": "beauty treatment"
           }
         ]
       },
@@ -7050,22 +7050,22 @@
           {
             "jp": "食器",
             "reading": "しょっき",
-            "en": "tableware 餐具 "
+            "en": "tableware"
           },
           {
             "jp": "楽器",
             "reading": "がっき",
-            "en": "a musical instrument 乐器 "
+            "en": "a musical instrument"
           },
           {
             "jp": "受話器",
             "reading": "じゅわき",
-            "en": "telephone receiver 电话听筒 "
+            "en": "telephone receiver"
           },
           {
             "jp": "器",
             "reading": "うつわ",
-            "en": "a container/caliber 容器 器器 "
+            "en": "a container/caliber"
           }
         ]
       },
@@ -7078,22 +7078,22 @@
           {
             "jp": "包装",
             "reading": "ほうそう",
-            "en": "wrapping 包装 "
+            "en": "wrapping"
           },
           {
             "jp": "新装開店",
             "reading": "しんそうかいてん",
-            "en": "renovated and open 装修后开店 "
+            "en": "renovated and open"
           },
           {
             "jp": "服装",
             "reading": "ふくそう",
-            "en": "the style of dress / costume 服装 "
+            "en": "the style of dress / costume"
           },
           {
             "jp": "衣装",
             "reading": "いしょう",
-            "en": "dress / costume 服装 "
+            "en": "dress / costume"
           }
         ]
       },
@@ -7106,22 +7106,22 @@
           {
             "jp": "雑音",
             "reading": "ざつおん",
-            "en": "a noise 杂音 "
+            "en": "a noise"
           },
           {
             "jp": "雑用",
             "reading": "ざつよう",
-            "en": "odd jobs 各种用途 "
+            "en": "odd jobs"
           },
           {
             "jp": "雑な",
             "reading": "ざつな",
-            "en": "miscellaneous 混杂 "
+            "en": "miscellaneous"
           },
           {
             "jp": "雑貨",
             "reading": "ざっか",
-            "en": "sundry goods 杂货 "
+            "en": "sundry goods"
           }
         ]
       },
@@ -7134,12 +7134,12 @@
           {
             "jp": "雑誌",
             "reading": "ざっし",
-            "en": "a magazine 杂志 "
+            "en": "a magazine"
           },
           {
             "jp": "日誌",
             "reading": "にっし",
-            "en": "a journal/diary 日志 "
+            "en": "a journal/diary"
           }
         ]
       },
@@ -7152,17 +7152,17 @@
           {
             "jp": "資源",
             "reading": "しげん",
-            "en": "resource(s) 资源 "
+            "en": "resource(s)"
           },
           {
             "jp": "資料",
             "reading": "しりょう",
-            "en": "material(s)/data 资料 "
+            "en": "material(s)/data"
           },
           {
             "jp": "資金",
             "reading": "しきん",
-            "en": "fund(s) 资金 "
+            "en": "fund(s)"
           }
         ]
       }
@@ -7681,17 +7681,17 @@
           {
             "jp": "結果",
             "reading": "けっか",
-            "en": "a result 结果 "
+            "en": "a result"
           },
           {
             "jp": "結ぶ",
             "reading": "むすぶ",
-            "en": "tie/connect/conclude 系,连结,建立关系 , "
+            "en": "tie/connect/conclude"
           },
           {
             "jp": "結局",
             "reading": "けっきょく",
-            "en": "after all 最终 "
+            "en": "after all"
           }
         ]
       },
@@ -7704,22 +7704,22 @@
           {
             "jp": "効果",
             "reading": "こうか",
-            "en": "effect 效果 "
+            "en": "effect"
           },
           {
             "jp": "果物",
             "reading": "くだもの",
-            "en": "a fruit 水果 "
+            "en": "a fruit"
           },
           {
             "jp": "果実",
             "reading": "かじつ",
-            "en": "a fruit 果实 "
+            "en": "a fruit"
           },
           {
             "jp": "果たす",
             "reading": "はたす",
-            "en": "carry out / fulfill 实现 "
+            "en": "carry out / fulfill"
           }
         ]
       },
@@ -7732,17 +7732,17 @@
           {
             "jp": "開封",
             "reading": "かいふう",
-            "en": "unsealing / opening a letter 拆封 "
+            "en": "unsealing / opening a letter"
           },
           {
             "jp": "同封",
             "reading": "どうふう",
-            "en": "enclosing (with a letter) 附在信内 "
+            "en": "enclosing (with a letter)"
           },
           {
             "jp": "封書",
             "reading": "ふうしょ",
-            "en": "a (sealed) letter 封口的书信 "
+            "en": "a (sealed) letter"
           }
         ]
       },
@@ -7755,22 +7755,22 @@
           {
             "jp": "方法",
             "reading": "ほうほう",
-            "en": "a method/way 方法 "
+            "en": "a method/way"
           },
           {
             "jp": "作法",
             "reading": "さほう",
-            "en": "a manner 礼节 "
+            "en": "a manner"
           },
           {
             "jp": "文法",
             "reading": "ぶんぽう",
-            "en": "grammar 文法 "
+            "en": "grammar"
           },
           {
             "jp": "法人",
             "reading": "ほうじん",
-            "en": "a corporate body 法人 "
+            "en": "a corporate body"
           }
         ]
       },
@@ -7783,17 +7783,17 @@
           {
             "jp": "各～",
             "reading": "かく～",
-            "en": "each/every 各～ ～"
+            "en": "each/every"
           },
           {
             "jp": "各地",
             "reading": "かくち",
-            "en": "everywhere / many places 各地 "
+            "en": "everywhere / many places"
           },
           {
             "jp": "各自",
             "reading": "かくじ",
-            "en": "respective / each person 各自 "
+            "en": "respective / each person"
           }
         ]
       },
@@ -7806,22 +7806,22 @@
           {
             "jp": "~各位",
             "reading": "~かくい",
-            "en": "every one of you / whom it may concern ~各位 ~"
+            "en": "every one of you / whom it may concern"
           },
           {
             "jp": "~位",
             "reading": "~い",
-            "en": "... place(used for ranking things) ~位(助数词) ~"
+            "en": "... place (used for ranking things)"
           },
           {
             "jp": "地位",
             "reading": "ちい",
-            "en": "status 地位 "
+            "en": "status"
           },
           {
             "jp": "位",
             "reading": "くらい",
-            "en": "rank 地位, 职位 "
+            "en": "rank"
           }
         ]
       },
@@ -7834,22 +7834,22 @@
           {
             "jp": "異常(な)",
             "reading": "いじょう",
-            "en": "abnormal 异常 "
+            "en": "abnormal"
           },
           {
             "jp": "異変",
             "reading": "いへん",
-            "en": "an accident / unusual thing 异常变化 "
+            "en": "an accident / unusual thing"
           },
           {
             "jp": "同音異義語",
             "reading": "どうおんいぎご",
-            "en": "a homonym 同音异义字 "
+            "en": "a homonym"
           },
           {
             "jp": "異なる",
             "reading": "ことなる",
-            "en": "differ 不同 "
+            "en": "differ"
           }
         ]
       },
@@ -7862,22 +7862,22 @@
           {
             "jp": "移転",
             "reading": "いてん",
-            "en": "a move/transfer 移动、搬家 "
+            "en": "a move/transfer"
           },
           {
             "jp": "移る",
             "reading": "うつる",
-            "en": "move/shift 迁 "
+            "en": "move/shift"
           },
           {
             "jp": "移動",
             "reading": "いどう",
-            "en": "a move/transfer 转移 "
+            "en": "a move/transfer"
           },
           {
             "jp": "移す",
             "reading": "うつす",
-            "en": "move/shift (something) 移 "
+            "en": "move/shift (something)"
           }
         ]
       },
@@ -7890,22 +7890,22 @@
           {
             "jp": "事務",
             "reading": "じむ",
-            "en": "office work 事务 "
+            "en": "office work"
           },
           {
             "jp": "任務",
             "reading": "にんむ",
-            "en": "a duty/task 任务 "
+            "en": "a duty/task"
           },
           {
             "jp": "事務所",
             "reading": "じむしょ",
-            "en": "an office 办公室 "
+            "en": "an office"
           },
           {
             "jp": "務める",
             "reading": "つとめる",
-            "en": "work/serve 任 "
+            "en": "work/serve"
           }
         ]
       },
@@ -7918,40 +7918,40 @@
           {
             "jp": "変更",
             "reading": "へんこう",
-            "en": "a change/alteration 变更 "
+            "en": "a change/alteration"
           },
           {
             "jp": "更衣室",
             "reading": "こういしつ",
-            "en": "a change room 更衣室 "
+            "en": "a change room"
           },
           {
             "jp": "更新",
             "reading": "こうしん",
-            "en": "a renewal 更新 "
+            "en": "a renewal"
           }
         ]
       },
       {
         "char": "越",
         "strokes": 12,
-        "on": "こ-す, こ-える",
-        "kun": "",
+        "on": "",
+        "kun": "こ-す, こ-える",
         "words": [
           {
             "jp": "引っ越す",
             "reading": "ひっこす",
-            "en": "move house 搬家 "
+            "en": "move house"
           },
           {
             "jp": "乗り越す",
             "reading": "のりこす",
-            "en": "go past (the correct station) 坐过站  "
+            "en": "go past (the correct station)"
           },
           {
             "jp": "お越しの際",
             "reading": "おこしのさい",
-            "en": "(=来たたき) when you come 您来的时候  "
+            "en": "(＝来たとき) when you come"
           }
         ]
       },
@@ -7964,12 +7964,12 @@
           {
             "jp": "郊外",
             "reading": "こうがい",
-            "en": "the suburbs 郊外 "
+            "en": "the suburbs"
           },
           {
             "jp": "近郊",
             "reading": "きんこう",
-            "en": "environs 近郊 "
+            "en": "environs"
           }
         ]
       },
@@ -7982,12 +7982,12 @@
           {
             "jp": "円周",
             "reading": "えんしゅう",
-            "en": "the circumference (of a circle) 圆周 "
+            "en": "the circumference (of a circle)"
           },
           {
             "jp": "周り",
             "reading": "まわり",
-            "en": "around/neighborhood 周围 "
+            "en": "around/neighborhood"
           }
         ]
       },
@@ -8000,12 +8000,12 @@
           {
             "jp": "畑",
             "reading": "はたけ",
-            "en": "a (vegetable) field 旱田、田地 "
+            "en": "a (vegetable) field"
           },
           {
             "jp": "花畑",
             "reading": "はなばたけ",
-            "en": "a (flower) field 花田、花圃 "
+            "en": "a (flower) field"
           }
         ]
       }
@@ -8953,11 +8953,6 @@
             "jp": "出欠",
             "reading": "しゅっけつ",
             "en": "attendance (or absence)"
-          },
-          {
-            "jp": "欠けている",
-            "reading": "かけている",
-            "en": "欠けている点"
           }
         ]
       },
@@ -9276,17 +9271,17 @@
           {
             "jp": "浅い",
             "reading": "あさい",
-            "en": "shallow 浅的 "
+            "en": "shallow"
           },
           {
             "jp": "浅ましい",
             "reading": "あさましい",
-            "en": "shameful/sordid 卑鄙的 "
+            "en": "shameful/sordid"
           },
           {
             "jp": "浅草",
             "reading": "あさくさ",
-            "en": "<地名> 草 488"
+            "en": "〈地名〉 ☞ 草 488"
           }
         ]
       },
@@ -9299,12 +9294,12 @@
           {
             "jp": "~君",
             "reading": "~くん",
-            "en": "an honorific appended to names of males younger than oneself 接在同辈或晚辈的姓名后表示敬意 ~"
+            "en": "an honorific appended to names of males younger than oneself"
           },
           {
             "jp": "君",
             "reading": "きみ",
-            "en": "you 你 "
+            "en": "you"
           }
         ]
       },
@@ -9317,12 +9312,12 @@
           {
             "jp": "永久",
             "reading": "えいきゅう",
-            "en": "永 556"
+            "en": "☞ 永 556"
           },
           {
             "jp": "久しぶり",
             "reading": "ひさしぶり",
-            "en": "long time no see 好久不见 "
+            "en": "long time no see"
           }
         ]
       },
@@ -9335,17 +9330,17 @@
           {
             "jp": "相互",
             "reading": "そうご",
-            "en": "mutual/reciprocal 相互 "
+            "en": "mutual/reciprocal"
           },
           {
             "jp": "お互いに",
             "reading": "おたがいに",
-            "en": "mutually 相互 "
+            "en": "mutually"
           },
           {
             "jp": "交互",
             "reading": "こうご",
-            "en": "alternation 轮流 "
+            "en": "alternation"
           }
         ]
       },
@@ -9358,27 +9353,27 @@
           {
             "jp": "追加",
             "reading": "ついか",
-            "en": "an addition/supplement 追加 "
+            "en": "an addition/supplement"
           },
           {
             "jp": "追い越す",
             "reading": "おいこす",
-            "en": "overtake 赶超 "
+            "en": "overtake"
           },
           {
             "jp": "追伸",
             "reading": "ついしん",
-            "en": "postscript (信) 附注 "
+            "en": "postscript"
           },
           {
             "jp": "追う",
             "reading": "おう",
-            "en": "pursue 追求 "
+            "en": "pursue"
           },
           {
             "jp": "追い付く",
             "reading": "おいつく",
-            "en": "catch up 追上 "
+            "en": "catch up"
           }
         ]
       },
@@ -9391,17 +9386,17 @@
           {
             "jp": "伸びる",
             "reading": "のびる",
-            "en": "grow/stretch 延长 "
+            "en": "grow/stretch"
           },
           {
             "jp": "伸ばす",
             "reading": "のばす",
-            "en": "extend/stretch 伸展 "
+            "en": "extend/stretch"
           },
           {
             "jp": "伸びをする",
             "reading": "のびをする",
-            "en": "stretch out 伸懒腰  "
+            "en": "stretch out"
           }
         ]
       },
@@ -9414,12 +9409,12 @@
           {
             "jp": "皆",
             "reading": "みな",
-            "en": "all 大家 "
+            "en": "all"
           },
           {
             "jp": "皆さん",
             "reading": "みなさん",
-            "en": "everyone (打招呼) 各位 "
+            "en": "everyone"
           }
         ]
       },
@@ -9432,22 +9427,22 @@
           {
             "jp": "お歳暮",
             "reading": "せいぼ",
-            "en": "a year-end gift 年礼 "
+            "en": "a year-end gift"
           },
           {
             "jp": "暮れ",
             "reading": "くれ",
-            "en": "end of the year 年底 "
+            "en": "end of the year"
           },
           {
             "jp": "暮らす",
             "reading": "くらす",
-            "en": "live/dwell 过日子 "
+            "en": "live/dwell"
           },
           {
             "jp": "夕暮れ",
             "reading": "ゆうぐれ",
-            "en": "dusk 傍晚 "
+            "en": "dusk"
           }
         ]
       },
@@ -9460,12 +9455,12 @@
           {
             "jp": "習慣",
             "reading": "しゅうかん",
-            "en": "a custom/habit 习惯 "
+            "en": "a custom/habit"
           },
           {
             "jp": "慣れる",
             "reading": "なれる",
-            "en": "become accustomed to 习惯 "
+            "en": "become accustomed to"
           }
         ]
       },
@@ -9478,22 +9473,22 @@
           {
             "jp": "生活",
             "reading": "せいかつ",
-            "en": "life/livelihood 生活 "
+            "en": "life/livelihood"
           },
           {
             "jp": "活字",
             "reading": "かつじ",
-            "en": "printing type 铅字 "
+            "en": "printing type"
           },
           {
             "jp": "活用",
             "reading": "かつよう",
-            "en": "practical use 活用 "
+            "en": "practical use"
           },
           {
             "jp": "活発な",
             "reading": "かっぱつな",
-            "en": "activity/vivacity (lively) 活泼 "
+            "en": "activity/vivacity (lively)"
           }
         ]
       },
@@ -9506,22 +9501,22 @@
           {
             "jp": "恋愛",
             "reading": "れんあい",
-            "en": "love/romance 恋爱   356"
+            "en": "love/romance"
           },
           {
             "jp": "恋人",
             "reading": "こいびと",
-            "en": "a lover (boy/girlfriend) 恋人 "
+            "en": "a lover (boy/girlfriend)"
           },
           {
             "jp": "恋",
             "reading": "こい",
-            "en": "love 恋爱 "
+            "en": "love"
           },
           {
             "jp": "恋しい",
             "reading": "こいしい",
-            "en": "homesick/lonely 爱慕 "
+            "en": "homesick/lonely"
           }
         ]
       },
@@ -9534,17 +9529,17 @@
           {
             "jp": "健在",
             "reading": "けんざい",
-            "en": "being in good health 健在 "
+            "en": "being in good health"
           },
           {
             "jp": "健やかな",
             "reading": "すこやかな",
-            "en": "sound/healthy (身体、精神) 健康 , "
+            "en": "sound/healthy"
           },
           {
             "jp": "健全な",
             "reading": "けんぜんな",
-            "en": "sound/wholesome 健全 "
+            "en": "sound/wholesome"
           }
         ]
       },
@@ -9557,12 +9552,12 @@
           {
             "jp": "健康",
             "reading": "けんこう",
-            "en": "health 健康 "
+            "en": "health"
           },
           {
             "jp": "健康保険証",
             "reading": "けんこうほけんしょう",
-            "en": "a health insurance card 健保卡 "
+            "en": "a health insurance card"
           }
         ]
       },
@@ -9575,17 +9570,17 @@
           {
             "jp": "祈願",
             "reading": "きがん",
-            "en": "a prayer 祈祷 "
+            "en": "a prayer"
           },
           {
             "jp": "祈る",
             "reading": "いのる",
-            "en": "pray 祈祷、祝福 "
+            "en": "pray"
           },
           {
             "jp": "祈り",
             "reading": "いのり",
-            "en": "a prayer/grace 祈祷、祷告 "
+            "en": "a prayer/grace"
           }
         ]
       }
@@ -9679,12 +9674,12 @@
           {
             "jp": "幸福",
             "reading": "こうふく",
-            "en": "Happiness 幸福 "
+            "en": "Happiness"
           },
           {
             "jp": "福祉",
             "reading": "ふくし",
-            "en": "Welfare 福利 "
+            "en": "Welfare"
           }
         ]
       },
@@ -9697,22 +9692,22 @@
           {
             "jp": "拝見",
             "reading": "はいけん",
-            "en": "looking (humble form) 看(谦)  "
+            "en": "looking (humble form)"
           },
           {
             "jp": "参拝者",
             "reading": "さんぱいしゃ",
-            "en": "visitor (to a shrine) 参拜的人 "
+            "en": "visitor (to a shrine)"
           },
           {
             "jp": "拝借",
             "reading": "はいしゃく",
-            "en": "borrowing (humble form) (谦)借   "
+            "en": "borrowing (humble form)"
           },
           {
             "jp": "拝む",
             "reading": "おが.む",
-            "en": "worship 拜 "
+            "en": "worship"
           }
         ]
       },
@@ -9725,17 +9720,17 @@
           {
             "jp": "打者",
             "reading": "だしゃ",
-            "en": "a batter/hitter (棒球)击球手 "
+            "en": "a batter/hitter"
           },
           {
             "jp": "打つ",
             "reading": "う.つ",
-            "en": "strike/hit 打 "
+            "en": "strike/hit"
           },
           {
             "jp": "打ち合わせ",
             "reading": "うちあわせ",
-            "en": "arrangement in advance 商量、磋商  "
+            "en": "arrangement in advance"
           }
         ]
       },
@@ -9748,7 +9743,7 @@
           {
             "jp": "伺う",
             "reading": "うかが.う",
-            "en": "visit (humble form) 拜访、打听 "
+            "en": "visit (humble form)"
           }
         ]
       },
@@ -9761,22 +9756,22 @@
           {
             "jp": "幸運(な)",
             "reading": "こううん",
-            "en": "lucky 幸运 "
+            "en": "lucky"
           },
           {
             "jp": "幸せ(な)",
             "reading": "しあわせ",
-            "en": "happy 幸福 "
+            "en": "happy"
           },
           {
             "jp": "不幸(な)",
             "reading": "ふこう",
-            "en": "unhappy/unfortunate 不幸 "
+            "en": "unhappy/unfortunate"
           },
           {
             "jp": "幸い",
             "reading": "さいわい",
-            "en": "good fortune / fortunately 幸运、幸亏 "
+            "en": "good fortune / fortunately"
           }
         ]
       },
@@ -9789,22 +9784,22 @@
           {
             "jp": "失礼(な)",
             "reading": "しつれい",
-            "en": "rude 失礼 "
+            "en": "rude"
           },
           {
             "jp": "失望",
             "reading": "しつぼう",
-            "en": "despair 失望 "
+            "en": "despair"
           },
           {
             "jp": "失業",
             "reading": "しつぎょう",
-            "en": "unemployment 失业 "
+            "en": "unemployment"
           },
           {
             "jp": "失う",
             "reading": "うしな.う",
-            "en": "lose 丧失 "
+            "en": "lose"
           }
         ]
       },
@@ -9817,22 +9812,22 @@
           {
             "jp": "突然",
             "reading": "とつぜん",
-            "en": "sudden 突然 "
+            "en": "sudden"
           },
           {
             "jp": "突き当たり",
             "reading": "つきあたり",
-            "en": "end of (e.g. end of the road) (通道走道的)尽头  "
+            "en": "end of (e.g. end of the road)"
           },
           {
             "jp": "煙突",
             "reading": "えんとつ",
-            "en": "a chimney 烟囱 "
+            "en": "a chimney"
           },
           {
             "jp": "突っ込む",
             "reading": "つっこ.む",
-            "en": "thrust into / plunge 深入、闯进 "
+            "en": "thrust into / plunge"
           }
         ]
       },
@@ -9845,22 +9840,22 @@
           {
             "jp": "全然",
             "reading": "ぜんぜん",
-            "en": "(not) at all 一点也 "
+            "en": "(not) at all"
           },
           {
             "jp": "当然",
             "reading": "とうぜん",
-            "en": "of course 当然 "
+            "en": "of course"
           },
           {
             "jp": "自然",
             "reading": "しぜん",
-            "en": "nature/natural 自然 "
+            "en": "nature/natural"
           },
           {
             "jp": "天然",
             "reading": "てんねん",
-            "en": "natural/unartificial 天然 "
+            "en": "natural/unartificial"
           }
         ]
       },
@@ -9873,17 +9868,17 @@
           {
             "jp": "諸～",
             "reading": "しょ",
-            "en": "various 众多 ～"
+            "en": "various"
           },
           {
             "jp": "諸般",
             "reading": "しょはん",
-            "en": "variety / all sorts 各种 "
+            "en": "variety / all sorts"
           },
           {
             "jp": "諸問題",
             "reading": "しょもんだい",
-            "en": "various problems 众多问题  "
+            "en": "various problems"
           }
         ]
       },
@@ -9896,27 +9891,27 @@
           {
             "jp": "事情",
             "reading": "じじょう",
-            "en": "circumstance 情况、缘故 "
+            "en": "circumstance"
           },
           {
             "jp": "表情",
             "reading": "ひょうじょう",
-            "en": "a facial expression 表情 "
+            "en": "a facial expression"
           },
           {
             "jp": "情け",
             "reading": "なさけ",
-            "en": "sympathy/mercy 同情 "
+            "en": "sympathy/mercy"
           },
           {
             "jp": "友情",
             "reading": "ゆうじょう",
-            "en": "a friendship 友情 "
+            "en": "a friendship"
           },
           {
             "jp": "情けない",
             "reading": "なさけない",
-            "en": "woeful/disgraceful 可怜、可耻 "
+            "en": "woeful/disgraceful"
           }
         ]
       },
@@ -9929,22 +9924,22 @@
           {
             "jp": "引退",
             "reading": "いんたい",
-            "en": "retirement 引退、隐居 "
+            "en": "retirement"
           },
           {
             "jp": "退学",
             "reading": "たいがく",
-            "en": "withdrawal from a course/school 退学 "
+            "en": "withdrawal from a course/school"
           },
           {
             "jp": "退院",
             "reading": "たいいん",
-            "en": "discharge from hospital 出院、退院 "
+            "en": "discharge from hospital"
           },
           {
             "jp": "退く",
             "reading": "しりぞ.く",
-            "en": "retreat/withdraw 后退 "
+            "en": "retreat/withdraw"
           }
         ]
       },
@@ -9957,22 +9952,22 @@
           {
             "jp": "職業",
             "reading": "しょくぎょう",
-            "en": "an occupation/profession 职业 "
+            "en": "an occupation/profession"
           },
           {
             "jp": "退職",
             "reading": "たいしょく",
-            "en": "retirement 退职 "
+            "en": "retirement"
           },
           {
             "jp": "職場",
             "reading": "しょくば",
-            "en": "a workplace 工作地方 "
+            "en": "a workplace"
           },
           {
             "jp": "職人",
             "reading": "しょくにん",
-            "en": "an artisan 手艺师傅、工匠 "
+            "en": "an artisan"
           }
         ]
       },
@@ -9985,7 +9980,7 @@
           {
             "jp": "紹介",
             "reading": "しょうかい",
-            "en": "introduction 介绍 "
+            "en": "introduction"
           }
         ]
       },
@@ -9998,12 +9993,12 @@
           {
             "jp": "介入",
             "reading": "かいにゅう",
-            "en": "intervention 插手、干预 "
+            "en": "intervention"
           },
           {
             "jp": "介護",
             "reading": "かいご",
-            "en": "nursing care 护理病人、老人 "
+            "en": "nursing care"
           }
         ]
       }
@@ -10091,8 +10086,8 @@
       {
         "char": "次",
         "strokes": 6,
-        "on": "ジ",
-        "kun": "シ\nつぎ",
+        "on": "ジ, シ",
+        "kun": "つぎ",
         "words": [
           {
             "jp": "一次試験",
@@ -10102,7 +10097,7 @@
           {
             "jp": "次第",
             "reading": "しだい",
-            "en": "①<small>すく</small> as soon as\n②～によって (depending on)"
+            "en": "①すく as soon as\n②～によって (depending on) the circumstances"
           },
           {
             "jp": "次",
@@ -10522,12 +10517,12 @@
           {
             "jp": "夢中",
             "reading": "むちゅう",
-            "en": "be engrossed 着迷 "
+            "en": "be engrossed"
           },
           {
             "jp": "夢",
             "reading": "ゆめ",
-            "en": "a dream 梦 "
+            "en": "a dream"
           }
         ]
       },
@@ -10540,17 +10535,17 @@
           {
             "jp": "専門",
             "reading": "せんもん",
-            "en": "specialty 专业, 专长 "
+            "en": "specialty"
           },
           {
             "jp": "専攻",
             "reading": "せんこう",
-            "en": "a major / specialty 专门研究, 主修 "
+            "en": "a major / specialty"
           },
           {
             "jp": "専用",
             "reading": "せんよう",
-            "en": "exclusive use 专用, 专门使用 "
+            "en": "exclusive use"
           }
         ]
       },
@@ -10563,12 +10558,12 @@
           {
             "jp": "歴史",
             "reading": "れきし",
-            "en": "history 历史 "
+            "en": "history"
           },
           {
             "jp": "〜史",
             "reading": "し",
-            "en": "history ~史 ~"
+            "en": "history"
           }
         ]
       },
@@ -10581,12 +10576,12 @@
           {
             "jp": "区域",
             "reading": "くいき",
-            "en": "an area / zone 区域 "
+            "en": "an area / zone"
           },
           {
             "jp": "地域",
             "reading": "ちいき",
-            "en": "an area / region 地区 "
+            "en": "an area / region"
           }
         ]
       },
@@ -10599,17 +10594,17 @@
           {
             "jp": "祭日",
             "reading": "さいじつ",
-            "en": "a holiday / festival day 节日 国 "
+            "en": "a holiday / festival day"
           },
           {
             "jp": "(お)祭り",
             "reading": "まつり",
-            "en": "festival 祭祀 "
+            "en": "festival"
           },
           {
             "jp": "〜祭",
             "reading": "さい",
-            "en": "festival ~节 ~"
+            "en": "festival"
           }
         ]
       },
@@ -10622,17 +10617,17 @@
           {
             "jp": "検査",
             "reading": "けんさ",
-            "en": "an inspection / test 检查 "
+            "en": "an inspection / test"
           },
           {
             "jp": "審査",
             "reading": "しんさ",
-            "en": "examination / judgement 审查 "
+            "en": "examination / judgement"
           },
           {
             "jp": "調査",
             "reading": "ちょうさ",
-            "en": "an investigation / inquiry 调查 "
+            "en": "an investigation / inquiry"
           }
         ]
       },
@@ -10645,22 +10640,22 @@
           {
             "jp": "〜戦",
             "reading": "せん",
-            "en": "a fight / tournament ~战 ~"
+            "en": "a fight / tournament"
           },
           {
             "jp": "戦争",
             "reading": "せんそう",
-            "en": "war 战争 "
+            "en": "war"
           },
           {
             "jp": "大戦",
             "reading": "たいせん",
-            "en": "a major war (e.g. First World War) 大战 "
+            "en": "a major war (e.g. First World War)"
           },
           {
             "jp": "戦う",
             "reading": "たたかう",
-            "en": "fight 博斗 "
+            "en": "fight"
           }
         ]
       },
@@ -10673,12 +10668,12 @@
           {
             "jp": "競争",
             "reading": "きょうそう",
-            "en": "competition 竞争 "
+            "en": "competition"
           },
           {
             "jp": "争う",
             "reading": "あらそう",
-            "en": "fight / dispute 争夺 , "
+            "en": "fight / dispute"
           }
         ]
       },
@@ -10691,12 +10686,12 @@
           {
             "jp": "将来",
             "reading": "しょうらい",
-            "en": "future 将来 "
+            "en": "future"
           },
           {
             "jp": "将棋",
             "reading": "しょうぎ",
-            "en": "shogi 日本象棋、将棋 "
+            "en": "shogi"
           }
         ]
       },
@@ -10709,22 +10704,22 @@
           {
             "jp": "歩道橋",
             "reading": "ほどうきょう",
-            "en": "a footbridge 天桥 "
+            "en": "a footbridge"
           },
           {
             "jp": "橋",
             "reading": "はし",
-            "en": "a bridge 桥梁 "
+            "en": "a bridge"
           },
           {
             "jp": "鉄橋",
             "reading": "てっきょう",
-            "en": "a railroad bridge 铁桥 "
+            "en": "a railroad bridge"
           },
           {
             "jp": "架け橋",
             "reading": "かけはし",
-            "en": "a bridge / go-between 桥梁 "
+            "en": "a bridge / go-between"
           }
         ]
       },
@@ -10737,22 +10732,22 @@
           {
             "jp": "憎い",
             "reading": "にくい",
-            "en": "detestable 憎恨、嫉妒 "
+            "en": "detestable"
           },
           {
             "jp": "憎しみ",
             "reading": "にくしみ",
-            "en": "hatred / enmity 憎恨 "
+            "en": "hatred / enmity"
           },
           {
             "jp": "憎む",
             "reading": "にくむ",
-            "en": "detest 憎恨 "
+            "en": "detest"
           },
           {
             "jp": "憎らしい",
             "reading": "にくらしい",
-            "en": "detestable 可憎的 "
+            "en": "detestable"
           }
         ]
       },
@@ -10765,12 +10760,12 @@
           {
             "jp": "自殺",
             "reading": "じさつ",
-            "en": "a suicide 自杀 "
+            "en": "a suicide"
           },
           {
             "jp": "殺す",
             "reading": "ころす",
-            "en": "kill 杀 "
+            "en": "kill"
           }
         ]
       },
@@ -10783,17 +10778,17 @@
           {
             "jp": "悲観",
             "reading": "ひかん",
-            "en": "pessimism 悲观 "
+            "en": "pessimism"
           },
           {
             "jp": "悲しい",
             "reading": "かなしい",
-            "en": "sad 悲伤的 "
+            "en": "sad"
           },
           {
             "jp": "悲しむ",
             "reading": "かなしむ",
-            "en": "grieve / lament 感到悲伤、悲痛 "
+            "en": "grieve / lament"
           }
         ]
       },
@@ -10806,12 +10801,12 @@
           {
             "jp": "恥",
             "reading": "はじ",
-            "en": "shame / humiliation 丢脸、耻辱 , "
+            "en": "shame / humiliation"
           },
           {
             "jp": "恥ずかしい",
             "reading": "はずかしい",
-            "en": "be ashamed / embarrassed 羞耻、害羞 "
+            "en": "be ashamed / embarrassed"
           }
         ]
       },
@@ -10824,22 +10819,22 @@
           {
             "jp": "感じる",
             "reading": "かんじる",
-            "en": "feel 感觉 "
+            "en": "feel"
           },
           {
             "jp": "感心(な)",
             "reading": "かんしん",
-            "en": "admirable 佩服 "
+            "en": "admirable"
           },
           {
             "jp": "感情",
             "reading": "かんじょう",
-            "en": "emotion 感情 "
+            "en": "emotion"
           },
           {
             "jp": "感動",
             "reading": "かんどう",
-            "en": "emotion / inspiration 感动 "
+            "en": "emotion / inspiration"
           }
         ]
       },
@@ -10852,22 +10847,22 @@
           {
             "jp": "地球",
             "reading": "ちきゅう",
-            "en": "the earth 地球 "
+            "en": "the earth"
           },
           {
             "jp": "野球",
             "reading": "やきゅう",
-            "en": "a baseball 棒球 "
+            "en": "a baseball"
           },
           {
             "jp": "電球",
             "reading": "でんきゅう",
-            "en": "a light bulb 灯泡 "
+            "en": "a light bulb"
           },
           {
             "jp": "球",
             "reading": "たま",
-            "en": "a ball / sphere 球 "
+            "en": "a ball / sphere"
           }
         ]
       },
@@ -10880,12 +10875,12 @@
           {
             "jp": "平和",
             "reading": "へいわ",
-            "en": "peace 和平、和睦 "
+            "en": "peace"
           },
           {
             "jp": "和式",
             "reading": "わしき",
-            "en": "Japanese style 日本式 "
+            "en": "Japanese style"
           }
         ]
       },
@@ -10898,22 +10893,22 @@
           {
             "jp": "愛",
             "reading": "あい",
-            "en": "love 爱 "
+            "en": "love"
           },
           {
             "jp": "愛情",
             "reading": "あいじょう",
-            "en": "love / affection 爱情 "
+            "en": "love / affection"
           },
           {
             "jp": "愛する",
             "reading": "あいする",
-            "en": "love 疼爱 "
+            "en": "love"
           },
           {
             "jp": "恋愛",
             "reading": "れんあい",
-            "en": "love / romance 恋爱 "
+            "en": "love / romance"
           }
         ]
       },
@@ -10926,12 +10921,12 @@
           {
             "jp": "仲",
             "reading": "なか",
-            "en": "relations / terms 关系、交情 , "
+            "en": "relations / terms"
           },
           {
             "jp": "仲間",
             "reading": "なかま",
-            "en": "a friend / circle (of friends, etc) 伙伴、同事、同类 "
+            "en": "a friend / circle (of friends, etc)"
           }
         ]
       },
@@ -10944,12 +10939,12 @@
           {
             "jp": "改良",
             "reading": "かいりょう",
-            "en": "improvement / reform 改良 "
+            "en": "improvement / reform"
           },
           {
             "jp": "良い",
             "reading": "よい",
-            "en": "good 好的 "
+            "en": "good"
           }
         ]
       }
@@ -11564,17 +11559,17 @@
           {
             "jp": "傾向",
             "reading": "けいこう",
-            "en": "a trend/tendency 倾向 "
+            "en": "a trend/tendency"
           },
           {
             "jp": "傾く",
             "reading": "かたむく",
-            "en": "tilt/incline 倾斜 "
+            "en": "tilt/incline"
           },
           {
             "jp": "傾ける",
             "reading": "かたむける",
-            "en": "(make something) tilt/incline 使倾斜 "
+            "en": "(make something) tilt/incline"
           },
           {
             "jp": "傾斜",
@@ -11592,17 +11587,17 @@
           {
             "jp": "横転",
             "reading": "おうてん",
-            "en": "overturn 横倒侧下、跌倒  "
+            "en": "overturn"
           },
           {
             "jp": "横",
             "reading": "よこ",
-            "en": "side 横 "
+            "en": "side"
           },
           {
             "jp": "横断歩道",
             "reading": "おうだんほどう",
-            "en": "a pedestrian crossing 斑马线 "
+            "en": "a pedestrian crossing"
           }
         ]
       },
@@ -11615,22 +11610,22 @@
           {
             "jp": "熱湯",
             "reading": "ねっとう",
-            "en": "boiling water 热水  "
+            "en": "boiling water"
           },
           {
             "jp": "湯飲み",
             "reading": "ゆのみ",
-            "en": "teacup 茶杯 "
+            "en": "teacup"
           },
           {
             "jp": "湯",
             "reading": "ゆ",
-            "en": "hot water 热水  "
+            "en": "hot water"
           },
           {
             "jp": "湯気",
             "reading": "ゆげ",
-            "en": "steam 蒸汽 , "
+            "en": "steam"
           }
         ]
       },
@@ -11643,22 +11638,22 @@
           {
             "jp": "恐怖",
             "reading": "きょうふ",
-            "en": "fear 恐怖 "
+            "en": "fear"
           },
           {
             "jp": "恐れ",
             "reading": "おそれ",
-            "en": "fear/risk 有…的危险 , "
+            "en": "fear/risk"
           },
           {
             "jp": "恐ろしい",
             "reading": "おそろしい",
-            "en": "fearful/terrible 可怕的 "
+            "en": "fearful/terrible"
           },
           {
             "jp": "恐れ入ります",
             "reading": "おそれいります",
-            "en": "I beg your pardon. / Excuse me. 不好意思 "
+            "en": "I beg your pardon. / Excuse me."
           }
         ]
       },
@@ -11671,17 +11666,17 @@
           {
             "jp": "原料",
             "reading": "げんりょう",
-            "en": "(raw) material 原料 "
+            "en": "(raw) material"
           },
           {
             "jp": "野原",
             "reading": "のはら",
-            "en": "a field 原野 "
+            "en": "a field"
           },
           {
             "jp": "原産",
             "reading": "げんさん",
-            "en": "origin/native 原产 "
+            "en": "origin/native"
           }
         ]
       },
@@ -11694,12 +11689,12 @@
           {
             "jp": "原因",
             "reading": "げんいん",
-            "en": "a cause 原因 "
+            "en": "a cause"
           },
           {
             "jp": "要因",
             "reading": "よういん",
-            "en": "a factor 主要原因 "
+            "en": "a factor"
           }
         ]
       },
@@ -11712,22 +11707,22 @@
           {
             "jp": "位置",
             "reading": "いち",
-            "en": "a location 位置 "
+            "en": "a location"
           },
           {
             "jp": "置く",
             "reading": "おく",
-            "en": "put 放置 "
+            "en": "put"
           },
           {
             "jp": "装置",
             "reading": "そうち",
-            "en": "device 装置 "
+            "en": "device"
           },
           {
             "jp": "物置",
             "reading": "ものおき",
-            "en": "a closet/storeroom 仓库小屋 , "
+            "en": "a closet/storeroom"
           }
         ]
       },
@@ -11740,22 +11735,22 @@
           {
             "jp": "寝室",
             "reading": "しんしつ",
-            "en": "a bedroom 寝室 "
+            "en": "a bedroom"
           },
           {
             "jp": "寝る",
             "reading": "ねる",
-            "en": "sleep 睡觉 "
+            "en": "sleep"
           },
           {
             "jp": "寝坊",
             "reading": "ねぼう",
-            "en": "a late riser / getting up late 早上赖床 "
+            "en": "a late riser / getting up late"
           },
           {
             "jp": "昼寝",
             "reading": "ひるね",
-            "en": "a nap 午觉 "
+            "en": "a nap"
           }
         ]
       },
@@ -11768,22 +11763,22 @@
           {
             "jp": "熱",
             "reading": "ねつ",
-            "en": "heat/fever 热 "
+            "en": "heat/fever"
           },
           {
             "jp": "熱中",
             "reading": "ねっちゅう",
-            "en": "mania/passion/enthusiasm 热中 "
+            "en": "mania/passion/enthusiasm"
           },
           {
             "jp": "熱心(な)",
             "reading": "ねっしん(な)",
-            "en": "enthusiastic/zealous 热心 "
+            "en": "enthusiastic/zealous"
           },
           {
             "jp": "熱い",
             "reading": "あつい",
-            "en": "hot 热 "
+            "en": "hot"
           }
         ]
       },
@@ -11796,17 +11791,17 @@
           {
             "jp": "燃焼",
             "reading": "ねんしょう",
-            "en": "combustion 燃烧 "
+            "en": "combustion"
           },
           {
             "jp": "焼く",
             "reading": "やく",
-            "en": "roast/grill 烧 , "
+            "en": "roast/grill"
           },
           {
             "jp": "焼ける",
             "reading": "やける",
-            "en": "be burnt/baked 燃烧 , "
+            "en": "be burnt/baked"
           }
         ]
       },
@@ -11819,22 +11814,22 @@
           {
             "jp": "接触",
             "reading": "せっしょく",
-            "en": "contact 接触 "
+            "en": "contact"
           },
           {
             "jp": "触れる",
             "reading": "ふれる",
-            "en": "touch/mention 触 , "
+            "en": "touch/mention"
           },
           {
             "jp": "感触",
             "reading": "かんしょく",
-            "en": "(the sense of) touch 感触 "
+            "en": "(the sense of) touch"
           },
           {
             "jp": "触る",
             "reading": "さわる",
-            "en": "touch 摸 , "
+            "en": "touch"
           }
         ]
       },
@@ -11847,22 +11842,22 @@
           {
             "jp": "灯油",
             "reading": "とうゆ",
-            "en": "kerosene 灯油 "
+            "en": "kerosene"
           },
           {
             "jp": "蛍光灯",
             "reading": "けいこうとう",
-            "en": "a fluorescent light 日光灯 "
+            "en": "a fluorescent light"
           },
           {
             "jp": "灯台",
             "reading": "とうだい",
-            "en": "a lighthouse 灯台 "
+            "en": "a lighthouse"
           },
           {
             "jp": "電灯",
             "reading": "でんとう",
-            "en": "an electric light 电灯 "
+            "en": "an electric light"
           }
         ]
       },
@@ -11875,22 +11870,22 @@
           {
             "jp": "石油",
             "reading": "せきゆ",
-            "en": "oil (petroleum) 石油 "
+            "en": "oil (petroleum)"
           },
           {
             "jp": "油断",
             "reading": "ゆだん",
-            "en": "negligence/inattention 疏忽大意 , "
+            "en": "negligence/inattention"
           },
           {
             "jp": "原油",
             "reading": "げんゆ",
-            "en": "crude oil 原油 "
+            "en": "crude oil"
           },
           {
             "jp": "油",
             "reading": "あぶら",
-            "en": "oil 油 "
+            "en": "oil"
           }
         ]
       },
@@ -11903,22 +11898,22 @@
           {
             "jp": "余分(な)",
             "reading": "よぶん(な)",
-            "en": "excessive 剩余 "
+            "en": "excessive"
           },
           {
             "jp": "余裕",
             "reading": "よゆう",
-            "en": "leeway (e.g. time to spare) 余裕、从容 "
+            "en": "leeway (e.g. time to spare)"
           },
           {
             "jp": "余計(な)",
             "reading": "よけい(な)",
-            "en": "excessive / needless 多余 "
+            "en": "excessive / needless"
           },
           {
             "jp": "余る",
             "reading": "あまる",
-            "en": "be left over 剩余 , () "
+            "en": "be left over"
           }
         ]
       }
@@ -12029,8 +12024,8 @@
       {
         "char": "糸",
         "strokes": 6,
-        "on": "いと",
-        "kun": "",
+        "on": "",
+        "kun": "いと",
         "words": [
           {
             "jp": "糸",
@@ -12047,8 +12042,8 @@
       {
         "char": "肌",
         "strokes": 6,
-        "on": "はだ",
-        "kun": "",
+        "on": "",
+        "kun": "はだ",
         "words": [
           {
             "jp": "肌",
@@ -12362,22 +12357,22 @@
           {
             "jp": "用途",
             "reading": "ようと",
-            "en": "a use 用途 "
+            "en": "a use"
           },
           {
             "jp": "中途",
             "reading": "ちゅうと",
-            "en": "midway/unfinished 中途 "
+            "en": "midway/unfinished"
           },
           {
             "jp": "途中",
             "reading": "とちゅう",
-            "en": "on the way / part way 途中 "
+            "en": "on the way / part way"
           },
           {
             "jp": "途端",
             "reading": "とたん",
-            "en": "just as (...something happened) 刚一…时   , "
+            "en": "just as (...something happened)"
           }
         ]
       },
@@ -12390,22 +12385,22 @@
           {
             "jp": "道具",
             "reading": "どうぐ",
-            "en": "a tool 道具 "
+            "en": "a tool"
           },
           {
             "jp": "家具",
             "reading": "かぐ",
-            "en": "furniture 家具 "
+            "en": "furniture"
           },
           {
             "jp": "具合",
             "reading": "ぐあい",
-            "en": "condition 情况 , "
+            "en": "condition"
           },
           {
             "jp": "雨具",
             "reading": "あまぐ",
-            "en": "rain gear 雨具 "
+            "en": "rain gear"
           }
         ]
       },
@@ -12418,22 +12413,22 @@
           {
             "jp": "起床",
             "reading": "きしょう",
-            "en": "getting up 起床 "
+            "en": "getting up"
           },
           {
             "jp": "床屋",
             "reading": "とこや",
-            "en": "a barbershop 理发店 "
+            "en": "a barbershop"
           },
           {
             "jp": "床の間",
             "reading": "とこのま",
-            "en": "alcove (a place for traditional pictures and ornaments)\n和式房间里为挂画和陈设装饰物品而略将地板加高的地方\n   ,      .   ,  ,   ."
+            "en": "alcove (a place for traditional pictures and ornaments)"
           },
           {
             "jp": "床",
             "reading": "ゆか",
-            "en": "floor (室内的) 地板 "
+            "en": "floor"
           }
         ]
       },
@@ -12446,7 +12441,7 @@
           {
             "jp": "壁",
             "reading": "かべ",
-            "en": "wall 墙壁 "
+            "en": "wall"
           }
         ]
       },
@@ -12459,17 +12454,17 @@
           {
             "jp": "乾電池",
             "reading": "かんでんち",
-            "en": "a dry cell battery 干电池 "
+            "en": "a dry cell battery"
           },
           {
             "jp": "乾く",
             "reading": "かわく",
-            "en": "dry 干 , "
+            "en": "dry"
           },
           {
             "jp": "乾かす",
             "reading": "かわかす",
-            "en": "dry something 弄…干、晒干、烤干 "
+            "en": "dry something"
           }
         ]
       },
@@ -12482,22 +12477,22 @@
           {
             "jp": "毛布",
             "reading": "もうふ",
-            "en": "a blanket 毛毯 毛, "
+            "en": "a blanket"
           },
           {
             "jp": "座布団",
             "reading": "ざぶとん",
-            "en": "zabuton; square Japanese floor cushion 坐垫 "
+            "en": "zabuton; square Japanese floor cushion"
           },
           {
             "jp": "布",
             "reading": "ぬの",
-            "en": "a cloth 布 "
+            "en": "a cloth"
           },
           {
             "jp": "分布",
             "reading": "ぶんぷ",
-            "en": "distribution 分布 "
+            "en": "distribution"
           }
         ]
       },
@@ -12510,12 +12505,12 @@
           {
             "jp": "電柱",
             "reading": "でんちゅう",
-            "en": "a telegraph pole 电线杆子 "
+            "en": "a telegraph pole"
           },
           {
             "jp": "柱",
             "reading": "はしら",
-            "en": "a pillar/post 柱子 "
+            "en": "a pillar/post"
           }
         ]
       },
@@ -12528,22 +12523,22 @@
           {
             "jp": "防虫剤",
             "reading": "ぼうちゅうざい",
-            "en": "insect repellant 防虫剂 "
+            "en": "insect repellant"
           },
           {
             "jp": "虫",
             "reading": "むし",
-            "en": "insect 虫 "
+            "en": "insect"
           },
           {
             "jp": "殺虫剤",
             "reading": "さっちゅうざい",
-            "en": "an insecticide 杀虫剂 "
+            "en": "an insecticide"
           },
           {
             "jp": "虫歯",
             "reading": "むしば",
-            "en": "a decayed tooth 蛀牙 "
+            "en": "a decayed tooth"
           }
         ]
       },
@@ -12556,22 +12551,22 @@
           {
             "jp": "歯科",
             "reading": "しか",
-            "en": "dentistry 牙科 "
+            "en": "dentistry"
           },
           {
             "jp": "歯医者",
             "reading": "はいしゃ",
-            "en": "a dentist 牙医  "
+            "en": "a dentist"
           },
           {
             "jp": "歯周病",
             "reading": "ししゅうびょう",
-            "en": "periodontal disease 牙周病 "
+            "en": "periodontal disease"
           },
           {
             "jp": "歯車",
             "reading": "はぐるま",
-            "en": "a toothed wheel 齿轮 "
+            "en": "a toothed wheel"
           }
         ]
       },
@@ -12584,22 +12579,22 @@
           {
             "jp": "予防",
             "reading": "よぼう",
-            "en": "prevention/precaution 预防 "
+            "en": "prevention/precaution"
           },
           {
             "jp": "防止",
             "reading": "ぼうし",
-            "en": "prevention 防止 "
+            "en": "prevention"
           },
           {
             "jp": "消防",
             "reading": "しょうぼう",
-            "en": "fire fighting 消防 "
+            "en": "fire fighting"
           },
           {
             "jp": "防ぐ",
             "reading": "ふせぐ",
-            "en": "prevent 防止 , "
+            "en": "prevent"
           }
         ]
       },
@@ -12612,12 +12607,12 @@
           {
             "jp": "磨く",
             "reading": "みがく",
-            "en": "polish/brush 磨 ,  "
+            "en": "polish/brush"
           },
           {
             "jp": "歯磨き",
             "reading": "はみがき",
-            "en": "tooth brushing 刷牙、牙刷 "
+            "en": "tooth brushing"
           }
         ]
       },
@@ -12630,22 +12625,22 @@
           {
             "jp": "抜群",
             "reading": "ばつぐん",
-            "en": "outstanding/unrivaled 出众 , "
+            "en": "outstanding/unrivaled"
           },
           {
             "jp": "抜く",
             "reading": "ぬく",
-            "en": "remove/extract/omit 抽出 , "
+            "en": "remove/extract/omit"
           },
           {
             "jp": "抜ける",
             "reading": "ぬける",
-            "en": "fall out / be missing 脱落 "
+            "en": "fall out / be missing"
           },
           {
             "jp": "追い抜く",
             "reading": "おいぬく",
-            "en": "leave behind 赶过 "
+            "en": "leave behind"
           }
         ]
       },
@@ -12658,12 +12653,12 @@
           {
             "jp": "悩む",
             "reading": "なやむ",
-            "en": "worry (about something) 烦恼 "
+            "en": "worry (about something)"
           },
           {
             "jp": "悩み",
             "reading": "なやみ",
-            "en": "a worry/distress 烦恼 "
+            "en": "a worry/distress"
           }
         ]
       },
@@ -12676,17 +12671,17 @@
           {
             "jp": "髪",
             "reading": "かみ",
-            "en": "hair 头发 "
+            "en": "hair"
           },
           {
             "jp": "白髪",
             "reading": "しらが",
-            "en": "white/gray hair 白发 "
+            "en": "white/gray hair"
           },
           {
             "jp": "髪の毛",
             "reading": "かみのけ",
-            "en": "a hair 头发 "
+            "en": "a hair"
           }
         ]
       }
@@ -14400,22 +14395,22 @@
           {
             "jp": "得",
             "reading": "とく",
-            "en": "a profit/benefit 有利 , "
+            "en": "a profit/benefit"
           },
           {
             "jp": "得ることが",
             "reading": "え-る, う-る",
-            "en": "obtain 得到 "
+            "en": "obtain"
           },
           {
             "jp": "納得",
             "reading": "なっとく",
-            "en": "assent/understanding 理解 "
+            "en": "assent/understanding"
           },
           {
             "jp": "心得得",
             "reading": "こころえ",
-            "en": "understand / be well aware 领会 , "
+            "en": "understand / be well aware"
           }
         ]
       },
@@ -14428,22 +14423,22 @@
           {
             "jp": "広告",
             "reading": "こうこく",
-            "en": "an advertisement 广告 "
+            "en": "an advertisement"
           },
           {
             "jp": "警告",
             "reading": "けいこく",
-            "en": "warning/caution 警告 "
+            "en": "warning/caution"
           },
           {
             "jp": "報告",
             "reading": "ほうこく",
-            "en": "a report 报告 "
+            "en": "a report"
           },
           {
             "jp": "告げる",
             "reading": "つ-げる",
-            "en": "inform 告诉 , "
+            "en": "inform"
           }
         ]
       },
@@ -14456,22 +14451,22 @@
           {
             "jp": "税金",
             "reading": "ぜいきん",
-            "en": "a tax 税金 "
+            "en": "a tax"
           },
           {
             "jp": "税関",
             "reading": "ぜいかん",
-            "en": "Customs 关税 "
+            "en": "Customs"
           },
           {
             "jp": "消費税",
             "reading": "しょうひぜい",
-            "en": "a consumption tax 消费税 "
+            "en": "a consumption tax"
           },
           {
             "jp": "課税",
             "reading": "かぜい",
-            "en": "taxation 课税  572"
+            "en": "taxation"
           }
         ]
       },
@@ -14484,12 +14479,12 @@
           {
             "jp": "定価",
             "reading": "ていか",
-            "en": "a fixed price 定价 "
+            "en": "a fixed price"
           },
           {
             "jp": "物価",
             "reading": "ぶっか",
-            "en": "price / cost of living 物价 "
+            "en": "price / cost of living"
           }
         ]
       },
@@ -14502,12 +14497,12 @@
           {
             "jp": "価格",
             "reading": "かかく",
-            "en": "a price 价格 "
+            "en": "a price"
           },
           {
             "jp": "性格",
             "reading": "せいかく",
-            "en": "character/personality 性格 "
+            "en": "character/personality"
           }
         ]
       },
@@ -14520,22 +14515,22 @@
           {
             "jp": "超~",
             "reading": "ちょう",
-            "en": "ultra-/super- 超~ ~"
+            "en": "ultra-/super-"
           },
           {
             "jp": "超える",
             "reading": "こ-える",
-            "en": "get over / go over / exceed 越过 , "
+            "en": "get over / go over / exceed"
           },
           {
             "jp": "超過",
             "reading": "ちょうか",
-            "en": "excess/surplus 越过 "
+            "en": "excess/surplus"
           },
           {
             "jp": "超す",
             "reading": "こ-す",
-            "en": "cross/pass/exceed 超过 , "
+            "en": "cross/pass/exceed"
           }
         ]
       },
@@ -14548,17 +14543,17 @@
           {
             "jp": "平均",
             "reading": "へいきん",
-            "en": "an average 平均 "
+            "en": "an average"
           },
           {
             "jp": "均一",
             "reading": "きんいつ",
-            "en": "uniformity 均等 "
+            "en": "uniformity"
           },
           {
             "jp": "均等",
             "reading": "きんとう",
-            "en": "uniformity/equality 均等 "
+            "en": "uniformity/equality"
           }
         ]
       },
@@ -14571,22 +14566,22 @@
           {
             "jp": "靴",
             "reading": "くつ",
-            "en": "shoes 鞋子 , "
+            "en": "shoes"
           },
           {
             "jp": "長靴",
             "reading": "ながぐつ",
-            "en": "boots 鞋子 "
+            "en": "boots"
           },
           {
             "jp": "靴下",
             "reading": "くつした",
-            "en": "socks 袜子 "
+            "en": "socks"
           },
           {
             "jp": "雨靴",
             "reading": "あまぐつ",
-            "en": "rain shoes 雨靴 , "
+            "en": "rain shoes"
           }
         ]
       },
@@ -14599,12 +14594,12 @@
           {
             "jp": "提供",
             "reading": "ていきょう",
-            "en": "an offer / a tender 提供 "
+            "en": "an offer / a tender"
           },
           {
             "jp": "子供",
             "reading": "こども",
-            "en": "a child 小孩 , "
+            "en": "a child"
           }
         ]
       },
@@ -14617,22 +14612,22 @@
           {
             "jp": "印象",
             "reading": "いんしょう",
-            "en": "an impression 印象 "
+            "en": "an impression"
           },
           {
             "jp": "対象",
             "reading": "たいしょう",
-            "en": "object (e.g. of study) 对象 "
+            "en": "object (e.g. of study)"
           },
           {
             "jp": "現象",
             "reading": "げんしょう",
-            "en": "a phenomenon 现象 "
+            "en": "a phenomenon"
           },
           {
             "jp": "象",
             "reading": "ぞう",
-            "en": "an elephant 象 "
+            "en": "an elephant"
           }
         ]
       },
@@ -14645,22 +14640,22 @@
           {
             "jp": "組織",
             "reading": "そしき",
-            "en": "an organization 组织 "
+            "en": "an organization"
           },
           {
             "jp": "組み合わせ",
             "reading": "くみあわせ",
-            "en": "combination 搭配 "
+            "en": "combination"
           },
           {
             "jp": "番組",
             "reading": "ばんぐみ",
-            "en": "a (TV) program 节目 "
+            "en": "a (TV) program"
           },
           {
             "jp": "組合",
             "reading": "くみあい",
-            "en": "an association 组合 "
+            "en": "an association"
           }
         ]
       },
@@ -14673,22 +14668,22 @@
           {
             "jp": "価値",
             "reading": "かち",
-            "en": "value/worth 价值 "
+            "en": "value/worth"
           },
           {
             "jp": "値段",
             "reading": "ねだん",
-            "en": "a price 价格 "
+            "en": "a price"
           },
           {
             "jp": "数値",
             "reading": "すうち",
-            "en": "an numerical value 数值 "
+            "en": "an numerical value"
           },
           {
             "jp": "値",
             "reading": "あたい",
-            "en": "value 价值 , "
+            "en": "value"
           }
         ]
       },
@@ -14701,22 +14696,22 @@
           {
             "jp": "募集",
             "reading": "ぼしゅう",
-            "en": "recruitment 招募 "
+            "en": "recruitment"
           },
           {
             "jp": "募金",
             "reading": "ぼきん",
-            "en": "fund-raising 募捐 "
+            "en": "fund-raising"
           },
           {
             "jp": "応募",
             "reading": "おうぼ",
-            "en": "an application 应募  571"
+            "en": "an application"
           },
           {
             "jp": "募る",
             "reading": "つ-のる",
-            "en": "collect/raise (money), recruit 越来越厉害 , "
+            "en": "collect/raise (money), recruit"
           }
         ]
       },
@@ -14729,22 +14724,22 @@
           {
             "jp": "無料",
             "reading": "むりょう",
-            "en": "no charge 免费 "
+            "en": "no charge"
           },
           {
             "jp": "無事",
             "reading": "ぶじ",
-            "en": "unharmed/safe 平安 "
+            "en": "unharmed/safe"
           },
           {
             "jp": "有無",
             "reading": "うむ",
-            "en": "existence or nonexistence 有无 "
+            "en": "existence or nonexistence"
           },
           {
             "jp": "無し",
             "reading": "なし",
-            "en": "no... 无 "
+            "en": "no..."
           }
         ]
       }
@@ -14832,8 +14827,8 @@
       {
         "char": "詰",
         "strokes": 13,
-        "on": "つ-める",
-        "kun": "つ-まる",
+        "on": "",
+        "kun": "つ-める, つ-まる",
         "words": [
           {
             "jp": "詰める",
@@ -14855,8 +14850,8 @@
       {
         "char": "麦",
         "strokes": 7,
-        "on": "むぎ",
-        "kun": "",
+        "on": "",
+        "kun": "むぎ",
         "words": [
           {
             "jp": "小麦粉",
@@ -16116,8 +16111,8 @@
       {
         "char": "財",
         "strokes": 10,
-        "on": "ザイ",
-        "kun": "サイ",
+        "on": "ザイ, サイ",
+        "kun": "",
         "words": [
           {
             "jp": "財産",
@@ -16292,8 +16287,8 @@
       {
         "char": "絵",
         "strokes": 12,
-        "on": "エ",
-        "kun": "カイ",
+        "on": "エ, カイ",
+        "kun": "",
         "words": [
           {
             "jp": "絵",
@@ -16565,17 +16560,17 @@
           {
             "jp": "高層",
             "reading": "こうそう",
-            "en": "the upper layers 高层 "
+            "en": "the upper layers"
           },
           {
             "jp": "低層",
             "reading": "ていそう",
-            "en": "the lower layers 低层 "
+            "en": "the lower layers"
           },
           {
             "jp": "一層",
             "reading": "いっそう",
-            "en": "more / still more 一层   , "
+            "en": "more / still more"
           }
         ]
       },
@@ -16588,22 +16583,22 @@
           {
             "jp": "約束",
             "reading": "やくそく",
-            "en": "promise/appointment 约定 "
+            "en": "promise/appointment"
           },
           {
             "jp": "束",
             "reading": "たば",
-            "en": "a bunch/bundle 束 , "
+            "en": "a bunch/bundle"
           },
           {
             "jp": "花束",
             "reading": "はなたば",
-            "en": "bunch of flowers 花束 "
+            "en": "bunch of flowers"
           },
           {
             "jp": "束ねる",
             "reading": "たばねる",
-            "en": "bind in a bunch/bundle 捆、扎 , "
+            "en": "bind in a bunch/bundle"
           }
         ]
       },
@@ -16616,17 +16611,17 @@
           {
             "jp": "甘い",
             "reading": "あまい",
-            "en": "sweet 甜 ,  "
+            "en": "sweet"
           },
           {
             "jp": "甘口",
             "reading": "あまくち",
-            "en": "the sweet side 甜味的    "
+            "en": "the sweet side"
           },
           {
             "jp": "甘やかす",
             "reading": "あまやかす",
-            "en": "spoil (a child) 娇养  "
+            "en": "spoil (a child)"
           }
         ]
       },
@@ -16639,12 +16634,12 @@
           {
             "jp": "辛い",
             "reading": "からい",
-            "en": "(spicy) hot 辣 , "
+            "en": "(spicy) hot"
           },
           {
             "jp": "辛口",
             "reading": "からくち",
-            "en": "the dry side 辣味 "
+            "en": "the dry side"
           }
         ]
       },
@@ -16657,22 +16652,22 @@
           {
             "jp": "皿",
             "reading": "さら",
-            "en": "plate 盘子 "
+            "en": "plate"
           },
           {
             "jp": "~皿",
             "reading": "~さら",
-            "en": "...plates ~盘 ~"
+            "en": "...plates"
           },
           {
             "jp": "大皿",
             "reading": "おおさら",
-            "en": "a big plate 大盘子  "
+            "en": "a big plate"
           },
           {
             "jp": "小皿",
             "reading": "こさら",
-            "en": "a small plate 小盘子  "
+            "en": "a small plate"
           }
         ]
       },
@@ -16685,17 +16680,17 @@
           {
             "jp": "綿",
             "reading": "めん",
-            "en": "cotton 棉 , "
+            "en": "cotton"
           },
           {
             "jp": "木綿",
             "reading": "もめん",
-            "en": "cotton / cotton cloth 木棉 , "
+            "en": "cotton / cotton cloth"
           },
           {
             "jp": "綿",
             "reading": "わた",
-            "en": "cotton (wool) / a cotton plant 棉花 "
+            "en": "cotton (wool) / a cotton plant"
           }
         ]
       },
@@ -16708,17 +16703,17 @@
           {
             "jp": "旧館",
             "reading": "きゅうかん",
-            "en": "the older building 旧馆 "
+            "en": "the older building"
           },
           {
             "jp": "旧姓",
             "reading": "きゅうせい",
-            "en": "a maiden name 原来的姓   "
+            "en": "a maiden name"
           },
           {
             "jp": "復旧",
             "reading": "ふっきゅう",
-            "en": "restoration 恢复 "
+            "en": "restoration"
           }
         ]
       },
@@ -16731,22 +16726,22 @@
           {
             "jp": "厚い",
             "reading": "あつい",
-            "en": "thick 厚 "
+            "en": "thick"
           },
           {
             "jp": "厚切り",
             "reading": "あつぎり",
-            "en": "thick slice 厚片  "
+            "en": "thick slice"
           },
           {
             "jp": "厚かましい",
             "reading": "あつかましい",
-            "en": "impudent 厚颜无耻 "
+            "en": "impudent"
           },
           {
             "jp": "厚手",
             "reading": "あつで",
-            "en": "a thickly made article 质地厚  "
+            "en": "a thickly made article"
           }
         ]
       },
@@ -16759,22 +16754,22 @@
           {
             "jp": "薄い",
             "reading": "うすい",
-            "en": "thin (material) / light (color) / weak (drink) 薄 , , "
+            "en": "thin (material) / light (color) / weak (drink)"
           },
           {
             "jp": "薄切り",
             "reading": "うすぎり",
-            "en": "thin slice 薄片  "
+            "en": "thin slice"
           },
           {
             "jp": "薄手",
             "reading": "うすで",
-            "en": "a thinly made article 质地薄 , "
+            "en": "a thinly made article"
           },
           {
             "jp": "薄める",
             "reading": "うすめる",
-            "en": "dilute 弄淡  ,  "
+            "en": "dilute"
           }
         ]
       },
@@ -16787,12 +16782,12 @@
           {
             "jp": "粒",
             "reading": "つぶ",
-            "en": "grain 颗粒 "
+            "en": "grain"
           },
           {
             "jp": "~粒",
             "reading": "~つぶ",
-            "en": "...grains ~粒 ~"
+            "en": "...grains"
           }
         ]
       },
@@ -16805,27 +16800,27 @@
           {
             "jp": "北極",
             "reading": "ほっきょく",
-            "en": "the North Pole 北极 "
+            "en": "the North Pole"
           },
           {
             "jp": "南極",
             "reading": "なんきょく",
-            "en": "the South Pole 南极 "
+            "en": "the South Pole"
           },
           {
             "jp": "積極的",
             "reading": "せっきょくてき",
-            "en": "active/positive 积极地 "
+            "en": "active/positive"
           },
           {
             "jp": "消極的",
             "reading": "しょうきょくてき",
-            "en": "passive/negative 消极地 "
+            "en": "passive/negative"
           },
           {
             "jp": "極",
             "reading": "きわめる",
-            "en": "very/extremely 非常 "
+            "en": "very/extremely"
           }
         ]
       },
@@ -16838,22 +16833,22 @@
           {
             "jp": "改革",
             "reading": "かいかく",
-            "en": "a reform 改革 "
+            "en": "a reform"
           },
           {
             "jp": "革命",
             "reading": "かくめい",
-            "en": "a revolution 革命 "
+            "en": "a revolution"
           },
           {
             "jp": "革",
             "reading": "かわ",
-            "en": "leather 皮革 "
+            "en": "leather"
           },
           {
             "jp": "革製",
             "reading": "かせい",
-            "en": "made of leather 使用皮革制作 "
+            "en": "made of leather"
           }
         ]
       },
@@ -16866,22 +16861,22 @@
           {
             "jp": "苦痛",
             "reading": "くつう",
-            "en": "pain/suffering 痛苦 "
+            "en": "pain/suffering"
           },
           {
             "jp": "苦い",
             "reading": "にがい",
-            "en": "bitter 味苦 () , "
+            "en": "bitter"
           },
           {
             "jp": "苦しい",
             "reading": "くるしい",
-            "en": "distressful/trying 痛苦 "
+            "en": "distressful/trying"
           },
           {
             "jp": "苦しむ",
             "reading": "くるしむ",
-            "en": "suffer 感到痛苦 , "
+            "en": "suffer"
           }
         ]
       }
@@ -17238,22 +17233,22 @@
           {
             "jp": "求人",
             "reading": "きゅうじん",
-            "en": "'Help Wanted' 招聘人员 "
+            "en": "'Help Wanted'"
           },
           {
             "jp": "請求書",
             "reading": "せいきゅうしょ",
-            "en": "a bill / an invoice 帐单 "
+            "en": "a bill / an invoice"
           },
           {
             "jp": "要求",
             "reading": "ようきゅう",
-            "en": "a demand/request 要求 "
+            "en": "a demand/request"
           },
           {
             "jp": "求める",
             "reading": "もとめる",
-            "en": "demand/request 要求 "
+            "en": "demand/request"
           }
         ]
       },
@@ -17266,7 +17261,7 @@
           {
             "jp": "簡単",
             "reading": "かんたん",
-            "en": "easy 简单 "
+            "en": "easy"
           }
         ]
       },
@@ -17279,22 +17274,22 @@
           {
             "jp": "単語",
             "reading": "たんご",
-            "en": "a word 单词 "
+            "en": "a word"
           },
           {
             "jp": "単に",
             "reading": "たんに",
-            "en": "merely/simply 单 "
+            "en": "merely/simply"
           },
           {
             "jp": "単位",
             "reading": "たんい",
-            "en": "a unit / credit 单位、学分 , "
+            "en": "a unit / credit"
           },
           {
             "jp": "単なる",
             "reading": "たんなる",
-            "en": "mere/simple 仅仅 "
+            "en": "mere/simple"
           }
         ]
       },
@@ -17307,17 +17302,17 @@
           {
             "jp": "許可",
             "reading": "きょか",
-            "en": "permission 允许 "
+            "en": "permission"
           },
           {
             "jp": "許す",
             "reading": "ゆるす",
-            "en": "permit/allow 准许 "
+            "en": "permit/allow"
           },
           {
             "jp": "免許",
             "reading": "めんきょ",
-            "en": "a permit / license 执照 "
+            "en": "a permit / license"
           }
         ]
       },
@@ -17330,32 +17325,32 @@
           {
             "jp": "給料",
             "reading": "きゅうりょう",
-            "en": "a wage / salary 薪水 "
+            "en": "a wage / salary"
           },
           {
             "jp": "供給",
             "reading": "きょうきゅう",
-            "en": "supply/provision 供给 "
+            "en": "supply/provision"
           },
           {
             "jp": "週給",
             "reading": "しゅうきゅう",
-            "en": "a weekly wage 周薪 "
+            "en": "a weekly wage"
           },
           {
             "jp": "支給",
             "reading": "しきゅう",
-            "en": "a payment 支付 "
+            "en": "a payment"
           },
           {
             "jp": "月給",
             "reading": "げっきゅう",
-            "en": "a monthly wage 月薪 "
+            "en": "a monthly wage"
           },
           {
             "jp": "日給",
             "reading": "にっきゅう",
-            "en": "a daily wage 日薪 "
+            "en": "a daily wage"
           }
         ]
       },
@@ -17368,12 +17363,12 @@
           {
             "jp": "給与",
             "reading": "きゅうよ",
-            "en": "an allowance 支附金钱和物品 "
+            "en": "an allowance"
           },
           {
             "jp": "与える",
             "reading": "あたえる",
-            "en": "give/present 给与 "
+            "en": "give/present"
           }
         ]
       },
@@ -17386,22 +17381,22 @@
           {
             "jp": "応募",
             "reading": "おうぼ",
-            "en": "an application 应募 "
+            "en": "an application"
           },
           {
             "jp": "一応",
             "reading": "いちおう",
-            "en": "tentatively 大略 "
+            "en": "tentatively"
           },
           {
             "jp": "応じる",
             "reading": "おうじる",
-            "en": "respond 接受 "
+            "en": "respond"
           },
           {
             "jp": "応用",
             "reading": "おうよう",
-            "en": "putting to practical use 应用 "
+            "en": "putting to practical use"
           }
         ]
       },
@@ -17414,17 +17409,17 @@
           {
             "jp": "課",
             "reading": "か",
-            "en": "a lesson / section 课 "
+            "en": "a lesson / section"
           },
           {
             "jp": "日課",
             "reading": "にっか",
-            "en": "a daily lesson/task 每天必做的事情 "
+            "en": "a daily lesson/task"
           },
           {
             "jp": "課長",
             "reading": "かちょう",
-            "en": "a section chief 科长 "
+            "en": "a section chief"
           }
         ]
       },
@@ -17437,22 +17432,22 @@
           {
             "jp": "課程",
             "reading": "かてい",
-            "en": "a course / curriculum 课程 "
+            "en": "a course / curriculum"
           },
           {
             "jp": "程度",
             "reading": "ていど",
-            "en": "degree/amount 程度 "
+            "en": "degree/amount"
           },
           {
             "jp": "過程",
             "reading": "かてい",
-            "en": "a process / course 过程 "
+            "en": "a process / course"
           },
           {
             "jp": "日程",
             "reading": "にってい",
-            "en": "a schedule 日程 "
+            "en": "a schedule"
           }
         ]
       },
@@ -17465,22 +17460,22 @@
           {
             "jp": "制度",
             "reading": "せいど",
-            "en": "a system 制度 "
+            "en": "a system"
           },
           {
             "jp": "制作",
             "reading": "せいさく",
-            "en": "work/production 制作 "
+            "en": "work/production"
           },
           {
             "jp": "制限",
             "reading": "せいげん",
-            "en": "a restriction / limitation 限制 "
+            "en": "a restriction / limitation"
           },
           {
             "jp": "体制",
             "reading": "たいせい",
-            "en": "a system / structure 体制 "
+            "en": "a system / structure"
           }
         ]
       },
@@ -17493,22 +17488,22 @@
           {
             "jp": "講座",
             "reading": "こうざ",
-            "en": "a class / course 讲座 "
+            "en": "a class / course"
           },
           {
             "jp": "講演",
             "reading": "こうえん",
-            "en": "a lecture 演讲 "
+            "en": "a lecture"
           },
           {
             "jp": "講義",
             "reading": "こうぎ",
-            "en": "a lecture 讲义 "
+            "en": "a lecture"
           },
           {
             "jp": "講師",
             "reading": "こうし",
-            "en": "a lecturer 讲师 "
+            "en": "a lecturer"
           }
         ]
       },
@@ -17521,22 +17516,22 @@
           {
             "jp": "初級",
             "reading": "しょきゅう",
-            "en": "beginning level 初级 "
+            "en": "beginning level"
           },
           {
             "jp": "上級",
             "reading": "じょうきゅう",
-            "en": "advanced level 高级 "
+            "en": "advanced level"
           },
           {
             "jp": "中級",
             "reading": "ちゅうきゅう",
-            "en": "intermediate level 中级 "
+            "en": "intermediate level"
           },
           {
             "jp": "高級",
             "reading": "こうきゅう",
-            "en": "high class/grade 高级 "
+            "en": "high class/grade"
           }
         ]
       },
@@ -17549,22 +17544,22 @@
           {
             "jp": "基本",
             "reading": "きほん",
-            "en": "a foundation / the basics 基本 "
+            "en": "a foundation / the basics"
           },
           {
             "jp": "基準",
             "reading": "きじゅん",
-            "en": "a standard/criterion 基准 "
+            "en": "a standard/criterion"
           },
           {
             "jp": "基礎",
             "reading": "きそ",
-            "en": "a foundation / groundwork 基础 "
+            "en": "a foundation / groundwork"
           },
           {
             "jp": "基地",
             "reading": "きち",
-            "en": "a base 基地 "
+            "en": "a base"
           }
         ]
       },
@@ -17577,17 +17572,17 @@
           {
             "jp": "指導",
             "reading": "しどう",
-            "en": "leadership/guidance 指导 "
+            "en": "leadership/guidance"
           },
           {
             "jp": "導く",
             "reading": "みちびく",
-            "en": "lead 指引 "
+            "en": "lead"
           },
           {
             "jp": "導入",
             "reading": "どうにゅう",
-            "en": "an introduction 导入 "
+            "en": "an introduction"
           }
         ]
       }
@@ -17767,8 +17762,8 @@
       {
         "char": "灰",
         "strokes": 6,
-        "on": "はい",
-        "kun": "",
+        "on": "",
+        "kun": "はい",
         "words": [
           {
             "jp": "灰",
@@ -18088,8 +18083,8 @@
       {
         "char": "貝",
         "strokes": 7,
-        "on": "かい",
-        "kun": "",
+        "on": "",
+        "kun": "かい",
         "words": [
           {
             "jp": "貝",
@@ -18107,7 +18102,7 @@
         "char": "酒",
         "strokes": 10,
         "on": "シュ",
-        "kun": "さけ\\nさか",
+        "kun": "さけ, さか",
         "words": [
           {
             "jp": "〜酒",
@@ -18162,8 +18157,8 @@
       {
         "char": "干",
         "strokes": 3,
-        "on": "ほ-す",
-        "kun": "ひ-る",
+        "on": "",
+        "kun": "ほ-す, ひ-る",
         "words": [
           {
             "jp": "干す",
@@ -18180,8 +18175,8 @@
       {
         "char": "竹",
         "strokes": 6,
-        "on": "たけ",
-        "kun": "",
+        "on": "",
+        "kun": "たけ",
         "words": [
           {
             "jp": "竹",
@@ -18346,8 +18341,8 @@
       {
         "char": "含",
         "strokes": 7,
-        "on": "ふく-む\\nふく-める",
-        "kun": "",
+        "on": "",
+        "kun": "ふく-む, ふく-める",
         "words": [
           {
             "jp": "含む",
@@ -18910,7 +18905,7 @@
           {
             "jp": "欠航",
             "reading": "けっこう",
-            "en": "suspension of service (船、飞机)停开"
+            "en": "suspension of service"
           },
           {
             "jp": "運航",
@@ -19473,7 +19468,7 @@
           {
             "jp": "陽気",
             "reading": "ようき",
-            "en": "① weather ② cheerfulness (性格) 爽朗、开朗"
+            "en": "① weather ② cheerfulness"
           }
         ]
       },
@@ -19561,8 +19556,8 @@
       {
         "char": "漁",
         "strokes": 14,
-        "on": "ギョ",
-        "kun": "リョウ",
+        "on": "ギョ, リョウ",
+        "kun": "",
         "words": [
           {
             "jp": "漁船",
@@ -20821,17 +20816,17 @@
           {
             "jp": "武器",
             "reading": "ぶき",
-            "en": "weapon/arms 武器 "
+            "en": "weapon/arms"
           },
           {
             "jp": "武士",
             "reading": "ぶし",
-            "en": "a warrior/samurai 武士 "
+            "en": "a warrior/samurai"
           },
           {
             "jp": "武力",
             "reading": "ぶりょく",
-            "en": "military power 武力 "
+            "en": "military power"
           }
         ]
       },
@@ -20844,12 +20839,12 @@
           {
             "jp": "巨大(な)",
             "reading": "きょだい",
-            "en": "huge/gigantic 巨大 "
+            "en": "huge/gigantic"
           },
           {
             "jp": "巨額",
             "reading": "きょがく",
-            "en": "a great sum 巨额 "
+            "en": "a great sum"
           }
         ]
       },
@@ -20862,17 +20857,17 @@
           {
             "jp": "競争",
             "reading": "きょうそう",
-            "en": "a competition/contest 竞争 "
+            "en": "a competition/contest"
           },
           {
             "jp": "競馬",
             "reading": "けいば",
-            "en": "horse racing 赛马赌博 "
+            "en": "horse racing"
           },
           {
             "jp": "競う",
             "reading": "きそう",
-            "en": "emulate/compete with 竞争 "
+            "en": "emulate/compete with"
           }
         ]
       },
@@ -20885,17 +20880,17 @@
           {
             "jp": "失敗",
             "reading": "しっぱい",
-            "en": "a failure/mistake 失败 , "
+            "en": "a failure/mistake"
           },
           {
             "jp": "敗れる",
             "reading": "やぶれる",
-            "en": "be defeated 败 , "
+            "en": "be defeated"
           },
           {
             "jp": "連敗",
             "reading": "れんぱい",
-            "en": "a series of defeats 连败 "
+            "en": "a series of defeats"
           }
         ]
       },
@@ -20908,22 +20903,22 @@
           {
             "jp": "逆",
             "reading": "ぎゃく",
-            "en": "the reverse/opposite 相反 "
+            "en": "the reverse/opposite"
           },
           {
             "jp": "逆さ",
             "reading": "さかさ",
-            "en": "upside down / inversion 相反  "
+            "en": "upside down / inversion"
           },
           {
             "jp": "逆転",
             "reading": "ぎゃくてん",
-            "en": "a (sudden) change / reversal 逆转 "
+            "en": "a (sudden) change / reversal"
           },
           {
             "jp": "逆らう",
             "reading": "さからう",
-            "en": "oppose/defy 违背 "
+            "en": "oppose/defy"
           }
         ]
       },
@@ -20936,22 +20931,22 @@
           {
             "jp": "優勝",
             "reading": "ゆうしょう",
-            "en": "a victory/championship 优胜 "
+            "en": "a victory/championship"
           },
           {
             "jp": "勝敗",
             "reading": "しょうはい",
-            "en": "victory or defeat 胜败 "
+            "en": "victory or defeat"
           },
           {
             "jp": "勝負",
             "reading": "しょうぶ",
-            "en": "a match/contest/game 胜负 "
+            "en": "a match/contest/game"
           },
           {
             "jp": "勝つ",
             "reading": "かつ",
-            "en": "win 胜 "
+            "en": "win"
           }
         ]
       },
@@ -20964,22 +20959,22 @@
           {
             "jp": "投手",
             "reading": "とうしゅ",
-            "en": "a (baseball) pitcher 投手 "
+            "en": "a (baseball) pitcher"
           },
           {
             "jp": "投資",
             "reading": "とうし",
-            "en": "a investment 投资 "
+            "en": "a investment"
           },
           {
             "jp": "投書",
             "reading": "とうしょ",
-            "en": "a letter to the editor 投稿 "
+            "en": "a letter to the editor"
           },
           {
             "jp": "投げる",
             "reading": "なげる",
-            "en": "throw 投 "
+            "en": "throw"
           }
         ]
       },
@@ -20992,12 +20987,12 @@
           {
             "jp": "軍隊",
             "reading": "ぐんたい",
-            "en": "army/troops 军队 "
+            "en": "army/troops"
           },
           {
             "jp": "~軍",
             "reading": "ぐん",
-            "en": "suffix for military force -军 -"
+            "en": "suffix for military force -"
           }
         ]
       },
@@ -21010,17 +21005,17 @@
           {
             "jp": "兵士",
             "reading": "へいし",
-            "en": "a soldier 士兵 "
+            "en": "a soldier"
           },
           {
             "jp": "兵隊",
             "reading": "へいたい",
-            "en": "a soldier / an army 军队、士兵 "
+            "en": "a soldier / an army"
           },
           {
             "jp": "~兵",
             "reading": "へい",
-            "en": "suffix for soldier ~兵 ~"
+            "en": "suffix for soldier"
           }
         ]
       },
@@ -21033,12 +21028,12 @@
           {
             "jp": "捜査",
             "reading": "そうさ",
-            "en": "a search/investigation 捜査 "
+            "en": "a search/investigation"
           },
           {
             "jp": "捜す",
             "reading": "さがす",
-            "en": "search/seek 寻找 "
+            "en": "search/seek"
           }
         ]
       },
@@ -21051,22 +21046,22 @@
           {
             "jp": "転倒",
             "reading": "てんとう",
-            "en": "falling down / upset / turnover 跌倒 ; "
+            "en": "falling down / upset / turnover"
           },
           {
             "jp": "倒れる",
             "reading": "たおれる",
-            "en": "collapse / break down 倒塌 "
+            "en": "collapse / break down"
           },
           {
             "jp": "面倒",
             "reading": "めんどう",
-            "en": "①trouble/difficulty 麻烦 , \n②care/attention 照顾、照料 , "
+            "en": "①trouble/difficulty\n②care/attention"
           },
           {
             "jp": "倒す",
             "reading": "たおす",
-            "en": "throw down / beat 倒 "
+            "en": "throw down / beat"
           }
         ]
       },
@@ -21079,12 +21074,12 @@
           {
             "jp": "骨折",
             "reading": "こっせつ",
-            "en": "a bone fracture 骨折 "
+            "en": "a bone fracture"
           },
           {
             "jp": "骨",
             "reading": "ほね",
-            "en": "a bone 骨头、骨架 "
+            "en": "a bone"
           }
         ]
       },
@@ -21097,22 +21092,22 @@
           {
             "jp": "方針",
             "reading": "ほうしん",
-            "en": "a principle/policy 方针 "
+            "en": "a principle/policy"
           },
           {
             "jp": "針",
             "reading": "はり",
-            "en": "a needle 针 "
+            "en": "a needle"
           },
           {
             "jp": "針路",
             "reading": "しんろ",
-            "en": "a course/direction 航向、前进方向 , "
+            "en": "a course/direction"
           },
           {
             "jp": "針金",
             "reading": "はりがね",
-            "en": "a wire 铁丝 "
+            "en": "a wire"
           }
         ]
       },
@@ -21125,12 +21120,12 @@
           {
             "jp": "叫び",
             "reading": "さけび",
-            "en": "a shout / scream 呼喊 "
+            "en": "a shout / scream"
           },
           {
             "jp": "叫ぶ",
             "reading": "さけぶ",
-            "en": "shout / cry out 呼喊 "
+            "en": "shout / cry out"
           }
         ]
       }
@@ -21236,8 +21231,8 @@
       {
         "char": "抱",
         "strokes": 8,
-        "on": "だ-く",
-        "kun": "いだ-く, かか-える",
+        "on": "",
+        "kun": "だ-く, いだ-く, かか-える",
         "words": [
           {
             "jp": "抱く",

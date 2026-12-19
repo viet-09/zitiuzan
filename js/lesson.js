@@ -22,7 +22,7 @@ import {
   renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions,
 } from './quiz-items.js';
 import {
-  aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, readingBlocks, readingIntro,
+  aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, passageSegments, readingBlocks, readingIntro,
 } from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
 import { lessonContentForTutor } from './tutor-prompt.js';
@@ -55,10 +55,13 @@ function plainJapanese(value) {
 // notation, including a literal <s>…</s> strikethrough mark for the part that's dropped
 // (e.g. "V<s>ます</s>がち"). renderFurigana HTML-escapes everything, so re-open just that
 // one known-safe tag pair afterward — never re-open anything else.
+// A line that starts with "} " is the book's big bracket: every form listed above it takes
+// this ending. It reads as an arrow to the shared ending instead of a stray brace.
 function renderGrammarNotation(value) {
   return renderFurigana(value)
     .replace(/&lt;s&gt;/g, '<s>')
-    .replace(/&lt;\/s&gt;/g, '</s>');
+    .replace(/&lt;\/s&gt;/g, '</s>')
+    .replace(/(^|<br>|\s)\}\s*/g, '$1<span class="grammar-join" aria-hidden="true">→</span> ');
 }
 
 let voices = [];
@@ -94,9 +97,10 @@ function wordButton(word, reading = '', label = null) {
   return `<button type="button" class="explain-word-btn" data-action="explain-word" data-word="${escapeHtml(word)}" data-reading="${escapeHtml(reading)}" lang="ja">${inner}</button>`;
 }
 
-function renderJapaneseLine(text, className = 'jp-sentence', { tts = true } = {}) {
+// `mark` may decorate the rendered text (never the attributes around it).
+function renderJapaneseLine(text, className = 'jp-sentence', { tts = true, mark = (html) => html } = {}) {
   const ttsMarkup = tts ? ttsButton(text) : '';
-  return `<div class="${className}" lang="ja"><button type="button" class="jp-text explain-word-btn" data-action="explain-sentence" data-jp="${escapeHtml(text || '')}" aria-label="Dịch câu này sang tiếng Việt">${renderFurigana(text || '')}</button>${ttsMarkup}</div>`;
+  return `<div class="${className}" lang="ja"><button type="button" class="jp-text explain-word-btn" data-action="explain-sentence" data-jp="${escapeHtml(text || '')}" aria-label="Dịch câu này sang tiếng Việt">${mark(renderFurigana(text || ''))}</button>${ttsMarkup}</div>`;
 }
 
 function answerIndex(question) {
@@ -261,7 +265,8 @@ function renderVocabulary(lessonId, content) {
           return `
           <article class="vocab-item">
             <div class="vocab-word">${wordButton(word?.jp || '', word?.reading || '')}</div>
-            ${word?.en ? `<div class="vocab-meaning" lang="en">${escapeHtml(word.en)}</div>` : ''}
+            ${word?.example ? `<div class="vocab-examples">${String(word.example).split('\n').filter(Boolean).map((line) => renderJapaneseLine(line, 'jp-sentence vocab-example')).join('')}</div>` : ''}
+            ${word?.en ? `<div class="vocab-meaning" lang="en">${escapeHtml(word.en).replace(/\n/g, '<br>')}</div>` : ''}
             ${vi ? `<div class="vocab-meaning-vi">${escapeHtml(vi)}</div>` : ''}
             ${word?.note ? `<div class="lesson-notes" lang="en">${escapeHtml(word.note)}</div>` : ''}
           </article>`;
@@ -291,17 +296,58 @@ function renderGrammar(lessonId, content) {
 
 // A printed DM, flyer or form: three or more lines with a price, a discount or a date.
 const DOCUMENT_HINT = /(?:円|％|%|OFF|年会費|月会費|有効期限|開催期間|特典|20XX|年.{0,3}月.{0,3}日)/;
+const LETTER_HINT = /^(?:拝啓|敬具|前略|草々|記|.{1,20}御中)$/;
 // Headings inside such a document become black pills.
 const DOC_HEADING_WORDS = /^(開催期間|特典[12]|店名|期間|対象商品|条件|料金|サービス内容|ご注意|有効期限)$/;
 
-function renderPassageBody(text) {
-  const parts = passageParts(text);
-  const isDocument = parts.filter(({ line }) => line && DOCUMENT_HINT.test(plainJapanese(line))).length >= 3;
-  const body = parts.map(({ line, rows }) => {
+// An English line inside a printed box: plain text, not a Japanese sentence to explain.
+const isEnglishText = (line) => /[A-Za-z]/.test(line) && !/[\u3040-\u30ff\u3400-\u9fff]/.test(plainJapanese(line));
+
+function renderTextLines(text, isDocument) {
+  return passageParts(text).map(({ line, rows }) => {
     if (rows) return renderPassageTable(rows);
     const isPill = isDocument && DOC_HEADING_WORDS.test(plainJapanese(line));
-    return renderJapaneseLine(line, isPill ? 'passage-line is-pill' : 'passage-line', { tts: false });
+    return renderJapaneseLine(line, isPill ? 'passage-line is-pill' : 'passage-line', { tts: false, mark: markBlanks });
   }).join('');
+}
+
+// A gap the questions ask about — （　）, （ ② ） — reads as a box to fill, not as stray brackets.
+const markBlanks = (html) => html.replace(/（[\s\u3000]*([①-⑳]?)[\s\u3000]*）/g, (_, mark) => `<span class="passage-blank">（${mark ? ` ${mark} ` : '\u3000\u3000'}）</span>`);
+
+const renderBoxLine = (line) => (isEnglishText(line)
+  ? `<p class="passage-en" lang="en">${escapeHtml(plainJapanese(line))}</p>`
+  : renderJapaneseLine(line, 'passage-line', { tts: false }));
+
+/** One printed segment of a passage (js/book-layout.js passageSegments). */
+function renderPassageSegment(segment, isDocument) {
+  // An asterisk footnote, set right under the line that carries its mark.
+  if (segment.type === 'note') return `<div class="passage-note">${segment.lines.map(renderBoxLine).join('')}</div>`;
+  if (segment.type === 'tip') return `<div class="passage-tip">${segment.lines.map(renderBoxLine).join('')}</div>`;
+  if (segment.type === 'choices') {
+    return `<ul class="passage-choices" lang="ja">${segment.lines.map((line) => `<li>${renderJapaneseLine(line, 'passage-line', { tts: false })}</li>`).join('')}</ul>`;
+  }
+  if (segment.type === 'characters') {
+    return `<div class="passage-characters">${segment.lines.map((line) => `
+      <figure class="passage-speech"><figcaption>Nhân vật trong tranh nói</figcaption>${renderJapaneseLine(line, 'passage-line passage-speech-text', { tts: false })}</figure>`).join('')}</div>`;
+  }
+  if (segment.type === 'picture') {
+    return `<details class="passage-picture-text"><summary>Chữ in trong hình mẫu ở trên (${segment.lines.length} dòng) — mở để đọc hoặc tra từ</summary>${segment.lines.map((line) => renderJapaneseLine(line, 'passage-line', { tts: false })).join('')}</details>`;
+  }
+  if (segment.type === 'structure') {
+    const group = segment.group ? `<p class="passage-structure-group" lang="ja"><span aria-hidden="true">┃</span> ${renderFurigana(segment.group.label.replace(/^（|）$/g, ''))}</p>` : '';
+    const rows = segment.rows.map((row) => `
+      <li class="passage-structure-row${row.grouped ? ' is-grouped' : ''}"><span class="passage-structure-label" lang="ja">${renderFurigana(row.label)}</span>${renderJapaneseLine(row.text, 'passage-line passage-structure-text', { tts: false })}</li>`).join('');
+    return `<ol class="passage-structure${segment.flow ? ' is-flow' : ''}" aria-label="Sơ đồ bố cục bài đọc">${rows}</ol>${group}`;
+  }
+  return renderTextLines(segment.text, isDocument);
+}
+
+function renderPassageBody(text, layout) {
+  const parts = passageParts(text);
+  // A business letter (拝啓 … 敬具, 記, 御中) is one printed document too, not a stack of lines.
+  const isLetter = parts.some(({ line }) => line && LETTER_HINT.test(plainJapanese(line).trim()));
+  const isDocument = isLetter || parts.filter(({ line }) => line && DOCUMENT_HINT.test(plainJapanese(line))).length >= 3;
+  const body = passageSegments(text, layout).map((segment) => renderPassageSegment(segment, isDocument)).join('');
   return `<div class="passage-body${isDocument ? ' is-document' : ''}">${body}</div>`;
 }
 
@@ -320,7 +366,7 @@ function renderReading(lessonId, content) {
   // A passage of nothing but footnotes is not worth reading aloud.
   const isNotes = (text) => /^(?:（注|[＊*])/.test(plainJapanese(text));
   // A title that is a whole sentence introduces the examples: a paragraph, not a heading.
-  const renderPassage = ({ title, text, figure }) => {
+  const renderPassage = ({ title, text, figure, layout }) => {
     const lead = title && isLeadSentence(title);
     const { before, after } = aroundFigure(text, figure);
     const examples = before ? null : exampleGroups(after);
@@ -328,9 +374,9 @@ function renderReading(lessonId, content) {
     <article class="passage-block${lead ? ' has-lead' : ''}">
       <div class="passage-title-row">${title && !lead ? `<h4 class="passage-title" lang="ja">${renderFurigana(title)}</h4>` : ''}${lead ? `<p class="passage-lead" lang="ja">${renderFurigana(title)}</p>` : ''}${isNotes(text) ? '' : ttsButton(text)}</div>
       ${renderPagePointer(`${title}\n${text}`)}
-      ${before ? renderPassageBody(before) : ''}
+      ${before ? renderPassageBody(before, layout) : ''}
       ${renderFigure(figure)}
-      ${examples ? renderPassageExamples(examples) : renderPassageBody(after)}
+      ${examples ? renderPassageExamples(examples) : renderPassageBody(after, layout)}
     </article>`;
   };
   // A 練習 page the source scans lost still has its place in the lesson, said once.
@@ -365,6 +411,21 @@ function renderTranscript(lines, scriptPage) {
   return `<details class="transcript-block"><summary>Xem lời thoại sau khi nghe</summary><div class="script-title-row"><h4 class="subheading">Bản ghi</h4>${ttsButton(lines.join('\n'))}</div>${body}</details>`;
 }
 
+/** A chapter-2 worked example (例をやってみよう): its step, printed choices, then script and answer to check. */
+function renderWorkedExample(example) {
+  if (!example) return '<p class="quiz-instruction">Ví dụ mẫu của sách, không có câu hỏi.</p>';
+  const choices = example.choices?.length
+    ? `<ul class="listening-example-choices" lang="ja">${example.choices.map((choice) => `<li>${renderFurigana(choice)}</li>`).join('')}</ul>` : '';
+  const check = example.script?.length ? `
+    <details class="transcript-block listening-example-check"><summary>Xem lời thoại và đáp án của ví dụ</summary>
+      ${isDialogue(example.script) ? renderDialogue(example.script) : example.script.map((line) => renderJapaneseLine(line, 'transcript-line', { tts: false })).join('')}
+      ${example.answer ? `<p class="listening-example-answer" lang="ja">${renderFurigana(example.answer)}</p>` : ''}
+      ${(example.notes || []).map((note) => `<p class="listening-example-note" lang="ja">${renderFurigana(note)}</p>`).join('')}
+    </details>` : '';
+  return `<p class="quiz-instruction">Ví dụ mẫu của sách (không tính điểm).</p>
+    ${example.step ? `<p class="listening-task-ja" lang="ja">${renderFurigana(example.step)}</p>` : ''}${choices}${check}`;
+}
+
 function renderListening(lessonId, content) {
   const introTracks = Array.isArray(content.introTracks) ? content.introTracks : [];
   const coverage = content.audioCoverage && typeof content.audioCoverage === 'object'
@@ -382,7 +443,7 @@ function renderListening(lessonId, content) {
     ${block.form ? `<p class="listening-task">${escapeHtml(block.form)}</p>` : ''}
     <section class="listening-block">
       ${renderAudioTrack(block.track, block.label)}
-      ${block.questions.length ? '' : '<p class="quiz-instruction">Ví dụ mẫu của sách, không có câu hỏi.</p>'}
+      ${block.questions.length ? '' : renderWorkedExample(block.example)}
       ${block.taskJa ? `<p class="listening-task-ja" lang="ja">${renderFurigana(block.taskJa)}</p>` : ''}
       ${block.task ? `<p class="listening-task">${escapeHtml(block.task)}</p>` : ''}
       ${block.questions.map((question) => renderQuestionItem(question, lessonId)).join('')}
