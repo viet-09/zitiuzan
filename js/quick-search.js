@@ -7,7 +7,7 @@
 // service worker once fetched); reading and listening are never needed here.
 
 import { findLesson, getBookContent, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=52';
+import { ensureLessonContent } from './book-content.js?v=53';
 import { hanVietOf, loadHanViet, formatHanViet } from './kanji-hanviet.js';
 import { formatKanjiReading, splitKanjiReadings } from './kanji-readings.js';
 import { renderFurigana } from './furigana.js';
