@@ -122,6 +122,10 @@ test('the tutor hint under an error fits the reason', () => {
   assert.match(tutorErrorHint('x', 'global'), /hết lượt/);
   assert.match(tutorErrorHint('x', 'user'), /hết lượt/);
   assert.match(tutorErrorHint('x', 'unavailable'), /bận/);
+  // v59: a message that already says the server is busy is not followed by the same words again.
+  const busy = 'Máy chủ AI đang tạm bận. Vui lòng thử lại sau ít phút.';
+  assert.doesNotMatch(tutorErrorHint(busy, 'unavailable'), /bận/);
+  assert.match(tutorErrorHint(busy, 'unavailable'), /Thử lại/);
   assert.match(tutorErrorHint('x', ''), /đăng nhập/);
 });
 

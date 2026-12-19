@@ -24,6 +24,8 @@ export const CONTEXT_LIMITS = Object.freeze({
 });
 
 const KEY = /^[\w:.|\-]{1,100}$/;
+/** v59: how many different practice sets "Tạo 3 câu khác" cycles through (tutor-modes.js PRACTICE_ROUNDS). */
+export const PRACTICE_ROUNDS = 6;
 const LESSON_ID = /^[kvgrl][1-9]\d?d[1-9]\d?$/;
 const SOURCES = new Set(['book', 'exam', 'drill', 'ai', 'unverified']);
 

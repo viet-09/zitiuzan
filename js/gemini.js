@@ -168,11 +168,14 @@ export function aiServerProtocol() {
   return serverProtocol;
 }
 
-function noteProtocol(body) {
+function noteProtocol(body, { failure = false } = {}) {
   if (body && typeof body === 'object' && Number(body.protocol) === AI_PROTOCOL) {
     serverProtocol = 'new';
     try { globalThis.localStorage?.setItem(PROTOCOL_KEY, JSON.stringify({ v: AI_PROTOCOL, at: Date.now() })); } catch { /* private mode */ }
-  } else if (body && typeof body === 'object' && serverProtocol !== 'new') {
+  } else if (!failure && body && typeof body === 'object' && serverProtocol !== 'new') {
+    // v59: only an answer says the server is old. An error body without a protocol can come
+    // from the platform in front of a new server (an expired session, a gateway limit, a cold
+    // start), and took "Tạo 3 câu luyện" away for the rest of the tab.
     serverProtocol = 'old';
   }
 }
@@ -259,7 +262,7 @@ async function callGeminiProxy(body, { signal, allowEmpty = false } = {}) {
   if (error) {
     if (isInvokeTimeout(error)) throw new Error(TIMEOUT_MESSAGE);
     const failure = await extractFunctionError(error);
-    noteProtocol(failure.body);
+    noteProtocol(failure.body, { failure: true });
     noteBudget(failure.body?.budget);
     throw failure;
   }

@@ -14,6 +14,7 @@ const book = read('data/book/vocabulary.json');
 const vi = read('data/book/vocabulary.vietnamese.json');
 const index = buildVocabIndex({ lessons: read('data/lessons.json'), getContent: (id) => book[id] || null, getVietnamese: (id, i) => vi[id]?.[i] || '' });
 const word = (jp) => index.words.find((entry) => entry.jp === jp);
+const grammar = read('data/book/grammar.json');
 
 /** A v58+ gemini-proxy that records every body. */
 async function stubProxy(page) {
@@ -127,3 +128,42 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'sma
     });
   });
 }
+
+test('"Tạo 3 câu khác" asks for a new set instead of the cached first one, also after a platform error without a protocol', async ({ page }) => {
+  await setUp(page, 'account');
+  const question = grammar.g1d1.practice[0];
+  await page.addInitScript((row) => {
+    if (sessionStorage.getItem('seeded-v59-tutor')) return;
+    sessionStorage.setItem('seeded-v59-tutor', '1');
+    localStorage.setItem('n2_reviews_v1', JSON.stringify([row]));
+  }, {
+    key: 'g1d1:q0', lessonId: 'g1d1', categoryId: 'grammar', source: 'lesson-book', prompt: question.prompt, options: question.options,
+    correctIndex: question.answerIndex, correctAnswer: question.options[question.answerIndex],
+    selectedAnswer: question.options[(question.answerIndex + 1) % question.options.length],
+    attempts: 2, correctAttempts: 1, lapses: 2, intervalDays: 0, lastResult: 'wrong', lastReviewedAt: '2026-12-10T00:00:00Z', dueAt: '2026-12-10T00:00:00Z',
+  });
+  const calls = [];
+  const sets = [
+    { items: [{ prompt: '{彼|かれ}は{疲|つか}れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ' }] },
+    { items: [{ prompt: '{風邪|かぜ}（　）で{休|やす}む。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ' }] },
+  ];
+  await page.route('**/functions/v1/gemini-proxy', async (route) => {
+    const body = route.request().postDataJSON() || {};
+    calls.push(body);
+    // The platform in front of the function answers the first status call (no protocol).
+    if (body.mode === 'status') return route.fulfill({ status: 503, json: { code: 'WORKER_LIMIT', message: 'cold start' } });
+    if (body.mode === 'tutor.practice') return route.fulfill({ json: { protocol: 2, text: JSON.stringify(sets[body.context?.round ? 1 : 0]) } });
+    return route.fulfill({ json: { protocol: 2, text: 'Gợi ý: hãy nghĩ về 〜ぎみ.' } });
+  });
+  await page.goto('/#/mistakes');
+  await page.getByRole('button', { name: 'Hỏi gia sư về lỗi này' }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'Hỏi gia sư AI' });
+  await expect(sheet.locator('.chat-msg.model').first()).toBeVisible();
+  await sheet.getByRole('button', { name: 'Tạo 3 câu luyện tương tự' }).click();
+  const panel = sheet.locator('[data-tutor-practice]');
+  await expect(panel.locator('.tutor-practice__prompt')).toContainText('疲');
+  await sheet.getByRole('button', { name: 'Tạo 3 câu khác' }).click();
+  await expect(panel.locator('.tutor-practice__prompt')).toContainText('風邪');
+  const rounds = calls.filter((call) => call.mode === 'tutor.practice').map((call) => call.context.round);
+  expect(rounds).toEqual([0, 1]);
+});
