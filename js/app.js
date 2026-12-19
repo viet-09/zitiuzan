@@ -9,7 +9,7 @@ import { openAppSettings as openSettings } from './settings-dialog.js';
 import { renderDashboard, renderCurriculum } from './dashboard.js';
 import { lazyRoute } from './route-loader.js';
 import { ensureLessonContent } from './book-content.js?v=50';
-import { accountRoute } from './auth-gate.js';
+import { accountRoute, mountPreviewBar } from './auth-gate.js';
 import { clearExamSession, isSessionResumable, readExamSession, setExamSessionOwner } from './exam-session.js';
 import { installStudyFeatures } from './feature-runtime.js';
 import { installAppHealth } from './app-health.js';
@@ -21,6 +21,7 @@ import {
     PROFILE_UPDATED_EVENT,
 } from './profile.js';
 import { openSignInGate } from './auth.js';
+import { isPreview, resumeChosenPreview } from './preview-mode.js';
 import { claimUserScopedStorage, clearUserScopedStorage, STORAGE_OWNER_KEY } from './account-storage.js';
 import { onAuthChange, ready as supabaseReady, currentUser } from './supabase.js';
 import { flushCompletionQueue, flushReviewQueue, maybeMigrateLocalData, maybeSeedProfileFromGoogle, pullFromCloud, pushProfile, syncReviewRemote } from './sync.js';
@@ -179,6 +180,8 @@ async function loadLessons() {
 // lesson list and titles.
 
 async function bootstrap() {
+    // A reload in a tab that chose "Xem thử" is in preview before anything reads or paints.
+    if (resumeChosenPreview()) mountPreviewBar();
     // Records graded against answer keys the source verification corrected are re-pointed or
     // retired before anything reads them; pullFromCloud repeats this for records from the cloud.
     learningState.migrateAnswerKeys(REVIEW_KEY_MIGRATIONS);
@@ -216,7 +219,8 @@ async function bootstrap() {
             markProfilePromptSeen();
         } else {
             setExamSessionOwner('');
-            openSignInGate();
+            // Preview resumed at boot needs no gate (openSignInGate would show the save nudge).
+            if (!isPreview()) openSignInGate();
             return;
         }
 

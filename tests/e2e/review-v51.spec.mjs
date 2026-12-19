@@ -1,0 +1,71 @@
+// v51 review fixes: quick-search headwords, preview reload, onboarding gating for a
+// returning learner, exam open in two tabs.
+import { test, expect } from '@playwright/test';
+
+test.use({ serviceWorkers: 'block' });
+
+const user = { id: 'learner-v51', email: 'v51@example.com', user_metadata: {}, app_metadata: {} };
+
+/** A signed-in learner whose server rows are `rows` (table → array), served after `delay` ms. */
+async function account(page, baseURL, { rows = {}, delay = 0 } = {}) {
+  await page.route('**/config.json', (route) => route.fulfill({ json: { url: baseURL, anonKey: 'local-fixture' } }));
+  await page.addInitScript((u) => {
+    localStorage.setItem('n2_migrated_v1', '1');
+    localStorage.setItem('n2_sb_session', JSON.stringify({
+      access_token: 'isolated-test', refresh_token: 'isolated-test', expires_at: Math.floor(Date.now() / 1000) + 3600, user: u,
+    }));
+  }, user);
+  await page.route('**/functions/v1/**', (route) => route.fulfill({ json: { exams: [] } }));
+  await page.route('**/auth/v1/user', (route) => route.fulfill({ json: user }));
+  await page.route('**/rest/v1/**', async (route) => {
+    const request = route.request();
+    const table = new URL(request.url()).pathname.split('/').pop();
+    if (request.method() !== 'GET') return route.fulfill({ json: [] });
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    return route.fulfill({ json: rows[table] || [] }).catch(() => {});
+  });
+}
+
+test.describe('preview reload', () => {
+  test('a reload in a preview tab renders the preview state first, never the device\'s stored learner', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Xem thử không đăng nhập' }).click();
+    await expect(page.getByRole('complementary', { name: 'Chế độ xem thử' })).toBeVisible();
+    // A previous learner's data sits in the real storage (an expired account), and the
+    // first paint of #app is recorded with whether preview was already on.
+    await page.addInitScript(() => {
+      localStorage.setItem('n2_progress_v2', JSON.stringify({ g1d1: true, g1d2: true, k1d1: true }));
+      window.__firstPaintPreview = null;
+      new MutationObserver((_, observer) => {
+        const app = document.getElementById('app');
+        if (app && app.children.length) {
+          window.__firstPaintPreview = document.documentElement.dataset.preview || 'no';
+          observer.disconnect();
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Hôm nay học gì?' })).toBeVisible();
+    expect(await page.evaluate(() => window.__firstPaintPreview)).toBe('true');
+    await expect(page.getByRole('complementary', { name: 'Chế độ xem thử' })).toBeVisible();
+    // No extra "sign in to save" prompt on a plain reload.
+    await expect(page.locator('.signin-nudge')).toHaveCount(0);
+  });
+});
+
+test.describe('quick search headwords', () => {
+  test('a word printed with alternatives shows the first as the headword and the rest below', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Xem thử không đăng nhập' }).click();
+    await page.locator('.masthead [data-learn-search]').click();
+    const input = page.getByRole('combobox', { name: 'Tìm kanji, từ vựng hoặc ngữ pháp' });
+    await input.fill('douryou');
+    const first = page.locator('.learn-result').first();
+    await expect(first.locator('.learn-result__jp')).toHaveText('同僚');
+    await expect(first.locator('.learn-result__alt')).toHaveText('仕事仲間');
+    await expect(first.locator('.learn-result__kana')).toHaveText('どうりょう');
+    await input.fill('gakusha');
+    await expect(page.locator('.learn-result').first().locator('.learn-result__jp')).toHaveText('学者');
+    await expect(page.locator('.learn-result').first().locator('.learn-result__alt')).toHaveText('言語学者');
+  });
+});
