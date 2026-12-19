@@ -9,6 +9,7 @@ import axeCore from 'axe-core';
 import fs from 'node:fs';
 import { setUp } from './support/fixture-account.mjs';
 import { installFakeSpeech } from './support/speech.mjs';
+import { HISTORY, routeExam, startSitting, takeToResults } from './support/exam-fixture.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
@@ -173,6 +174,30 @@ export const SCENARIOS = [
   { name: 'lesson v4d1 with a Japanese voice', mode: 'account', path: '/#/lesson/v4d1', init: installFakeSpeech, ready: async (page) => {
     await lessonReady(page);
     await expect(page.locator('.vocab-word .speak-btn').first()).toBeVisible();
+  } },
+  // v57: the mock exam's progress and pass estimate, a practice sitting with a checked
+  // question, and the results that teach.
+  { name: 'exam picker with progress', mode: 'account', path: '/#/exam', init: (page) => routeExam(page, { history: HISTORY }), ready: async (page) => {
+    await expect(page.locator('.exam-likelihood')).toBeVisible();
+  } },
+  { name: 'exam practice sitting', mode: 'account', path: '/#/exam', init: async (page) => {
+    await routeExam(page);
+    // Each viewport starts a new sitting rather than resuming the last one.
+    await page.addInitScript(() => localStorage.removeItem('n2_exam_session_v1'));
+  }, ready: async (page) => {
+    await expect(page.locator('[data-action="pick-exam"]').first()).toBeVisible();
+  }, open: async (page) => {
+    await startSitting(page, 'practice');
+    const card = page.locator('.quiz-question').first();
+    await card.locator('[data-action="quiz-option"]').nth(1).click();
+    await card.locator('[data-action="exam-check"]').click();
+    await expect(card.locator('.exam-check-result')).toBeVisible();
+  } },
+  { name: 'exam results', mode: 'account', path: '/#/exam', init: (page) => routeExam(page, { history: HISTORY }), ready: async (page) => {
+    await expect(page.locator('[data-action="pick-exam"]').first()).toBeVisible();
+  }, open: async (page) => {
+    await takeToResults(page, 'real');
+    await page.locator('.exam-blank summary').click();
   } },
   { name: 'settings dialog without a Japanese voice', mode: 'account', path: '/', init: (page) => installFakeSpeech(page, { voices: 'none' }), ready: heading('Hôm nay học gì?'),
     open: async (page) => {

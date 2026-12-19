@@ -560,7 +560,8 @@ function installSeekGuard(el) {
   if (!el) return;
   // Practice mode replays freely.
   if (state.mode === 'practice') return;
-  el.addEventListener('play', () => {
+  // Started once sound really plays ('playing'), not on a play() that a browser refused.
+  el.addEventListener('playing', () => {
     if (state.audioStarted) return;
     state.audioStarted = true;
     rootEl?.querySelector('[data-exam-audio-start]')?.remove();
@@ -1592,6 +1593,8 @@ export function renderExam(root) {
     void loadHistory(token);
   } else if (state.view === 'taking') {
     startPhaseTimer(token);
+  } else if (state.view === 'score' || state.view === 'review') {
+    void ensureResultContent(token);
   }
   return { preserveScroll: false, cleanup };
 }

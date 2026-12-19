@@ -76,7 +76,12 @@ test('duplicate IDs leave a usable picker and a failed restore preserves answers
   await expect(page.getByText(/số câu trùng/)).toBeVisible();
   await page.locator('[data-sitting="2099-12"]').click();
   await page.locator('.quiz-option').first().click();
-  const snapshot = () => page.evaluate(() => JSON.parse(localStorage.getItem('n2_exam_session_v1')));
+  // v57: the time spent per section (sectionMs) keeps counting while the page is open;
+  // everything else — answers, phase, deadline — must come back exactly as it was.
+  const snapshot = () => page.evaluate(() => {
+    const { sectionMs, ...rest } = JSON.parse(localStorage.getItem('n2_exam_session_v1'));
+    return rest;
+  });
   const before = await snapshot();
   expect(before.answers).toHaveLength(1);
   offline = true;
