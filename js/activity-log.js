@@ -4,16 +4,25 @@
 // their own record of what happened on which day. It is written at the points
 // where study happens (an answer recorded, a lesson completed, visible study
 // time) and is account-scoped: js/account-storage.js clears it on sign-out.
-// It is not synced; the activity of another device is not in it.
 //
-// Shape: { v: 1, since: 'YYYY-MM-DD', days: { 'YYYY-MM-DD': DayEntry }, meta }
+// Since v53 every device's activity counts. Each log has an id of its own (a new
+// one after every sign-out), sends its own days to the account
+// (js/study-state-sync.js, public.user_activity_days) and keeps the other logs'
+// days as last fetched (n2_activity_remote_v1). read() and today() add them up,
+// per day: seconds, answers and skills summed, lessons counted once. Only this
+// log's own days are ever written here, so nothing is counted twice.
+//
+// Shape: { v: 1, id, since: 'YYYY-MM-DD', days: { 'YYYY-MM-DD': DayEntry }, meta }
 // DayEntry: { s: seconds studied, l: lesson ids completed, a: answers, c: correct,
 //             n: { categoryId: answers }, w: { categoryId: wrong answers } }
 
 import { addDays, dayKey, isDayKey } from './local-days.js';
 
 export const ACTIVITY_STORAGE_KEY = 'n2_activity_log_v1';
+/** The other logs' days as last fetched: { v: 1, logs: { logId: { day: DayEntry } } }. */
+export const ACTIVITY_REMOTE_KEY = 'n2_activity_remote_v1';
 export const ACTIVITY_CHANGED_EVENT = 'n2:activity-changed';
+export const LOG_ID_PATTERN = /^[A-Za-z0-9-]{8,40}$/;
 /** Days kept; the stats page looks back 16 weeks, the rest is headroom. */
 export const ACTIVITY_RETENTION_DAYS = 400;
 /** One tick of study time never credits more than this (sleep, a frozen tab). */
@@ -43,13 +52,72 @@ export function normalizeDay(entry) {
 }
 
 export function normalizeLog(value, now = new Date()) {
-  if (!value || typeof value !== 'object' || !value.days || typeof value.days !== 'object') return emptyLog(now);
+  if (!value || typeof value !== 'object' || !value.days || typeof value.days !== 'object') {
+    const empty = emptyLog(now);
+    if (LOG_ID_PATTERN.test(value?.id || '')) empty.id = value.id;
+    return empty;
+  }
   const days = {};
   for (const [key, entry] of Object.entries(value.days)) if (isDayKey(key)) days[key] = normalizeDay(entry);
   const firstDay = Object.keys(days).sort()[0] || dayKey(now);
   const since = isDayKey(value.since) && value.since <= firstDay ? value.since : firstDay;
   const meta = value.meta && typeof value.meta === 'object' ? { ...value.meta } : {};
-  return { v: 1, since, days, meta };
+  const log = { v: 1, since, days, meta };
+  if (LOG_ID_PATTERN.test(value.id || '')) log.id = value.id;
+  return log;
+}
+
+/** A new log id: random, never derived from the account or the device. */
+export function newLogId() {
+  const made = globalThis.crypto?.randomUUID?.();
+  return made && LOG_ID_PATTERN.test(made) ? made : `log-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** The other logs' days as stored, made safe to read. */
+export function normalizeRemote(value) {
+  const logs = {};
+  for (const [id, days] of Object.entries(value?.logs && typeof value.logs === 'object' ? value.logs : {})) {
+    if (!LOG_ID_PATTERN.test(id) || !days || typeof days !== 'object') continue;
+    const clean = {};
+    for (const [key, entry] of Object.entries(days)) if (isDayKey(key)) clean[key] = normalizeDay(entry);
+    if (Object.keys(clean).length) logs[id] = clean;
+  }
+  return { v: 1, logs };
+}
+
+/** Two day entries added up: counts summed, lessons counted once. */
+export function addDayEntries(a, b) {
+  const x = normalizeDay(a);
+  const y = normalizeDay(b);
+  const day = {
+    s: Math.round((x.s + y.s) * 10) / 10,
+    l: [...new Set([...x.l, ...y.l])],
+    a: x.a + y.a,
+    c: x.c + y.c,
+    n: { ...x.n },
+    w: { ...x.w },
+  };
+  for (const field of ['n', 'w']) for (const [category, count] of Object.entries(y[field])) day[field][category] = (day[field][category] || 0) + count;
+  return day;
+}
+
+/**
+ * This log with the other logs' days added (pure). A log never counts its own days twice:
+ * remote days filed under this log's own id are ignored, since the local copy is newer.
+ * `since` reaches back to the earliest day any log has.
+ */
+export function combineLogs(local, remote) {
+  const combined = { ...local, days: { ...local.days } };
+  let earliest = local.since;
+  for (const [id, days] of Object.entries(remote?.logs || {})) {
+    if (id === local.id) continue;
+    for (const [key, entry] of Object.entries(days)) {
+      combined.days[key] = combined.days[key] ? addDayEntries(combined.days[key], entry) : normalizeDay(entry);
+      if (key < earliest) earliest = key;
+    }
+  }
+  combined.since = earliest;
+  return combined;
 }
 
 /** Drop days older than the retention window (never the current one). */
@@ -102,22 +170,59 @@ export function applySeconds(log, { seconds = 0, now = new Date() } = {}) {
 // --- storage -----------------------------------------------------------------
 
 export function createActivityLog(storage = globalThis.localStorage, { clock = () => new Date(), notify = defaultNotify } = {}) {
+  const raw = (key) => {
+    try { return storage?.getItem(key) ?? null; } catch { return null; }
+  };
+  const readLocal = (now = clock()) => {
+    try { return normalizeLog(JSON.parse(raw(ACTIVITY_STORAGE_KEY) || 'null'), now); } catch { return emptyLog(now); }
+  };
+  // read() runs on every render and after every answer: the sum is worked out again only
+  // when either stored text (or the day) changed.
+  let memo = { local: undefined, remote: undefined, day: '', log: null };
+  const readRemote = () => {
+    try { return normalizeRemote(JSON.parse(raw(ACTIVITY_REMOTE_KEY) || 'null')); } catch { return normalizeRemote(null); }
+  };
   const read = (now = clock()) => {
-    try { return normalizeLog(JSON.parse(storage?.getItem(ACTIVITY_STORAGE_KEY) || 'null'), now); } catch { return emptyLog(now); }
+    const local = raw(ACTIVITY_STORAGE_KEY);
+    const remote = raw(ACTIVITY_REMOTE_KEY);
+    const day = dayKey(now);
+    if (memo.log && memo.local === local && memo.remote === remote && memo.day === day) return structuredCloneSafe(memo.log);
+    const log = remote ? combineLogs(readLocal(now), readRemote()) : readLocal(now);
+    memo = { local, remote, day, log };
+    return structuredCloneSafe(log);
   };
   const write = (log, now = clock()) => {
+    if (!LOG_ID_PATTERN.test(log.id || '')) log.id = newLogId();
     try { storage?.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(pruneLog(log, now))); } catch { /* storage full or blocked */ }
     return log;
   };
   const update = (apply, detail) => {
     const now = clock();
-    const log = write(apply(read(now), now), now);
+    const log = write(apply(readLocal(now), now), now);
     notify({ ...detail, day: dayKey(now) });
     return log;
   };
   return {
+    /** Every device's activity, added up per day (this log plus the others last fetched). */
     read,
-    /** Today's entry (an empty one when nothing happened yet). */
+    /** This device's own log, as stored. */
+    readLocal,
+    /** The other logs' days as last fetched. */
+    readRemote,
+    /** This log's id, made and stored when it has none yet. */
+    ensureId(now = clock()) {
+      const log = readLocal(now);
+      if (LOG_ID_PATTERN.test(log.id || '')) return log.id;
+      return write(log, now).id;
+    },
+    /** Stores the other logs' days (js/study-state-sync.js); true when they changed. */
+    writeRemote(logs) {
+      const next = JSON.stringify(normalizeRemote({ logs }));
+      if (next === raw(ACTIVITY_REMOTE_KEY)) return false;
+      try { storage?.setItem(ACTIVITY_REMOTE_KEY, next); } catch { return false; }
+      return true;
+    },
+    /** Today's entry, every device's added up (an empty one when nothing happened yet). */
     today(now = clock()) { return normalizeDay(read(now).days[dayKey(now)]); },
     recordAnswer({ categoryId, correct } = {}) {
       return update((log, now) => applyAnswer(log, { categoryId, correct, now }), { kind: 'answer' });
@@ -128,17 +233,22 @@ export function createActivityLog(storage = globalThis.localStorage, { clock = (
       return done;
     },
     addSeconds(seconds) {
-      if (!(Number(seconds) > 0)) return read();
+      if (!(Number(seconds) > 0)) return readLocal();
       return update((log, now) => applySeconds(log, { seconds, now }), { kind: 'time' });
     },
-    getMeta(name) { return read().meta[name]; },
+    getMeta(name) { return readLocal().meta[name]; },
     setMeta(name, value) {
       const now = clock();
-      const log = read(now);
+      const log = readLocal(now);
       log.meta[name] = value;
       return write(log, now);
     },
   };
+}
+
+/** Callers may change what read() returns; the memo must not change with it. */
+function structuredCloneSafe(log) {
+  return { ...log, days: Object.fromEntries(Object.entries(log.days).map(([key, entry]) => [key, { ...entry, l: [...entry.l], n: { ...entry.n }, w: { ...entry.w } }])), meta: { ...log.meta } };
 }
 
 function defaultNotify(detail) {

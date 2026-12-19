@@ -26,6 +26,9 @@ import { BOOKMARK_STORAGE_KEY } from './learning-state.js';
 import { normalizeScheduler } from './review-load.js';
 import { normalizeResume, relativeTimeVi } from './resume.js';
 import { navigate } from './router.js';
+import { ACTIVITY_CHANGED_EVENT, activityLog as defaultActivityLog, normalizeDay } from './activity-log.js';
+import { addDays, dayKey } from './local-days.js';
+import { goalProgress } from './daily-goal.js';
 
 export const STUDY_SYNC_STATUS_EVENT = 'n2:study-sync-status';
 /** Dispatched after state from another device was written to this one ({ keys }). */
@@ -39,6 +42,12 @@ const VISIBLE_PULL_EVERY_MS = 60_000;
 const RETRY_DELAYS_MS = [30_000, 60_000, 120_000, 300_000, 600_000];
 const MISSING_RETRY_MS = 10 * 60_000;
 const KEEPALIVE_REPEAT_MS = 10_000;
+/** Activity: days per request (the server takes 62), days fetched back, how often it goes out. */
+export const ACTIVITY_DAYS_PER_REQUEST = 62;
+export const ACTIVITY_FETCH_DAYS = 125;
+const ACTIVITY_PUSH_DELAY_MS = 60_000;
+const ACTIVITY_PULL_EVERY_MS = 10 * 60_000;
+const KEEPALIVE_ACTIVITY_DAYS = 7;
 const STUDY_MINUTE_OPTIONS = [15, 30, 60, 90];
 
 // --- the merge (mirrors public.study_state_merge) ------------------------------------
@@ -545,9 +554,14 @@ const runtime = {
   missingUntil: 0,
   missing: false,
   failures: 0,
-  timers: { check: 0, push: 0, retry: 0 },
+  timers: { check: 0, push: 0, retry: 0, activity: 0 },
   lastCycleAt: 0,
   lastKeepalive: { body: '', at: 0 },
+  lastActivityKeepalive: { body: '', at: 0 },
+  activityLog: defaultActivityLog,
+  activityMissing: false,
+  activityMissingUntil: 0,
+  activityPulledAt: 0,
   installed: false,
 };
 
@@ -584,7 +598,7 @@ export function getStudySyncStatus() {
   if (isPreview()) return { state: 'preview', syncedAt: 0, pending: 0 };
   if (!userId || !canSyncFor(userId)) return { state: 'signed-out', syncedAt: 0, pending: 0 };
   const slot = loadStore(storageOf()).users[userId];
-  const pending = runtime.missing ? 0 : Object.keys(slot?.pending || {}).length;
+  const pending = runtime.missing ? 0 : Object.keys(slot?.pending || {}).length + activityUnsentCount(slot);
   const syncedAt = Math.max(Number(slot?.syncedAt) || 0, runtime.status.cloudSyncedAt || 0);
   let state = runtime.status.state;
   if (state !== 'syncing' && isOffline()) state = 'offline';
@@ -594,7 +608,8 @@ export function getStudySyncStatus() {
 /** Unsent study state changes of this learner (0 while the server cannot take them). */
 export function studyStatePendingCount(userId) {
   if (!userId || runtime.missing) return 0;
-  return Object.keys(loadStore(storageOf()).users[userId]?.pending || {}).length;
+  const slot = loadStore(storageOf()).users[userId];
+  return Object.keys(slot?.pending || {}).length + activityUnsentCount(slot);
 }
 
 /** Records the other changes as they stand now; returns the keys that changed. */
@@ -652,9 +667,10 @@ function scheduleRetry() {
  */
 function refreshQuietly(keys, reason) {
   if (reason === 'cloud-pull' || typeof document === 'undefined' || typeof location === 'undefined') return;
-  if (!keys.some((key) => ['bookmarks', 'resume', 'scheduler', 'studyMinutes', 'studyFocus', 'startWeeks', 'onboarding'].includes(key))) return;
   const route = location.hash || '#/';
-  if (!['#/', '#/curriculum'].includes(route)) return;
+  const onStats = route === '#/stats' && keys.includes('activity');
+  if (!onStats && !keys.some((key) => ['bookmarks', 'resume', 'scheduler', 'studyMinutes', 'studyFocus', 'startWeeks', 'onboarding'].includes(key))) return;
+  if (!onStats && !['#/', '#/curriculum'].includes(route)) return;
   const active = document.activeElement;
   if (document.querySelector('.modal-overlay') || (active && active !== document.body && active.matches?.('input, select, textarea'))) return;
   navigate(route);
@@ -674,6 +690,12 @@ async function runCycle(userId, { reason = 'sync', force = false } = {}) {
 
   let store = loadStore(storage);
   let slot = slotFor(store, userId);
+  if (reason === 'activity' && !Object.keys(slot.pending).length && !runtime.missing) {
+    // Only the activity changed: no need to read the whole study state back.
+    await syncActivity(sb, userId, { reason, force });
+    setStatus({ state: studyStatePendingCount(userId) ? 'pending' : 'synced', error: '' });
+    return getStudySyncStatus();
+  }
   const { changes, skipped } = boundChanges(slot.pending);
   for (const key of skipped) console.warn(`[study-state] ${key} is too large to sync; it stays on this device`);
   setStatus({ state: 'syncing' });
@@ -745,7 +767,144 @@ async function runCycle(userId, { reason = 'sync', force = false } = {}) {
     refreshQuietly(changedKeys, reason);
   }
   if (Object.keys(slot.pending).length) schedulePush();
+  await syncActivity(sb, userId, { reason, force });
+  if (!canSyncFor(userId)) return getStudySyncStatus();
+  if (runtime.status.state === 'synced' && studyStatePendingCount(userId)) setStatus({ state: 'pending' });
   return getStudySyncStatus();
+}
+
+// --- every device's activity (public.user_activity_days) -----------------------------------
+
+const daySignature = (entry) => jsonText(normalizeDay(entry));
+
+/** This slot's record of what the server holds of this log: { log, sent: { day: signature } }. */
+function activityRecord(slot, logId) {
+  if (!isPlainObject(slot.activity) || slot.activity.log !== logId || !isPlainObject(slot.activity.sent)) {
+    slot.activity = { log: logId, sent: {} };
+  }
+  return slot.activity;
+}
+
+/** This log's days the server does not hold as they are now, newest first: [[day, entry], …]. */
+export function unsentActivityDays(local, record) {
+  if (!local?.id || !record || record.log !== local.id) return Object.entries(local?.days || {}).sort(([a], [b]) => (a < b ? 1 : -1));
+  return Object.entries(local.days)
+    .filter(([day, entry]) => record.sent[day] !== daySignature(entry))
+    .sort(([a], [b]) => (a < b ? 1 : -1));
+}
+
+function activityUnsentCount(slot) {
+  if (runtime.activityMissing || runtime.missing) return 0;
+  try {
+    const local = runtime.activityLog.readLocal();
+    if (!Object.keys(local.days).length) return 0;
+    const record = isPlainObject(slot?.activity) && slot.activity.log === local.id ? slot.activity : null;
+    return unsentActivityDays(local, record).length ? 1 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Sends this log's changed days (62 at most a request; the rest go next time) and, unless
+ * this is a quick push, fetches the other logs' days of the last ACTIVITY_FETCH_DAYS days.
+ * A database without merge_activity_days leaves each device with its own activity.
+ */
+async function syncActivity(sb, userId, { reason = 'sync', force = false } = {}) {
+  if (runtime.activityMissing && !force && Date.now() < runtime.activityMissingUntil) return;
+  const log = runtime.activityLog;
+  const storage = storageOf();
+  try {
+    const local = log.readLocal();
+    if (Object.keys(local.days).length) {
+      const id = log.ensureId();
+      let store = loadStore(storage);
+      let slot = slotFor(store, userId);
+      const batch = unsentActivityDays({ ...local, id }, activityRecord(slot, id)).slice(0, ACTIVITY_DAYS_PER_REQUEST);
+      if (batch.length) {
+        const t = nowOnServerClock();
+        const payload = Object.fromEntries(batch.map(([day, entry]) => [day, { t, v: normalizeDay(entry) }]));
+        const { error, status } = await sb.rpc('merge_activity_days', { p_log: id, p_days: payload });
+        if (!canSyncFor(userId)) return;
+        if (error && isMissingRpc(error, status)) {
+          markActivityMissing();
+          return;
+        }
+        if (error && !isRefusal(error) && !/activity_(invalid|too_large)/.test(String(error.message || ''))) {
+          console.warn('[study-state] activity not sent:', error?.message || error);
+          return;
+        }
+        if (error) console.warn('[study-state] activity refused by the server:', error.message);
+        store = loadStore(storage);
+        slot = slotFor(store, userId);
+        const record = activityRecord(slot, id);
+        for (const [day, entry] of batch) record.sent[day] = daySignature(entry);
+        // Days this log no longer holds (older than its 400) need no record.
+        for (const day of Object.keys(record.sent)) if (!(day in local.days)) delete record.sent[day];
+        writeStore(storage, store);
+        runtime.activityMissing = false;
+        if (unsentActivityDays({ ...log.readLocal(), id }, record).length) scheduleActivityPush(PUSH_DELAY_MS);
+      }
+    }
+    const quick = reason === 'push' || reason === 'activity';
+    if (quick && Date.now() - runtime.activityPulledAt < ACTIVITY_PULL_EVERY_MS) return;
+    await pullActivity(sb, userId, reason);
+  } catch (error) {
+    console.warn('[study-state] activity sync failed:', error?.message || error);
+  }
+}
+
+function markActivityMissing() {
+  runtime.activityMissing = true;
+  runtime.activityMissingUntil = Date.now() + MISSING_RETRY_MS;
+}
+
+async function pullActivity(sb, userId, reason) {
+  const log = runtime.activityLog;
+  const since = addDays(dayKey(), -ACTIVITY_FETCH_DAYS);
+  let result;
+  try {
+    result = await sb.from('user_activity_days').select('log_id,day,data').gte('day', since).order('day', { ascending: true }).limit(2000);
+  } catch (error) {
+    result = { data: null, error, status: 0 };
+  }
+  if (!canSyncFor(userId)) return;
+  const { data, error, status } = result || {};
+  if (error) {
+    if (isMissingRpc(error, status)) markActivityMissing();
+    else console.warn('[study-state] activity not read:', error?.message || error);
+    return;
+  }
+  runtime.activityMissing = false;
+  runtime.activityPulledAt = Date.now();
+  const own = log.readLocal().id;
+  const logs = {};
+  for (const row of Array.isArray(data) ? data : []) {
+    if (!row || row.log_id === own || typeof row.day !== 'string') continue;
+    (logs[row.log_id] ||= {})[row.day.slice(0, 10)] = row.data;
+  }
+  if (!log.writeRemote(logs)) return;
+  // A goal met with another device's minutes is not celebrated here as if it just happened.
+  try {
+    const today = dayKey();
+    const settings = runtime.settings.get();
+    if (goalProgress(settings.dailyGoal, log.today()).met && log.getMeta('celebrated') !== today) log.setMeta('celebrated', today);
+  } catch { /* the goal is best effort */ }
+  dispatch(ACTIVITY_CHANGED_EVENT, { kind: 'remote', day: dayKey() });
+  refreshQuietly(['activity'], reason);
+}
+
+function scheduleActivityPush(delay = ACTIVITY_PUSH_DELAY_MS) {
+  if (runtime.timers.activity) return;
+  runtime.timers.activity = later(() => {
+    runtime.timers.activity = 0;
+    void syncStudyState(runtime.activeUserId, { reason: 'activity' });
+  }, delay);
+}
+
+/** True unless the account's database cannot hold every device's activity (shown on Thống kê). */
+export function activitySyncAvailable() {
+  return !runtime.activityMissing && !runtime.missing;
 }
 
 /**
@@ -806,30 +965,47 @@ export function flushWithKeepalive(userId = runtime.activeUserId, { fetchImpl = 
   if (!canSyncFor(userId) || runtime.missing || isOffline() || typeof fetchImpl !== 'function') return false;
   captureStudyState(userId);
   const storage = storageOf();
-  const pending = loadStore(storage).users[userId]?.pending;
-  const { changes } = boundChanges(pending);
-  if (!Object.keys(changes).length) return false;
   const config = readStoredJSON(storage, CONFIG_CACHE_KEY, null);
   const session = readStoredJSON(storage, SESSION_STORAGE_KEY, null);
   if (!config?.url || !config?.anonKey || typeof session?.access_token !== 'string') return false;
   if (Number(session.expires_at) && Number(session.expires_at) * 1000 < Date.now()) return false;
-  const body = JSON.stringify({ p_changes: changes });
-  if (byteLength(body) > REQUEST_BYTES_LIMIT) return false;
-  // Closing a page fires visibilitychange and then pagehide: the same changes go out once.
-  if (runtime.lastKeepalive.body === body && Date.now() - runtime.lastKeepalive.at < KEEPALIVE_REPEAT_MS) return true;
-  runtime.lastKeepalive = { body, at: Date.now() };
-  try {
-    const request = fetchImpl(`${config.url.replace(/\/$/, '')}/rest/v1/rpc/merge_study_state`, {
-      method: 'POST',
-      keepalive: true,
-      headers: { apikey: config.anonKey, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-      body,
-    });
-    request?.catch?.(() => {});
-    return true;
-  } catch {
-    return false;
+  const post = (rpc, body, last, same = body) => {
+    if (byteLength(body) > REQUEST_BYTES_LIMIT) return false;
+    // Closing a page fires visibilitychange and then pagehide: the same changes go out once.
+    if (last.body === same && Date.now() - last.at < KEEPALIVE_REPEAT_MS) return true;
+    Object.assign(last, { body: same, at: Date.now() });
+    try {
+      const request = fetchImpl(`${config.url.replace(/\/$/, '')}/rest/v1/rpc/${rpc}`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { apikey: config.anonKey, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+        body,
+      });
+      request?.catch?.(() => {});
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const slot = loadStore(storage).users[userId];
+  const { changes } = boundChanges(slot?.pending);
+  const sentState = Object.keys(changes).length ? post('merge_study_state', JSON.stringify({ p_changes: changes }), runtime.lastKeepalive) : false;
+  // Today's study time is what a closing page most often has not sent yet.
+  let sentActivity = false;
+  if (!runtime.activityMissing) {
+    try {
+      const local = runtime.activityLog.readLocal();
+      const record = isPlainObject(slot?.activity) && slot.activity.log === local.id ? slot.activity : null;
+      const days = local.id ? unsentActivityDays(local, record).slice(0, KEEPALIVE_ACTIVITY_DAYS) : [];
+      if (days.length) {
+        const t = nowOnServerClock();
+        const body = JSON.stringify({ p_log: local.id, p_days: Object.fromEntries(days.map(([day, entry]) => [day, { t, v: normalizeDay(entry) }])) });
+        // The same days again within seconds (only the time stamp differs) go out once.
+        sentActivity = post('merge_activity_days', body, runtime.lastActivityKeepalive, JSON.stringify([local.id, days]));
+      }
+    } catch { /* best effort */ }
   }
+  return sentState || sentActivity;
 }
 
 /**
@@ -845,6 +1021,10 @@ export function installStudyStateSync({ storage } = {}) {
   if (signedIn?.id && canSyncFor(signedIn.id)) runtime.activeUserId = signedIn.id;
   window.addEventListener(STUDY_STATE_CHANGED_EVENT, scheduleCheck);
   window.addEventListener(NOTEBOOK_CHANGED_EVENT, (event) => { if (!event.detail?.synced) scheduleCheck(); });
+  // Study time and answers go out at most once a minute (and when the page is hidden).
+  window.addEventListener(ACTIVITY_CHANGED_EVENT, (event) => {
+    if (event.detail?.kind !== 'remote' && runtime.activeUserId && !runtime.activityMissing) scheduleActivityPush();
+  });
   document.addEventListener('click', scheduleCheck, { capture: true, passive: true });
   document.addEventListener('change', scheduleCheck, { capture: true, passive: true });
   window.addEventListener('pagehide', () => { flushWithKeepalive(); });
@@ -858,7 +1038,7 @@ export function installStudyStateSync({ storage } = {}) {
 }
 
 /** For tests: a fresh runtime (storage, settings and adapters may be replaced). */
-export function resetStudyStateSync({ storage = null, settings = null, adapters = null } = {}) {
+export function resetStudyStateSync({ storage = null, settings = null, adapters = null, activityLog = null } = {}) {
   for (const timer of Object.values(runtime.timers)) clearTimeout(timer);
   Object.assign(runtime, {
     storage,
@@ -872,9 +1052,14 @@ export function resetStudyStateSync({ storage = null, settings = null, adapters 
     missingUntil: 0,
     missing: false,
     failures: 0,
-    timers: { check: 0, push: 0, retry: 0 },
+    timers: { check: 0, push: 0, retry: 0, activity: 0 },
     lastCycleAt: 0,
     lastKeepalive: { body: '', at: 0 },
+    lastActivityKeepalive: { body: '', at: 0 },
+    activityLog: activityLog || defaultActivityLog,
+    activityMissing: false,
+    activityMissingUntil: 0,
+    activityPulledAt: 0,
   });
   Object.assign(unsaved, { storage: null, raw: undefined, store: null });
   Object.assign(notebookMemo, { storage: null, raw: undefined, items: null });
