@@ -15,6 +15,7 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { recordPetMemory } from './pet.js?v=56';
 import { dayKey, shortDate } from './local-days.js';
+import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import {
   CLEAR_AFTER, LEECH_LAPSES, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook,
 } from './mistake-notebook.js';
@@ -40,6 +41,8 @@ function streakDots(streak, label = true) {
 }
 
 function lessonLabel(lessonId) {
+  // v57: wrong answers of a mock exam are filed under their sitting (js/exam-review-items.js).
+  if (isExamLessonId(lessonId)) return { title: examLessonTitle(lessonId), place: '' };
   const found = findLesson(lessonId);
   if (!found) return { title: lessonId, place: '' };
   const unit = found.category?.id === 'listening' ? 'Chương' : 'Tuần';
@@ -118,12 +121,12 @@ function groupsMarkup(entries, limit) {
       <section class="nb-lesson" aria-labelledby="nb-lesson-${escapeHtml(lessonId)}">
         <header class="nb-lesson__head">
           <div>
-            <p class="nb-lesson__place">${escapeHtml(SKILL_NAME[findLesson(lessonId)?.category?.id] || '')}${place ? ` · ${escapeHtml(place)}` : ''} · ${total} câu</p>
+            <p class="nb-lesson__place">${escapeHtml(SKILL_NAME[findLesson(lessonId)?.category?.id] || (isExamLessonId(lessonId) ? 'Thi thử' : ''))}${place ? ` · ${escapeHtml(place)}` : ''} · ${total} câu</p>
             <h2 class="nb-lesson__title" id="nb-lesson-${escapeHtml(lessonId)}" lang="ja">${renderFurigana(title)}</h2>
           </div>
           <div class="nb-lesson__actions">
             ${drillable ? `<button type="button" class="study-btn" data-nb-drill-lesson="${escapeHtml(lessonId)}">Luyện bài này</button>` : ''}
-            <button type="button" class="study-btn" data-nb-open="${escapeHtml(lessonId)}">Mở</button>
+            ${isExamLessonId(lessonId) ? '<a class="study-btn" href="#/exam">Thi thử</a>' : `<button type="button" class="study-btn" data-nb-open="${escapeHtml(lessonId)}">Mở</button>`}
           </div>
         </header>
         <ol class="nb-list">${items.map(itemMarkup).join('')}</ol>

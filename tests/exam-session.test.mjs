@@ -204,3 +204,32 @@ test('a sitting taken up in another tab pauses this one (newest tab wins)', asyn
   a.close();
   b.close();
 });
+
+// ── v57: practice mode and time per section ─────────────────────────────────
+
+test('a practice sitting keeps its own clock, its checks and the time per section', async () => {
+  const { practiceFromSnapshot } = await import('../js/exam-session.js');
+  setExamSessionOwner('user-a');
+  const snapshot = toSessionSnapshot({
+    level: 'N2', sitting: '2023-12', mode: 'practice', phaseIndex: 1, phaseDeadline: 0,
+    phaseRemaining: [1_200_000.6, -5],
+    answers: new Map([['reading:問題10:55', 1]]),
+    checks: new Map([['reading:問題10:55', { c: false, i: 0 }], ['bad', { c: true }]]),
+    sectionMs: { vocab_grammar: 61_000, reading: -3, bogus: 9 },
+  });
+  assert.equal(snapshot.mode, 'practice');
+  assert.deepEqual(snapshot.phaseRemaining, [1_200_001, 0]);
+  assert.deepEqual(snapshot.checks, [['reading:問題10:55', { c: false, i: 0 }]], 'a malformed check is dropped');
+  assert.deepEqual(snapshot.sectionMs, { vocab_grammar: 61_000 });
+  // No deadline, yet resumable: the practice clock stops while the learner is away.
+  assert.equal(isSessionResumable(snapshot), true);
+  assert.equal(isSessionResumable({ ...snapshot, submitPending: true }), false);
+  const restored = practiceFromSnapshot(JSON.parse(JSON.stringify(snapshot)));
+  assert.equal(restored.mode, 'practice');
+  assert.deepEqual([...restored.checks], [['reading:問題10:55', { c: false, i: 0 }]]);
+  assert.deepEqual(practiceFromSnapshot({}).mode, 'real');
+  // A real sitting stores none of the practice fields, and still needs its deadline.
+  const real = toSessionSnapshot({ level: 'N2', sitting: '2023-12', phaseDeadline: Date.now() - 1, answers: new Map([['q', 1]]), checks: new Map([['q', { c: true, i: 1 }]]) });
+  assert.equal('mode' in real || 'checks' in real || 'phaseRemaining' in real, false);
+  assert.equal(isSessionResumable(real), false);
+});

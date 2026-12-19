@@ -4,6 +4,7 @@ import { test, expect } from './support/test.mjs';
 import fs from 'node:fs';
 import { setUp } from './support/fixture-account.mjs';
 import { installFakeSpeech } from './support/speech.mjs';
+import { HISTORY, routeExam, startSitting, takeToResults } from './support/exam-fixture.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
@@ -92,6 +93,20 @@ const ROUTES = [
     await expect(page.locator('.vq-feedback')).toBeVisible();
   } },
   { name: 'preview vocab meaning drill', mode: 'preview', path: '/#/vocab/meaning', ready: '[data-vq-option]' },
+  // v57: the mock exam's results, a practice sitting, the picker with progress (routed last,
+  // since the exam routes stay on the page).
+  { name: 'exam results', mode: 'account', path: '/#/exam', ready: '[data-action="pick-exam"]', then: async (page) => {
+    await routeExam(page, { history: HISTORY });
+    await takeToResults(page, 'real');
+  } },
+  { name: 'exam picker with progress', mode: 'account', path: '/#/exam', ready: '.exam-likelihood' },
+  { name: 'stats with mock exams', mode: 'account', path: '/#/stats', ready: '.stats-exam svg.exam-chart' },
+  { name: 'exam practice sitting', mode: 'account', path: '/#/exam', ready: '[data-action="pick-exam"]', then: async (page) => {
+    await startSitting(page, 'practice');
+    await page.locator('.quiz-question').first().locator('[data-action="quiz-option"]').first().click();
+    await page.locator('[data-action="exam-check"]').first().click();
+    await expect(page.locator('.exam-check-result').first()).toBeVisible();
+  } },
   { name: 'preview account page', mode: 'preview', path: '/#/stats', ready: '.account-required' },
 ];
 

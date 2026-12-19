@@ -40,7 +40,7 @@ Thứ tự bắt buộc: **áp schema trước, deploy function sau.** Các Edge
 npm run check
 node scripts/apply-schema.mjs      # áp toàn bộ supabase/schema.sql (đã gồm migration này, chạy lại an toàn)
 node scripts/verify-schema.mjs     # has_ai_budget_rpc / has_review_refresh_rpc / has_leaderboard_avatar_rpc phải là true
-node scripts/link-and-deploy.mjs   # deploy lại cả 6 function
+node scripts/link-and-deploy.mjs   # deploy lại cả 7 function
 ```
 
 Chỉ deploy lại các function đã đổi (thay `<ref>` bằng `SUPABASE_PROJECT_REF`; `SUPABASE_ACCESS_TOKEN` = `SUPABASE_PAT`):
@@ -50,6 +50,7 @@ supabase functions deploy gemini-proxy --project-ref <ref>
 supabase functions deploy mint-live-token --project-ref <ref>
 supabase functions deploy exam-fetch --project-ref <ref>
 supabase functions deploy exam-review --project-ref <ref>
+supabase functions deploy exam-check --project-ref <ref>
 supabase functions deploy exam-review-explain --project-ref <ref>
 supabase functions deploy lesson-review-quiz --project-ref <ref>
 ```
@@ -80,6 +81,24 @@ Những gì đợt này thêm:
 Rollback riêng đợt này: chạy `supabase/rollback/20261218_abuse_limits.sql` (khôi phục heartbeat, leaderboard, streak, completion cũ; bỏ trigger đề thi; giữ bảng mới). Sau đó **phải** deploy lại function của commit trước, vì function mới cần `consume_ai_budget`.
 
 Việc còn lại (chưa làm, cố ý): `gemini-proxy` vẫn nhận system prompt do client gửi, nên người dùng đã đăng nhập vẫn có thể dùng proxy cho mục đích khác trong phạm vi ngân sách. Muốn chặn hẳn phải dựng system prompt hoàn toàn ở server (tutor, luyện nói, chấm bài) — một thiết kế lại lớn. Các script cục bộ trong `scripts/` vẫn gửi key qua `?key=`; chúng không chạy trên server nhưng nên chuyển sang header `x-goog-api-key` khi sửa tới.
+
+### Đợt v57: điểm ước tính thi thử và chế độ luyện (`20261220090000_exam_scoring.sql`)
+
+Thứ tự: **áp migration trước, deploy function sau** (làm ngược lại vẫn chạy: `exam-review` mới tự ghi lượt thi không kèm cột mới, `exam-check` trả 503 và app giấu đáp án đến khi nộp bài).
+
+```powershell
+node scripts/apply-schema.mjs      # hoặc chạy riêng supabase/migrations/20261220090000_exam_scoring.sql
+node scripts/verify-schema.mjs     # phải có dòng: EXAM SCORING (20261220090000): OK
+supabase functions deploy exam-review --project-ref <ref>
+supabase functions deploy exam-check --project-ref <ref>          # function mới
+supabase functions deploy exam-review-explain --project-ref <ref>
+```
+
+- `exam_attempts.estimate`: điểm ước tính 0–60 mỗi phần, 0–180 tổng, do `exam-review` tính từ chính kết quả chấm (`_shared/exam-score.js`, bản sao y hệt `js/exam-score.js`). Lượt thi cũ được điền một lần bằng `exam_estimate_from_score()`.
+- `exam_attempts.mode` (`real` / `practice`) và `section_ms` (thời gian từng phần, do app báo): chỉ để hiển thị, không ảnh hưởng điểm.
+- `exam-check` + `consume_exam_checks()`: chế độ luyện xem đáp án từng câu **đã chọn**, tối đa `EXAM_CHECKS_PER_DAY` (300) lần / học viên / ngày Tokyo; chỉ service role gọi được.
+- Đề có thể gắn `weight` cho câu hoặc cho cả `問題` trong `exam_content`; khi đó điểm ước tính tính theo điểm thay vì theo số câu.
+- Rollback: `supabase/rollback/20261220_exam_scoring.sql` (giữ nguyên mọi lượt thi).
 
 ## Mục "Ôn lại" trong bài học
 

@@ -20,9 +20,9 @@ function fnBody(sql, name) {
   return sql.slice(start, sql.indexOf('$$;', sql.indexOf('$$', start) + 2));
 }
 
-test('it is the newest migration and needs the v52 one first', () => {
+test('it needs the v52 migration first, and only the v57 exam scoring one comes after it', () => {
   const files = fs.readdirSync(path.join(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  assert.equal(files.at(-1), path.basename(MIGRATION));
+  assert.deepEqual(files.slice(files.indexOf(path.basename(MIGRATION)) + 1), ['20261220090000_exam_scoring.sql']);
   assert.match(migration, /apply supabase\/migrations\/20261219150000_study_state\.sql before 20261219180000_activity_sync\.sql/);
 });
 

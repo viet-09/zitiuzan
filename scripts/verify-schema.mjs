@@ -181,6 +181,56 @@ function reportActivitySync(state) {
   if (problems.length) process.exitCode = 1;
 }
 
+// 20261220090000_exam_scoring: the stored JLPT-style estimate of each mock exam attempt,
+// its mode and time per section, and practice mode's daily check allowance. The v57 app
+// works without it (estimate computed on the device, answers hidden until hand-in), so
+// missing pieces are reported; a browser able to write attempts or spend checks is a
+// problem either way.
+const examScoringQuery = `json_build_object(
+    'has_estimate_column', exists (select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'exam_attempts' and column_name = 'estimate'),
+    'has_mode_column', exists (select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'exam_attempts' and column_name = 'mode'),
+    'has_section_ms_column', exists (select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'exam_attempts' and column_name = 'section_ms'),
+    'has_estimate_fn', to_regprocedure('public.exam_estimate_from_score(jsonb)') is not null,
+    'has_check_ledger', to_regclass('public.exam_check_ledger') is not null,
+    'has_check_rpc', to_regprocedure('public.consume_exam_checks(uuid,integer)') is not null,
+    'check_ledger_rls', coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.exam_check_ledger')), false),
+    'attempts_without_estimate', (select count(*)::int from public.exam_attempts where to_jsonb(exam_attempts) -> 'estimate' is null or to_jsonb(exam_attempts) -> 'estimate' = 'null'::jsonb),
+    'browser_can_write_attempts', (select coalesce(json_agg(grant_row.role_priv order by grant_row.role_priv), '[]'::json)
+      from (select role || ':' || priv as role_priv
+        from unnest(array['anon', 'authenticated']) as role, unnest(array['INSERT', 'UPDATE', 'DELETE']) as priv
+        where coalesce(has_table_privilege(role, 'public.exam_attempts', priv), false)) as grant_row),
+    'browser_can_read_check_ledger', coalesce(has_table_privilege('authenticated', to_regclass('public.exam_check_ledger'), 'SELECT'), false)
+      or coalesce(has_table_privilege('anon', to_regclass('public.exam_check_ledger'), 'SELECT'), false),
+    'browser_can_spend_checks', coalesce(has_function_privilege('authenticated', to_regprocedure('public.consume_exam_checks(uuid,integer)'), 'execute'), false)
+      or coalesce(has_function_privilege('anon', to_regprocedure('public.consume_exam_checks(uuid,integer)'), 'execute'), false)
+  )`;
+
+/** Human-readable problems in the `exam_scoring` object; empty when all is well. */
+function examScoringProblems(state) {
+  if (!state) return ['exam scoring checks missing from the result'];
+  const problems = [];
+  for (const key of ['has_estimate_column', 'has_mode_column', 'has_section_ms_column', 'has_estimate_fn', 'has_check_ledger', 'has_check_rpc', 'check_ledger_rls']) {
+    if (!state[key]) problems.push(`${key}: apply supabase/migrations/20261220090000_exam_scoring.sql`);
+  }
+  if (state.attempts_without_estimate > 0) problems.push(`attempts_without_estimate: ${state.attempts_without_estimate} (run the migration again to fill them in)`);
+  if (Array.isArray(state.browser_can_write_attempts) && state.browser_can_write_attempts.length) {
+    problems.push(`browser_can_write_attempts: ${state.browser_can_write_attempts.join(', ')}`);
+  }
+  if (state.browser_can_read_check_ledger) problems.push('browser_can_read_check_ledger: revoke all on exam_check_ledger from anon, authenticated');
+  if (state.browser_can_spend_checks) problems.push('browser_can_spend_checks: revoke execute on consume_exam_checks from anon, authenticated');
+  return problems;
+}
+
+function reportExamScoring(state) {
+  const problems = examScoringProblems(state);
+  console.log('EXAM SCORING (20261220090000):', problems.length ? 'PROBLEMS' : 'OK');
+  for (const problem of problems) console.log('  -', problem);
+  if (problems.length) process.exitCode = 1;
+}
+
 function reportSecurity(security) {
   const problems = securityProblems(security);
   console.log('SECURITY (20261219090000):', problems.length ? 'PROBLEMS' : 'OK');
@@ -204,7 +254,8 @@ const verificationQuery = `
     'security', ${securityQuery},
     'fsrs_streak', ${fsrsStreakQuery},
     'study_state', ${studyStateQuery},
-    'activity_sync', ${activitySyncQuery}
+    'activity_sync', ${activitySyncQuery},
+    'exam_scoring', ${examScoringQuery}
   ) as verification;
 `;
 
@@ -224,6 +275,7 @@ if (env.SUPABASE_PAT) {
   reportFsrsStreak(row?.verification?.fsrs_streak);
   reportStudyState(row?.verification?.study_state);
   reportActivitySync(row?.verification?.activity_sync);
+  reportExamScoring(row?.verification?.exam_scoring);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -262,5 +314,7 @@ if (env.SUPABASE_PAT) {
   reportStudyState(studyState.rows[0].state);
   const activitySync = await client.query(`select ${activitySyncQuery} as state;`);
   reportActivitySync(activitySync.rows[0].state);
+  const examScoring = await client.query(`select ${examScoringQuery} as state;`);
+  reportExamScoring(examScoring.rows[0].state);
   await client.end();
 }

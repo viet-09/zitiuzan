@@ -177,8 +177,10 @@ test('an exam review row knows whether the learner answered it', () => {
 });
 
 test('exam review renders unanswered questions without a key or explanation, and 429 keeps the answers', async () => {
-  const source = await readFile(new URL('../js/exam.js', import.meta.url), 'utf8');
-  assert.match(source, /Bạn chưa trả lời câu này/);
+  const source = await readFile(new URL('../js/exam.js', import.meta.url), 'utf8')
+    + await readFile(new URL('../js/exam-results.js', import.meta.url), 'utf8');
+  // v57: blanks are listed apart, with why their key is not shown.
+  assert.match(source, /Câu bỏ trống không hiện đáp án/);
   assert.match(source, /vẫn được giữ/);
   assert.match(source, /Tiếp tục bài thi đang làm/);
   assert.match(source, /audioOnly/);

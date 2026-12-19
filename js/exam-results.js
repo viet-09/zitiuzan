@@ -1,0 +1,261 @@
+// js/exam-results.js — the results screen of a graded mock exam, as HTML strings for
+// js/exam.js: the JLPT-style estimate (labelled as an estimate), each section against its
+// 19-point floor with the time it took, the 問題 breakdown with a drill for each weak
+// type, the learner's answer against the right one for every question they answered
+// wrong, the blank ones (whose key is never sent — see supabase/functions/_shared/
+// exam-rules.js), progress over attempts and a careful pass likelihood.
+
+import { renderFurigana } from './furigana.js';
+import {
+  PASS_SECTION, SCORED_SECTIONS, attemptEstimate, estimateFromScore, isEstimate, mondaiBreakdown,
+  parseQuestionId, passLikelihood, rowAnswered, weakMondai,
+} from './exam-score.js';
+import { renderExamProgress } from './exam-chart.js';
+import { findExamQuestion } from './exam-review-items.js';
+import { isRetentionEvidence } from './learning-engine.js';
+import { recallNow } from './fsrs.js';
+
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[ch]));
+
+const SECTION_LABEL_JA = Object.freeze({ vocab_grammar: '文字・語彙・文法', reading: '読解', listening: '聴解' });
+const SECTION_SHORT_JA = Object.freeze({ vocab_grammar: '言語知識', reading: '読解', listening: '聴解' });
+
+/** "38 phút", "1 giờ 5 phút", "dưới 1 phút". */
+export function formatMinutes(ms) {
+  const minutes = Math.round((Number(ms) || 0) / 60_000);
+  if (minutes < 1) return 'dưới 1 phút';
+  if (minutes < 60) return `${minutes} phút`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} giờ${rest ? ` ${rest} phút` : ''}`;
+}
+
+/**
+ * The estimate to show for a graded review, and where it came from: the server's stored
+ * one, or (an older server) computed here from the graded score.
+ */
+export function reviewEstimate(review) {
+  if (isEstimate(review?.estimate)) return { estimate: attemptEstimate(review), source: 'server' };
+  const computed = estimateFromScore(review?.score);
+  return computed ? { estimate: computed, source: 'device' } : { estimate: null, source: 'none' };
+}
+
+/** FSRS recall now over the learner's 言語知識 items (kanji, vocabulary, grammar). */
+export function languageRecall(reviews, now = new Date()) {
+  let sum = 0;
+  let count = 0;
+  for (const review of Array.isArray(reviews) ? reviews : []) {
+    if (!isRetentionEvidence(review) || !['kanji', 'vocabulary', 'grammar'].includes(review.categoryId)) continue;
+    const recall = recallNow(review, now);
+    if (recall == null) continue;
+    sum += recall;
+    count += 1;
+  }
+  return { recall: count ? sum / count : null, items: count };
+}
+
+function verdictText(estimate) {
+  if (!estimate) return { key: 'unknown', text: 'Chưa ước tính được' };
+  if (estimate.pass === true) return { key: 'pass', text: 'Đạt (ước tính)' };
+  if (estimate.pass === false) return { key: 'fail', text: 'Chưa đạt (ước tính)' };
+  return { key: 'unknown', text: 'Chưa đủ ba phần để kết luận' };
+}
+
+export function estimateNote(source) {
+  return `<p class="exam-estimate-note"><strong>Điểm ước tính.</strong> Mỗi phần được quy đổi theo tỷ lệ điểm đúng ra thang 0–60 (đề có trọng số thì tính theo điểm), tổng 0–180; đạt khi tổng từ 90 và mỗi phần từ 19. JLPT thật dùng điểm quy đổi không công bố, nên điểm thật có thể khác.${source === 'device' ? ' Máy chủ chưa gửi ước tính nên app tính từ kết quả chấm.' : ''} <a href="https://www.jlpt.jp/e/guideline/results.html" target="_blank" rel="noopener noreferrer">Quy tắc chính thức</a>.</p>`;
+}
+
+function sectionCards(review, estimate) {
+  const bySection = review?.score?.bySection || {};
+  const times = review?.section_ms && typeof review.section_ms === 'object' ? review.section_ms : {};
+  return SCORED_SECTIONS.map((section) => {
+    const entry = estimate?.sections?.[section.id];
+    const scaled = Number.isFinite(entry?.scaled) ? entry.scaled : null;
+    const counts = bySection[section.contentId];
+    const low = scaled != null && scaled < PASS_SECTION;
+    const time = Number(times[section.contentId]) > 0 ? `<span class="exam-section-card__time">⏱ ${esc(formatMinutes(times[section.contentId]))}</span>` : '';
+    return `
+      <div class="exam-section-card${low ? ' is-low' : ''}" data-section="${esc(section.id)}">
+        <p class="exam-section-card__name"><span lang="ja">${esc(section.ja)}</span><span>${esc(section.label)}</span></p>
+        <p class="exam-section-card__score"><strong>${scaled == null ? '—' : scaled}</strong><small>/60</small></p>
+        ${scaled == null ? '<p class="exam-section-card__meta">Chưa chấm được phần này</p>' : `
+        <div class="exam-meter" role="img" aria-label="${esc(`${section.label}: ${scaled} trên 60, tối thiểu 19`)}">
+          <span class="exam-meter__fill" data-meter="${Math.round((scaled / 60) * 100)}"></span>
+          <span class="exam-meter__floor" aria-hidden="true"></span>
+        </div>`}
+        <p class="exam-section-card__meta">${counts ? `Đúng ${esc(counts.correct)}/${esc(counts.total)} câu` : ''}${low ? ' · <strong>dưới mức tối thiểu 19</strong>' : ''}</p>
+        ${time}
+      </div>`;
+  }).join('');
+}
+
+function mondaiTable(breakdown) {
+  if (!breakdown.length) return '';
+  const rows = breakdown.map((entry) => {
+    const weak = entry.total >= 2 && entry.accuracy < 70;
+    return `<tr${weak ? ' class="is-weak"' : ''}>
+      <th scope="row"><span lang="ja">${esc(entry.part)}</span><small lang="ja">${esc(SECTION_SHORT_JA[entry.section] || entry.section)}</small></th>
+      <td><span lang="ja">${esc(entry.type.ja)}</span><small>${esc(entry.type.label)}</small>${entry.type.href && weak ? `<a class="learn-link exam-mondai__drill" href="${esc(entry.type.href)}">Luyện dạng này<span class="sr-only">: ${esc(entry.type.label)}</span></a>` : ''}</td>
+      <td>${entry.correct}/${entry.total}<span class="exam-mondai__bar" aria-hidden="true"><span data-meter="${entry.accuracy}"></span></span></td>
+      <td>${entry.wrong}</td><td>${entry.blank}</td>
+    </tr>`;
+  }).join('');
+  return `
+    <section class="exam-mondai" aria-labelledby="exam-mondai-title">
+      <h3 class="subheading" id="exam-mondai-title">Theo dạng câu hỏi (<span lang="ja">問題</span>)</h3>
+      <div class="stats-table__scroll exam-mondai__scroll" tabindex="0" role="region" aria-label="Kết quả theo dạng câu hỏi">
+        <table class="exam-mondai__table">
+          <caption class="sr-only">Số câu đúng, sai và bỏ trống ở từng 問題</caption>
+          <thead><tr><th scope="col"><span lang="ja">問題</span></th><th scope="col">Dạng</th><th scope="col">Đúng</th><th scope="col">Sai</th><th scope="col">Trống</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </section>`;
+}
+
+function weakDrills(breakdown) {
+  const weak = weakMondai(breakdown).filter((entry) => entry.type.href);
+  if (!weak.length) return '';
+  return `
+    <section class="exam-weak" aria-labelledby="exam-weak-title">
+      <h3 class="subheading" id="exam-weak-title">Nên luyện tiếp</h3>
+      <ul class="exam-weak__list">${weak.map((entry) => `
+        <li><a class="exam-weak__link" href="${esc(entry.type.href)}">
+          <span class="exam-weak__type"><span lang="ja">${esc(entry.type.ja)}</span> · ${esc(entry.type.label)}</span>
+          <span class="exam-weak__score">đúng ${entry.correct}/${entry.total}</span>
+          <span class="exam-weak__go" aria-hidden="true">→</span>
+        </a></li>`).join('')}</ul>
+    </section>`;
+}
+
+function optionList(question, userAnswer, correctAnswer) {
+  const options = Array.isArray(question?.options) ? question.options : [];
+  if (!options.length) return '';
+  return `<ol class="exam-answer-options">${options.map((option) => {
+    const isRight = option === correctAnswer;
+    const isMine = option === userAnswer;
+    const mark = isRight ? '<span class="exam-answer-options__mark" aria-label="đáp án đúng">✓</span>' : isMine ? '<span class="exam-answer-options__mark" aria-label="bạn chọn">✗</span>' : '';
+    return `<li class="${isRight ? 'is-correct' : isMine ? 'is-incorrect' : ''}" lang="ja">${mark}${renderFurigana(option)}</li>`;
+  }).join('')}</ol>`;
+}
+
+function wrongItem(row, content) {
+  const id = parseQuestionId(row.question_id);
+  const found = id && content ? findExamQuestion(content, id.section, id.part, id.number) : null;
+  const prompt = String(found?.question?.prompt ?? '').trim();
+  // The options with the right one and the learner's marked, when the question is loaded.
+  const options = found && !found.question?.audioOnly ? optionList(found.question, row.user_answer, row.correct_answer) : '';
+  const where = id ? `${SECTION_LABEL_JA[id.section] || id.section} ${id.part} · câu ${id.number}` : String(row.question_id ?? '');
+  return `
+    <article class="exam-review-item">
+      <div class="exam-review-id" lang="ja">${esc(where)}</div>
+      ${prompt ? `<p class="exam-review-prompt" lang="ja">${renderFurigana(prompt)}</p>` : found?.question?.audioOnly ? '<p class="exam-review-prompt">🎧 Câu nghe không in trên đề.</p>' : ''}
+      ${options ? `${options}<p class="exam-answer-legend">✓ đáp án đúng · ✗ bạn chọn</p>` : `
+      <div class="correction-original">Bạn chọn: <span lang="ja">${esc(row.user_answer)}</span></div>
+      ${row.correct_answer ? `<div class="correction-fixed">Đáp án đúng: <span lang="ja">${esc(row.correct_answer)}</span></div>` : ''}`}
+      ${row.explanation ? `<p class="exam-review-explain">${esc(row.explanation)}</p>` : ''}
+      ${row.remediation_rule ? `<p class="exam-review-rule">📌 ${esc(row.remediation_rule)}</p>` : ''}
+    </article>`;
+}
+
+function reviewList(review, content) {
+  const rows = (review?.detailed_review || []).filter((row) => row && !row.is_correct);
+  const wrong = rows.filter(rowAnswered);
+  const blank = rows.filter((row) => !rowAnswered(row));
+  if (!rows.length) return '<p class="dash-empty-state">🎉 Làm đúng hết! Không có câu nào cần xem lại.</p>';
+  const blankHtml = blank.length ? `
+    <details class="exam-blank">
+      <summary>Câu bỏ trống (${blank.length})</summary>
+      <p class="exam-blank__why">Câu bỏ trống không hiện đáp án: app chỉ gửi đáp án của câu bạn đã chọn, để một bài nộp trắng không lấy được cả bộ đáp án. Hãy làm lại đề này hoặc dùng chế độ luyện để xem từng câu.</p>
+      <ul class="exam-blank__list">${blank.map((row) => {
+        const id = parseQuestionId(row.question_id);
+        return `<li lang="ja">${esc(id ? `${SECTION_LABEL_JA[id.section] || id.section} ${id.part} · ${id.number}` : row.question_id)}</li>`;
+      }).join('')}</ul>
+    </details>` : '';
+  return `${wrong.length ? wrong.map((row) => wrongItem(row, content)).join('') : '<p class="dash-empty-state">Không có câu nào trả lời sai.</p>'}${blankHtml}`;
+}
+
+/** The pass likelihood card (or why there is none yet). */
+export function renderLikelihood(history, { reviews = [], now = new Date(), headingLevel = 3 } = {}) {
+  const { recall, items } = languageRecall(reviews, now);
+  const result = passLikelihood(history, { recall, recallItems: items, now });
+  const h = Math.min(6, Math.max(2, headingLevel));
+  const head = `<h${h} class="exam-likelihood__title" id="exam-likelihood-title">Dự đoán đỗ <small>· ước tính</small></h${h}>`;
+  if (result.status !== 'ok') {
+    return `<section class="exam-likelihood is-empty" aria-labelledby="exam-likelihood-title">${head}
+      <p>Chưa đủ dữ liệu. Làm một đề thi thử đủ ba phần (trong 180 ngày gần đây) để có dự đoán.</p></section>`;
+  }
+  const weakest = SCORED_SECTIONS.find((section) => section.id === result.weakest);
+  const basis = result.basis;
+  return `<section class="exam-likelihood" aria-labelledby="exam-likelihood-title" data-band="${esc(result.band)}">${head}
+    <p class="exam-likelihood__value"><strong>${esc(result.band)}</strong> · khoảng ${Math.round(result.probability * 100)}%</p>
+    <p>Dự kiến khoảng <strong>${result.projected.total}/180</strong> (dao động ±${result.margin}). Phần cần lo nhất: ${esc(weakest?.label || '')} ~${result.projected.sections[result.weakest]}/60.</p>
+    <details class="exam-likelihood__basis">
+      <summary>Dựa trên gì và chắc đến đâu</summary>
+      <ul>
+        <li>${basis.attempts} lần thi gần nhất (trong 180 ngày), lần mới tính nặng hơn${basis.practice ? `; ${basis.practice} lần ở chế độ luyện chỉ tính một nửa` : ''}.</li>
+        <li>${basis.recall == null ? 'Chưa đủ thẻ ôn Hán tự, từ vựng, ngữ pháp để tính trí nhớ FSRS.' : `Trí nhớ FSRS hiện tại của Hán tự, từ vựng, ngữ pháp khoảng ${Math.round(basis.recall * 100)}% (${basis.recallShift > 0 ? '+' : ''}${basis.recallShift} điểm cho phần Kiến thức ngôn ngữ).`}</li>
+        <li>Độ lệch giữa các lần thi cộng thêm sai số vì đề thi thử khác đề thật${basis.staleDays > 60 ? ', và lần thi gần nhất đã cách đây hơn 60 ngày' : ''}. Kết quả luôn nằm trong 5–95%.</li>
+      </ul>
+    </details>
+    <p class="exam-likelihood__note">Đây là ước lượng để định hướng ôn tập, không phải lời hứa đỗ hay trượt.</p>
+  </section>`;
+}
+
+/**
+ * The whole results screen.
+ * @param {{ review: object, content?: object|null, meta: { level: string, sitting: string, mode?: string },
+ *   history?: object[], reviews?: object[], ui?: object, now?: Date }} input
+ */
+export function renderResults({ review, content = null, meta, history = [], reviews = [], ui = {}, now = new Date() }) {
+  const { estimate, source } = reviewEstimate(review);
+  const verdict = verdictText(estimate);
+  const breakdown = mondaiBreakdown(review?.detailed_review);
+  const mode = review?.mode === 'practice' || meta?.mode === 'practice' ? 'practice' : 'real';
+  const wrongCount = (review?.detailed_review || []).filter((row) => row && !row.is_correct && rowAnswered(row)).length;
+  const tags = Array.isArray(review?.weakness_tags) && review.weakness_tags.length
+    ? `<div class="exam-weakness-tags">${review.weakness_tags.map((tag) => `<span class="tag-chip">${esc(tag)}</span>`).join('')}</div>` : '';
+  const added = ui.reviewAdded;
+  const reviewAction = added
+    ? `<p class="exam-review-added" role="status">${added.count ? `Đã thêm ${added.count} câu vào Ôn tập và Sổ lỗi sai.` : 'Các câu sai đã có trong Ôn tập.'}${added.skippedAudio ? ` ${added.skippedAudio} câu nghe không in trên đề nên không thành thẻ.` : ''} <a class="learn-link" href="#/mistakes">Mở Sổ lỗi sai</a></p>`
+    : wrongCount ? `<button type="button" class="complete-modal-btn" data-action="exam-add-review"${content ? '' : ' disabled'}>Ôn lại các câu sai (${wrongCount})</button>${content ? '' : '<small class="exam-review-wait">Đang tải đề để tạo thẻ ôn…</small>'}` : '';
+  const retest = review?.retest_generated && Array.isArray(review.retest_questions) && review.retest_questions.length
+    ? `<button type="button" class="study-btn" data-action="exam-start-retest">Làm bài luyện tập củng cố (${review.retest_questions.length} câu)</button>` : '';
+  const explained = (review?.detailed_review || []).some((row) => row?.explanation);
+  return `
+    <section class="exam-page exam-results">
+      <h2 class="sr-only" data-route-heading>Kết quả thi thử</h2>
+      <header class="exam-review-head exam-results__head">
+        <p class="eyebrow">${esc(meta?.level)} · ${esc(meta?.sitting)} · ${mode === 'practice' ? 'Chế độ luyện' : 'Chế độ thi thật'}</p>
+        <h1 class="section-heading">Kết quả: ${esc(review?.score?.total)}/${esc(review?.score?.max)} câu đúng</h1>
+        <div class="exam-verdict" data-verdict="${verdict.key}">
+          <p class="exam-verdict__score"><strong>${estimate?.complete ? estimate.total : '—'}</strong><small>/180</small></p>
+          <p class="exam-verdict__label">${esc(verdict.text)}</p>
+        </div>
+        ${estimateNote(source)}
+      </header>
+      <section class="exam-sections" aria-label="Điểm ước tính từng phần">${sectionCards(review, estimate)}</section>
+      ${weakDrills(breakdown)}
+      ${mondaiTable(breakdown)}
+      <section class="exam-results__actions" aria-label="Việc tiếp theo">
+        ${reviewAction}
+        ${explained ? '' : `<button type="button" class="study-btn" data-action="exam-view-detail"${ui.explainLoading ? ' disabled' : ''}>${ui.explainLoading ? 'Đang tạo nhận xét…' : 'Nhờ AI giải thích câu sai'}</button>`}
+        ${retest}
+      </section>
+      ${ui.explainError ? `<p class="dash-empty-state" role="alert">${esc(ui.explainError)}</p>` : ''}
+      ${ui.notice ? `<p class="exam-results__notice" role="status">${esc(ui.notice)}</p>` : ''}
+      ${tags}
+      <section class="exam-review-section" aria-labelledby="exam-review-title">
+        <h3 class="subheading" id="exam-review-title">Xem lại câu sai</h3>
+        <div class="exam-review-list">${reviewList(review, content)}</div>
+      </section>
+      <div class="exam-results__progress">
+        ${renderExamProgress(history, { headingId: 'exam-results-progress' })}
+        ${renderLikelihood(history, { reviews, now })}
+      </div>
+      <footer class="exam-submit-bar">
+        <button type="button" class="tts-btn back-btn" data-action="exam-exit">← Chọn đề khác</button>
+      </footer>
+    </section>`;
+}
