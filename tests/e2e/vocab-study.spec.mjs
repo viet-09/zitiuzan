@@ -274,7 +274,11 @@ test('a vocabulary lesson: 🔊 beside each word reads the book’s reading, bes
   await expect.poll(() => spoken(page)).toEqual([{ text: 'かならずしも', lang: 'ja-JP', voice: 'Kyoko', rate: 0.75 }]);
   await first.locator('.vocab-examples .speak-btn').click();
   await expect.poll(async () => (await spoken(page)).at(-1)?.text).toBe('(お)金持ちが必ずしも幸福とは限らない。');
-  // The vocabulary drills from the lesson's end card; the route change stops the voice.
+  // The vocabulary drills from the lesson's end card; the route change stops the voice that
+  // is still reading (v57: nothing is cancelled when nothing plays).
+  await page.evaluate(() => { window.__speechHold = true; });
+  await first.locator('.vocab-word .speak-btn').click();
+  await expect.poll(async () => (await spoken(page)).at(-1)?.text).toBe('かならずしも');
   const before = await cancels(page);
   const links = page.locator('.lesson-finish__drills');
   await expect(links).toContainText('Luyện từ của bài');
