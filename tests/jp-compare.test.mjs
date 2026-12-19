@@ -90,6 +90,13 @@ test('another spelling of a kanji word with fewer okurigana counts', () => {
   assert.ok(score('{引っ越し|ひっこし}', '引越す') < 100);
 });
 
+test('a kanji word half in kanji, half in kana', () => {
+  assert.equal(score('65{歳以上|さいいじょう}です', '65さい以上です'), 100);
+  assert.equal(score('65{歳以上|さいいじょう}です', '65歳いじょうです'), 100);
+  assert.equal(score('{入園料|にゅうえんりょう}', '入園りょう'), 100);
+  assert.ok(score('{入園料|にゅうえんりょう}', '入園りよう') < 100);
+});
+
 test('a half-known kanji word shows which kana were misheard', () => {
   const result = compareDictation('{入園料|にゅうえんりょう}', 'にゅうえんりよう');
   const unit = result.units[0];

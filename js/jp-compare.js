@@ -149,6 +149,24 @@ function isKanaSubsequence(chars, of) {
   return true;
 }
 
+/** A kanji word written half in kanji, half in kana, both ways round (memoised per word). */
+const mixedCache = new Map();
+function mixedForms(surface, reading) {
+  const key = `${surface.join('')}|${reading.join('')}`;
+  if (mixedCache.has(key)) return mixedCache.get(key);
+  const forms = [];
+  if (surface.length >= 2 && surface.length <= 8) {
+    for (let cut = 1; cut < surface.length; cut += 1) {
+      for (let at = cut; at <= reading.length - (surface.length - cut); at += 1) {
+        forms.push([...surface.slice(0, cut), ...reading.slice(at)], [...reading.slice(0, at), ...surface.slice(cut)]);
+      }
+    }
+  }
+  if (mixedCache.size > 2000) mixedCache.clear();
+  mixedCache.set(key, forms);
+  return forms;
+}
+
 /**
  * A written form of a kanji word other than the printed one: the same kanji in the same
  * order, and only okurigana the printed form has (引越し for 引っ越し, 申込 for 申し込み).
@@ -207,6 +225,11 @@ export function compareDictation(targetMarkup, input) {
         const surface = [...unit.surfaceKey];
         const end = i + unit.reading.length;
         if (typed.slice(j, j + surface.length).join('') === unit.surfaceKey) relax(i, j, end, j + surface.length, here, 'surface');
+        // Part in kanji, part in kana (さい以上 for 歳以上): any split that leaves each kanji
+        // at least one kana of the reading.
+        for (const alt of mixedForms(surface, [...unit.reading])) {
+          if (typed.slice(j, j + alt.length).join('') === alt.join('')) relax(i, j, end, j + alt.length, here, 'surface');
+        }
         // Another spelling of the same kanji word.
         const skeleton = kanjiOnly(surface).length;
         for (let size = Math.max(1, skeleton); size <= surface.length + 1 && j + size <= m; size += 1) {

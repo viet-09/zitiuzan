@@ -510,7 +510,11 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
   const unsubscribe = recorder.subscribe((state) => {
     clearInterval(tick);
     if (state === 'recording') {
-      tick = setInterval(paintRecorder, 250);
+      tick = setInterval(() => {
+        // The view left the page (a re-render): stop and let go of the microphone.
+        if (!host.isConnected) recorder.cancel();
+        else paintRecorder();
+      }, 250);
       announce('Đang ghi âm. Bấm Dừng ghi khi nói xong.');
       if (playAlong && currentLoop()) void playSegmentOnce(audio, currentLoop());
     }

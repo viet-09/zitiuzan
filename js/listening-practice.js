@@ -30,7 +30,7 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
 const MODES = Object.freeze([
   ['dictation', '✎', 'Nghe chép'],
   ['transcript', '文', 'Lời thoại'],
-  ['shadow', '◉', 'Nhại theo'],
+  ['shadow', '声', 'Nhại theo'],
 ]);
 const panels = new Set();
 let uid = 0;
