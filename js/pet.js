@@ -11,6 +11,8 @@ export const PET_UPDATED_EVENT = 'n2:pet-updated';
 export const PET_COMPLETION_EVENT = 'n2:lesson-complete';
 export const PET_CONTEXT_EVENT = 'n2:pet-context';
 export const PET_MEMORY_STORAGE_KEY = 'n2_pet_memories_v1';
+/** Where the fox docks at the screen edge (js/pet-companion.js TAB_BAR_LAYOUT). */
+export const DOCKED_PET_LAYOUT = '(max-width: 1099px)';
 
 export const PET_TYPES = Object.freeze([
   Object.freeze({ id: 'fox', label: 'Cáo', sound: 'Rúc!' }),
@@ -321,6 +323,11 @@ export function mountPet(target, options = {}) {
   let pendingCompanionReaction = null;
   let companionLoadToken = 0;
   let destroyed = false;
+  // On the tab-bar layout the fox peeks from the screen edge, right beside the text the
+  // learner is reading, so a bubble there would cover it. Its words wait in its panel
+  // instead (the "!" button gets a dot), and a bubble shows only while the panel is open.
+  let note = '';
+  let noteUnread = false;
 
   const statusId = `pet-widget-status-${sequence}`;
   const panelId = `pet-coach-panel-${sequence}`;
@@ -342,6 +349,7 @@ export function mountPet(target, options = {}) {
         <p id="${statusId}" class="pet-widget__bubble" role="status" aria-live="polite"></p>
         <section id="${panelId}" class="pet-coach-panel" role="region" aria-label="Nhiệm vụ của bạn đồng hành"${panelOpen ? '' : ' hidden'}>
           <p class="pet-coach-panel__eyebrow">${escapeHtml(coach.moodLabel)} · ${escapeHtml(coach.evolution.label)}</p>
+          <p class="pet-coach-panel__note" data-pet-note${note ? '' : ' hidden'}>${escapeHtml(note)}</p>
           <h2>${renderFurigana(coach.quest.title)}</h2>
           <p>${escapeHtml(coach.quest.reason)}</p>
           <button type="button" class="complete-modal-btn" data-pet-quest="${escapeHtml(coach.quest.route)}">${escapeHtml(coach.quest.label)}</button>
@@ -355,7 +363,7 @@ export function mountPet(target, options = {}) {
           <div class="pet-widget__hit-zones" role="group" aria-label="Tương tác với ${escapeHtml(type.label)}">
             <button type="button" class="pet-direct-interaction" data-pet-direct-interaction aria-label="Tương tác trực tiếp với ${escapeHtml(type.label)}" aria-describedby="${statusId}"></button>
           </div>
-          <button type="button" class="pet-widget__quest-toggle" data-pet-quest-toggle aria-label="${panelOpen ? 'Đóng' : 'Mở'} nhiệm vụ học của ${escapeHtml(type.label)}" aria-expanded="${panelOpen}" aria-controls="${panelId}" aria-describedby="${statusId}">
+          <button type="button" class="pet-widget__quest-toggle" data-pet-quest-toggle${noteUnread ? ' data-unread="true"' : ''} aria-label="${panelOpen ? 'Đóng' : 'Mở'} nhiệm vụ học của ${escapeHtml(type.label)}" aria-expanded="${panelOpen}" aria-controls="${panelId}" aria-describedby="${statusId}">
             <span aria-hidden="true">!</span>
           </button>
         </div>
@@ -391,6 +399,30 @@ export function mountPet(target, options = {}) {
     }
     mount.classList.toggle('is-panel-open', panelOpen);
     petCompanionController?.setPanelOpen(panelOpen);
+    if (panelOpen) markNoteRead();
+  }
+
+  /** True where a bubble would sit over the page: the docked fox on the tab-bar layout. */
+  function bubbleWouldCoverPage() {
+    return !panelOpen && Boolean(window.matchMedia?.(DOCKED_PET_LAYOUT)?.matches);
+  }
+
+  function markNoteRead() {
+    noteUnread = false;
+    mount.querySelector('[data-pet-quest-toggle]')?.removeAttribute('data-unread');
+  }
+
+  /** Keeps the fox's latest words in its panel, for when there is no room for a bubble. */
+  function keepNote(text) {
+    note = String(text || '');
+    const node = mount.querySelector('[data-pet-note]');
+    if (node) {
+      node.textContent = note;
+      node.hidden = !note;
+    }
+    if (!note || panelOpen) return;
+    noteUnread = true;
+    mount.querySelector('[data-pet-quest-toggle]')?.setAttribute('data-unread', 'true');
   }
 
   /** Hide whatever speech bubble is mounted right now. */
@@ -405,6 +437,11 @@ export function mountPet(target, options = {}) {
   }
 
   function showBubble(text) {
+    keepNote(text);
+    if (bubbleWouldCoverPage()) {
+      hideBubble();
+      return;
+    }
     const bubble = mount.querySelector('.pet-widget__bubble');
     if (!bubble) return;
     if (statusTimer) window.clearTimeout(statusTimer);
