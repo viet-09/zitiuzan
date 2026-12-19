@@ -9,24 +9,22 @@
 //   node scripts/bump-version.mjs 35      # bumps directly to v=35
 //   node scripts/bump-version.mjs --check # fails if any stamped file is out of sync
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
+// Every file that can stamp ?v=N: the page, the service worker, and every
+// script and stylesheet. Listed by directory so a new module can never be
+// missed (a module imported under two different stamps loads twice).
 const TARGET_FILES = [
   'index.html',
   'sw.js',
-  'js/app.js',
-  'js/dashboard.js',
-  'js/lesson.js',
-  'js/pet-companion.js',
-  'js/pet.js',
-  'js/profile-page.js',
-  'js/review.js',
-  'js/session-page.js',
-  'js/sync.js',
+  ...['js', 'css'].flatMap((dir) => readdirSync(join(ROOT, dir))
+    .filter((name) => /\.(m?js|css)$/.test(name))
+    .sort()
+    .map((name) => `${dir}/${name}`)),
 ];
 
 const swPath = join(ROOT, 'sw.js');
@@ -84,6 +82,7 @@ for (const rel of TARGET_FILES) {
     );
   }
 
+  if (content === readFileSync(full, 'utf8')) continue;
   writeFileSync(full, content, 'utf8');
   console.log(`  Updated ${rel}`);
 }

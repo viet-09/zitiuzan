@@ -31,7 +31,7 @@ const DEFER_RECHECK_MS = 15_000;
 // Pure helpers
 // ---------------------------------------------------------------------------
 
-/** The release number from the app's own script URL (…/js/app.js?v=48), or ''. */
+/** The release number from the app's own script URL (…/js/app.js?v=N), or ''. */
 export function appVersion(doc = globalThis.document) {
   try {
     const src = doc?.querySelector?.('script[src*="js/app.js"]')?.getAttribute('src') || '';
