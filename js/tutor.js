@@ -14,6 +14,8 @@ import {
   setTutorMemory,
 } from './store.js';
 import { renderFurigana } from './furigana.js';
+import { storedSessionUser } from './supabase.js';
+import { isPreview } from './preview-mode.js';
 import { askText, lastLinesWithin, MAX_USER_TEXT_CHARS, openSettings, trimHistory } from './gemini.js';
 import { learningState } from './learning-state.js';
 import { examHistoryStore } from './exam-history.js';
@@ -306,19 +308,31 @@ async function handleSend(rawText) {
 function messageFromError(err) {
   // The proxy's own Vietnamese message (daily budget, shared budget, budget
   // check unavailable) is shown as is; `reason` picks the advice under it.
-  errorReason = String(err?.reason || (err?.status === 429 ? 'rate' : err?.status === 503 ? 'unavailable' : ''));
+  errorReason = String(err?.reason || (err?.status === 429 ? 'rate' : err?.status === 503 ? 'unavailable' : err?.status === 401 ? 'session' : ''));
   const raw = err && err.message ? String(err.message) : 'Đã có lỗi không xác định.';
   return raw;
 }
 
-/** The advice under an error bubble, by the server's refusal reason. */
-export function tutorErrorHint(message, reason = '') {
-  if (reason === 'user' || reason === 'global' || /hết lượt|quota/i.test(String(message || ''))) {
+/** Signed in on this device: a stored session, outside preview. */
+function isSignedIn() {
+  try { return !isPreview() && Boolean(storedSessionUser()); } catch { return false; }
+}
+
+/**
+ * The advice under an error bubble, by the server's refusal reason. A learner who is
+ * signed in is never told to sign in; only a session that ended asks them to sign in again.
+ */
+export function tutorErrorHint(message, reason = '', { signedIn = false } = {}) {
+  const text = String(message || '');
+  if (reason === 'user' || reason === 'global' || /hết lượt|quota/i.test(text)) {
     return 'Hôm nay đã hết lượt dùng AI. Bạn vẫn có thể học bài và ôn lỗi sai bình thường — phần gia sư sẽ hoạt động lại sau khi hạn ngạch được làm mới.';
   }
   if (reason === 'unavailable') return 'Máy chủ AI đang bận. Hãy thử lại sau ít phút.';
   if (reason === 'rate') return 'Chờ vài giây rồi bấm Thử lại.';
-  return 'Nếu chưa đăng nhập, hãy đăng nhập rồi thử lại — trợ lý AI cần tài khoản để hoạt động.';
+  if (reason === 'session') return 'Câu bạn gửi vẫn còn đây: đăng nhập lại xong, bấm Thử lại.';
+  if (!signedIn) return 'Nếu chưa đăng nhập, hãy đăng nhập rồi thử lại — trợ lý AI cần tài khoản để hoạt động.';
+  if (/trống|empty/i.test(text)) return 'AI chưa trả lời được câu này. Bấm Thử lại, hoặc hỏi lại theo cách khác.';
+  return 'Bấm Thử lại. Nếu vẫn lỗi, kiểm tra kết nối mạng hoặc thử lại sau ít phút.';
 }
 
 function setFormDisabled(disabled) {
@@ -383,7 +397,7 @@ function errorBubble(message) {
   // The learner's own message is still the last turn in `history`, so a retry
   // re-sends exactly what they typed instead of making them retype it. The
   // button is the difference between a dead end and one click.
-  const retryHint = tutorErrorHint(message, errorReason);
+  const retryHint = tutorErrorHint(message, errorReason, { signedIn: isSignedIn() });
   return `
     <div class="chat-msg model chat-error" role="alert">
       <div class="chat-msg-bubble">

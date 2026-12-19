@@ -100,3 +100,15 @@ test.describe('first-run card and a returning learner', () => {
     await expect(page.locator('#onboarding').getByRole('heading', { name: 'Bạn định thi JLPT N2 kỳ nào?' })).toBeVisible();
   });
 });
+
+test.describe('tutor error advice', () => {
+  test('an empty AI reply does not tell a signed-in learner to sign in', async ({ page, baseURL }) => {
+    await account(page, baseURL, { rows: { user_profiles: [{ display_name: 'Learner', avatar_type: 'fox', streak: 1 }] } });
+    await page.goto('/#/tutor');
+    const error = page.locator('.chat-error');
+    await expect(error).toBeVisible();
+    await expect(error).toContainText('nội dung trống');
+    await expect(error).not.toContainText('Nếu chưa đăng nhập');
+    await expect(error).toContainText('hỏi lại theo cách khác');
+  });
+});

@@ -125,6 +125,20 @@ test('the tutor hint under an error fits the reason', () => {
   assert.match(tutorErrorHint('x', ''), /đăng nhập/);
 });
 
+test('a signed-in learner is not told to sign in when the AI fails', () => {
+  const empty = tutorErrorHint('Gemini trả về nội dung trống.', '', { signedIn: true });
+  assert.doesNotMatch(empty, /đăng nhập/i);
+  assert.match(empty, /Thử lại/);
+  assert.match(empty, /cách khác/);
+  const other = tutorErrorHint('Không thể kết nối tới máy chủ AI: x', '', { signedIn: true });
+  assert.doesNotMatch(other, /đăng nhập/i);
+  assert.match(other, /Thử lại/);
+  // A session that ended says so, signed in a moment ago or not.
+  assert.match(tutorErrorHint('Phiên đăng nhập đã hết hạn.', 'session', { signedIn: true }), /đăng nhập lại/);
+  // Still the quota and busy hints first.
+  assert.match(tutorErrorHint('x', 'user', { signedIn: true }), /hết lượt/);
+});
+
 test('a review refresh inside the cooldown says so, with the time when the server gives one', () => {
   const now = new Date('2026-12-18T09:00:00+07:00').getTime();
   assert.equal(refreshNotice({ questions: [], cached: false }, { refresh: true, now }), '');
