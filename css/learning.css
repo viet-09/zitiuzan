@@ -390,3 +390,191 @@ kbd {
 @media (max-width: 700px) {
     .session-bar__actions { flex-direction: column; align-items: stretch; }
 }
+
+/* ==========================================================================
+   v53 · Luyện nghe sâu (js/listening-practice.js, js/shadowing.js)
+   Dictation, transcript aids and shadowing under a lesson's track.
+   Colours come from the theme tokens only, so both themes hold AA contrast.
+   ========================================================================== */
+.lp { margin: 0 0 16px; border: 1px solid var(--border-color); border-left: 3px solid var(--cat-listening); background: var(--bg-card); }
+.lp.is-open { border-color: var(--border-dark); border-left-color: var(--cat-listening); }
+.lp__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 8px 6px 12px; }
+.lp__eyebrow { color: var(--text-muted); font: 700 .66rem/1.2 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; }
+.lp__modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.lp-mode {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 999px;
+    background: var(--bg-card); color: var(--text-primary); font: 700 .74rem/1 var(--font-sans); letter-spacing: .02em; cursor: pointer; white-space: nowrap;
+}
+.lp-mode span[aria-hidden='true'] { font: 900 .95rem/1 var(--font-jp); color: var(--cat-listening); }
+.lp-mode:hover { border-color: var(--border-dark); }
+.lp-mode.is-open { border-color: var(--text-primary); background: var(--text-primary); color: var(--bg-card); }
+.lp-mode.is-open span[aria-hidden='true'] { color: inherit; }
+.lp__panel { padding: 12px; border-top: 1px dashed var(--border-color); }
+.lp__panel[hidden] { display: none; }
+.lp-offline { margin: 0; padding: 8px 12px; border-top: 1px solid var(--border-color); background: var(--tint-warm); color: var(--text-primary); font: 600 .78rem/1.45 var(--font-sans); }
+.lp-offline[hidden] { display: none; }
+.lp-hint { margin: 6px 0 0; color: var(--text-muted); font: 500 .76rem/1.5 var(--font-sans); }
+.lp-hint--small { margin-top: 4px; font-size: .72rem; }
+.lp-note { margin: 8px 0 0; color: var(--text-secondary); font: 500 .8rem/1.5 var(--font-sans); }
+.lp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.lp-field { display: inline-flex; align-items: center; gap: 8px; font: 700 .74rem/1 var(--font-sans); letter-spacing: .04em; }
+.lp-field select {
+    min-height: 40px; max-width: min(64vw, 340px); padding: 6px 30px 6px 10px; border: 1px solid var(--border-dark); border-radius: var(--radius);
+    background: var(--bg-card); color: var(--text-primary); font: 600 .82rem/1.2 var(--font-sans);
+}
+.lp-field__total { color: var(--text-muted); font-weight: 600; }
+
+/* Nghe chép */
+.lp-dict__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.lp-dict__count { margin: 0; font: 700 .82rem/1.3 var(--font-sans); }
+.lp-dict__nav { display: inline-flex; gap: 6px; }
+.lp-dict__nav .listen-btn { font-size: 1rem; }
+.listen-btn:disabled, .lp-mode:disabled, .lp-rec:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.lp-dots { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; }
+.lp-dot { width: 10px; height: 10px; border: 1px solid var(--border-dark); border-radius: 50%; background: transparent; }
+.lp-dot.is-good { border-color: var(--accent-green); background: var(--accent-green); }
+.lp-dot.is-near { border-color: var(--cat-listening); background: var(--cat-listening); }
+.lp-dot.is-low { border-color: var(--accent-red); background: var(--accent-red-bg); }
+.lp-dot.is-current { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.lp-dict__listen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.lp-dict__label { display: block; margin-top: 12px; font: 700 .8rem/1.4 var(--font-sans); }
+.lp-speaker { color: var(--text-muted); font-family: var(--font-jp); font-weight: 600; }
+.lp-dict__input {
+    display: block; width: 100%; min-height: 3.2em; margin-top: 6px; padding: 10px 12px; resize: vertical;
+    border: 1px solid var(--border-dark); border-radius: var(--radius); background: var(--bg-page); color: var(--text-primary);
+    font: 500 1.12rem/1.6 var(--font-jp);
+}
+.lp-dict__input:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
+.lp-result:empty { display: none; }
+.lp-result { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+.lp-result__head { display: flex; align-items: center; gap: 12px; }
+.lp-result__head p { display: grid; gap: 2px; margin: 0; }
+.lp-result__label { font: 900 1rem/1.2 var(--font-display); }
+.lp-result__meta { color: var(--text-muted); font: 600 .74rem/1.3 var(--font-sans); }
+.lp-score {
+    display: inline-flex; align-items: baseline; justify-content: center; flex: none; min-width: 3.4em; padding: 6px 8px; border: 2px solid currentColor;
+    border-radius: var(--radius); font: 900 1.4rem/1 var(--font-display); font-variant-numeric: tabular-nums;
+}
+.lp-score small { font-size: .55em; }
+.lp-score--good { color: var(--accent-green); }
+.lp-score--near { color: var(--cat-listening); }
+.lp-score--low { color: var(--accent-red); }
+.lp-diff { margin: 12px 0 0; padding: 10px 12px; background: var(--paper-2); font: 500 1.16rem/2.3 var(--font-jp); overflow-wrap: anywhere; }
+.lp-c { padding: 0 1px; border-radius: 2px; background: none; color: inherit; }
+.lp-c.is-wrong { background: var(--accent-red-bg); color: var(--accent-red); font-weight: 800; box-shadow: inset 0 -2px 0 var(--accent-red); }
+.lp-c.is-missed { color: var(--accent-red); text-decoration: underline wavy var(--accent-red); text-underline-offset: 4px; }
+.lp-c.is-near { background: var(--tint-warm); color: var(--cat-listening); font-weight: 800; }
+.lp-u { border-radius: 2px; }
+.lp-u.is-wrong, .lp-u.is-missed { box-shadow: inset 0 -2px 0 var(--accent-red); }
+.lp-u.is-near { box-shadow: inset 0 -2px 0 var(--cat-listening); }
+/* The reading carries the marks, so it shows even with furigana off. */
+body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; font-size: .5em; color: var(--text-secondary); }
+.lp-diff rt .lp-c { padding: 0; }
+.lp-extra { color: var(--text-muted); text-decoration: line-through; text-decoration-color: var(--accent-red); font-size: .85em; }
+.lp-extra::before { content: '+'; }
+.lp-issues { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; font: 500 .8rem/1.5 var(--font-sans); }
+.lp-issues li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.lp-issues__kind { min-width: 6.6em; color: var(--text-muted); font-weight: 700; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; }
+.lp-issues__want { font: 700 1rem/1.3 var(--font-jp); color: var(--accent-red); }
+.lp-issues .is-near .lp-issues__want { color: var(--cat-listening); }
+.lp-issues__arrow { color: var(--text-muted); }
+.lp-issues__got { font: 500 1rem/1.3 var(--font-jp); text-decoration: line-through; text-decoration-color: var(--text-muted); }
+.lp-legend { margin: 8px 0 0; color: var(--text-muted); font: 500 .72rem/1.8 var(--font-sans); }
+.lp-reveal { margin-top: 4px; padding: 10px 12px; border-left: 3px solid var(--border-dark); background: var(--paper-2); }
+.lp-reveal__label { margin: 0; color: var(--text-muted); font: 700 .7rem/1.2 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; }
+.lp-reveal__text { margin: 4px 0 0; font: 500 1.1rem/2.1 var(--font-jp); }
+.lp-flag {
+    display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 6px 12px; border: 1px dashed var(--border-dark); border-radius: 999px;
+    background: transparent; color: var(--text-primary); font: 700 .74rem/1 var(--font-sans); cursor: pointer; white-space: nowrap;
+}
+.lp-flag.is-on { border-style: solid; border-color: var(--accent-red); background: var(--accent-red-bg); color: var(--accent-red); }
+
+/* Lời thoại */
+.lp-tr__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.lp-lines { display: grid; gap: 0; margin: 12px 0 0; padding: 0; list-style: none; }
+.lp-line {
+    display: grid; grid-template-columns: 1.8em minmax(0, 1fr) auto; align-items: start; gap: 4px 10px;
+    padding: 8px 0; border-top: 1px solid var(--border-color);
+}
+.lp-line:first-child { border-top: 0; }
+.lp-line.is-marked { background: linear-gradient(90deg, var(--accent-red-bg), transparent 70%); }
+.lp-line__num { padding-top: .35em; color: var(--text-muted); font: 700 .74rem/1.4 var(--font-sans); font-variant-numeric: tabular-nums; text-align: right; }
+.lp-line__body { position: relative; min-width: 0; }
+.lp-line__who { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--border-color); border-radius: 3px; color: var(--text-muted); font: 700 .74rem/1.6 var(--font-jp); }
+.lp-line__text { display: inline; margin: 0; font: 500 1.06rem/2.2 var(--font-jp); }
+.lp-line__cover {
+    min-height: 40px; padding: 4px 12px; border: 1px dashed var(--border-dark); border-radius: var(--radius); background: var(--paper-2);
+    color: var(--text-muted); font: 600 .78rem/1.2 var(--font-sans); cursor: pointer;
+}
+.lp-line__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
+.lp-icon {
+    display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border-color); border-radius: 50%;
+    background: var(--bg-card); color: var(--text-primary); font-size: .85rem; cursor: pointer;
+}
+.lp-icon:hover, .lp-flag:hover { border-color: var(--border-dark); }
+.lp-line .lp-flag { min-height: 40px; padding: 6px 10px; }
+.lp-chip { padding: 2px 7px; border-radius: 999px; font: 700 .7rem/1.4 var(--font-sans); font-variant-numeric: tabular-nums; }
+.lp-chip--good { background: var(--accent-green-bg); color: var(--accent-green); }
+.lp-chip--near { background: var(--tint-warm); color: var(--cat-listening); }
+.lp-chip--low { background: var(--accent-red-bg); color: var(--accent-red); }
+.lp-word {
+    display: inline; margin: 0; padding: 0 1px; border: 0; border-bottom: 1px dotted var(--text-muted); border-radius: 0;
+    background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer;
+}
+.lp-word:hover, .lp-word[aria-expanded='true'] { background: var(--tint-warm); border-bottom-color: var(--cat-listening); }
+.lp-word:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 1px; }
+.lp-pop {
+    display: grid; gap: 8px; width: min(100%, 360px); margin: 6px 0 2px; padding: 10px 12px; border: 1px solid var(--border-dark);
+    border-top: 3px solid var(--cat-listening); background: var(--bg-card); box-shadow: 0 4px 0 rgba(20, 18, 16, .08);
+}
+.lp-pop__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+.lp-pop__word { margin: 0; font: 700 1.35rem/1.3 var(--font-jp); }
+.lp-pop__reading { grid-column: 1; margin: 0; color: var(--text-secondary); font: 500 .95rem/1.3 var(--font-jp); }
+.lp-pop__close { grid-column: 2; grid-row: 1 / span 2; width: 40px; height: 40px; border: 1px solid var(--border-color); border-radius: 50%; background: none; color: var(--text-primary); font-size: 1.2rem; cursor: pointer; }
+.lp-pop__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Nhại theo */
+.lp-sh__lead { margin: 0; color: var(--text-secondary); font: 500 .82rem/1.55 var(--font-sans); }
+.lp-sh__seg { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.lp-sh__segtext { margin: 0; font: 700 .84rem/1.4 var(--font-sans); font-variant-numeric: tabular-nums; }
+.lp-sh__rec { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.lp-rec {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 18px; border: 2px solid var(--accent-red); border-radius: 999px;
+    background: var(--bg-card); color: var(--accent-red); font: 800 .86rem/1 var(--font-sans); cursor: pointer;
+}
+.lp-rec__dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent-red); }
+.lp-rec.is-recording { background: var(--accent-red); color: var(--on-accent); }
+.lp-rec.is-recording .lp-rec__dot { border-radius: 2px; background: var(--on-accent); animation: lp-pulse 1s ease-in-out infinite; }
+@keyframes lp-pulse { 50% { opacity: .35; } }
+.lp-rec__time { min-width: 3em; font: 800 1rem/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.lp-sh__reason { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--accent-red); background: var(--accent-red-bg); color: var(--text-primary); font: 600 .78rem/1.5 var(--font-sans); }
+.lp-sh__reason[hidden], .lp-sh__reason:empty { display: none; }
+.lp-sh__compare { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.lp-takes { display: grid; gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
+.lp-take { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 4px 0; border-top: 1px solid var(--border-color); font: 600 .78rem/1.3 var(--font-sans); font-variant-numeric: tabular-nums; }
+.lp-take__name { flex: 1 1 12em; min-width: 0; }
+.lp-take--empty { color: var(--text-muted); font-weight: 500; }
+.lp-take__delete { color: var(--accent-red); }
+.lp-sh__otherhead { margin: 12px 0 0; color: var(--text-muted); font: 700 .7rem/1.2 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; }
+.lp-sh__otherlist { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0; padding: 0; list-style: none; font: 500 .78rem/1.4 var(--font-sans); }
+.lp-privacy { display: block; margin: 12px 0 0; padding-top: 8px; border-top: 1px dashed var(--border-color); color: var(--text-secondary); font: 500 .76rem/1.5 var(--font-sans); }
+
+/* The session's "Nghe chép" step */
+.lp-step__lesson { margin: 4px 0 10px; font: 700 1rem/1.5 var(--font-jp); }
+.lp-step__track { margin-bottom: 10px; }
+.lp-step__dict { padding: 12px; border: 1px solid var(--border-color); border-left: 3px solid var(--cat-listening); background: var(--bg-card); }
+
+/* Sổ lỗi sai: a hard-to-hear line */
+.nb-item--listening .nb-item__prompt { font-size: 1.02rem; }
+
+@media (max-width: 600px) {
+    .lp__bar { padding: 6px 8px; }
+    .lp__modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); width: 100%; }
+    .lp-mode { justify-content: center; gap: 4px; padding: 6px 4px; font-size: .72rem; letter-spacing: 0; }
+    .lp__panel { padding: 10px 8px; }
+    .lp-line { grid-template-columns: 1.4em minmax(0, 1fr); }
+    .lp-line__tools { grid-column: 2; justify-content: flex-start; }
+    .lp-dict__listen .listen-btn { flex: 1 1 auto; }
+    .lp-actions > * { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .lp-rec.is-recording .lp-rec__dot { animation: none; } }
