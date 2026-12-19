@@ -59,3 +59,17 @@ test('r1d3 job table prints each cell as the book lays it out', () => {
   // The transport column (needed for 問1) holds every row's value.
   assert.deepEqual(table.rows.slice(1).map((row) => plain(row[5])), ['1日500円まで', '全額支給', '全額支給', '全額支給', 'なし', '全額支給', '全額支給', '全額支給', '片道400円まで']);
 });
+
+test('no furigana base repeats the okurigana that follows it (忘れれっぽく, 疲れれ気味)', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const ruby = /\{([^{}|]+)\|([^{}|]+)\}/g;
+  const doubled = [];
+  for (const name of readdirSync('data/book').filter((f) => f.endsWith('.json'))) {
+    const text = readFileSync(`data/book/${name}`, 'utf8');
+    for (const m of text.matchAll(ruby)) {
+      const tail = /[\u3041-\u309f]+$/.exec(m[1])?.[0];
+      if (tail && !m[2].endsWith(tail) && text.startsWith(tail, m.index + m[0].length)) doubled.push(`${name}: ${m[0]}${tail}`);
+    }
+  }
+  assert.deepEqual(doubled, []);
+});

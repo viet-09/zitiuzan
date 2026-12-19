@@ -3,7 +3,7 @@
 // tap or number keys) and 接続 — and their records on each pattern's recall card, the daily
 // session's "Ngữ pháp" step, the entry points (Ôn tập, a grammar lesson's end card, the quick
 // search) — at phone and desktop widths, in preview (nothing kept) and offline.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import axeCore from 'axe-core';
 import { readFileSync } from 'node:fs';
 import { buildGrammarIndex } from '../../js/grammar-study.js';

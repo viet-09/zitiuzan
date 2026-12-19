@@ -8,6 +8,9 @@ test('a sync landing mid-search leaves the typed text and its results alone', as
   await setUp(page, 'account');
   await page.goto('/#/curriculum');
   await expect(page.locator('.curriculum-browser')).toBeVisible();
+  // Let the sign-in pull and its one redraw finish first: typing into a field that
+  // is being replaced at that very moment is not what this test is about.
+  await page.waitForLoadState('networkidle');
   const search = page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' });
   await search.fill('ngữ pháp');
   await expect(page.locator('.search-result-grid .plan-item').first()).toBeVisible({ timeout: 30_000 });
@@ -24,6 +27,8 @@ test('a sync landing mid-search leaves the typed text and its results alone', as
 test('back from a lesson opened from the search, the search and its results are still there', async ({ page }) => {
   await setUp(page, 'account');
   await page.goto('/#/curriculum');
+  await expect(page.locator('.curriculum-browser')).toBeVisible();
+  await page.waitForLoadState('networkidle');
   const search = page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' });
   await search.fill('ngữ pháp');
   const first = page.locator('.search-result-grid [data-learning-open]').first();
