@@ -88,7 +88,7 @@ test('the book’s 練習 with a blank: brackets, inline options, an opening ins
 
 test('the index covers the book: most words drillable, each with its recall card', () => {
   const count = coverage(index);
-  assert.equal(count.words, 1479);
+  assert.equal(count.words, 1478); // v59: an OCR artefact ("command") left v8d4
   assert.ok(count.clean >= 1250, `clean ${count.clean}`);
   assert.ok(count.withCard >= 1400, `cards ${count.withCard}`);
   assert.ok(count.type >= 1150 && count.meaning >= 1200 && count.reading >= 450 && count.cloze >= 220 && count.blanks >= 220, JSON.stringify(count));
