@@ -253,6 +253,32 @@ function alignRuns(runs, reading, treatAnnotatedAsText) {
 }
 
 /**
+ * With one reading-list token per kanji run: whether a token is not that run's
+ * reading because it spells out kana printed in the headword — it holds the
+ * kana run right after its kanji (疲れが取れる / つかれが とれる, 真っ白な歯 /
+ * まっしろ な は) or starts with the kana run right before it (ズボンの折り目 /
+ * ズボンの おりめ). Kana elsewhere in the token is that word's own reading
+ * (品物 / しなもの after the な of 高価な).
+ * @param {{text:string, kind:string, annotated:boolean}[]} runs
+ * @param {string[]} tokens
+ * @returns {boolean}
+ */
+function tokensSwallowNeighbourKana(runs, tokens) {
+  const kanaOf = (run) => (run && run.kind === 'kana' && !run.annotated ? kanaAlignmentKey(run.text) : '');
+  let tokenIndex = 0;
+  for (const [index, run] of runs.entries()) {
+    if (run.kind !== 'kanji') continue;
+    const token = kanaAlignmentKey(tokens[tokenIndex]);
+    tokenIndex += 1;
+    const next = kanaOf(runs[index + 1]);
+    const previous = kanaOf(runs[index - 1]);
+    if (next && token.length > next.length && token.includes(next)) return true;
+    if (previous && token.startsWith(previous)) return true;
+  }
+  return false;
+}
+
+/**
  * Align a full-word reading with individual kanji runs so each reading sits
  * directly over the characters it belongs to.
  *
@@ -298,18 +324,23 @@ export function buildFuriganaMarkup(wordValue, readingValue) {
   // no token swallows the headword's own kana. 取り次ぐ / とりつぐ breaks that
   // rule: the token covers 取り次 AND its kana り, so the tokens are not one
   // per kanji run and the aligner has to work it out.
+  // v60: with one token per kanji run, only kana printed next to that run counts
+  // as swallowed (疲れが取れる / つかれが とれる). 高価な品物 / こうか しなもの keeps its
+  // tokens: しなもの holds a な, but not the な printed before 品物, and the aligner
+  // would otherwise anchor on it ({高価|こうかし}な{品物|もの}).
   const wordKana = runs
     .filter((run) => run.kind === 'kana' && !run.annotated)
     .map((run) => kanaAlignmentKey(run.text))
     .filter(Boolean);
-  const tokensAreReadings = !wordKana.some((kana) => tokens.some((token) => token.length > kana.length && token.includes(kana)));
+  const swallowsAnyKana = wordKana.some((kana) => tokens.some((token) => token.length > kana.length && token.includes(kana)));
 
-  if (tokens.length > 1 && tokensAreReadings && tokens.every((token) => KANA_RE.test(token))) {
+  if (tokens.length > 1 && tokens.every((token) => KANA_RE.test(token))) {
     const kanjiRuns = runs.filter((run) => run.kind === 'kanji');
     const kanjiCharacters = kanjiRuns.flatMap((run) => [...run.text]);
     const perRun = tokens.length === kanjiRuns.length;
     const perCharacter = !perRun && tokens.length === kanjiCharacters.length;
-    if (perRun || perCharacter) {
+    const tokensAreReadings = perRun ? !tokensSwallowNeighbourKana(runs, tokens) : !swallowsAnyKana;
+    if ((perRun || perCharacter) && tokensAreReadings) {
       let tokenIndex = 0;
       return runs
         .map((run) => {
