@@ -100,8 +100,31 @@ function kanaInReading(word, reading) {
  * (js/furigana.js aligns it). A form with nothing but kana is its own reading. null when no
  * reliable reading comes out, or the form is not a word (a sentence, a number, a bare affix).
  */
+// The book's notes inside a headword: (N) for a noun, (=…) a paraphrase, (⇔…) an opposite, 〈俗語〉.
+const NOTATION = /[(（]\s*[NＮ]\s*[)）]|[(（]\s*[=＝⇔↔][^()（）]*[)）]|[〈<＜][^〈〉<>＜＞]*[〉>＞]/gu;
+const KANJI_RUN = /[\p{Script=Han}々]+/gu;
+
+/**
+ * The headword and its reading without the book's notes. When the reading lists the kanji
+ * runs one by one (軽い（⇔重い）けが / かる おも), the runs inside a note lose theirs too.
+ */
+export function stripNotation(jp, reading = '') {
+  const text = String(jp ?? '');
+  const read = String(reading ?? '');
+  const notes = [...text.matchAll(NOTATION)].map((match) => [match.index, match.index + match[0].length]);
+  const tokens = read.replace(NOTATION, (note) => (/[\u3041-\u3096]/u.test(note) ? ` ${note} ` : note)).split(/[ \u3000]+/u).filter(Boolean);
+  const runs = [...text.matchAll(KANJI_RUN)];
+  let cleanReading = read.replace(NOTATION, '');
+  if (notes.length && tokens.length > 1 && tokens.length === runs.length) {
+    cleanReading = tokens.filter((token, i) => !notes.some(([from, to]) => runs[i].index >= from && runs[i].index < to)).join(' ');
+  }
+  return { jp: text.replace(NOTATION, '').trim(), reading: cleanReading.replace(NOTATION, '').trim() };
+}
+
 export function cleanForm(jp, reading = '') {
-  const raw = plain(jp).normalize('NFC').trim();
+  const stripped = stripNotation(plain(jp).normalize('NFC'), reading);
+  const raw = stripped.jp;
+  reading = stripped.reading;
   if (!raw || raw.length > MAX_WORD + 6) return null;
   if (/[。！？!?「」『』…、，,＊*※⇒→=＝<>＜＞\d０-９A-Za-zＡ-Ｚａ-ｚ]/u.test(raw)) return null;
   const kanaForm = raw.replace(/[(（][^()（）]*[)）]/gu, '').replace(/[〜～~\s・]/gu, '');
@@ -117,12 +140,20 @@ export function cleanForm(jp, reading = '') {
     return { jp: clean.jp, reading: clean.reading, markup: fullyRead(markup) ? markup : `{${clean.jp}|${clean.reading}}` };
   }
   // The book prints the kanji's readings only: rebuild the word's reading from them.
-  if (/^[(（〜～~]/u.test(raw)) return null;
+  if (/^[(（〜～~]/u.test(raw) || /[ \u3000]/u.test(raw)) return null;
   const word = kanaForm;
   if (!word || !WORD_CHARS.test(word) || word.length > MAX_WORD) return null;
   const read = String(reading ?? '').replace(/[(（][^()（）]*[)）]/gu, '').replace(/[〜～~]/gu, '').trim();
   if (!read || !/^[\u3041-\u3096\u30A1-\u30FAー\s]+$/u.test(read)) return null;
-  const markup = buildFuriganaMarkup(word, read);
+  // The readings are those of the word's kanji runs, one each, or one reading of the whole word.
+  const tokens = read.split(/\s+/u).filter(Boolean);
+  // One reading that ends like the word does was meant as the whole reading, and it did not fit.
+  const lastKana = word.slice(-1);
+  if (tokens.length === 1 && !HAN.test(lastKana) && hira(tokens[0]).endsWith(hira(lastKana))) return null;
+  const runs = word.match(KANJI_RUN) || [];
+  if (tokens.length > 1 && tokens.length !== runs.length) return null;
+  let turn = 0;
+  const markup = tokens.length > 1 ? word.replace(KANJI_RUN, (run) => `{${run}|${tokens[turn++]}}`) : buildFuriganaMarkup(word, read);
   if (!markup.includes('{') || !fullyRead(markup) || plain(markup) !== word) return null;
   const full = readingOfMarkup(markup);
   if (!KANA_ONLY.test(full) || !kanaInReading(word, full)) return null;
@@ -140,12 +171,32 @@ export function cleanForm(jp, reading = '') {
  * one phrase (アドレスを 入力する) and go.
  */
 export function headword(jp, reading = '') {
-  const parts = String(jp ?? '').trim().split(/[ \u3000]+/u).filter(Boolean);
-  if (parts.length > 1 && parts.slice(1).some((part) => part.includes(parts[0]))) {
-    const readings = String(reading ?? '').trim().split(/[ \u3000]+/u).filter(Boolean);
-    const own = HAN.test(parts[0]) ? (readings.length === parts.length ? readings[0] : '') : parts[0];
-    return { jp: parts[0], reading: own };
-  }
+  const text = String(jp ?? '').trim();
+  const read = String(reading ?? '').trim();
+  const parts = text.split(/[ \u3000]+/u).filter(Boolean);
+  const readings = read.split(/[ \u3000]+/u).filter(Boolean);
+  const own = () => {
+    if (!HAN.test(parts[0])) return parts[0];
+    // As many reading parts as the parts of the line share out evenly, else its first one.
+    const each = readings.length % parts.length === 0 ? readings.length / parts.length : 1;
+    return readings.slice(0, each).join(' ');
+  };
+  // The word again inside the example after it (当てはめる 自分に当てはめて考える, 高等(な) 高等教育).
+  const base = parts[0]?.replace(/[(（][^()（）]*[)）]/gu, '') || '';
+  const stem = base.length >= 3 ? base.slice(0, -1) : base;
+  if (parts.length > 1 && stem && parts.slice(1).some((part) => part.includes(stem))) return { jp: parts[0], reading: own() };
+  // Two phrases side by side (大変な目にあう 危険な目にあう): the first.
+  if (parts.length === 2 && parts.every((part) => part.length >= 4) && parts[0].slice(-2) === parts[1].slice(-2)) return { jp: parts[0], reading: own() };
+  return { jp: text, reading: read };
+}
+
+/**
+ * A word printed on its first line with the reading of its kanji on the next (思わず / おも,
+ * the furigana of the book's page) as { jp, reading }; any other entry as it is.
+ */
+export function wordOverReading(jp, reading = '') {
+  const lines = String(jp ?? '').split('\n').map((line) => line.trim()).filter(Boolean);
+  if (lines.length === 2 && HAN.test(lines[0]) && KANA_ONLY.test(lines[1]) && lines[1].length <= 6) return { jp: lines[0], reading: lines[1] };
   return { jp: String(jp ?? ''), reading: String(reading ?? '') };
 }
 
@@ -175,6 +226,8 @@ export function splitPhrase(markup) {
     const tailPlain = tail.map((token) => token.plain).join('');
     // A tail of two kana (つく, ない) is no word to ask for alone.
     if (tailPlain.length < 2 || /[をが]/u.test(tailPlain) || (tailPlain.length < 3 && !HAN.test(tailPlain))) continue;
+    // A tail that opens with a particle (をも確かめる) is not a word of its own.
+    if (/^[もはのにでとへや]\p{Script=Han}/u.test(tailPlain)) continue;
     if (!head.slice(0, -1).length) continue;
     return { head: head.map((token) => token.markup).join(''), tail: tail.map((token) => token.markup).join('') };
   }
@@ -315,8 +368,9 @@ export function buildVocabIndex({ lessons, getContent, getVietnamese = () => '' 
         index += 1;
         const gloss = getVietnamese(row.lessonId, position) || '';
         const card = find(raw, gloss);
-        const jpParts = alternatives(raw?.jp);
-        const readingParts = alternatives(raw?.reading);
+        const entry = wordOverReading(raw?.jp, raw?.reading);
+        const jpParts = alternatives(entry.jp);
+        const readingParts = alternatives(entry.reading);
         const forms = [];
         jpParts.forEach((part, i) => {
           const reading = readingParts.length === jpParts.length ? readingParts[i] : readingParts.length === 1 ? readingParts[0] : '';
