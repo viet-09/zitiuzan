@@ -187,3 +187,13 @@ test('shareReport: Web Share first, then the clipboard, then the text selected b
 test('checkAchievements does nothing before the lessons are loaded', () => {
   assert.deepEqual(views.checkAchievements({ announce: ['answers'] }), []);
 });
+
+test('v60: an empty past week is not called "this week"', () => {
+  const earlier = buildWeeklyReport({ days: {}, today: '2027-03-10', offset: -2 });
+  assert.equal(earlier.empty, true);
+  const html = views.renderWeeklySection(earlier);
+  assert.doesNotMatch(html, /Tuần này chưa có/);
+  assert.match(html, /2 tuần trước không có buổi học nào được ghi lại/);
+  assert.match(views.emptyWeekText(buildWeeklyReport({ days: {}, today: '2027-03-10', offset: -1 })), /^Tuần trước không có/);
+  assert.match(views.emptyWeekText(buildWeeklyReport({ days: {}, today: '2027-03-10' })), /^Tuần này chưa có/);
+});

@@ -9,6 +9,10 @@
 // POST /functions/v1/exam-fetch
 // Body: {} or {list:true}                    -> { exams: [{level, sitting}] }
 // Body: { level: "N2", sitting: "2019-12" }  -> { level, sitting, sections: [...] } (no answers)
+// Body: { level, sitting, start: "real" }    -> the same, plus sitting_id (v60): a real
+//   sitting starts on the server (start_exam_sitting, 20261221090000_exam_sittings), and
+//   exam-review stores the hand-in as real only with that id. Without the migration, or
+//   past the daily cap, there is no sitting_id and the response is otherwise the same.
 //
 // Auth: Supabase verifies the Authorization JWT automatically. Anonymous → 401.
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (both auto-injected).
@@ -56,7 +60,7 @@ Deno.serve(async (req) => {
   const body = await readJsonBody(req, 4_000);
   if (!body.ok && body.status === 413) return jsonResponse({ error: body.error }, 413);
   const parsed = body.ok ? body.value : null;
-  const raw: { level?: unknown; sitting?: unknown; list?: unknown } =
+  const raw: { level?: unknown; sitting?: unknown; list?: unknown; start?: unknown } =
     parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
 
   const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
@@ -85,6 +89,15 @@ Deno.serve(async (req) => {
   // Listening audio is not served from here any more: it lives on a public
   // GitHub Release and the client derives its URLs (see js/audio-source.js),
   // which saves a Storage list plus one signing round trip per exam load.
-  return jsonResponse(sanitizeExamContent(data.content as Record<string, unknown>));
+  const content = sanitizeExamContent(data.content as Record<string, unknown>);
+  if (raw.start !== 'real') return jsonResponse(content);
+  // A real sitting starts here. Best effort: a database without the v60 migration answers
+  // with an error and the sitting is served without an id (exam-review then keeps v59 rules).
+  let sittingId: string | null = null;
+  try {
+    const { data: id, error: startErr } = await serviceClient.rpc('start_exam_sitting', { p_user_id: user.id, p_level: level, p_sitting: sitting });
+    if (!startErr && typeof id === 'string') sittingId = id;
+  } catch { /* served without an id */ }
+  return jsonResponse(sittingId ? { ...content, sitting_id: sittingId } : content);
 });
 

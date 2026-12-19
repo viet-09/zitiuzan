@@ -14,9 +14,13 @@
 // Body: { level: "N2", sitting: "2019-12",
 //          answers: [{ section, part, number, selectedIndex }],
 //          mode?: "real" | "practice",            (v57; default "real")
-//          section_ms?: { vocab_grammar, reading, listening } }  (v57; time spent, informational)
+//          section_ms?: { vocab_grammar, reading, listening },  (v57; time spent, informational)
+//          sitting_id?: uuid }                    (v60; the id exam-fetch issued for a real sitting)
 // Response: { session_id, timestamp, jlpt_level, source_file, score, detailed_review,
-//             estimate, mode, section_ms }
+//             estimate, mode, section_ms, mode_note? }
+//   v60: "real" is stored only for a sitting exam-fetch started for this learner and exam
+//   and no answer was shown during (exam_sitting_verdict); otherwise "practice", with
+//   mode_note saying why. Without 20261221090000_exam_sittings the client's mode stands.
 //   estimate (v57) is the JLPT-style 0–60 / 0–180 estimate computed HERE from the
 //   graded answers (_shared/exam-score.js) and stored with the attempt; the client
 //   never supplies it. Questions may carry `weight` (or their part) in exam_content.
@@ -31,7 +35,7 @@
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (auto-injected).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
-import { UNANSWERED_LABEL } from '../_shared/exam-rules.js';
+import { MODE_NOTES, UNANSWERED_LABEL, cleanSittingId, storedExamMode } from '../_shared/exam-rules.js';
 import { cleanSectionMs, questionWeight, scaledEstimate } from '../_shared/exam-score.js';
 import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
 import { readJsonBody } from '../_shared/proxy-request.js';
@@ -124,7 +128,8 @@ Deno.serve(async (req) => {
   const submitted = Array.isArray(raw.answers) ? raw.answers : [];
   // Informational, and only what the learner says about their own sitting: which mode
   // they took it in and how long each section took. Neither changes the grade.
-  const mode = (raw as { mode?: unknown }).mode === 'practice' ? 'practice' : 'real';
+  const claimedMode = (raw as { mode?: unknown }).mode === 'practice' ? 'practice' : 'real';
+  const sittingId = cleanSittingId((raw as { sitting_id?: unknown }).sitting_id);
   const sectionMs = cleanSectionMs((raw as { section_ms?: unknown }).section_ms);
   if (submitted.length > 200) {
     return jsonResponse({ error: 'answers must have at most 200 entries' }, 400);
@@ -236,6 +241,15 @@ Deno.serve(async (req) => {
     retest_questions: null,
   };
 
+  // v60: a real hand-in needs a clean sitting this server started (null: no sitting record).
+  let verdict: string | null = null;
+  if (claimedMode === 'real') {
+    try {
+      const { data: found, error: verdictErr } = await serviceClient.rpc('exam_sitting_verdict', { p_user_id: user.id, p_id: sittingId, p_level: level, p_sitting: sitting });
+      if (!verdictErr && typeof found === 'string') verdict = found;
+    } catch { /* v59 database: the client's mode stands */ }
+  }
+  const { mode, note } = storedExamMode(claimedMode, verdict as 'clean' | 'checked' | 'unknown' | null);
   const v57Columns = { estimate, mode, section_ms: sectionMs };
   let { data: inserted, error: insertErr } = await serviceClient
     .from('exam_attempts')
@@ -259,6 +273,13 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Failed to save attempt' }, 500);
   }
 
+  // The id is spent: it cannot make a second hand-in real.
+  if (sittingId) {
+    try {
+      await serviceClient.rpc('close_exam_sitting', { p_user_id: user.id, p_id: sittingId });
+    } catch { /* best effort */ }
+  }
+
   return jsonResponse({
     session_id: inserted.id,
     timestamp: inserted.created_at,
@@ -272,6 +293,7 @@ Deno.serve(async (req) => {
     estimate,
     mode,
     section_ms: sectionMs,
+    ...(note ? { mode_note: MODE_NOTES[note as keyof typeof MODE_NOTES] } : {}),
   });
 });
 

@@ -80,7 +80,9 @@ test('with nothing recorded, readiness says "chưa đủ dữ liệu" and the da
   await page.goto('/#/stats');
   const section = page.locator('#readiness');
   await expect(section.locator('[data-readiness-band-label]')).toHaveText('Chưa đủ dữ liệu');
-  await expect(section.locator('.readiness-skill[data-level="unknown"]')).toHaveCount(5);
+  // v60: one sentence for the five skills, not five identical empty rows.
+  await expect(section.locator('.readiness-skill')).toHaveCount(0);
+  await expect(section.locator('[data-readiness-empty]')).toContainText('Cả 5 kỹ năng');
   await expect(section.locator('[data-readiness-timing]')).toContainText('Chưa đặt ngày thi');
   await expect(section.locator('.readiness-action').first()).toContainText('Làm bài kiểm tra đầu vào');
   await page.goto('/#/');
@@ -174,6 +176,9 @@ test('achievements on the profile: earned and locked, with progress', async ({ p
   await expect(section.locator('[data-achievement="mock-1"]')).toHaveAttribute('data-earned', 'true');
   await expect(section.locator('[data-achievement="mock-listening"]')).toHaveAttribute('data-earned', 'true');
   await expect(section.locator('[data-achievement="mock-pass"]')).toHaveAttribute('data-earned', 'false');
+  // v60: the farther marks are folded away; the next one of each kind stays in view.
+  await expect(section.locator('[data-achievement="answers-1000"]')).toBeHidden();
+  await section.getByText(/Các mốc xa hơn \(\d+\)/).click();
   const locked = section.locator('[data-achievement="answers-1000"]');
   await expect(locked).toHaveAttribute('data-earned', 'false');
   await expect(locked.getByRole('progressbar')).toHaveAttribute('aria-label', /1\.000 câu trả lời: \d+ trên 1000/);

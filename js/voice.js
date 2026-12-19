@@ -28,7 +28,7 @@ async function mintLiveAccessToken(model) {
   // with the server's own Vietnamese message; show that, not a generic error.
   if (error) throw await extractFunctionError(error);
   if (!data || typeof data.accessToken !== 'string' || !data.accessToken) {
-    throw new Error((data && data.error) || 'Gemini trả về token rỗng.');
+    throw new Error((data && data.error) || 'Chưa mở được phiên luyện nói (máy chủ không gửi mã phiên).');
   }
   return data.accessToken;
 }

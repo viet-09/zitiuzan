@@ -270,7 +270,7 @@ async function callGeminiProxy(body, { signal, allowEmpty = false } = {}) {
   noteBudget(data?.budget);
   if (allowEmpty) return { text: '', cached: false, budget: data?.budget || null, data };
   if (!data || typeof data.text !== 'string' || !data.text) {
-    throw new Error((data && data.error) || 'Gemini trả về nội dung trống.');
+    throw new Error((data && data.error) || 'AI gửi về nội dung trống.');
   }
   return { text: data.text, cached: data.cached === true, budget: data.budget || null };
 }
@@ -309,7 +309,7 @@ export async function askJSON({ mode, context = {}, system, history = [], user, 
   try {
     return JSON.parse(text);
   } catch (parseErr) {
-    throw new Error(`Gemini trả về JSON không hợp lệ: ${parseErr.message}`);
+    throw new Error('AI trả lời không đúng định dạng.', { cause: parseErr });
   }
 }
 
@@ -338,7 +338,7 @@ export async function askAudio({ mode = 'voice.audio', context = {}, system, his
     try {
       return JSON.parse(text);
     } catch (parseErr) {
-      throw new Error(`Gemini trả về JSON không hợp lệ: ${parseErr.message}`);
+      throw new Error('AI trả lời không đúng định dạng.', { cause: parseErr });
     }
   }
 

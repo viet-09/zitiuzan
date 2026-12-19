@@ -149,7 +149,7 @@ function listMarkup(view) {
         <h1 class="section-heading" data-route-heading>Sổ lỗi sai còn trống</h1>
         <p class="notebook__lead">Khi bạn trả lời sai trong bài học, phiên học, mini-test hay quên một thẻ nhớ, câu đó được ghi vào đây. Trả lời đúng ${CLEAR_AFTER} lần liên tiếp thì câu chuyển sang “Đã thuộc”.</p>
         <div class="review-result__actions">
-          <a class="complete-modal-btn" href="#/session">Học theo kế hoạch</a>
+          <a class="complete-modal-btn" href="#/session">Bắt đầu phiên học</a>
           <a class="study-btn" href="#/curriculum">Xem giáo trình</a>
         </div>
         ${aiPracticeSection()}

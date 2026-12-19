@@ -249,6 +249,45 @@ function aiTutorProblems(state) {
   return problems;
 }
 
+// 20261221090000_exam_sittings (v60): real mock-exam sittings the server started, so a
+// sheet handed in as "Thi thật" after an answer was shown is stored as practice. The v60
+// functions work without it (as v59 did); a browser able to read it or call its RPCs is a
+// problem either way.
+const examSittingsQuery = `json_build_object(
+    'has_sittings_table', to_regclass('public.exam_sittings') is not null,
+    'has_sitting_rpcs', to_regprocedure('public.start_exam_sitting(uuid,text,text)') is not null and to_regprocedure('public.mark_exam_sittings_checked(uuid,text,text)') is not null and to_regprocedure('public.exam_sitting_verdict(uuid,uuid,text,text)') is not null and to_regprocedure('public.close_exam_sitting(uuid,uuid)') is not null,
+    'sittings_rls', coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.exam_sittings')), false),
+    'browser_can_read_sittings', coalesce(has_table_privilege('authenticated', to_regclass('public.exam_sittings'), 'SELECT'), false)
+      or coalesce(has_table_privilege('anon', to_regclass('public.exam_sittings'), 'SELECT'), false),
+    'browser_can_use_sitting_rpcs', coalesce(has_function_privilege('authenticated', to_regprocedure('public.start_exam_sitting(uuid,text,text)'), 'execute'), false)
+      or coalesce(has_function_privilege('anon', to_regprocedure('public.start_exam_sitting(uuid,text,text)'), 'execute'), false)
+      or coalesce(has_function_privilege('authenticated', to_regprocedure('public.mark_exam_sittings_checked(uuid,text,text)'), 'execute'), false)
+      or coalesce(has_function_privilege('anon', to_regprocedure('public.mark_exam_sittings_checked(uuid,text,text)'), 'execute'), false)
+      or coalesce(has_function_privilege('authenticated', to_regprocedure('public.exam_sitting_verdict(uuid,uuid,text,text)'), 'execute'), false)
+      or coalesce(has_function_privilege('anon', to_regprocedure('public.exam_sitting_verdict(uuid,uuid,text,text)'), 'execute'), false)
+      or coalesce(has_function_privilege('authenticated', to_regprocedure('public.close_exam_sitting(uuid,uuid)'), 'execute'), false)
+      or coalesce(has_function_privilege('anon', to_regprocedure('public.close_exam_sitting(uuid,uuid)'), 'execute'), false)
+  )`;
+
+/** Human-readable problems in the `exam_sittings` object; empty when all is well. */
+function examSittingsProblems(state) {
+  if (!state) return ['exam sittings checks missing from the result'];
+  const problems = [];
+  for (const key of ['has_sittings_table', 'has_sitting_rpcs', 'sittings_rls']) {
+    if (!state[key]) problems.push(`${key}: apply supabase/migrations/20261221090000_exam_sittings.sql`);
+  }
+  if (state.browser_can_read_sittings) problems.push('browser_can_read_sittings: revoke all on exam_sittings from anon, authenticated');
+  if (state.browser_can_use_sitting_rpcs) problems.push('browser_can_use_sitting_rpcs: revoke execute on the exam sitting functions from anon, authenticated');
+  return problems;
+}
+
+function reportExamSittings(state) {
+  const problems = examSittingsProblems(state);
+  console.log('EXAM SITTINGS (20261221090000):', problems.length ? 'PROBLEMS' : 'OK');
+  for (const problem of problems) console.log('  -', problem);
+  if (problems.length) process.exitCode = 1;
+}
+
 function reportAiTutor(state) {
   const problems = aiTutorProblems(state);
   console.log('AI TUTOR (20261220120000):', problems.length ? 'PROBLEMS' : 'OK');
@@ -288,7 +327,8 @@ const verificationQuery = `
     'study_state', ${studyStateQuery},
     'activity_sync', ${activitySyncQuery},
     'exam_scoring', ${examScoringQuery},
-    'ai_tutor', ${aiTutorQuery}
+    'ai_tutor', ${aiTutorQuery},
+    'exam_sittings', ${examSittingsQuery}
   ) as verification;
 `;
 
@@ -310,6 +350,7 @@ if (env.SUPABASE_PAT) {
   reportActivitySync(row?.verification?.activity_sync);
   reportExamScoring(row?.verification?.exam_scoring);
   reportAiTutor(row?.verification?.ai_tutor);
+  reportExamSittings(row?.verification?.exam_sittings);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -352,5 +393,7 @@ if (env.SUPABASE_PAT) {
   reportExamScoring(examScoring.rows[0].state);
   const aiTutor = await client.query(`select ${aiTutorQuery} as state;`);
   reportAiTutor(aiTutor.rows[0].state);
+  const examSittings = await client.query(`select ${examSittingsQuery} as state;`);
+  reportExamSittings(examSittings.rows[0].state);
   await client.end();
 }
