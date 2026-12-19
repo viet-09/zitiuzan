@@ -719,7 +719,11 @@ export function clozeDistractors(index, pattern, answer, { count = 3, random = M
   const all = index?.patterns || [];
   // Outside its lesson a pattern is wrong for sure only when its connection clashes.
   const sure = (other) => pattern.connector || connectionClash(pattern, other);
-  take(shuffle(all.filter((other) => other.lessonId === pattern.lessonId), random));
+  // Lesson-mates that clash with fewer of the others go first, so one that reads like two of
+  // them (がち beside っぽい and 気味) does not crowd both out (v56).
+  const mates = shuffle(all.filter((other) => other.lessonId === pattern.lessonId && okPattern(other)), random);
+  const clashes = (other) => mates.filter((mate) => mate !== other && interchangeable(mate, other)).length;
+  take(mates.map((other, i) => ({ other, i, n: clashes(other) })).sort((a, b) => a.n - b.n || a.i - b.i).map((entry) => entry.other));
   const answerKana = kanaOf(answer);
   take(shuffle(all.filter((other) => other.lessonId !== pattern.lessonId && sure(other)
     && sharedRun(answerKana, kanaOf(other.core[0]), 2)), random));

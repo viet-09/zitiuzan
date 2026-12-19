@@ -220,3 +220,13 @@ test('a misprinted example of the book is left out of the drills (しゃべれ�
   assert.ok(SKIP_EXAMPLES.includes(`g6d3:0:${misprint.index}`));
   assert.ok(!study.clozeBlanks(entry).some(({ example }) => example === misprint));
 });
+
+test('a blank keeps the lesson-mates that clash least: げ gets っぽい and 気味, not がち alone', () => {
+  // Seen over many rounds: no seed leaves げ with a single lesson-mate.
+  const entry = pattern('g1d1:0');
+  const blank = study.clozeBlanks(entry)[0];
+  for (let seed = 0; seed < 40; seed += 1) {
+    const picked = study.clozeDistractors(index, entry, blank.blank.answerPlain, { random: study.seededRandom(seed), before: blank.blank.before, after: blank.blank.after });
+    assert.ok(picked.filter((option) => option.key.startsWith('g1d1:')).length >= 2, picked.map((option) => option.text).join());
+  }
+});
