@@ -48,3 +48,4 @@ supabase/.branches
 supabase/.temp
 # config.json is tracked: it holds only PUBLIC Supabase credentials
 # (anon key + project URL). RLS keeps the data locked. Secret keys live in .env.local.
+.cache/
