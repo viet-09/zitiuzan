@@ -45,7 +45,7 @@ const meaningText = (word) => word.meaning || word.meaningEn || '';
 const meaningMarkup = (word) => (word.meaning ? `<span class="vq-meaning">${escapeHtml(word.meaning)}</span>`
   : word.meaningEn ? `<span class="vq-meaning" lang="en">${escapeHtml(word.meaningEn)}</span>` : '');
 /** The word with its reading over it (the furigana toggle hides it like anywhere else). */
-const wordMarkup = (word, className = 'vq-word') => `<span class="${className}" lang="ja">${renderFurigana(word.markup || word.jp)}</span>`;
+const wordMarkup = (word, className = 'vq-word') => `<span class="${className}" lang="ja">${renderFurigana(word.frame || word.markup || word.jp)}</span>`;
 const wordSpeak = (word) => speakButton(word.jp, { say: word.say || word.reading || word.jp, label: word.jp });
 
 // --- loading ---------------------------------------------------------------------------------
@@ -81,7 +81,7 @@ function optionsMarkup(item, answer, { japanese = true } = {}) {
 function typedMarkup(item, answer, { inputId }) {
   if (answer) return '';
   return `<form class="kq-answer vq-answer" data-vq-form novalidate>
-    <label class="kq-label" for="${inputId}">${item.head ? 'Từ còn thiếu' : 'Từ tiếng Nhật'} <span class="kq-muted">(kana, kanji hoặc romaji)</span></label>
+    <label class="kq-label" for="${inputId}">${item.head || item.after ? 'Từ còn thiếu' : 'Từ tiếng Nhật'} <span class="kq-muted">(kana, kanji hoặc romaji)</span></label>
     <div class="kq-answer__row">
       <input id="${inputId}" class="kq-input" data-vq-input type="text" lang="ja" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="${inputId}-note">
       <button type="submit" class="complete-modal-btn kq-check">Kiểm tra</button>
@@ -123,7 +123,7 @@ function promptMarkup(item, answer, { voice }) {
     return `<p class="vq-instruction">Gõ từ có nghĩa này <span lang="ja">（${MODE_JLPT.type}）</span></p>
       <div class="vq-prompt vq-prompt--meaning"><span class="vq-target">${escapeHtml(meaningText(word))}</span>
         ${word.meaning && word.meaningEn ? `<span class="vq-hint" lang="en">${escapeHtml(word.meaningEn)}</span>` : ''}</div>
-      ${item.head ? `<p class="vq-phrase" lang="ja">${renderFurigana(item.head)}<span class="vq-blank" aria-label="chỗ trống">${answer ? renderFurigana(item.target) : '（　　　）'}</span></p>` : ''}
+      ${item.head || item.after ? `<p class="vq-phrase" lang="ja">${renderFurigana(item.head)}<span class="vq-blank" aria-label="chỗ trống">${answer ? renderFurigana(item.target) : '（　　　）'}</span>${renderFurigana(item.after || '')}</p>` : ''}
       ${typedMarkup(item, answer, { inputId: item.inputId })}`;
   }
   return `<p class="vq-instruction">Chọn từ hợp với chỗ trống <span lang="ja">（${MODE_JLPT.cloze}${item.source === 'book' ? ' · câu của sách' : ''}）</span></p>
