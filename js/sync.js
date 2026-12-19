@@ -12,8 +12,11 @@ import {
   writeProgressMapExternal,
   writeStreak,
   setSettings,
+  getSettings,
   findLesson,
 } from './store.js';
+import { normalizeGoal } from './daily-goal.js';
+import { readStreakStatus, statusFromServer, writeStreakStatus } from './streak.js';
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl, sanitizeProfileName } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
@@ -197,12 +200,46 @@ function queueReviewMutations(reviews, userId) {
   writeReviewQueue(queue);
 }
 
+// Whether the database has the v51 review columns (20261219120000_fsrs_streak): null until
+// a request tells. The owner applies migrations by hand and may ship the web app first, so
+// against an older database the FSRS card stays on this device and rows carry only the old
+// columns, with the interval capped at the old 60 days (the due date is sent unchanged).
+let reviewColumnsV51 = null;
+
+/** For tests: what this tab believes about the review columns. */
+export function reviewColumnsState() { return reviewColumnsV51; }
+export function resetReviewColumnsState() { reviewColumnsV51 = null; }
+
+/** PostgREST's answer for a column the database does not have, or the old 60-day check. */
+export function isMissingV51ReviewColumns(error) {
+  const message = String(error?.message || '');
+  if (error?.code === 'PGRST204' || error?.code === '42703') return /fsrs/.test(message) || !message;
+  return error?.code === '23514' && /interval_days/.test(message);
+}
+
+const reviewRows = (reviews, userId, updatedAt) => reviews.map((review) => ({
+  ...reviewToRow(review, userId, { fsrs: reviewColumnsV51 !== false }), updated_at: updatedAt,
+}));
+
+/** One upsert (one row is sent as an object, as before); against a database without the v51 columns it is sent again without them. */
+async function upsertReviewRows(sb, reviews, userId) {
+  const updatedAt = new Date().toISOString();
+  const send = (rows) => sb.from('learning_reviews').upsert(rows.length === 1 ? rows[0] : rows, { onConflict: 'user_id,review_key' });
+  let rows = reviewRows(reviews, userId, updatedAt);
+  let { error } = await send(rows);
+  if (error && reviewColumnsV51 !== false && isMissingV51ReviewColumns(error)) {
+    reviewColumnsV51 = false;
+    rows = reviewRows(reviews, userId, updatedAt);
+    ({ error } = await send(rows));
+  }
+  return { rows, error };
+}
+
 export async function pushReviewRemote(review, userId) {
   const sb = await getClient();
   if (!sb || !userId || !review?.key || !review?.lessonId) throw new Error('Review sync unavailable');
   if (isOffline()) throw new Error('offline');
-  const row = { ...reviewToRow(review, userId), updated_at: new Date().toISOString() };
-  const { error } = await sb.from('learning_reviews').upsert(row, { onConflict: 'user_id,review_key' });
+  const { rows: [row], error } = await upsertReviewRows(sb, [review], userId);
   if (error) throw error;
   return row;
 }
@@ -225,11 +262,9 @@ async function pushReviewsRemote(reviews, userId, { shouldStop = () => false } =
   for (let start = 0; start < unique.length; start += REVIEW_BATCH_SIZE) {
     if (shouldStop() || isOffline()) break;
     const batch = unique.slice(start, start + REVIEW_BATCH_SIZE);
-    const updatedAt = new Date().toISOString();
-    const rows = batch.map((review) => ({ ...reviewToRow(review, userId), updated_at: updatedAt }));
     let error = null;
     try {
-      ({ error } = await sb.from('learning_reviews').upsert(rows, { onConflict: 'user_id,review_key' }));
+      ({ error } = await upsertReviewRows(sb, batch, userId));
     } catch (thrown) {
       error = thrown;
     }
@@ -486,8 +521,15 @@ async function fetchAllReviews(sb, userId) {
   const pageSize = 500;
   const data = [];
   for (let offset = 0; offset < REVIEW_CAPACITY; offset += pageSize) {
-    const result = await sb.from('learning_reviews').select(REVIEW_COLUMNS).eq('user_id', userId)
-      .order('last_reviewed_at', { ascending: false }).order('review_key').range(offset, offset + pageSize - 1);
+    const page = () => sb.from('learning_reviews').select(reviewColumnsV51 === false ? REVIEW_COLUMNS : `${REVIEW_COLUMNS},fsrs`)
+      .eq('user_id', userId).order('last_reviewed_at', { ascending: false }).order('review_key').range(offset, offset + pageSize - 1);
+    let result = await page();
+    if (result.error && reviewColumnsV51 !== false && isMissingV51ReviewColumns(result.error)) {
+      reviewColumnsV51 = false;
+      result = await page();
+    } else if (!result.error && reviewColumnsV51 === null) {
+      reviewColumnsV51 = true;
+    }
     if (result.error) return { data: null, error: result.error };
     data.push(...(result.data || []));
     if ((result.data || []).length < pageSize) break;
@@ -546,8 +588,12 @@ export async function pullFromCloud(userId) {
     learningState.replaceReviews(merged);
     await loadLegacySources();
     const changedKeys = new Set(changed.map((review) => review.key));
-    const remoteByKey = new Map(remote.map((review) => [review.key, review.lastReviewedAt]));
-    const toPush = merged.filter((review) => changedKeys.has(review.key) || remoteByKey.get(review.key) !== review.lastReviewedAt);
+    const remoteByKey = new Map(remote.map((review) => [review.key, review]));
+    // Also send a card the database can now hold but lacks (the first sync after the v51 migration).
+    const lacksCard = (review) => reviewColumnsV51 === true && review.fsrs && !remoteByKey.get(review.key)?.fsrs
+      && Date.parse(review.fsrs.at) === Date.parse(review.lastReviewedAt);
+    const toPush = merged.filter((review) => changedKeys.has(review.key)
+      || remoteByKey.get(review.key)?.lastReviewedAt !== review.lastReviewedAt || lacksCard(review));
     const ownerChanged = () => localStorage.getItem(STORAGE_OWNER_KEY) !== userId;
     if (ownerChanged()) return;
     const sent = await pushReviewsRemote(toPush, userId, { shouldStop: ownerChanged });
@@ -556,6 +602,79 @@ export async function pullFromCloud(userId) {
   } else {
     await loadLegacySources();
   }
+  // After the reviews, so today's answers have reached the server before it settles the
+  // streak. Not awaited: the pull's caller re-renders the page when it returns, and the
+  // streak repaints itself when its answer arrives (STREAK_UPDATED_EVENT).
+  void refreshStreakStatus(userId).catch((error) => console.warn('[sync] streak status:', error?.message || error));
+}
+
+// --- streak status (get_streak_status, 20261219120000_fsrs_streak) -----------------
+
+const goalKey = (goal) => (goal ? `${goal.unit}:${goal.value}` : '');
+// Set when the database has no daily-goal columns, so the app stops sending them this session.
+let goalColumnsMissing = false;
+const isMissingFunction = (error) => error?.code === 'PGRST202' || error?.code === '42883' || /get_streak_status/.test(String(error?.message || ''));
+const isMissingColumn = (error) => error?.code === 'PGRST204' || error?.code === '42703';
+
+/**
+ * The daily goal travels with the account so the server can count goal days toward rest
+ * days. This device's goal is sent when it changed since this device last sent it; a
+ * device with no goal of its own takes the account's (another device set it).
+ */
+async function syncDailyGoal(sb, userId, previous) {
+  if (goalColumnsMissing) return;
+  const local = normalizeGoal(getSettings().dailyGoal);
+  const sent = typeof previous?.goalSent === 'string' ? previous.goalSent : null;
+  if (goalKey(local) === (sent ?? '') || (!local && sent === null)) return;
+  const { error } = await sb.from('user_profiles')
+    .update({ daily_goal_unit: local?.unit ?? null, daily_goal_value: local?.value ?? null }).eq('user_id', userId);
+  if (error) {
+    if (isMissingColumn(error)) goalColumnsMissing = true;
+    else console.warn('[sync] daily goal not saved:', error.message);
+    return;
+  }
+  return goalKey(local);
+}
+
+/**
+ * Ask the server for the streak (settling it first) and store it for every screen. Against
+ * a database without the v51 migration it reads the profile's streak columns as before.
+ * Returns the stored status, or null when offline / signed out / the request failed.
+ */
+export async function refreshStreakStatus(userId) {
+  const sb = await getClient();
+  if (!sb || !userId || isOffline()) return null;
+  const owner = () => localStorage.getItem(STORAGE_OWNER_KEY) === userId;
+  if (!owner()) return null;
+  const previous = readStreakStatus();
+  const mine = previous?.userId === userId ? previous : null;
+  let goalSent = mine?.goalSent ?? null;
+  try {
+    const sent = await syncDailyGoal(sb, userId, mine);
+    if (typeof sent === 'string') goalSent = sent;
+  } catch (error) {
+    console.warn('[sync] daily goal not saved:', error?.message || error);
+  }
+  let status = null;
+  const { data, error } = await sb.rpc('get_streak_status');
+  const row = error ? null : (Array.isArray(data) ? data[0] : data);
+  if (row) status = statusFromServer(row, { userId });
+  else if (!error || isMissingFunction(error)) {
+    // An older database (no rest days yet): the profile's streak, as the app read it before.
+    const { data: profile, error: profileError } = await sb.from('user_profiles').select('streak,last_study_date').eq('user_id', userId).maybeSingle();
+    if (!profileError && profile) status = statusFromServer(profile, { userId, legacy: true });
+  } else {
+    console.warn('[sync] streak status unavailable:', error.message);
+  }
+  if (!status || !owner()) return null;
+  // A device without a goal of its own takes the account's.
+  if (!normalizeGoal(getSettings().dailyGoal) && goalSent === null && status.goalUnit && status.goalValue) {
+    setSettings({ dailyGoal: { unit: status.goalUnit, value: status.goalValue } });
+    goalSent = goalKey(normalizeGoal({ unit: status.goalUnit, value: status.goalValue }));
+  }
+  status.goalSent = goalSent;
+  writeStreak({ streak: status.streak, lastDate: status.coveredThrough });
+  return writeStreakStatus(status);
 }
 
 async function loadLegacySources() {

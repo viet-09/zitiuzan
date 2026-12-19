@@ -678,7 +678,8 @@ test('recall cards reveal an answer and schedule a successful recall', async ({ 
   await expect(section.locator('.recall-answer')).toBeVisible();
   await section.getByRole('button', { name: 'Đã nhớ' }).click();
   const reviews = await page.evaluate(() => JSON.parse(localStorage.getItem('n2_reviews_v1') || '[]'));
-  expect(reviews.some((row) => row.source === 'flashcard' && row.lastResult === 'correct' && row.intervalDays === 1)).toBe(true);
+  // FSRS (v51): a first "Đã nhớ" waits S0(Good) ≈ 3 days.
+  expect(reviews.some((row) => row.source === 'flashcard' && row.lastResult === 'correct' && row.intervalDays === 3)).toBe(true);
 });
 
 test('VFinal responsive workspace journey and local performance sample', async ({ browser }, testInfo) => {

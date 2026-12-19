@@ -37,6 +37,9 @@ import { renderPlanBand } from './feature-panels.js'; // features: exam plan + d
 import { renderOnboarding } from './onboarding.js';
 import { getResume, installResumeTracking, isResumeFresh, openResume, relativeTimeVi, resumePlaceLabel } from './resume.js';
 import { requireAccount } from './auth-gate.js';
+import { activityLog } from './activity-log.js';
+import { currentStreakView } from './streak-view.js';
+import { streakStatMarkup } from './streak.js';
 
 installResumeTracking();
 
@@ -226,7 +229,8 @@ function renderLearningHub(data) {
   const focus = settings.studyFocus || '';
   const plan = buildDailyPlan({ lessons: data, progress, reviews, examHistory, maxItems: 3, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
   const activeSession = sessionStore.active();
-  const session = activeSession || buildStudySession({ lessons: data, progress, reviews, examHistory, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
+  const session = activeSession || buildStudySession({ lessons: data, progress, reviews, examHistory, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks,
+    scheduler: settings.scheduler, lessonsToday: activityLog.today().l.length });
   const sessionSteps = session.steps.filter((step) => step.kind !== 'summary');
   const weaknessProfile = buildWeaknessProfile(reviews, { limit: 3 });
   const miniTest = buildMiniTest(reviews, { limit: 5, includeRetention: true });
@@ -443,9 +447,11 @@ function renderStats() {
   const total = Number(progress.total) || 0;
   const done = Number(progress.done) || 0;
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
-  const streak = Number((getStreak() || {}).streak) || 0;
+  // One streak everywhere: the server's when signed in (js/streak-view.js).
+  const streakView = currentStreakView();
+  const streak = streakView.value;
   // A row of zeros tells a new learner nothing; it appears with the first finished lesson or study day.
-  statsEl.hidden = !done && !streak;
+  statsEl.hidden = !done && !streak && !streakView.freezes;
 
   statsEl.innerHTML = `
     <div class="stat-item">
@@ -457,10 +463,7 @@ function renderStats() {
       <div class="stat-value">${percent}%</div>
       <div class="stat-label">Hoàn thành</div>
     </div>
-    <div class="stat-item stat-streak">
-      <div class="stat-value">${streak} ngày</div>
-      <div class="stat-label">Chuỗi học</div>
-    </div>
+    ${streakStatMarkup(streakView)}
   `;
   window.dispatchEvent(new CustomEvent('n2:stats-rendered', { detail: { streak } }));
 }

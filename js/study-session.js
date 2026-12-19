@@ -3,6 +3,7 @@
 // lessons that need their passage or audio, the next lessons of the plan, then a summary. Every step comes from the learner's own records or the
 // curriculum; a step with nothing behind it is left out, never padded.
 import { buildDailyPlan, buildMiniTest, getDueReviews, isPracticeForm, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
+import { newLessonAllowance, planReviewLoad, visibleReviews } from './review-load.js';
 
 export const SESSION_STORAGE_KEY = 'n2_study_session_v1';
 const WARMUP_SIZE = 3;
@@ -19,10 +20,15 @@ const questionStep = (phase, title, items) => items.length && { kind: 'questions
 
 /**
  * The steps of today's session. `minutes` is the planned length (15/30/60/90); a
- * step's `minutes` is an estimate for display only.
+ * step's `minutes` is an estimate for display only. `scheduler` (Cài đặt) caps the day's
+ * reviews and new lessons and spreads a backlog (js/review-load.js); `lessonsToday` is how
+ * many lessons were already finished today. The session's `load` says what was held back.
  */
-export function buildStudySession({ lessons, progress = {}, reviews = [], minutes = 30, focus = '', startWeeks = {}, examHistory = [], now = new Date() }) {
+export function buildStudySession({ lessons, progress = {}, reviews: allReviews = [], minutes = 30, focus = '', startWeeks = {}, examHistory = [], now = new Date(), scheduler = null, lessonsToday = 0 }) {
   const budget = [15, 30, 60, 90].includes(Number(minutes)) ? Number(minutes) : 30;
+  const loadPlan = planReviewLoad(allReviews, { now, settings: scheduler });
+  const reviews = visibleReviews(allReviews, loadPlan);
+  const newAllowed = newLessonAllowance({ settings: scheduler, lessonsToday });
   const due = buildMiniTest(reviews, { now, limit: 500, includeRetention: true, includeForms: true });
   const known = due.filter((item) => item.lastResult === 'correct');
   const mistakes = due.filter((item) => item.lastResult !== 'correct');
@@ -35,7 +41,8 @@ export function buildStudySession({ lessons, progress = {}, reviews = [], minute
     .filter((review) => review.source === 'lesson-book' && reviewRequiresLesson(review) && !isPracticeForm(review))
     .map((review) => review.lessonId))].slice(0, CONTEXT_LESSONS);
   const newLessons = buildDailyPlan({ lessons, progress, reviews, now, minutes: budget, focus, startWeeks, examHistory, maxItems: 3 })
-    .filter((item) => item.type === 'lesson' && !contextLessons.includes(item.lessonId));
+    .filter((item) => item.type === 'lesson' && !contextLessons.includes(item.lessonId))
+    .slice(0, newAllowed);
 
   // Reserve time for new work and the summary even after a long absence.
   const summaryMinutes = 2;
@@ -63,7 +70,8 @@ export function buildStudySession({ lessons, progress = {}, reviews = [], minute
   const lessonSteps = steps.filter((step) => step.kind === 'lesson');
   const lessonMinutes = lessonSteps.length ? Math.floor((budget - fixedMinutes - summaryMinutes) / lessonSteps.length) : 0;
   for (const step of steps) step.minutes = step.kind === 'lesson' ? lessonMinutes : Math.max(1, Math.ceil(step.items.length * PHASE_MINUTES_PER_ITEM[step.phase]));
-  return { day: localDay(now), minutes: budget, steps: [...steps, { kind: 'summary', phase: 'summary', title: 'Tổng kết', minutes: summaryMinutes }] };
+  const load = { deferred: loadPlan.deferred.length, spread: loadPlan.spread, perDay: loadPlan.perDay, daysToClear: loadPlan.daysToClear, newAllowed };
+  return { day: localDay(now), minutes: budget, load, steps: [...steps, { kind: 'summary', phase: 'summary', title: 'Tổng kết', minutes: summaryMinutes }] };
 }
 
 const emptyResults = () => ({ answered: 0, correct: 0, cards: 0, remembered: 0, mistakes: [], lessons: [] });

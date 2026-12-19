@@ -224,9 +224,13 @@ test('reviews are due by local day, and an item due later today advances when an
   const tomorrow = new Date(2026, 11, 15, 0, 30).toISOString();
   const review = { key: 'g1d1:q0', source: 'lesson-book', attempts: 2, correctAttempts: 2, lastResult: 'correct', intervalDays: 3, dueAt: evening };
   assert.deepEqual(getDueReviews([review, { ...review, key: 'g1d1:q1', dueAt: tomorrow }], now).map((item) => item.key), ['g1d1:q0']);
-  assert.equal(recordReviewResult(review, { correct: true, now }).intervalDays, 7);
+  const legacy = { scheduler: { fsrs: false } };
+  assert.equal(recordReviewResult(review, { ...legacy, correct: true, now }).intervalDays, 7);
   // Due tomorrow: answering today is early, so the interval holds.
-  assert.equal(recordReviewResult({ ...review, dueAt: tomorrow }, { correct: true, now }).intervalDays, 3);
+  assert.equal(recordReviewResult({ ...review, dueAt: tomorrow }, { ...legacy, correct: true, now }).intervalDays, 3);
+  // FSRS: answered on its due day, the item moves past its old 3-day interval.
+  const lastReviewedAt = new Date(2026, 11, 11, 21, 0).toISOString();
+  assert.ok(recordReviewResult({ ...review, lastReviewedAt }, { correct: true, now }).intervalDays > 3);
 });
 
 test('tutor weakness context names the exact prompt and correction without inventing content', () => {

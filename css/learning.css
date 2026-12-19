@@ -305,3 +305,55 @@ kbd {
     .is-search-hit, .learn-toast { animation: none; }
 }
 .session-notebook-link { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* --- v51: streak with rest days, scheduler settings, load note ------------------------- */
+.streak-note { color: var(--text-muted); font: 600 .72rem/1.3 var(--font-sans); letter-spacing: 0; text-transform: none; }
+.streak-rest { position: relative; display: inline-block; margin-top: 8px; }
+.streak-rest__badge {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px;
+    border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-card); color: var(--text-secondary);
+    font: 600 .78rem/1.2 var(--font-sans); cursor: help;
+}
+.streak-rest__badge:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.streak-rest__icon { font-size: .95em; color: var(--accent-gold); }
+.streak-rest__tip {
+    position: absolute; z-index: 30; inset-block-start: calc(100% + 6px); inset-inline-start: 0;
+    inline-size: min(280px, 78vw); padding: 10px 12px; border: 1px solid var(--border-dark); border-radius: var(--radius);
+    background: var(--bg-card); color: var(--text-primary); box-shadow: var(--shadow-card);
+    font: 500 .8rem/1.5 var(--font-sans); text-transform: none; letter-spacing: 0; white-space: normal;
+    opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s ease;
+}
+.streak-rest:hover .streak-rest__tip, .streak-rest__badge:focus-visible + .streak-rest__tip,
+.streak-rest__badge[aria-expanded='true'] + .streak-rest__tip { opacity: 1; visibility: visible; }
+.stats-summary__streak dd .streak-rest { display: block; margin-top: 6px; }
+.stats-summary__streak dd .streak-rest__badge { font-family: var(--font-sans); }
+.stat-streak .streak-rest__tip { inset-inline-start: auto; inset-inline-end: 0; }
+
+.profile-streak { margin: 0 auto 20px; padding: 16px 18px; max-inline-size: 560px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-card); }
+.profile-streak .subheading { margin: 0 0 6px; }
+.profile-streak__value { margin: 0; font: 600 1rem/1.4 var(--font-sans); }
+.profile-streak__value strong { font: 900 1.6rem/1 var(--font-display); margin-inline-end: 4px; }
+.profile-streak__label { margin: 12px 0 4px; font: 700 .86rem/1.4 var(--font-sans); }
+.profile-streak__label [aria-hidden] { color: var(--accent-gold); }
+.profile-streak__hint { margin: 0; color: var(--text-secondary); font: 500 .84rem/1.55 var(--font-sans); }
+
+.settings-check { display: flex; align-items: flex-start; gap: 10px; min-height: 32px; font: 600 .9rem/1.4 var(--font-sans); cursor: pointer; }
+.settings-check input { inline-size: 18px; block-size: 18px; margin-top: 2px; flex: 0 0 auto; accent-color: var(--text-primary); }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 0; font: 600 .88rem/1.4 var(--font-sans); }
+.settings-row select {
+    min-block-size: 36px; min-inline-size: 7.5em; padding: 4px 8px; border: 1px solid var(--border-dark); border-radius: var(--radius);
+    background: var(--bg-card); color: var(--text-primary); font: 600 .88rem/1.2 var(--font-sans);
+}
+.settings-row select:disabled { opacity: .55; }
+.settings-scheduler .settings-check + .settings-group__hint { margin-top: 4px; }
+
+.session-load-note { margin: 12px 0 0; padding: 10px 12px; border-inline-start: 3px solid var(--accent-gold); background: var(--tint-warm); color: var(--text-secondary); font: 500 .86rem/1.5 var(--font-sans); }
+.recall-actions .recall-easy { min-inline-size: 3.5em; }
+@media (prefers-reduced-motion: reduce) { .streak-rest__tip { transition: none; } }
+.streak-rest[data-tip-dismissed] .streak-rest__tip { opacity: 0; visibility: hidden; }
+@media (max-width: 420px) {
+    .stat-streak .streak-rest__badge { gap: 4px; padding: 3px 8px; font-size: .72rem; }
+}
+.settings-scheduler > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; cursor: pointer; list-style-position: inside; }
+.settings-summary__hint { color: var(--text-muted); font: 500 .76rem/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
+.settings-scheduler[open] > summary { margin-bottom: 8px; }

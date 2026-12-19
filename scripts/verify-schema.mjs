@@ -63,6 +63,46 @@ function securityProblems(security) {
   return problems;
 }
 
+// 20261219120000_fsrs_streak: FSRS columns and the server-settled streak with rest days.
+// The v51 client works without it (it falls back), so missing pieces are reported, and
+// a browser able to write a streak column is a problem either way.
+const fsrsStreakQuery = `json_build_object(
+    'has_fsrs_column', exists (select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = 'learning_reviews' and column_name = 'fsrs'),
+    'interval_cap_lifted', exists (select 1 from pg_constraint
+      where conname = 'learning_reviews_interval_days_check' and pg_get_constraintdef(oid) like '%3650%'),
+    'has_streak_status_rpc', to_regprocedure('public.get_streak_status()') is not null,
+    'has_answer_tally', to_regclass('public.study_day_tally') is not null,
+    'browser_can_write_streak_columns', (select coalesce(json_agg(column_name order by column_name), '[]'::json)
+      from information_schema.columns
+      where table_schema = 'public' and table_name = 'user_profiles'
+        and (column_name like 'streak%' or column_name in ('last_study_date', 'total_study_ms'))
+        and has_column_privilege('authenticated', 'public.user_profiles', column_name, 'UPDATE')),
+    'browser_can_settle', to_regprocedure('public.settle_user_streak(uuid,date)') is not null
+      and has_function_privilege('authenticated', 'public.settle_user_streak(uuid,date)', 'execute')
+  )`;
+
+/** Human-readable problems in the `fsrs_streak` object; empty when all is well. */
+function fsrsStreakProblems(state) {
+  if (!state) return ['fsrs/streak checks missing from the result'];
+  const problems = [];
+  for (const key of ['has_fsrs_column', 'interval_cap_lifted', 'has_streak_status_rpc', 'has_answer_tally']) {
+    if (!state[key]) problems.push(`${key}: apply supabase/migrations/20261219120000_fsrs_streak.sql`);
+  }
+  if (Array.isArray(state.browser_can_write_streak_columns) && state.browser_can_write_streak_columns.length) {
+    problems.push(`browser_can_write_streak_columns: ${state.browser_can_write_streak_columns.join(', ')}`);
+  }
+  if (state.browser_can_settle) problems.push('browser_can_settle: revoke execute on settle_user_streak from authenticated');
+  return problems;
+}
+
+function reportFsrsStreak(state) {
+  const problems = fsrsStreakProblems(state);
+  console.log('FSRS + STREAK (20261219120000):', problems.length ? 'PROBLEMS' : 'OK');
+  for (const problem of problems) console.log('  -', problem);
+  if (problems.length) process.exitCode = 1;
+}
+
 function reportSecurity(security) {
   const problems = securityProblems(security);
   console.log('SECURITY (20261219090000):', problems.length ? 'PROBLEMS' : 'OK');
@@ -83,7 +123,8 @@ const verificationQuery = `
     'has_ai_budget_rpc', to_regprocedure('public.consume_ai_budget(uuid,integer,integer)') is not null,
     'has_review_refresh_rpc', to_regprocedure('public.claim_lesson_review_refresh(text,integer,boolean)') is not null,
     'has_leaderboard_avatar_rpc', to_regprocedure('public.get_leaderboard_avatar(uuid)') is not null,
-    'security', ${securityQuery}
+    'security', ${securityQuery},
+    'fsrs_streak', ${fsrsStreakQuery}
   ) as verification;
 `;
 
@@ -100,6 +141,7 @@ if (env.SUPABASE_PAT) {
   try { parsed = JSON.parse(body); } catch { /* reported as missing below */ }
   const row = Array.isArray(parsed) ? parsed[0] : parsed;
   reportSecurity(row?.verification?.security);
+  reportFsrsStreak(row?.verification?.fsrs_streak);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -132,5 +174,7 @@ if (env.SUPABASE_PAT) {
   console.log('ABUSE LIMITS (20261218090000):', JSON.stringify(abuseLimits.rows[0]));
   const security = await client.query(`select ${securityQuery} as security;`);
   reportSecurity(security.rows[0].security);
+  const fsrsStreak = await client.query(`select ${fsrsStreakQuery} as state;`);
+  reportFsrsStreak(fsrsStreak.rows[0].state);
   await client.end();
 }

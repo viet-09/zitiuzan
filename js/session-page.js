@@ -12,6 +12,7 @@ import { summarizeMastery } from './learning-engine.js';
 import { bookQuestion } from './book-layout.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, reviewEntry } from './quiz-items.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
+import { activityLog } from './activity-log.js';
 
 export const CATEGORY_NAME = { kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' };
 const LESSON_GUIDE = {
@@ -40,7 +41,16 @@ function todaysPlan() {
     focus: settings.studyFocus,
     examHistory: examHistoryStore.get(),
     startWeeks: settings.startWeeks,
+    scheduler: settings.scheduler,
+    lessonsToday: activityLog.today().l.length,
   });
+}
+
+/** What the daily limits held back today, said calmly; '' when nothing was. */
+export function loadNoteText(load) {
+  if (!load?.deferred) return '';
+  if (load.spread) return `Phần ôn còn tồn được chia đều: hôm nay khoảng ${load.perDay} mục tồn, phần còn lại (${load.deferred} mục) để các ngày sau. Đổi cách chia trong Cài đặt.`;
+  return `${load.deferred} mục đến hạn vượt giới hạn ôn mỗi ngày nên được để sang ngày mai. Đổi giới hạn trong Cài đặt.`;
 }
 
 function lessonName(lessonId) {
@@ -131,7 +141,7 @@ function cardMarkup(item, revealed, position) {
     </article>
     <div class="recall-actions">
       ${revealed
-        ? '<button type="button" class="study-btn" data-session-card="wrong">Chưa nhớ</button><button type="button" class="complete-modal-btn" data-session-card="right">Đã nhớ</button>'
+        ? '<button type="button" class="study-btn" data-session-card="wrong">Chưa nhớ</button><button type="button" class="complete-modal-btn" data-session-card="right">Đã nhớ</button><button type="button" class="study-btn recall-easy" data-session-card="easy" aria-label="Dễ — nhớ ngay, ôn thưa hơn">Dễ</button>'
         : '<button type="button" class="complete-modal-btn" data-session-reveal>Hiện đáp án</button>'}
     </div>`;
 }
@@ -165,6 +175,7 @@ function overviewMarkup(plan, finishedToday) {
     <h1 class="section-heading" data-route-heading>${finishedToday ? 'Bạn đã xong phiên học hôm nay' : 'Học theo kế hoạch'}</h1>
     <p>${onlySummary ? 'Không còn mục đến hạn và đã hết bài mới trong kế hoạch.' : `Khoảng ${plan.minutes} phút, hệ thống dẫn bạn qua từng bước — không cần tự mở từng bài.`}</p>
     ${onlySummary ? '' : stepList(plan.steps)}
+    ${loadNoteText(plan.load) ? `<p class="session-load-note" data-session-load>${escapeHtml(loadNoteText(plan.load))}</p>` : ''}
     <div class="review-result__actions">
       ${onlySummary ? '' : `<button type="button" class="complete-modal-btn" data-session-start>${finishedToday ? 'Học thêm một phiên' : 'Bắt đầu phiên học'}</button>`}
       ${hasNoEvidence() ? '<button type="button" class="study-btn" data-session-placement>Kiểm tra đầu vào (12 câu)</button>' : ''}
@@ -306,8 +317,9 @@ export function renderStudySession(root) {
     const card = target.closest('[data-session-card]');
     if (card && step.kind === 'cards' && revealed) {
       const item = step.items[session.itemIndex];
-      const correct = card.dataset.sessionCard === 'right';
-      learningState.recordReview({ key: item.reviewKey, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.prompt, correctAnswer: item.correctAnswer, correct, source: 'flashcard', selectedAnswer: correct ? 'Đã nhớ' : 'Chưa nhớ' });
+      const easy = card.dataset.sessionCard === 'easy';
+      const correct = easy || card.dataset.sessionCard === 'right';
+      learningState.recordReview({ key: item.reviewKey, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.prompt, correctAnswer: item.correctAnswer, correct, grade: easy ? 'easy' : undefined, source: 'flashcard', selectedAnswer: easy ? 'Dễ' : correct ? 'Đã nhớ' : 'Chưa nhớ' });
       return advance(session, { results: addResult(session.results, { kind: 'card', correct }) });
     }
     const open = target.closest('[data-session-open]');

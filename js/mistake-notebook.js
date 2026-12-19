@@ -7,9 +7,9 @@
 // answer (a same-day re-drill included, which the scheduler deliberately ignores), and
 // when an item was moved to "Đã thuộc". That small record lives on this device under an
 // account-scoped key (js/account-storage.js), so preview keeps nothing and a sign-out
-// clears it. On another device the streak is estimated from the synced review interval:
-// the scheduler only grows an interval 1 → 3 → 7 days on spaced correct answers, so an
-// interval of 7 days or more already means three correct answers in a row.
+// clears it. On another device the streak comes from the synced record: the FSRS card
+// counts right answers in a row itself; a record the old scheduler wrote last is read
+// from its interval, which that scheduler only grew 1 → 3 → 7 days on spaced right answers.
 
 import { isPracticeForm, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 
@@ -35,6 +35,17 @@ export function streakFromInterval(intervalDays) {
   if (days >= 3) return 2;
   if (days >= 1) return 1;
   return 0;
+}
+
+/**
+ * Right answers in a row a synced record shows: the FSRS card's own count when the card
+ * belongs to the latest answer, else the count its interval implies.
+ */
+export function streakFromReview(review) {
+  const card = review?.fsrs;
+  const run = Number(card?.run);
+  if (card && Number.isInteger(run) && run >= 0 && Date.parse(card.at) === Date.parse(review.lastReviewedAt)) return run;
+  return streakFromInterval(review?.intervalDays);
 }
 
 export function emptyNotebook() {
@@ -95,7 +106,7 @@ export function applyAnswer(notebook, review, now = new Date()) {
   }
   // An item this device has not filed yet (wrong on another device, or before the
   // notebook existed) starts from what its synced interval already shows.
-  const base = entry ? entry.s : Math.max(0, streakFromInterval(review.intervalDays) - 1);
+  const base = entry ? entry.s : Math.max(0, streakFromReview(review) - 1);
   const s = base + 1;
   const cleared = s >= CLEAR_AFTER;
   notebook.items[key] = { s, w: entry?.w || 0, t: at, c: cleared ? at : null };
@@ -143,7 +154,7 @@ export function buildNotebook(reviews, stored = emptyNotebook(), now = new Date(
     else if (isCurrent) {
       streak = local.s;
       clearedAt = local.c;
-    } else streak = streakFromInterval(review.intervalDays);
+    } else streak = streakFromReview(review);
     if (!clearedAt && streak >= CLEAR_AFTER) clearedAt = isCurrent ? local.t : review.lastReviewedAt || null;
     const wrongTimes = Math.max(lapses, local?.w || 0, review.lastResult === 'wrong' ? 1 : 0);
     entries.push({

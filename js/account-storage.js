@@ -35,6 +35,8 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_mistake_notebook_v1',
   // Listening speed and the items last opened from the quick search (js/learning-prefs.js).
   'n2_learning_prefs_v1',
+  // The server's streak and rest days as last fetched (js/streak.js).
+  'n2_streak_status_v1',
 ]);
 
 /**

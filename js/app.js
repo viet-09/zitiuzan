@@ -1,7 +1,7 @@
 // js/app.js — application bootstrap
 // Loads lesson data, wires the header/nav controls, and starts the hash router.
 
-import { setLessons, setTutorContext, getStreak } from './store.js';
+import { setLessons, setTutorContext } from './store.js';
 import { mountPet } from './pet.js?v=50';
 import { initRouter, navigate } from './router.js';
 import { initFuriganaToggle } from './furigana.js';
@@ -23,7 +23,9 @@ import {
 import { openSignInGate } from './auth.js';
 import { claimUserScopedStorage, clearUserScopedStorage, STORAGE_OWNER_KEY } from './account-storage.js';
 import { onAuthChange, ready as supabaseReady, currentUser } from './supabase.js';
-import { flushCompletionQueue, flushReviewQueue, maybeMigrateLocalData, maybeSeedProfileFromGoogle, pullFromCloud, pushProfile, syncReviewRemote } from './sync.js';
+import { flushCompletionQueue, flushReviewQueue, maybeMigrateLocalData, maybeSeedProfileFromGoogle, pullFromCloud, pushProfile, refreshStreakStatus, syncReviewRemote } from './sync.js';
+import { currentStreakView, installStreakRefresh } from './streak-view.js';
+import { STREAK_UPDATED_EVENT } from './streak.js';
 import { REVIEW_RECORDED_EVENT, learningState } from './learning-state.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
 import { mountAppViewportFit } from './viewport-fit.js?v=50';
@@ -140,8 +142,9 @@ function wireAnswerKeys() {
  * a per-route dashboard card (js/dashboard.js no longer manages this). */
 let petController = null;
 function wirePetWidget() {
-    const streak = Number((getStreak() || {}).streak) || 0;
-    petController = mountPet('#pet-widget-mount', { streak });
+    // The same streak as the dashboard and profile (js/streak-view.js).
+    petController = mountPet('#pet-widget-mount', { streak: currentStreakView().value });
+    window.addEventListener(STREAK_UPDATED_EVENT, () => petController?.update({ streak: currentStreakView().value }));
 }
 
 function wireReviewSync() {
@@ -190,6 +193,7 @@ async function bootstrap() {
     wireAccountButton();
     wirePetWidget();
     wireReviewSync();
+    installStreakRefresh(refreshStreakStatus);
     wireAnswerKeys();
     installStudyFeatures();
     installAppHealth();
@@ -238,7 +242,7 @@ async function bootstrap() {
             if (syncedUserId !== userId) return;
             await pullFromCloud(userId);
             if (syncedUserId !== userId) return;
-            petController?.update({ streak: Number((getStreak() || {}).streak) || 0 });
+            petController?.update({ streak: currentStreakView().value });
         };
         onAuthChange(async (authedUser) => {
             if (!authedUser) {

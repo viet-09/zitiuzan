@@ -10,13 +10,20 @@ const base = { key: 'g1d1:q0', lessonId: 'g1d1', categoryId: 'grammar', prompt: 
 const lessons = { categories: [{ id: 'grammar', weeks: [{ week: 1, lessons: [{ id: 'g1d1' }] }] }, { id: 'reading', weeks: [{ week: 1, lessons: [{ id: 'r1d1' }] }] }] };
 
 test('first correct schedules recall and early repetitions do not extend the interval', () => {
-  const correct = recordReviewResult(null, { ...base, correct: true, now: first });
+  const legacy = { scheduler: { fsrs: false } };
+  const correct = recordReviewResult(null, { ...base, ...legacy, correct: true, now: first });
   assert.equal(correct.intervalDays, 1);
-  const early = recordReviewResult(correct, { ...base, correct: true, now: new Date('2026-12-10T12:00Z') });
+  const early = recordReviewResult(correct, { ...base, ...legacy, correct: true, now: new Date('2026-12-10T12:00Z') });
   assert.equal(early.intervalDays, 1);
   assert.equal(early.dueAt, correct.dueAt);
-  const due = recordReviewResult(early, { ...base, correct: true, now: new Date('2026-12-11T12:00Z') });
+  const due = recordReviewResult(early, { ...base, ...legacy, correct: true, now: new Date('2026-12-11T12:00Z') });
   assert.equal(due.intervalDays, 3);
+  // FSRS: a first right answer waits S0(Good) ≈ 3 days; a same-day repeat changes nothing.
+  const fsrsFirst = recordReviewResult(null, { ...base, correct: true, now: first });
+  assert.equal(fsrsFirst.intervalDays, 3);
+  const fsrsRepeat = recordReviewResult(fsrsFirst, { ...base, correct: true, now: new Date('2026-12-10T12:00Z') });
+  assert.equal(fsrsRepeat.dueAt, fsrsFirst.dueAt);
+  assert.equal(fsrsRepeat.fsrs.s, fsrsFirst.fsrs.s);
 });
 
 test('legacy, generated and self-assessed rows cannot inflate readiness', () => {
@@ -51,7 +58,7 @@ test('recall keys are stable and the queue excludes scheduled cards', () => {
   assert.equal(buildKnowledgeItems('g1d1', 'grammar', content, () => 'chừng nào')[0].key, items[0].key);
   const review = recordReviewResult(null, { ...items[0], source: 'flashcard', correct: true, now: first });
   assert.equal(selectKnowledgeQueue(items, [review], first).length, 0);
-  assert.equal(selectKnowledgeQueue(items, [review], new Date('2026-12-11')).length, 1);
+  assert.equal(selectKnowledgeQueue(items, [review], new Date('2026-12-13')).length, 1);
 });
 
 test('exam cache accepts valid decimal percentages and rejects out-of-range values', () => {

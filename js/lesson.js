@@ -805,7 +805,7 @@ export function renderLesson(root, id) {
       ${item ? `<p class="eyebrow">${recallIndex + 1}/${recallQueue.length} thẻ mới hoặc đến hạn</p>
         <p class="recall-prompt" lang="ja">${escapeHtml(item.prompt)}</p>
         ${recallRevealed ? `<div class="recall-answer">${item.kind === 'grammar' ? renderGrammarNotation(item.correctAnswer) : renderFurigana(item.correctAnswer)}</div>
-          <div class="recall-actions"><button type="button" class="study-btn" data-action="recall-wrong">Chưa nhớ</button><button type="button" class="complete-modal-btn" data-action="recall-correct">Đã nhớ</button></div>`
+          <div class="recall-actions"><button type="button" class="study-btn" data-action="recall-wrong">Chưa nhớ</button><button type="button" class="complete-modal-btn" data-action="recall-correct">Đã nhớ</button><button type="button" class="study-btn recall-easy" data-action="recall-easy" aria-label="Dễ — nhớ ngay, ôn thưa hơn">Dễ</button></div>`
           : '<button type="button" class="complete-modal-btn" data-action="recall-reveal">Xem đáp án</button>'}`
         : '<p role="status">Đã hoàn thành các thẻ đến hạn trong bài.</p>'}`;
   }
@@ -979,10 +979,11 @@ export function renderLesson(root, id) {
       paintRecall();
       root.querySelector('[data-action="recall-wrong"]')?.focus();
     }
-    else if ((action === 'recall-correct' || action === 'recall-wrong') && recallRevealed && recallQueue[recallIndex]) {
+    else if ((action === 'recall-correct' || action === 'recall-wrong' || action === 'recall-easy') && recallRevealed && recallQueue[recallIndex]) {
       const item = recallQueue[recallIndex++];
-      const correct = action === 'recall-correct';
-      learningState.recordReview({ ...item, correct, source: 'flashcard', selectedAnswer: correct ? 'Đã nhớ' : 'Chưa nhớ' });
+      const easy = action === 'recall-easy';
+      const correct = easy || action === 'recall-correct';
+      learningState.recordReview({ ...item, correct, grade: easy ? 'easy' : undefined, source: 'flashcard', selectedAnswer: easy ? 'Dễ' : correct ? 'Đã nhớ' : 'Chưa nhớ' });
       recallRevealed = false;
       paintRecall();
       root.querySelector('[data-action="recall-reveal"]')?.focus();

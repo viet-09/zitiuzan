@@ -1,5 +1,6 @@
 import { recoverReview } from './review-recovery.js';
-import { getBookContent } from './store.js';
+import { getBookContent, getSettings } from './store.js';
+import { normalizeScheduler } from './review-load.js';
 import { applyAnswerKeyMigration, getDueReviews, recordReviewResult } from './learning-engine.js';
 
 export const REVIEW_STORAGE_KEY = 'n2_reviews_v1';
@@ -20,7 +21,17 @@ function writeJSON(storage, key, value) {
   try { storage?.setItem(key, JSON.stringify(value)); } catch { /* storage is best effort */ }
 }
 
-export function createLearningState(storage = globalThis.localStorage) {
+/** The scheduler the learner chose in Cài đặt (FSRS on, 90% retention by default). */
+function currentScheduler() {
+  try {
+    const { fsrs, retention } = normalizeScheduler(getSettings()?.scheduler);
+    return { fsrs, retention };
+  } catch {
+    return normalizeScheduler(null);
+  }
+}
+
+export function createLearningState(storage = globalThis.localStorage, { scheduler = currentScheduler } = {}) {
   const getStoredReviews = () => {
     const value = readJSON(storage, REVIEW_STORAGE_KEY, []);
     return Array.isArray(value) ? value.filter((item) => item && typeof item === 'object') : [];
@@ -58,7 +69,7 @@ export function createLearningState(storage = globalThis.localStorage) {
     recordReview(input) {
       const reviews = getStoredReviews();
       const index = reviews.findIndex((item) => item.key === String(input?.key || ''));
-      const next = recordReviewResult(index >= 0 ? recoverReview(reviews[index], getBookContent) : null, input || {});
+      const next = recordReviewResult(index >= 0 ? recoverReview(reviews[index], getBookContent) : null, { scheduler: scheduler(), ...(input || {}) });
       if (index >= 0) reviews[index] = next;
       else reviews.push(next);
       writeJSON(storage, REVIEW_STORAGE_KEY, reviews.sort((a, b) => (Date.parse(b.lastReviewedAt) || 0) - (Date.parse(a.lastReviewedAt) || 0)).slice(0, REVIEW_CAPACITY));

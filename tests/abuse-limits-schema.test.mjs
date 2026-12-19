@@ -26,8 +26,8 @@ test('the abuse-limit migration is applied before the later hardening only', () 
   const later = files.slice(files.indexOf(path.basename(MIGRATION)) + 1);
   assert.ok(files.includes(path.basename(MIGRATION)));
   // Later migrations may only tighten what this one set up (see
-  // tests/security-hardening-schema.test.mjs), never undo it.
-  assert.deepEqual(later, ['20261219090000_security_hardening.sql']);
+  // tests/security-hardening-schema.test.mjs and tests/fsrs-streak-schema.test.mjs), never undo it.
+  assert.deepEqual(later, ['20261219090000_security_hardening.sql', '20261219120000_fsrs_streak.sql']);
 });
 
 test('a global daily AI budget is spent atomically with the per-learner one, service role only', () => {
@@ -97,14 +97,24 @@ test('lesson completions are capped per Tokyo day without changing the RPC signa
 });
 
 test('a direct touch_user_streak call needs real study that day', () => {
-  for (const [name, sql] of both) {
-    assert.match(sql, /create or replace function public\.touch_user_streak\(p_user_id uuid\)\nreturns table\(streak int, last_date date\)/, name);
-    const body = fnBody(sql, 'touch_user_streak');
-    assert.match(body, /if v_cur_last = v_today then\s+return query select v_cur_streak, v_cur_last;/, `${name}: one bump per day`);
-    assert.match(body, /learning_progress[\s\S]*completed_at >= v_day_start/, name);
-    assert.match(body, /sum\(sessions\.credited_ms\)[\s\S]*< 60000/, name);
-    assert.match(body, /target must equal auth\.uid\(\)/, name);
+  // This migration's version: one bump per day, and only with a lesson or a minute of study.
+  {
+    const body = fnBody(migration, 'touch_user_streak');
+    assert.match(migration, /create or replace function public\.touch_user_streak\(p_user_id uuid\)\nreturns table\(streak int, last_date date\)/);
+    assert.match(body, /if v_cur_last = v_today then\s+return query select v_cur_streak, v_cur_last;/, 'one bump per day');
+    assert.match(body, /learning_progress[\s\S]*completed_at >= v_day_start/);
+    assert.match(body, /sum\(sessions\.credited_ms\)[\s\S]*< 60000/);
+    assert.match(body, /target must equal auth\.uid\(\)/);
   }
+  // Since v51 (20261219120000_fsrs_streak) schema.sql settles the streak day by day from the
+  // same server-written evidence (tests/fsrs-streak-schema.test.mjs); the signature is unchanged.
+  assert.match(schema, /create or replace function public\.touch_user_streak\(p_user_id uuid\)\nreturns table\(streak int, last_date date\)/);
+  const body = fnBody(schema, 'touch_user_streak');
+  assert.match(body, /target must equal auth\.uid\(\)/);
+  assert.match(body, /perform public\.settle_user_streak\(v_target, v_today\);/);
+  const evidence = fnBody(schema, 'streak_day_evidence');
+  assert.match(evidence, /learning_progress[\s\S]*completed_at >= v_start/);
+  assert.match(evidence, /v_ms >= 60000/);
   // set_lesson_completion calls it, so it has to exist first in a fresh apply.
   assert.ok(schema.indexOf('function public.touch_user_streak(') < schema.indexOf('function public.set_lesson_completion('));
 });

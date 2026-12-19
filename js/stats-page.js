@@ -5,9 +5,13 @@
 import { learningState } from './learning-state.js';
 import { activityLog } from './activity-log.js';
 import {
-  HEATMAP_WEEKS, SKILL_ORDER, TREND_WEEKS, activeStreak, buildHeatmap, dailySeries, recentAccuracy, reviewForecast, weeklyBuckets,
+  HEATMAP_WEEKS, SKILL_ORDER, TREND_WEEKS, buildHeatmap, dailySeries, recentAccuracy, weeklyBuckets,
 } from './study-stats.js';
 import { dayKey, longDate, shortDate, weekdayLong, weekdayShort } from './local-days.js';
+import { getSettings } from './store.js';
+import { averageRecall, normalizeScheduler, planReviewLoad, plannedForecast } from './review-load.js';
+import { currentStreakView } from './streak-view.js';
+import { restDayBadge } from './streak.js';
 
 const SKILL_NAME = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu', other: 'Khác' });
 const SKILL_ABBR = Object.freeze({ kanji: 'HT', vocabulary: 'TV', grammar: 'NP', reading: 'ĐH', listening: 'NH', other: 'Khác' });
@@ -189,20 +193,29 @@ function forecastLabel(day, index) {
   return { top: weekdayShort(day), bottom: shortDate(day) };
 }
 
-function renderForecast(forecast) {
+function renderForecast(forecast, { plan, recall, scheduler }) {
   const total = forecast.reduce((sum, day) => sum + day.count, 0);
   const max = Math.max(1, ...forecast.map((day) => day.count));
   const peak = forecast.reduce((best, day) => (day.count > best.count ? day : best), forecast[0]);
-  const summary = total
-    ? `${total} mục đến hạn trong 7 ngày (hôm nay ${forecast[0].count}, gồm cả mục quá hạn); ngày nhiều nhất là ${weekdayLong(peak.day)} ${shortDate(peak.day)} với ${peak.count} mục.`
-    : 'Không có mục nào đến hạn ôn trong 7 ngày tới.';
+  const parts = [];
+  if (total) {
+    parts.push(peak.count > forecast[0].count
+      ? `${total} mục ôn theo kế hoạch trong 7 ngày (hôm nay ${forecast[0].count}); ngày nhiều nhất là ${weekdayLong(peak.day)} ${shortDate(peak.day)} với ${peak.count} mục.`
+      : `${total} mục ôn theo kế hoạch trong 7 ngày, hôm nay ${forecast[0].count} mục.`);
+  }
+  else parts.push('Không có mục nào cần ôn trong 7 ngày tới.');
+  if (plan.spread) parts.push(`Có ${plan.backlog} mục tồn từ trước, được chia khoảng ${plan.perDay} mục mỗi ngày trong ${plan.daysToClear} ngày.`);
+  else if (plan.deferred.length) parts.push(`${plan.deferred.length} mục vượt giới hạn ${scheduler.reviewsPerDay} mục mỗi ngày được dời sang các ngày sau.`);
+  const recallText = recall == null ? '' : `Ước tính bạn còn nhớ khoảng ${Math.round(recall * 100)}% các mục đã học (mục tiêu ${Math.round(scheduler.retention * 100)}%).`;
+  const summary = parts.join(' ');
   return `
     <section class="stats-section" aria-labelledby="stats-forecast-title">
       <header class="stats-section__head">
         <h2 id="stats-forecast-title">Lịch ôn 7 ngày tới</h2>
-        <p class="stats-section__summary">${escapeHtml(summary)}</p>
+        <p class="stats-section__summary" data-stats-forecast-summary>${escapeHtml(summary)}</p>
+        ${scheduler.fsrs && recallText ? `<p class="stats-section__summary stats-recall" data-stats-recall>${escapeHtml(recallText)}</p>` : ''}
       </header>
-      ${total ? `<ol class="forecast" aria-label="Số mục đến hạn ôn mỗi ngày">
+      ${total ? `<ol class="forecast" aria-label="Số mục ôn theo kế hoạch mỗi ngày">
         ${forecast.map((day, index) => {
           const label = forecastLabel(day.day, index);
           return `<li class="forecast__day${index === 0 ? ' is-today' : ''}" data-bar="${Math.round((day.count / max) * 100)}">
@@ -213,7 +226,7 @@ function renderForecast(forecast) {
           </li>`;
         }).join('')}
       </ol>` : ''}
-      ${forecast[0].count ? '<a class="complete-modal-btn stats-forecast__cta" href="#/review">Ôn các mục hôm nay</a>' : ''}
+      ${forecast[0].count ? '<a class="complete-modal-btn stats-forecast__cta" href="#/session">Ôn các mục hôm nay</a>' : ''}
     </section>`;
 }
 
@@ -263,9 +276,12 @@ export function renderStatsPage(root) {
   const series = dailySeries(log, reviews, { now, days: HEATMAP_WEEKS * 7 });
   const heatmap = buildHeatmap(series, { now, weeks: HEATMAP_WEEKS });
   const buckets = weeklyBuckets(series, { now, weeks: TREND_WEEKS });
-  const forecast = reviewForecast(reviews, { now });
+  const scheduler = normalizeScheduler(getSettings().scheduler);
+  const forecast = plannedForecast(reviews, { now, settings: scheduler });
+  const plan = planReviewLoad(reviews, { now, settings: scheduler });
+  const recall = averageRecall(reviews, now);
   const accuracy = recentAccuracy(series, 30);
-  const streak = activeStreak(series, now);
+  const streakView = currentStreakView(now);
   const estimated = series.some((day) => day.estimated);
   const { totals } = heatmap;
 
@@ -279,7 +295,7 @@ export function renderStatsPage(root) {
       </header>
       <dl class="stats-summary">
         <div><dt>Ngày có học</dt><dd>${totals.activeDays}<small>/${totals.days}</small></dd></div>
-        <div><dt>Chuỗi ngày học</dt><dd>${streak}<small> ngày</small></dd></div>
+        <div class="stats-summary__streak"><dt>Chuỗi ngày học</dt><dd><span data-streak-value>${streakView.value}</span><small> ngày</small> <small class="streak-note" data-streak-note${streakView.note ? '' : ' hidden'}>${streakView.note ? `· ${escapeHtml(streakView.note)}` : ''}</small><span data-streak-rest-slot>${restDayBadge(streakView)}</span></dd></div>
         <div><dt>Thời gian học</dt><dd>${escapeHtml(formatDuration(totals.minutes))}</dd></div>
         <div><dt>Đúng · 30 ngày</dt><dd>${accuracy.accuracy == null ? '—' : `${accuracy.accuracy}%`}${accuracy.answered ? `<small> ${accuracy.answered} câu</small>` : ''}</dd></div>
       </dl>
@@ -289,7 +305,7 @@ export function renderStatsPage(root) {
         ${renderAccuracy(buckets)}
       </div>
       ${renderWeeklyTable(buckets)}
-      ${renderForecast(forecast)}
+      ${renderForecast(forecast, { plan, recall, scheduler })}
       <p class="stats-note">Số liệu ghi trên thiết bị này từ ${escapeHtml(longDate(log.since))}${estimated ? '. Những ngày trước đó (đánh dấu * hoặc ô viền chấm) được ước tính từ lần trả lời gần nhất của từng câu, nên có thể thiếu' : ''}. Thời gian học chỉ tính khi trang bài học, ôn tập, thi thử hoặc gia sư đang mở và bạn đang thao tác.</p>
     </article>`;
   applyBars(root);
