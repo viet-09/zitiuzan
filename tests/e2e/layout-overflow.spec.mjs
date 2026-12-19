@@ -15,6 +15,16 @@ const ROUTES = [
   { name: 'onboarding', mode: 'fresh', path: '/', ready: '#onboarding' },
   { name: 'dashboard', mode: 'account', path: '/', ready: '#learning-hub-title' },
   { name: 'curriculum', mode: 'account', path: '/#/curriculum', ready: '.curriculum-browser' },
+  { name: 'curriculum lesson search', mode: 'account', path: '/#/curriculum', ready: '.curriculum-browser', then: async (page) => {
+    await page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' }).fill('ngữ pháp');
+    await expect(page.locator('.search-result-grid .plan-item').first()).toBeVisible();
+  } },
+  { name: 'dashboard settings + offline', mode: 'account', path: '/', ready: '#learning-hub-title', then: async (page) => {
+    await page.locator('.session-settings summary').click();
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+    await expect(page.locator('[data-network-status]')).toBeVisible();
+  } },
+  { name: 'mistake notebook', mode: 'account', path: '/#/mistakes', ready: '#app .notebook' },
   { name: 'review', mode: 'account', path: '/#/review', ready: '.review-session' },
   { name: 'session', mode: 'account', path: '/#/session', ready: '[data-route-heading]' },
   { name: 'placement', mode: 'account', path: '/#/placement', ready: '#app .review-session' },

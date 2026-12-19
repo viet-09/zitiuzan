@@ -70,9 +70,10 @@ async function paint(el) {
       ${user ? `<p class="profile-page__email">${escapeHtml(user.email || '')}</p>` : ''}
     </header>
     <div class="profile-page__actions">
+      <a class="study-btn" href="#/stats">Thống kê học tập</a>
       <a class="study-btn" href="#/leaderboard">Xếp hạng</a>
       <button type="button" class="study-btn" data-action="edit-profile">Chỉnh tên / ảnh đại diện</button>
-      <button type="button" class="study-btn" data-action="${user ? 'sign-out' : 'sign-in'}">${user ? 'Đăng xuất' : 'Đăng nhập bằng Google để đồng bộ'}</button>
+      <button type="button" class="study-btn${user ? ' profile-page__signout' : ''}" data-action="${user ? 'sign-out' : 'sign-in'}">${user ? 'Đăng xuất' : 'Đăng nhập bằng Google để đồng bộ'}</button>
     </div>
 
     <section class="pet-customizer" aria-labelledby="pet-customizer-heading">

@@ -20,8 +20,13 @@ test('finishing every practice question records the lesson as done', () => {
   // finished, so the toolbar is patched in place instead.
   const fn = /async function maybeAutoComplete[\s\S]*?\n}/.exec(lesson)?.[0] ?? '';
   assert.doesNotMatch(fn, /\bpaint\(\)/);
-  assert.match(fn, /button\.classList\.add\('is-done'\)/);
+  // v50: every completion control (toolbar + Kết thúc bài) is patched by paintCompletion.
+  assert.match(fn, /paintCompletion\(scope, true\)/);
   assert.match(fn, /announceLessonCompleted/);
+  const painter = /function paintCompletion[\s\S]*?\n}/.exec(lesson)?.[0] ?? '';
+  assert.match(painter, /classList\.toggle\('is-done', done\)/);
+  assert.match(painter, /setAttribute\('aria-pressed', String\(done\)\)/);
+  assert.doesNotMatch(painter, /innerHTML = pageHtml|\bpaint\(\)/);
 });
 
 test('the automatic path can only ever mark a lesson done, never undo it', () => {

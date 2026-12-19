@@ -6,6 +6,8 @@
 //   · Listening: each listening track that appears gets the practice bar
 //     (js/listening-tools.js).
 //   · Quick search: Ctrl/⌘ K, "/" or the masthead button (js/quick-search.js).
+//   · Network: a quiet "Ngoại tuyến" mark in the masthead while the device is offline
+//     (lessons already opened keep working; progress syncs when the connection is back).
 //   · Keyboard: "?" lists the shortcuts; on a lesson page 1–9 answer the question in view
 //     and Enter checks it or moves on to the next one.
 
@@ -214,6 +216,44 @@ function showLearnedToast() {
   setTimeout(() => toast.remove(), 6000);
 }
 
+// --- network ----------------------------------------------------------------------
+
+/** Show or clear the masthead's offline mark; `announce` says it out loud on a change. */
+export function paintNetworkStatus({ online = navigator.onLine !== false, announce = false } = {}) {
+  const bar = document.querySelector('.masthead-bar');
+  document.documentElement.toggleAttribute('data-offline', !online);
+  let mark = document.querySelector('[data-network-status]');
+  if (!bar) return;
+  clearTimeout(paintNetworkStatus.timer);
+  if (!mark) {
+    mark = document.createElement('span');
+    mark.className = 'network-status';
+    mark.dataset.networkStatus = '';
+    mark.setAttribute('role', 'status');
+    bar.insertBefore(mark, bar.querySelector('.masthead-date'));
+  }
+  if (!online) {
+    document.documentElement.setAttribute('data-network-mark', '');
+    mark.hidden = false;
+    mark.innerHTML = '<span class="network-status__dot" aria-hidden="true"></span>Ngoại tuyến<span class="sr-only">: bài đã mở vẫn học được, tiến độ sẽ đồng bộ khi có mạng.</span>';
+    mark.title = 'Bài đã mở vẫn học được; tiến độ sẽ đồng bộ khi có mạng.';
+  } else if (announce) {
+    // Back online: say so briefly, then step aside.
+    document.documentElement.setAttribute('data-network-mark', '');
+    mark.hidden = false;
+    mark.classList.add('is-back');
+    mark.innerHTML = '<span class="network-status__dot" aria-hidden="true"></span>Đã có mạng<span class="sr-only">, đang đồng bộ tiến độ.</span>';
+    mark.removeAttribute('title');
+    paintNetworkStatus.timer = setTimeout(() => { document.documentElement.removeAttribute('data-network-mark'); mark.hidden = true; mark.classList.remove('is-back'); mark.textContent = ''; }, 3000);
+    return;
+  } else {
+    document.documentElement.removeAttribute('data-network-mark');
+    mark.hidden = true;
+    mark.textContent = '';
+  }
+  mark.classList.remove('is-back');
+}
+
 export function installLearningFeatures() {
   if (installed || typeof window === 'undefined') return;
   installed = true;
@@ -232,6 +272,9 @@ export function installLearningFeatures() {
       void openShortcutHelp({ trigger: help });
     }
   });
+  window.addEventListener('offline', () => paintNetworkStatus({ online: false, announce: true }));
+  window.addEventListener('online', () => paintNetworkStatus({ online: true, announce: true }));
+  if (navigator.onLine === false) paintNetworkStatus({ online: false });
   window.addEventListener(ROUTE_CHANGED_EVENT, () => {
     listening?.then((module) => module.resetListening()).catch(() => {});
   });

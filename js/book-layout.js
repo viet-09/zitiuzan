@@ -139,6 +139,20 @@ export function readingIntro(content) {
   return linesOf(withoutAnswerPage(content?.intro)).filter((line) => !headingParts(line).label).join('\n');
 }
 
+/**
+ * The reading unit's motto is the book's Japanese line followed by its English
+ * one ("家賃は…考えよう You should include…"). Marked up as one lang="ja"
+ * paragraph, the English was set in the Japanese face; split it into its own
+ * "EN ·" line like every other English gloss (COPY_GLOSSARY).
+ */
+export function splitBilingualIntro(text) {
+  const [first = '', ...rest] = String(text || '').split('\n');
+  const match = first.match(/^(.*?[^\x00-\x7F].*?)\s+((?:Let's|[A-Z][a-z]+)\s.*)$/);
+  return match
+    ? { ja: match[1].trim(), en: match[2].trim(), rest: rest.join('\n') }
+    : { ja: first, en: '', rest: rest.join('\n') };
+}
+
 /** The 練習 question as printed. Weeks 3 and 4 store its conversation as a passage of its own. */
 function practiceQuestion(question, storedConversation) {
   const [instruction = '', ...own] = linesOf(withoutAnswerPage(question.prompt));
