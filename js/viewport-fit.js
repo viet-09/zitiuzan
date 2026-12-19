@@ -10,6 +10,8 @@
 import { ROUTE_CHANGED_EVENT } from './router.js';
 
 const MIN_HEIGHT = 280;
+/** Routes whose layout reads --app-viewport-height (.chat-wrap). */
+const CHAT_ROUTES = new Set(['tutor', 'voice']);
 
 function readBottomNavHeight(root) {
   // On installed iPhones the fixed navigation includes the Home Indicator
@@ -31,13 +33,22 @@ function readBottomNavHeight(root) {
  */
 export function mountAppViewportFit(app) {
   const root = document.documentElement;
+  let written = '';
   const measure = () => {
     if (!app?.isConnected) return;
+    // Only the conversation pages read the value. Measuring forces a layout of
+    // the page just rendered, so every other route skips it; entering a chat
+    // route measures (ROUTE_CHANGED_EVENT) before the browser paints it.
+    if (!CHAT_ROUTES.has(root.dataset.route)) return;
     // getBoundingClientRect is viewport-relative, so add the scroll offset to
     // get the distance from the top of the document to #app.
     const top = app.getBoundingClientRect().top + window.scrollY;
     const available = window.innerHeight - top - readBottomNavHeight(root);
-    root.style.setProperty('--app-viewport-height', `${Math.max(MIN_HEIGHT, Math.round(available))}px`);
+    const value = `${Math.max(MIN_HEIGHT, Math.round(available))}px`;
+    // A custom property on <html> restyles the whole document; skip a no-op write.
+    if (value === written) return;
+    written = value;
+    root.style.setProperty('--app-viewport-height', value);
   };
 
   // The masthead reflows with the viewport (its title is clamp()-sized) and

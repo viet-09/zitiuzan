@@ -1,0 +1,113 @@
+// Phone and tablet layout: no route may scroll sideways, and the sign-in gate
+// must not shift while it settles (fonts, the preview bar, the fox).
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import { setUp } from './support/fixture-account.mjs';
+
+test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
+
+const lessons = JSON.parse(fs.readFileSync('data/lessons.json', 'utf8'))
+  .categories.flatMap((category) => category.weeks.flatMap((week) => week.lessons.map((lesson) => lesson.id)));
+
+const ROUTES = [
+  { name: 'sign-in gate', mode: 'gate', path: '/', ready: '.auth-modal__card' },
+  { name: 'preview dashboard', mode: 'preview', path: '/', ready: '.preview-bar' },
+  { name: 'onboarding', mode: 'fresh', path: '/', ready: '#onboarding' },
+  { name: 'dashboard', mode: 'account', path: '/', ready: '#learning-hub-title' },
+  { name: 'curriculum', mode: 'account', path: '/#/curriculum', ready: '.curriculum-browser' },
+  { name: 'review', mode: 'account', path: '/#/review', ready: '.review-session' },
+  { name: 'session', mode: 'account', path: '/#/session', ready: '[data-route-heading]' },
+  { name: 'placement', mode: 'account', path: '/#/placement', ready: '#app .review-session' },
+  { name: 'stats', mode: 'account', path: '/#/stats', ready: '[data-route-heading]' },
+  { name: 'exam picker', mode: 'account', path: '/#/exam', ready: '[data-action="pick-exam"]' },
+  { name: 'exam sitting', mode: 'account', path: '/#/exam', ready: '[data-action="pick-exam"]', then: async (page) => {
+    await page.locator('[data-action="pick-exam"]').first().click();
+    await expect(page.locator('.exam-tracker')).toBeVisible();
+  } },
+  { name: 'tutor', mode: 'account', path: '/#/tutor', ready: '[data-route-heading]' },
+  { name: 'voice', mode: 'account', path: '/#/voice', ready: '[data-route-heading]' },
+  { name: 'profile', mode: 'account', path: '/#/profile', ready: '[data-action="edit-profile"]' },
+  { name: 'leaderboard', mode: 'account', path: '/#/leaderboard', ready: '.lb-table tbody tr' },
+  { name: 'preview account page', mode: 'preview', path: '/#/stats', ready: '.account-required' },
+];
+
+/** How far the page scrolls sideways, and the widest offenders when it does. */
+async function sidewaysOverflow(page) {
+  return page.evaluate(() => {
+    const scroller = document.scrollingElement;
+    const overflow = scroller.scrollWidth - window.innerWidth;
+    if (overflow <= 0) return { overflow, offenders: [] };
+    const offenders = [...document.querySelectorAll('body *')]
+      .filter((element) => {
+        const box = element.getBoundingClientRect();
+        if (!box.width || box.right <= window.innerWidth + 1) return false;
+        for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+          const style = getComputedStyle(parent);
+          if (/(auto|scroll|hidden|clip)/.test(style.overflowX)) return false;
+        }
+        return getComputedStyle(element).position !== 'fixed';
+      })
+      .slice(0, 6)
+      .map((element) => `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}.${[...element.classList].join('.')} right=${Math.round(element.getBoundingClientRect().right)}`);
+    return { overflow, offenders };
+  });
+}
+
+for (const width of [360, 768]) {
+  test(`no route scrolls sideways at ${width}px`, async ({ browser }) => {
+    test.setTimeout(150_000);
+    const failures = [];
+    for (const mode of ['gate', 'preview', 'fresh', 'account']) {
+      // Each state starts from an empty browser profile.
+      const context = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      await setUp(page, mode);
+      for (const route of ROUTES.filter((entry) => entry.mode === mode)) {
+        await page.goto('about:blank');
+        await page.goto(route.path);
+        await expect(page.locator(route.ready).first()).toBeAttached();
+        if (route.then) await route.then(page);
+        await page.waitForTimeout(150);
+        const { overflow, offenders } = await sidewaysOverflow(page);
+        if (overflow > 0) failures.push(`${route.name}: ${overflow}px wider than the viewport\n    ${offenders.join('\n    ')}`);
+      }
+      await context.close();
+    }
+    expect(failures, failures.join('\n')).toEqual([]);
+  });
+}
+
+test('no lesson scrolls sideways on a 360px phone', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await setUp(page, 'account');
+  await page.goto('/#/curriculum');
+  await expect(page.locator('.curriculum-browser')).toBeVisible();
+  const failures = [];
+  for (const id of lessons) {
+    // Mark what is on screen, then wait for the next lesson to replace it.
+    await page.evaluate((lessonId) => {
+      document.querySelector('#app > *')?.setAttribute('data-stale', '');
+      location.hash = `#/lesson/${lessonId}`;
+    }, id);
+    await page.locator('#app > .lesson-page:not([data-stale])').waitFor({ state: 'attached' });
+    const { overflow, offenders } = await sidewaysOverflow(page);
+    if (overflow > 0) failures.push(`${id}: ${overflow}px\n    ${offenders.join('\n    ')}`);
+  }
+  expect(failures, failures.join('\n')).toEqual([]);
+});
+
+test('the sign-in gate does not shift while it settles', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    window.__shifts = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__shifts += entry.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  await setUp(page, 'gate');
+  await page.goto('/');
+  await expect(page.getByRole('dialog', { name: 'Bắt đầu học N2' })).toBeVisible();
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => window.__shifts)).toBeLessThan(0.01);
+});

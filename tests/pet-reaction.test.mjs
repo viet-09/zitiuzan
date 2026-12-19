@@ -35,3 +35,28 @@ test('reaction and bubble timers clear whatever node is mounted now', () => {
   assert.match(render, /clearTimeout\(statusTimer\)/);
   assert.match(render, /clearTimeout\(reactionTimer\)/);
 });
+
+test('the corner companion waits for the page to load and go idle before fetching its art', async () => {
+  const { waitForFirstScreen } = await import('../js/pet.js');
+  const events = [];
+  const listeners = {};
+  const win = {
+    document: { readyState: 'loading' },
+    addEventListener: (type, callback) => { listeners[type] = callback; },
+    requestIdleCallback: (callback, options) => { events.push(`idle(${options.timeout})`); queueMicrotask(callback); },
+  };
+  let settled = false;
+  const waiting = waitForFirstScreen(win).then(() => { settled = true; });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(settled, false, 'nothing before the load event');
+  listeners.load();
+  await waiting;
+  assert.deepEqual(events, ['idle(1500)']);
+
+  // Already loaded, no idle callback (Safari): a short timer instead.
+  const timers = [];
+  await waitForFirstScreen({ document: { readyState: 'complete' }, setTimeout: (callback, ms) => { timers.push(ms); callback(); } });
+  assert.deepEqual(timers, [200]);
+  // No window at all (tests, workers): resolves at once.
+  await waitForFirstScreen(null);
+});

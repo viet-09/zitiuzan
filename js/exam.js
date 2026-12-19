@@ -686,7 +686,7 @@ function renderTracker(visibleSections) {
 
   return `
     <aside class="exam-tracker" aria-label="Theo dõi câu đã làm">
-      <h4 class="exam-tracker-title">Theo dõi</h4>
+      <h3 class="exam-tracker-title">Theo dõi</h3>
       <div class="exam-tracker-grid">${cells}</div>
     </aside>`;
 }

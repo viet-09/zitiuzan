@@ -13,6 +13,7 @@ import {
   getClipOffsets,
   getPetFramePosition,
   isPetClipLooping,
+  petRigStyle,
 } from '../js/pet-motion.js';
 
 import { ATLAS_SLOTS, PET_SOURCE_LAYOUT } from '../scripts/lib/pet-sprite-slicer.mjs';
@@ -130,4 +131,21 @@ test('the rig adds sub-frame lift and breath so short clips still read as motion
 
   const cheerLift = Array.from({ length: 40 }, (_, index) => getClipOffsets('cheer', index * 20).bob);
   assert.ok(Math.min(...cheerLift) < Math.min(...walkLift), 'celebrating hops higher than walking');
+});
+
+test('the rig is written in visible steps, so a resting pet changes nothing between frames', () => {
+  assert.deepEqual(petRigStyle({ bob: -0.06, tilt: -0.02, stretch: 1.0004, squash: 0.9996 }), {
+    '--pet-bob': '0.00px', '--pet-tilt': '0.0deg', '--pet-stretch': '1.000', '--pet-squash': '1.000',
+  });
+  assert.equal(petRigStyle({ bob: -1.13 })['--pet-bob'], '-1.25px');
+  assert.equal(petRigStyle({ tilt: 2.96 })['--pet-tilt'], '3.0deg');
+  assert.equal(petRigStyle({ stretch: 1.0161 })['--pet-stretch'], '1.016');
+
+  // An idle second at 30 writes a second: only a few distinct values, so few style updates.
+  const idle = new Set(Array.from({ length: 30 }, (_, index) => JSON.stringify(petRigStyle(getClipOffsets('idle', index * 33)))));
+  assert.ok(idle.size <= 16, `idle rig changed ${idle.size} times in a second`);
+
+  // Big motion still moves: a hop reaches its full height in quarter pixels.
+  const cheer = Array.from({ length: 60 }, (_, index) => parseFloat(petRigStyle(getClipOffsets('cheer', index * 20))['--pet-bob']));
+  assert.ok(Math.min(...cheer) <= -6.5);
 });

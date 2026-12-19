@@ -275,6 +275,26 @@ export function announceLessonCompleted(detail = {}) {
 }
 
 /**
+ * Resolves once `win` has loaded and then gone idle (at most 1.5 s past load).
+ * The corner companion is decoration: its sprite sheet (~130 KB) and motion
+ * code wait for this, so on a slow phone they do not compete with the app's
+ * own modules and lesson index for the first screen.
+ */
+export function waitForFirstScreen(win) {
+  return new Promise((resolve) => {
+    if (!win?.document) { resolve(); return; }
+    const idle = () => {
+      if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(() => resolve(), { timeout: 1500 });
+      else win.setTimeout(resolve, 200);
+    };
+    if (win.document.readyState === 'complete') idle();
+    else win.addEventListener('load', idle, { once: true });
+  });
+}
+let firstScreenSettled = null;
+const afterFirstScreen = () => (firstScreenSettled ||= waitForFirstScreen(typeof window === 'undefined' ? null : window));
+
+/**
  * Mount the corner pet and optional accessible selectors. Returns a controller
  * with update/react/destroy methods for dashboard and lesson-completion wiring.
  */
@@ -288,6 +308,8 @@ export function mountPet(target, options = {}) {
   mount.className = 'streak-pet-mount';
   mount.dataset.petMount = String(sequence);
   host.appendChild(mount);
+  // css/styles.css holds back the sprite sheet until this is set.
+  afterFirstScreen().then(() => { mount.dataset.artReady = 'true'; });
 
   let streak = safeStreak(options.streak);
   let preferences = getPetPreferences();
@@ -316,7 +338,7 @@ export function mountPet(target, options = {}) {
     const tier = getPetTier(streak);
     const type = lookup(PET_TYPES, preferences.petType);
     mount.innerHTML = `
-      <div class="pet-widget" data-pet-type="${escapeHtml(type.id)}" data-tier="${escapeHtml(tier.id)}" data-mood="${escapeHtml(coach.mood)}" data-evolution="${escapeHtml(coach.evolution.id)}" data-reaction="">
+      <aside class="pet-widget" aria-label="Bạn đồng hành học tập" data-pet-type="${escapeHtml(type.id)}" data-tier="${escapeHtml(tier.id)}" data-mood="${escapeHtml(coach.mood)}" data-evolution="${escapeHtml(coach.evolution.id)}" data-reaction="">
         <p id="${statusId}" class="pet-widget__bubble" role="status" aria-live="polite"></p>
         <section id="${panelId}" class="pet-coach-panel" role="region" aria-label="Nhiệm vụ của bạn đồng hành"${panelOpen ? '' : ' hidden'}>
           <p class="pet-coach-panel__eyebrow">${escapeHtml(coach.moodLabel)} · ${escapeHtml(coach.evolution.label)}</p>
@@ -337,10 +359,10 @@ export function mountPet(target, options = {}) {
             <span aria-hidden="true">!</span>
           </button>
         </div>
-      </div>`;
+      </aside>`;
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
-    import('./pet-companion.js?v=48').then(({ mountPetCompanion }) => {
+    afterFirstScreen().then(() => import('./pet-companion.js?v=48')).then(({ mountPetCompanion }) => {
       if (destroyed || loadToken !== companionLoadToken || !companionHost?.isConnected) return;
       petCompanionController = mountPetCompanion(companionHost, {
         mount,

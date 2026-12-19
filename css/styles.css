@@ -14,6 +14,103 @@
    New (Japanese). See docs/DESIGN_TYPO.md for the full spec this implements.
    ========================================================================== */
 
+/* ---------- Metric-matched fallback faces ----------
+   The web fonts arrive after first paint (font-display: swap, js/boot.js).
+   Until then, or offline, text is set in a local font scaled and given the
+   web font's vertical metrics, so the swap moves almost nothing (CLS).
+   Values: average Latin width and ascent/descent of each family, from
+   @capsizecss/metrics: size-adjust = web x-width / local x-width,
+   ascent-override = web ascent / (em * size-adjust). The Japanese faces keep
+   1em glyphs and only take Zen Kaku Gothic New's line box. */
+@font-face {
+    font-family: 'Space Grotesk Fallback';
+    src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Helvetica Neue'), local('Helvetica'), local('Roboto'), local('Segoe UI');
+    font-weight: 400;
+    size-adjust: 109.7%;
+    ascent-override: 89.7%;
+    descent-override: 26.6%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Space Grotesk Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Helvetica Neue Bold'), local('HelveticaNeue-Bold'), local('Helvetica Bold'), local('Roboto Bold'), local('Roboto-Bold'), local('Segoe UI Bold');
+    font-weight: 700;
+    size-adjust: 109.7%;
+    ascent-override: 89.7%;
+    descent-override: 26.6%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Fraunces Fallback';
+    src: local('Georgia');
+    font-weight: 400;
+    size-adjust: 105.2%;
+    ascent-override: 93%;
+    descent-override: 24.2%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Fraunces Fallback';
+    src: local('Georgia Bold'), local('Georgia-Bold');
+    font-weight: 700;
+    size-adjust: 105.2%;
+    ascent-override: 93%;
+    descent-override: 24.2%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Fraunces Fallback Serif';
+    src: local('Noto Serif'), local('NotoSerif-Regular');
+    font-weight: 400;
+    size-adjust: 97.5%;
+    ascent-override: 100.3%;
+    descent-override: 26.2%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Fraunces Fallback Serif';
+    src: local('Noto Serif Bold'), local('NotoSerif-Bold');
+    font-weight: 700;
+    size-adjust: 97.5%;
+    ascent-override: 100.3%;
+    descent-override: 26.2%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Fraunces Fallback Times';
+    src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif'), local('LiberationSerif');
+    font-weight: 400;
+    size-adjust: 115.5%;
+    ascent-override: 84.7%;
+    descent-override: 22.1%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Fraunces Fallback Times';
+    src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'), local('LiberationSerif-Bold');
+    font-weight: 700;
+    size-adjust: 115.5%;
+    ascent-override: 84.7%;
+    descent-override: 22.1%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Zen Kaku Gothic New Fallback';
+    src: local('Hiragino Kaku Gothic ProN'), local('HiraKakuProN-W3'), local('Hiragino Sans'), local('HiraginoSans-W3'), local('Yu Gothic Medium'), local('YuGothic-Medium'), local('Yu Gothic'), local('Meiryo'), local('Noto Sans CJK JP'), local('NotoSansCJKjp-Regular'), local('Noto Sans JP'), local('IPAGothic');
+    font-weight: 400;
+    ascent-override: 116%;
+    descent-override: 28.8%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Zen Kaku Gothic New Fallback';
+    src: local('Hiragino Kaku Gothic ProN W6'), local('HiraKakuProN-W6'), local('Hiragino Sans W6'), local('HiraginoSans-W6'), local('Yu Gothic Bold'), local('YuGothic-Bold'), local('Meiryo Bold'), local('Meiryo-Bold'), local('Noto Sans CJK JP Bold'), local('NotoSansCJKjp-Bold'), local('Noto Sans JP Bold'), local('IPAGothic');
+    font-weight: 700;
+    ascent-override: 116%;
+    descent-override: 28.8%;
+    line-gap-override: 0%;
+}
+
 /* ---------- Design tokens ---------- */
 :root {
     --bg-page: #F6F3EC;
@@ -56,10 +153,10 @@
 
     /* Until the web fonts arrive (or where they never do), the system serif and
        sans carry Latin and Vietnamese, and the system Japanese gothic the kana/kanji. */
-    --font-display: 'Fraunces', 'Zen Kaku Gothic New', Georgia, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', YuGothic, Meiryo, 'Noto Sans JP', serif;
-    --font-serif: 'Fraunces', 'Zen Kaku Gothic New', Georgia, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', YuGothic, Meiryo, 'Noto Sans JP', serif;
-    --font-jp: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', YuGothic, Meiryo, 'Noto Sans JP', 'Fraunces', sans-serif;
-    --font-sans: 'Space Grotesk', 'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', YuGothic, Meiryo, 'Noto Sans JP', sans-serif;
+    --font-display: 'Fraunces', 'Fraunces Fallback', 'Fraunces Fallback Serif', 'Fraunces Fallback Times', 'Zen Kaku Gothic New', 'Zen Kaku Gothic New Fallback', Georgia, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', YuGothic, Meiryo, 'Noto Sans JP', serif;
+    --font-serif: var(--font-display);
+    --font-jp: 'Zen Kaku Gothic New', 'Zen Kaku Gothic New Fallback', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', YuGothic, Meiryo, 'Noto Sans JP', 'Fraunces', sans-serif;
+    --font-sans: 'Space Grotesk', 'Space Grotesk Fallback', 'Zen Kaku Gothic New', 'Zen Kaku Gothic New Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', YuGothic, Meiryo, 'Noto Sans JP', sans-serif;
 
     --shadow-subtle: 0 1px 0 var(--border-color);
     --shadow-card: 0 2px 0 var(--border-color);
@@ -294,21 +391,6 @@ a {
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--text-muted);
-}
-
-.progress-bar-container {
-    width: 100%;
-    height: 3px;
-    background: var(--border-color);
-    margin-top: 12px;
-    overflow: hidden;
-}
-
-.progress-bar-fill {
-    height: 100%;
-    background: var(--text-primary);
-    width: 0%;
-    transition: width 0.4s ease;
 }
 
 /* ---------- Category filter tabs ---------- */
@@ -941,10 +1023,6 @@ body.furigana-off rt {
     margin-bottom: 10px;
 }
 
-.grammar-explain {
-    margin-bottom: 4px;
-}
-
 .lesson-notes {
     margin-top: 16px;
     padding: 12px 14px;
@@ -1083,7 +1161,6 @@ body.furigana-off rt {
 .kanji-reading-label {
     margin-right: 7px;
     font-weight: 700;
-    opacity: 0.75;
 }
 
 .kanji-reading-value {
@@ -1105,12 +1182,6 @@ body.furigana-off rt {
 .kanji-on {
     border-color: var(--cat-kanji);
     color: var(--cat-kanji);
-}
-
-.kanji-meaning {
-    color: var(--text-muted);
-    font-size: 14px;
-    margin-bottom: 6px;
 }
 
 /* ---------- Reading / listening ---------- */
@@ -1266,25 +1337,6 @@ body.furigana-off rt {
 
 .content-section .quiz-question-price .quiz-q-text {
     font-weight: 600;
-}
-
-.reading-vocab {
-    margin-bottom: 18px;
-}
-
-.reading-vocab-list {
-    list-style: none;
-    padding-left: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.reading-vocab-list li {
-    padding: 8px 12px;
-    background: var(--paper-2);
-    border-radius: var(--radius);
-    font-size: 15px;
 }
 
 /* ---------- Quiz ---------- */
@@ -1480,20 +1532,6 @@ body.furigana-off rt {
 .book-viewer-strip:fullscreen { overflow: auto; max-width: none; background: #2b2925; }
 .book-viewer-strip:fullscreen .book-viewer-page { max-width: 1100px; margin-right: auto; margin-left: auto; }
 
-.book-viewer-status {
-    padding: 24px;
-    text-align: center;
-    color: var(--text-muted);
-}
-
-.quiz-answer {
-    margin-bottom: 6px;
-}
-
-.quiz-explain-vi {
-    color: var(--text-muted);
-}
-
 /* ---------- Empty / loading / error / AI generate ---------- */
 .dash-empty-state {
     text-align: center;
@@ -1512,14 +1550,6 @@ body.furigana-off rt {
     margin-bottom: 16px;
 }
 
-.lesson-loading {
-    font-family: var(--font-sans);
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
-}
-
 .lesson-error {
     color: var(--danger);
     background: var(--accent-red-bg);
@@ -1529,33 +1559,6 @@ body.furigana-off rt {
     font-size: 14px;
     line-height: 1.5;
     margin: 12px 0;
-}
-
-.ai-generate-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 14px 26px;
-    background: var(--accent-red);
-    color: var(--on-accent);
-    border: none;
-    font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    border-radius: var(--radius);
-    cursor: pointer;
-    transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.ai-generate-btn:hover {
-    background: var(--text-primary);
-}
-
-.ai-generate-btn:active {
-    transform: translateY(1px);
 }
 
 .lesson-not-found {
@@ -2159,7 +2162,7 @@ body.furigana-off rt {
 
 /* Settings modal field basics (gemini.js injects most of its own field CSS
    via var() so it inherits the tokens above; this covers the shared shell
-   and any label/input it renders without its own inline <style>). */
+   and any label/input it renders without its own inline \3c style>). */
 .settings-modal .modal-body {
     display: flex;
     flex-direction: column;
@@ -2888,12 +2891,6 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 }
 
 /* --- Lesson illustrations --------------------------------------------- */
-.lesson-images {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin: 12px 0 18px;
-}
 .lesson-image-figure {
     margin: 0;
     max-width: 320px;
@@ -2917,26 +2914,6 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     background: #000;
     cursor: zoom-out;
 }
-.lesson-image-caption {
-    padding: 6px 10px;
-    font-size: 12px;
-    color: var(--text-muted, #6b6357);
-    background: color-mix(in srgb, var(--bg-card) 60%, transparent);
-}
-.lesson-image-page {
-    width: 100%;
-    max-width: 480px;
-    border-radius: 8px;
-    background: var(--paper-2, #f8f4ea);
-    padding: 6px 10px;
-    border: 1px solid rgba(0,0,0,0.06);
-}
-.lesson-image-page summary {
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-}
-.lesson-image-page[open] .lesson-image-figure { max-width: none; }
 
 /* ==========================================================================
    Leaderboard + auth pill (Supabase-backed)
@@ -3413,7 +3390,6 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 }
 
 .learning-hub-head,
-.learning-hub-grid,
 .learning-tools,
 .plan-item,
 .readiness-row {
@@ -3450,8 +3426,6 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 }
 .readiness-score strong { display: block; font: 900 2rem/1 var(--font-display); }
 .readiness-score span { color: var(--text-muted); font: 600 .68rem/1.2 var(--font-sans); text-transform: uppercase; }
-
-.learning-hub-grid { align-items: stretch; gap: 18px; }
 .daily-plan { flex: 1 1 58%; display: grid; gap: 8px; }
 .readiness-card { flex: 1 1 36%; padding: 14px; border: 1px solid var(--border-color); background: var(--bg-card); }
 .readiness-row { display: grid; grid-template-columns: 76px 1fr 36px; gap: 8px; margin: 8px 0; font: 600 .7rem/1 var(--font-sans); }
@@ -3475,20 +3449,6 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 .learning-loop span { color: var(--accent-red); font: 700 .62rem/1 var(--font-sans); letter-spacing: .1em; }
 .learning-loop strong { margin-top: 8px; font: 700 .72rem/1.2 var(--font-sans); text-transform: uppercase; }
 .learning-loop small { margin-top: 5px; color: var(--text-muted); font: 500 .64rem/1.3 var(--font-sans); }
-
-.weakness-focus {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    margin: 0 0 18px;
-    padding: 16px 0;
-    border-top: 1px dashed var(--border-dark);
-    border-bottom: 1px dashed var(--border-dark);
-}
-.weakness-focus h3 { margin: 0; font: 900 clamp(1.2rem, 3vw, 1.75rem)/1.1 var(--font-display); }
-.weakness-focus p:last-child { margin: 6px 0 0; color: var(--text-muted); font-size: .9rem; }
-.weakness-focus__actions { display: flex; flex: 0 0 auto; gap: 8px; }
 .readiness-evidence { margin: 10px 0 0; color: var(--text-muted); font: 600 .68rem/1.4 var(--font-sans); }
 
 .plan-item {
@@ -3563,14 +3523,10 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 .review-result__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 
 @media (max-width: 720px) {
-    .learning-hub-grid { flex-direction: column; }
     .learning-loop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .learning-loop li:nth-child(2n) { border-right: 0; }
     .learning-loop li { border-bottom: 1px solid var(--border-color); }
     .learning-loop li:nth-last-child(-n + 2) { border-bottom: 0; }
-    .weakness-focus { align-items: stretch; flex-direction: column; }
-    .weakness-focus__actions { width: 100%; }
-    .weakness-focus__actions > * { flex: 1; }
     .learning-tools { align-items: stretch; flex-direction: column; }
     .search-result-grid { grid-template-columns: 1fr; }
     .lesson-item { gap: 6px; }
@@ -3605,9 +3561,6 @@ body.modal-open { overflow: hidden; }
 .readiness-row { gap: 6px 8px; margin: 10px 0; }
 .readiness-row small { grid-column: 2 / -1; color: var(--text-muted); font-size: .6rem; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
 .readiness-trends { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-dark); color: var(--text-muted); font: 600 .65rem/1.3 var(--font-sans); }
-.exam-target-field { display: grid; gap: 5px; margin-top: 14px; color: var(--text-primary); font: 700 .68rem/1.3 var(--font-sans); text-transform: uppercase; letter-spacing: .05em; }
-.exam-target-field input { min-height: 40px; padding: 7px 9px; border: 1px solid var(--border-dark); background: var(--bg-page); color: var(--text-primary); font: 500 .8rem/1 var(--font-sans); }
-.exam-target-field small { color: var(--text-muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
 
 .curriculum-overview { margin: 0 0 28px; padding-top: 22px; border-top: 3px solid var(--border-dark); }
 .curriculum-overview__head { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 14px; }
@@ -3735,60 +3688,6 @@ body.modal-open { overflow: hidden; }
     inset: 0;
     pointer-events: none;
 }
-.pet-hit-zone {
-    position: absolute;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    border-radius: 48%;
-    background: transparent;
-    color: var(--text-primary);
-    cursor: pointer;
-    pointer-events: auto;
-    touch-action: manipulation;
-}
-.pet-hit-zone--head { left: 28px; top: 7px; width: 68px; height: 70px; }
-.pet-hit-zone--tail { right: -2px; top: 89px; width: 52px; height: 66px; }
-.pet-hit-zone--paw { left: -3px; top: 43px; width: 50px; height: 58px; }
-.pet-hit-zone::after {
-    position: absolute;
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border: 1px solid color-mix(in srgb, var(--text-primary) 28%, transparent);
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--bg-card) 88%, transparent);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--text-primary) 12%, transparent);
-    font: 800 12px/1 var(--font-sans);
-    opacity: .66;
-    transition: opacity .18s ease, transform .18s ease;
-}
-.pet-hit-zone--head::after { content: '♡'; right: 0; top: 0; }
-.pet-hit-zone--tail::after { content: '↝'; right: 0; bottom: 0; }
-.pet-hit-zone--paw::after { content: '✦'; left: 0; top: 0; }
-.pet-hit-zone::before {
-    content: attr(data-hint);
-    position: absolute;
-    z-index: 3;
-    left: 50%;
-    top: -22px;
-    padding: 4px 7px;
-    border: 1px solid var(--border-dark);
-    background: var(--bg-card);
-    box-shadow: 2px 2px 0 color-mix(in srgb, var(--text-primary) 16%, transparent);
-    font: 700 10px/1 var(--font-sans);
-    white-space: nowrap;
-    opacity: 0;
-    transform: translate(-50%, 4px);
-    transition: opacity .18s ease, transform .18s ease;
-}
-.pet-hit-zone:hover::after,
-.pet-hit-zone:focus-visible::after { opacity: 1; transform: scale(1.12); }
-.pet-hit-zone:hover::before,
-.pet-hit-zone:focus-visible::before { opacity: 1; transform: translate(-50%, 0); }
-.pet-hit-zone:focus-visible,
 .pet-widget__quest-toggle:focus-visible {
     outline: 3px solid var(--accent-red);
     outline-offset: 2px;
@@ -3956,9 +3855,6 @@ body.modal-open { overflow: hidden; }
     .pet-customizer__preview { min-height: 196px; }
     .pet-customizer__preview .pet-figure { width: 124px; height: 184px; }
     #pet-widget-mount { width: 108px; height: 160px; left: 10px; }
-    .pet-hit-zone--head { left: 23px; top: 4px; width: 60px; height: 62px; }
-    .pet-hit-zone--tail { right: -3px; top: 74px; width: 48px; height: 58px; }
-    .pet-hit-zone--paw { left: -4px; top: 36px; width: 46px; height: 52px; }
     .pet-coach-panel {
         left: 0;
         bottom: calc(100% + 12px);
@@ -3984,9 +3880,7 @@ body.modal-open { overflow: hidden; }
 }
 
 @media (forced-colors: active) {
-    .pet-hit-zone::after,
     .pet-widget__quest-toggle { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
-    .pet-hit-zone:focus-visible,
     .pet-widget__quest-toggle:focus-visible { outline-color: Highlight; }
 }
 
@@ -4087,6 +3981,8 @@ body.modal-open { overflow: hidden; }
 .pet-skin-option__copy small { width: fit-content; padding: 2px 5px; border: 1px solid currentColor; color: var(--accent-red); font: 800 .57rem/1.2 var(--font-sans); letter-spacing: .05em; text-transform: uppercase; }
 .pet-skin-option[data-skin-tier='ultimate'] .pet-skin-option__copy small { color: #6951a8; }
 .pet-skin-option[data-skin-tier='mythic'] .pet-skin-option__copy small { color: #a04470; }
+:root[data-theme='dark'] .pet-skin-option[data-skin-tier='ultimate'] .pet-skin-option__copy small { color: #B39CF0; }
+:root[data-theme='dark'] .pet-skin-option[data-skin-tier='mythic'] .pet-skin-option__copy small { color: #E58AB5; }
 .pet-mastery { color: var(--text-muted); font: 500 .78rem/1.45 var(--font-sans); }
 .pet-memory-journal { margin-top: 18px; border-top: 1px dashed var(--border-dark); font: 500 .82rem/1.45 var(--font-sans); }
 .pet-memory-journal summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
@@ -4185,6 +4081,8 @@ body.modal-open { overflow: hidden; }
     transform-origin: center bottom;
     will-change: transform;
 }
+/* The corner companion's sheet loads once the first screen is up (js/pet.js afterFirstScreen). */
+.streak-pet-mount:not([data-art-ready]) .pixel-pet__sprite { background-image: none; }
 .pixel-pet--fox .pixel-pet__sprite {
     width: calc(121px * var(--pet-scale, 1));
     background-image: url('../assets/pets/fox-motion-atlas.webp');
@@ -4584,7 +4482,6 @@ body.modal-open { overflow: hidden; }
 .readiness-evidence { font-size: .78rem; font-weight: 500; line-height: 1.5; }
 .plan-heading,
 .learning-loop-details > summary,
-.exam-target-field,
 .readiness-trends { font-size: .76rem; }
 .mastery-strip span { font-size: .78rem; }
 .review-session__head { font-size: .78rem; }

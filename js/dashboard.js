@@ -144,7 +144,8 @@ export function renderCurriculum(root, categoryId = '') {
   root.innerHTML = `
     <header class="curriculum-page-head"><p class="eyebrow">日本語総まとめ N2</p><h1 class="section-heading" data-route-heading>Giáo trình</h1><p>Chọn kỹ năng và tuần học theo lộ trình của sách.</p></header>
     <section class="stats-bar" id="dash-stats" aria-label="Tiến độ học"></section>
-    <section class="curriculum-browser">
+    <section class="curriculum-browser" aria-labelledby="curriculum-browser-title">
+      <h2 class="sr-only" id="curriculum-browser-title">Bài học theo kỹ năng</h2>
       <div class="category-tabs" id="category-tabs" role="group" aria-label="Lọc theo kỹ năng"></div>
       <div id="dash-main"></div>
     </section>`;

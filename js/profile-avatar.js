@@ -86,7 +86,7 @@ export function renderAvatar(profileValue = DEFAULT_PROFILE, options = {}) {
   const alt = decorative ? '' : sanitizeProfileName(options.alt || profile.name || 'Ảnh đại diện');
 
   if (profile.avatarType === 'upload') {
-    return `<span class="${escapeProfileHtml(className)} profile-avatar--upload"><img src="${escapeProfileHtml(profile.avatarData)}" alt="${escapeProfileHtml(alt)}"></span>`;
+    return `<span class="${escapeProfileHtml(className)} profile-avatar--upload"><img src="${escapeProfileHtml(profile.avatarData)}" alt="${escapeProfileHtml(alt)}" decoding="async"></span>`;
   }
 
   const preset = presetById(profile.avatarData);

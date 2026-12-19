@@ -181,7 +181,7 @@ function boardTemplate({ user, rows }) {
       <h3 class="subheading">Bảng xếp hạng</h3>
       <div class="lb-auth">${authBlock}</div>
     </header>
-    <div class="lb-table-wrap">
+    <div class="lb-table-wrap" tabindex="0" role="region" aria-label="Bảng xếp hạng, cuộn ngang để xem đủ cột">
       <table class="lb-table">
         <thead>
           <tr><th>#</th><th>Học viên</th><th>Hoàn thành</th><th>Tổng giờ học</th><th>Hôm nay</th><th>Streak</th></tr>
