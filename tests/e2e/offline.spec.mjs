@@ -130,7 +130,8 @@ test('a session revoked elsewhere clears the screen but keeps the unsynced queue
     const stored = JSON.parse(localStorage.getItem('n2_sb_session'));
     stored.expires_at = Math.floor(Date.now() / 1000) - 600;
     localStorage.setItem('n2_sb_session', JSON.stringify(stored));
-    document.dispatchEvent(new Event('visibilitychange')); // the tab comes back to the front
+    // Browsers fire visibilitychange with bubbles: true, and supabase-js listens on window.
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); // the tab comes back to the front
   });
   await expect(page.locator('.auth-modal')).toBeVisible({ timeout: 15_000 });
   expect(await page.evaluate(() => localStorage.getItem('n2_sb_session'))).toBeNull();

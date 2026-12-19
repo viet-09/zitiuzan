@@ -234,7 +234,11 @@ test.describe('lazily loaded routes', () => {
     });
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Hôm nay học gì?' })).toBeVisible();
-    expect(loaded.filter((name) => ['exam', 'tutor', 'voice', 'live'].includes(name))).toEqual([]);
+    // The idle-time lesson preload may already have pulled in tutor.js (the
+    // lesson page imports it); nothing else heavy loads before it is visited.
+    const eager = loaded.filter((name) => ['exam', 'voice', 'live'].includes(name)
+      || (name === 'tutor' && !loaded.includes('lesson')));
+    expect(eager).toEqual([]);
 
     await page.goto('/#/exam');
     await expect(page.locator('#app [data-route-heading]').first()).toBeVisible();

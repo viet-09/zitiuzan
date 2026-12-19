@@ -232,7 +232,7 @@ kbd {
 }
 .nb-segment__option input:checked + span { background: var(--text-primary); color: var(--bg-card); }
 .nb-segment__option:has(input:focus-visible) { outline: 2px solid var(--accent-red); outline-offset: 2px; z-index: 1; }
-.nb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+.nb-chips { display: flex; min-inline-size: 0; min-width: 0; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
 .notebook__none { padding: 24px 0; color: var(--text-muted); font: 500 .95rem/1.5 var(--font-serif); }
 .notebook__more { display: flex; margin: 18px auto 0; }
 
@@ -297,7 +297,7 @@ kbd {
     .notebook__stats > div + div { padding-left: 10px; }
     .notebook__filters { align-items: stretch; flex-direction: column; }
     .nb-segment { align-self: flex-start; }
-    .nb-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+    .nb-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px; inline-size: 100%; max-inline-size: 100%; box-sizing: border-box; }
     .nb-item { padding-left: 10px; }
     .notebook__cta .complete-modal-btn { flex: 1 1 100%; }
 }

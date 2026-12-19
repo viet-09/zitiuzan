@@ -589,7 +589,7 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
     }).join('');
     return `
       <div class="quiz-question${reveal ? ' is-answered' : ''}" data-key="${esc(key)}">
-        <div class="quiz-q-text">🎧 (${question.number}) Nghe rồi chọn đáp án đúng — câu này không in trên đề, giống tờ phiếu trả lời khi thi thật.</div>
+        <div class="quiz-q-text">🎧 (${esc(question.number)}) Nghe rồi chọn đáp án đúng — câu này không in trên đề, giống tờ phiếu trả lời khi thi thật.</div>
         <div class="exam-audio-choices">${buttonsHtml}</div>
       </div>`;
   }
@@ -610,7 +610,7 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
     : '';
   return `
     <div class="quiz-question${reveal ? ' is-answered' : ''}" data-key="${esc(key)}">
-      <div class="quiz-q-text" lang="ja">(${question.number}) ${renderFurigana(question.prompt)}</div>
+      <div class="quiz-q-text" lang="ja">(${esc(question.number)}) ${renderFurigana(question.prompt)}</div>
       <div class="quiz-options">${optionsHtml}</div>
       ${explainHtml}
     </div>`;
