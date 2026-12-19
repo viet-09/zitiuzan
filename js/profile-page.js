@@ -11,6 +11,7 @@ import { clearUserScopedStorage } from './account-storage.js';
 import { learningState } from './learning-state.js';
 import { flushBeforeSignOut } from './sync.js';
 import { clearExamSession } from './exam-session.js';
+import { profileStreakMarkup } from './streak-view.js';
 
 let profilePreviewMotion = null;
 
@@ -69,6 +70,7 @@ async function paint(el) {
       <h1 class="section-heading">${escapeHtml(displayName)}</h1>
       ${user ? `<p class="profile-page__email">${escapeHtml(user.email || '')}</p>` : ''}
     </header>
+    ${profileStreakMarkup()}
     <div class="profile-page__actions">
       <a class="study-btn" href="#/stats">Thống kê học tập</a>
       <a class="study-btn" href="#/leaderboard">Xếp hạng</a>

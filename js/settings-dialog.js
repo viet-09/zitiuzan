@@ -6,6 +6,8 @@ import { activateModalDialog } from './modal-dialog.js';
 import { getThemeChoice, setThemeChoice } from './theme.js';
 import { isPreview } from './preview-mode.js';
 import { restartOnboarding } from './onboarding.js';
+import { getSettings, setSettings } from './store.js';
+import { BACKLOG_DAY_OPTIONS, NEW_LESSON_OPTIONS, RETENTION_OPTIONS, REVIEW_CAP_OPTIONS, normalizeScheduler } from './review-load.js';
 
 const THEME_OPTIONS = Object.freeze([
   { value: 'light', label: 'Sáng', jp: '昼' },
@@ -14,6 +16,70 @@ const THEME_OPTIONS = Object.freeze([
 ]);
 
 let active = null;
+
+const percent = (value) => `${Math.round(value * 100)}%`;
+const selectMarkup = (options, current, label = (value) => String(value)) => options
+  .map((value) => `<option value="${value}"${value === current ? ' selected' : ''}>${label(value)}</option>`).join('');
+
+/** "Lịch ôn": the scheduler and the daily load (js/review-load.js). */
+function schedulerMarkup(scheduler) {
+  return `
+        <fieldset class="settings-group settings-scheduler" data-scheduler>
+          <legend class="settings-group__title"><span lang="ja">復習</span> · Lịch ôn</legend>
+          <label class="settings-check">
+            <input type="checkbox" data-scheduler-field="fsrs"${scheduler.fsrs ? ' checked' : ''}>
+            <span>Lịch ôn thông minh (FSRS)</span>
+          </label>
+          <p class="settings-group__hint" id="settings-fsrs-hint">Ước tính độ nhớ của từng mục để hẹn ôn đúng lúc sắp quên. Tắt để dùng cách cũ: mỗi lần đúng, khoảng ôn dài gấp 2,2 lần (tối đa 60 ngày).</p>
+          <div class="settings-row">
+            <label for="settings-retention">Mức nhớ mong muốn</label>
+            <select id="settings-retention" data-scheduler-field="retention" aria-describedby="settings-retention-hint"${scheduler.fsrs ? '' : ' disabled'}>
+              ${selectMarkup(RETENTION_OPTIONS, scheduler.retention, percent)}
+            </select>
+          </div>
+          <p class="settings-group__hint" id="settings-retention-hint">Cao hơn thì nhớ chắc hơn nhưng phải ôn nhiều hơn. 90% là mức cân bằng.</p>
+          <div class="settings-row">
+            <label for="settings-review-cap">Ôn tối đa mỗi ngày</label>
+            <select id="settings-review-cap" data-scheduler-field="reviewsPerDay">
+              ${selectMarkup(REVIEW_CAP_OPTIONS, scheduler.reviewsPerDay, (value) => `${value} mục`)}
+            </select>
+          </div>
+          <div class="settings-row">
+            <label for="settings-new-cap">Bài mới tối đa mỗi ngày</label>
+            <select id="settings-new-cap" data-scheduler-field="newLessonsPerDay">
+              ${selectMarkup(NEW_LESSON_OPTIONS, scheduler.newLessonsPerDay, (value) => `${value} bài`)}
+            </select>
+          </div>
+          <label class="settings-check">
+            <input type="checkbox" data-scheduler-field="spreadBacklog"${scheduler.spreadBacklog ? ' checked' : ''}>
+            <span>Chia đều phần ôn còn tồn sau những ngày nghỉ</span>
+          </label>
+          <div class="settings-row">
+            <label for="settings-backlog-days">Chia trong</label>
+            <select id="settings-backlog-days" data-scheduler-field="backlogDays"${scheduler.spreadBacklog ? '' : ' disabled'}>
+              ${selectMarkup(BACKLOG_DAY_OPTIONS, scheduler.backlogDays, (value) => `${value} ngày`)}
+            </select>
+          </div>
+          <p class="settings-group__hint">Ví dụ: 300 mục tồn chia trong 7 ngày thành khoảng 43 mục mỗi ngày, cùng với các mục đến hạn của ngày đó. Lịch ôn của từng mục không đổi.</p>
+        </fieldset>`;
+}
+
+/** Saves one changed scheduler control; returns the status line to announce. */
+function saveSchedulerField(field, control) {
+  const current = normalizeScheduler(getSettings().scheduler);
+  const value = control.type === 'checkbox' ? control.checked : Number(control.value);
+  const next = normalizeScheduler({ ...current, [field]: value });
+  setSettings({ scheduler: next });
+  const messages = {
+    fsrs: next.fsrs ? 'Đã bật lịch ôn thông minh (FSRS).' : 'Đã chuyển về lịch ôn cũ.',
+    retention: `Mức nhớ mong muốn: ${percent(next.retention)}.`,
+    reviewsPerDay: `Ôn tối đa ${next.reviewsPerDay} mục mỗi ngày.`,
+    newLessonsPerDay: `Tối đa ${next.newLessonsPerDay} bài mới mỗi ngày.`,
+    spreadBacklog: next.spreadBacklog ? 'Phần ôn còn tồn sẽ được chia đều.' : 'Phần ôn còn tồn không chia, chỉ theo giới hạn mỗi ngày.',
+    backlogDays: `Chia phần ôn còn tồn trong ${next.backlogDays} ngày.`,
+  };
+  return { next, message: messages[field] || 'Đã lưu.' };
+}
 
 export function closeAppSettings({ restoreFocus = true } = {}) {
   if (!active) return;
@@ -50,6 +116,7 @@ export function openAppSettings() {
           </div>
           <p class="settings-group__hint">“Theo hệ thống” tự đổi sáng/tối theo điện thoại hoặc máy tính của bạn.</p>
         </fieldset>
+        ${schedulerMarkup(normalizeScheduler(getSettings().scheduler))}
         ${isPreview() ? '' : `
         <section class="settings-group" aria-labelledby="app-settings-start">
           <h3 class="settings-group__title" id="app-settings-start"><span lang="ja">はじめに</span> · Bắt đầu</h3>
@@ -71,6 +138,14 @@ export function openAppSettings() {
   const live = overlay.querySelector('[data-settings-live]');
 
   overlay.addEventListener('change', (event) => {
+    const schedulerField = event.target.dataset?.schedulerField;
+    if (schedulerField) {
+      const { next, message } = saveSchedulerField(schedulerField, event.target);
+      overlay.querySelector('[data-scheduler-field="retention"]').disabled = !next.fsrs;
+      overlay.querySelector('[data-scheduler-field="backlogDays"]').disabled = !next.spreadBacklog;
+      live.textContent = message;
+      return;
+    }
     if (!event.target.matches('[data-theme-choice]')) return;
     const theme = setThemeChoice(event.target.value);
     live.textContent = event.target.value === 'system'

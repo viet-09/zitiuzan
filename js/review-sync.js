@@ -1,3 +1,8 @@
+import { MAX_INTERVAL_DAYS, compactCard, normalizeCard } from './fsrs.js';
+
+/** interval_days allowed by a database without 20261219120000_fsrs_streak (and by clients before v51). */
+export const LEGACY_INTERVAL_CAP = 60;
+
 const CATEGORY_IDS = new Set(['kanji', 'vocabulary', 'grammar', 'reading', 'listening']);
 const RESULT_IDS = new Set(['correct', 'wrong']);
 
@@ -19,8 +24,12 @@ function options(value) {
   return Array.isArray(value) ? value.map((item) => text(item, 500)).filter(Boolean).slice(0, 8) : [];
 }
 
-/** Convert the browser SRS shape into the owner-scoped database row. */
-export function reviewToRow(review, userId) {
+/**
+ * Convert the browser SRS shape into the owner-scoped database row. With `fsrs: false`
+ * (a database without the v51 migration) the row has only the old columns and an
+ * interval capped at 60 days; the due date is sent as it is either way.
+ */
+export function reviewToRow(review, userId, { fsrs = true } = {}) {
   const source = review && typeof review === 'object' ? review : {};
   const attempts = count(source.attempts);
   const rawCorrectIndex = Number(source.correctIndex);
@@ -41,11 +50,18 @@ export function reviewToRow(review, userId) {
     attempts,
     correct_attempts: Math.min(attempts, count(source.correctAttempts)),
     lapses: Math.min(attempts, count(source.lapses)),
-    interval_days: count(source.intervalDays, 60),
+    interval_days: count(source.intervalDays, fsrs ? MAX_INTERVAL_DAYS : LEGACY_INTERVAL_CAP),
     last_result: RESULT_IDS.has(source.lastResult) ? source.lastResult : 'wrong',
     last_reviewed_at: iso(source.lastReviewedAt),
     due_at: iso(source.dueAt),
+    ...(fsrs ? { fsrs: cardFor(source) } : {}),
   };
+}
+
+/** The record's FSRS card when it belongs to the record's latest answer, else null. */
+function cardFor(review) {
+  const card = normalizeCard(review?.fsrs);
+  return card && Date.parse(card.at) === Date.parse(review.lastReviewedAt) ? compactCard(card) : null;
 }
 
 /** Convert a Supabase row back to the stable local SRS shape. */
@@ -64,10 +80,11 @@ export function reviewFromRow(row) {
     attempts: count(source.attempts),
     correctAttempts: count(source.correct_attempts),
     lapses: count(source.lapses),
-    intervalDays: count(source.interval_days, 60),
+    intervalDays: count(source.interval_days, MAX_INTERVAL_DAYS),
     lastResult: RESULT_IDS.has(source.last_result) ? source.last_result : 'wrong',
     lastReviewedAt: iso(source.last_reviewed_at),
     dueAt: iso(source.due_at),
+    ...(normalizeCard(source.fsrs) ? { fsrs: compactCard(normalizeCard(source.fsrs)) } : {}),
   };
 }
 
@@ -76,14 +93,24 @@ function reviewedAt(review) {
   return Number.isFinite(timestamp) ? timestamp : 0;
 }
 
-/** Latest-review-wins merge used after login and after reconnecting offline work. */
+/**
+ * Latest-review-wins merge used after login and after reconnecting offline work. When
+ * both sides hold the same answer, what only this device keeps (the FSRS card on a
+ * database without the v51 columns, the previous due date) is kept.
+ */
 export function mergeReviewCollections(localReviews, remoteReviews) {
   const merged = new Map();
   for (const review of [...(Array.isArray(localReviews) ? localReviews : []), ...(Array.isArray(remoteReviews) ? remoteReviews : [])]) {
     const key = text(review?.key, 240);
     if (!key) continue;
     const current = merged.get(key);
-    if (!current || reviewedAt(review) >= reviewedAt(current)) merged.set(key, { ...review, key });
+    if (!current || reviewedAt(review) > reviewedAt(current)) merged.set(key, { ...review, key });
+    else if (reviewedAt(review) === reviewedAt(current)) {
+      const next = { ...review, key };
+      if (!next.fsrs && current.fsrs) next.fsrs = current.fsrs;
+      if (!next.prevDueAt && current.prevDueAt) next.prevDueAt = current.prevDueAt;
+      merged.set(key, next);
+    }
   }
   return [...merged.values()].sort((a, b) => reviewedAt(b) - reviewedAt(a) || a.key.localeCompare(b.key));
 }

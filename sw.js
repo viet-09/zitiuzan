@@ -97,6 +97,8 @@ const APP_SHELL = [
   './js/daily-goal.js',
   './js/feature-runtime.js',
   './js/stats-page.js',
+  './js/streak.js',
+  './js/streak-view.js',
   './js/study-stats.js',
   './js/viewport-fit.js?v=50',
   './js/preview-mode.js',

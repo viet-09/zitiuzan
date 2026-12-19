@@ -131,6 +131,7 @@ test('the account wipe covers every user-scoped storage key', () => {
     'n2_exam_history_cache_v1',
     'n2_pet_memories_v1',
     'n2_kanji_sheet_v1',
+    'n2_streak_status_v1',
   ]) {
     assert.ok(USER_SCOPED_STORAGE_KEYS.includes(key), `${key} must be wiped on account switch`);
   }
