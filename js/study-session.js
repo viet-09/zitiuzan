@@ -189,11 +189,15 @@ export function stepScore(step, day = '', mistakes = 0) {
  *   · each step that applies is a candidate (the due steps as addVocabStep/addKanjiStep/
  *     addGrammarStep build them; `dictation` is the step js/dictation.js addDictationStep
  *     made, or null);
- *   · the highest stepScore go first, at most optionalStepCap(plan.minutes), and only while
- *     the lessons keep MIN_LESSON_MINUTES each (the first one always fits);
+ *   · the highest stepScore go first, at most optionalStepCap(plan.minutes), each only while
+ *     the session keeps its length with MIN_LESSON_MINUTES for every lesson (a due step's
+ *     cards leave the recall step, which gives some of its time back);
+ *   · v57: the first step is made room for when it does not fit: known questions of the
+ *     review step wait for tomorrow (mistakes never do), then the last new lessons; a step
+ *     that still does not fit waits;
  *   · a due step that is left out leaves its cards in the recall step, so nothing due is lost;
  *   · lesson minutes are worked out again for the time that is left.
- * The plan carries `optional: { cap, chosen: [kind], held: [kind] }`.
+ * The plan carries `optional: { cap, chosen: [kind], held: [kind], room: { questions, lessons } }`.
  */
 export function withOptionalSteps(plan, { reviews = [], now = new Date(), scheduler = null, dictation = null } = {}) {
   if (!plan || !Array.isArray(plan.steps)) return plan;
@@ -208,34 +212,71 @@ export function withOptionalSteps(plan, { reviews = [], now = new Date(), schedu
     .sort((a, b) => b.score - a.score || OPTIONAL_STEP_KINDS.indexOf(a.step.kind) - OPTIONAL_STEP_KINDS.indexOf(b.step.kind));
   const cap = optionalStepCap(plan.minutes);
   const budget = Number(plan.minutes) || 30;
-  const lessons = base.steps.filter((step) => step.kind === 'lesson').length;
-  const fixed = (steps) => steps.filter((step) => step.kind !== 'lesson').reduce((sum, step) => sum + (Number(step.minutes) || 0), 0);
   const chosen = [];
+  const room = { questions: 0, lessons: [] };
+  let next = base;
   for (const { step } of ranked) {
     if (chosen.length >= cap) break;
-    const minutes = fixed(base.steps) + [...chosen, step].reduce((sum, entry) => sum + entry.minutes, 0);
-    if (chosen.length && budget - minutes < lessons * MIN_LESSON_MINUTES) break;
+    let trial = placeOptionalStep(next, step);
+    if (!chosen.length && overBudget(trial, budget) > 0) trial = makeRoom(trial, budget, room);
+    if (overBudget(trial, budget) > 0) continue;
+    next = trial;
     chosen.push(step);
   }
-  let next = base;
-  // The due steps in the order they were chosen, after the recall cards; the dictation before the summary.
-  for (const step of chosen.filter((entry) => entry.kind !== 'dictation')) next = insertDueStep(next, step);
-  const listen = chosen.find((entry) => entry.kind === 'dictation');
-  if (listen) {
-    const steps = [...next.steps];
-    const summaryAt = steps.findIndex((entry) => entry.kind === 'summary');
-    steps.splice(summaryAt < 0 ? steps.length : summaryAt, 0, listen);
-    next = { ...next, steps };
-  }
+  if (!chosen.length) { room.questions = 0; room.lessons = []; }
+  const lessons = next.steps.filter((step) => step.kind === 'lesson').length;
   if (lessons) {
-    const left = budget - fixed(next.steps);
-    const each = Math.max(3, Math.floor(left / lessons));
+    const each = Math.max(MIN_LESSON_MINUTES, Math.floor((budget - fixedMinutes(next.steps)) / lessons));
     next = { ...next, steps: next.steps.map((step) => (step.kind === 'lesson' ? { ...step, minutes: each } : step)) };
   }
   return {
     ...next,
-    optional: { cap, chosen: chosen.map((step) => step.kind), held: ranked.map((entry) => entry.step.kind).filter((kind) => !chosen.some((step) => step.kind === kind)) },
+    optional: { cap, chosen: chosen.map((step) => step.kind), held: ranked.map((entry) => entry.step.kind).filter((kind) => !chosen.some((step) => step.kind === kind)), room },
   };
+}
+
+/** Minutes of every step but the lessons, whose time is what is left. */
+const fixedMinutes = (steps) => steps.filter((step) => step.kind !== 'lesson').reduce((sum, step) => sum + (Number(step.minutes) || 0), 0);
+
+/** By how many minutes a plan runs past `budget` with MIN_LESSON_MINUTES for each lesson. */
+function overBudget(plan, budget) {
+  const lessons = plan.steps.filter((step) => step.kind === 'lesson').length;
+  return fixedMinutes(plan.steps) + lessons * MIN_LESSON_MINUTES - budget;
+}
+
+/** A due step after the recall cards (before the lessons); the dictation before the summary. */
+function placeOptionalStep(plan, step) {
+  if (step.kind !== 'dictation') return insertDueStep(plan, step);
+  const steps = [...plan.steps];
+  const summaryAt = steps.findIndex((entry) => entry.kind === 'summary');
+  steps.splice(summaryAt < 0 ? steps.length : summaryAt, 0, step);
+  return { ...plan, steps };
+}
+
+/**
+ * Room for the first optional step of a full session: the known questions at the end of the
+ * review step wait for another day (they stay due; mistakes are always asked), then the
+ * last new lessons (tomorrow's plan offers them again). Lesson reviews in context stay.
+ */
+function makeRoom(plan, budget, room) {
+  let steps = plan.steps.map((step) => (step.kind === 'questions' ? { ...step, items: [...step.items] } : step));
+  const over = () => overBudget({ steps }, budget);
+  const review = steps.find((step) => step.phase === 'review');
+  while (review && over() > 0) {
+    const at = review.items.findLastIndex((item) => item.lastResult === 'correct');
+    if (at < 0) break;
+    review.items.splice(at, 1);
+    review.minutes = Math.max(1, Math.ceil(review.items.length * PHASE_MINUTES_PER_ITEM.review));
+    room.questions += 1;
+  }
+  steps = steps.filter((step) => step.kind !== 'questions' || step.items.length);
+  while (over() > 0) {
+    const at = steps.findLastIndex((step) => step.kind === 'lesson' && step.phase === 'new');
+    if (at < 0) break;
+    room.lessons.push(steps[at].lessonId);
+    steps.splice(at, 1);
+  }
+  return { ...plan, steps };
 }
 
 const emptyResults = () => ({ answered: 0, correct: 0, cards: 0, remembered: 0, mistakes: [], lessons: [] });

@@ -68,9 +68,14 @@ const OPTIONAL_NAME = { vocab: 'Từ vựng', kanji: 'Hán tự', grammar: 'Ng�
 /** v56: the optional steps left for another day so the session keeps its length; '' when none. */
 export function heldNoteText(optional) {
   const held = (optional?.held || []).map((kind) => OPTIONAL_NAME[kind]).filter(Boolean);
-  if (!held.length) return '';
+  const lessons = optional?.room?.lessons?.length || 0;
+  if (!held.length && !lessons) return '';
   const due = (optional.held || []).some((kind) => kind !== 'dictation');
-  return `Để phiên học không quá dài, hôm nay để dành bước ${held.join(', ')} cho ngày khác.${due ? ' Mục đến hạn của bước đó vẫn nằm trong lịch ôn, không mất đi.' : ''}`;
+  const parts = [];
+  if (held.length) parts.push(`Để phiên học không quá dài, hôm nay để dành bước ${held.join(', ')} cho ngày khác.${due ? ' Mục đến hạn của bước đó vẫn nằm trong lịch ôn, không mất đi.' : ''}`);
+  // v57: room made for today's optional step in a short session.
+  if (lessons) parts.push(`${lessons === 1 ? 'Bài mới cuối' : `${lessons} bài mới cuối`} để sang ngày mai cho vừa thời gian.`);
+  return parts.join(' ');
 }
 
 function lessonName(lessonId) {
