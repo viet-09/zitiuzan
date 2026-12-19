@@ -2,7 +2,7 @@
 // marks, the transcript's reading aids and "Câu này nghe khó", the browser without a
 // microphone, offline, and the session's 3-minute dictation step — at phone and desktop
 // widths. Recording with a fake microphone: listening-shadowing.spec.mjs.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import { readFileSync } from 'node:fs';
 import { LESSON, dismissGate, expectAccessible, fakeAudio, noOverflow, openLesson } from './support/listening.mjs';
 

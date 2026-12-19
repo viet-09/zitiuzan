@@ -763,3 +763,13 @@ a.study-btn { text-decoration: none; }
 /* The compare row also shows the newest take under it. */
 .lp-sh__compare { scroll-margin-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 120px); }
 @media (min-width: 1100px) { .lp-sh__compare { scroll-margin-bottom: 120px; } }
+
+/* v55: a character written from memory is self-graded onto the kanji's recall card (js/kanji-writing.js). */
+.kanji-writing-grade { margin: 4px 0 10px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; }
+.kanji-writing-grade[hidden] { display: none; }
+.kanji-writing-grade p { margin: 0 0 8px; font-weight: 600; }
+.kanji-writing-grade__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.kanji-writing-grade__actions .study-btn { min-height: 44px; }
+/* KanjiVG's attribution wherever its strokes are drawn or its shapes compared (CC BY-SA 3.0). */
+.kanji-credit { margin: 8px 0 0; color: var(--text-muted); font: 500 .68rem/1.4 var(--font-sans); }
+.kanji-credit[hidden] { display: none; }

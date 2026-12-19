@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/test.mjs';
 
 test('iPhone Safari sees the N2 install hint without horizontal overflow', async ({ browser }) => {
   const context = await browser.newContext({

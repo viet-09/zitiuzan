@@ -11,9 +11,10 @@ import { getProgressMap, findLesson } from './store.js';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { formatHanViet } from './kanji-hanviet.js';
+import { splitKanjiReadings } from './kanji-readings.js';
 import {
   CONFUSION_REASON, DRILL_LABEL, DRILL_MODES, KANJI_ROUND_SIZE, buildRound, checkReading, dueKanjiWordReviews, kanaPreview,
-  learnerConfusions, pickPool, reviewInput, summarizeRound,
+  learnerConfusions, noteStepAnswer, otherReadings, pickPool, reviewInput, stepLedgerKeys, summarizeRound,
 } from './kanji-study.js';
 import { loadConfusables, loadKanjiIndex } from './kanji-data.js';
 
@@ -33,13 +34,21 @@ function lessonPlace(lessonId) {
   return found ? `Tuần ${found.week?.week ?? ''} · Ngày ${found.lesson?.day ?? ''}` : '';
 }
 
+/**
+ * What tells a kanji apart by sound: its âm Hán Việt, or for the few book kanji without one
+ * (延, 経, 込…) its first on-reading, so a look-alike is never shown with a blank beside it.
+ */
+function soundOf(entry) {
+  return formatHanViet(entry?.hanviet) || splitKanjiReadings(entry?.on)[0] || '';
+}
+
 const kanjiOf = (text) => [...new Set([...String(text ?? '')].filter((ch) => /\p{Script=Han}/u.test(ch)))];
 
 function kanjiButtons(index, text, label = 'Xem chữ') {
   const chars = kanjiOf(text);
   if (!chars.length) return '';
   return `<p class="kq-kanji"><span class="kq-kanji__label">${label}</span>${chars.map((char) => {
-    const hv = formatHanViet(index?.kanji.get(char)?.hanviet);
+    const hv = soundOf(index?.kanji.get(char));
     return `<button type="button" class="kq-kanji__btn" data-kq-kanji="${escapeHtml(char)}" aria-label="Chi tiết chữ ${escapeHtml(char)}${hv ? ` (${escapeHtml(hv)})` : ''}"><span lang="ja">${escapeHtml(char)}</span>${hv ? `<small>${escapeHtml(hv)}</small>` : ''}</button>`;
   }).join('')}</p>`;
 }
@@ -98,7 +107,8 @@ function feedbackMarkup(item, answer, index) {
   const word = item.word;
   const meaning = [word.meaning, word.meaningEn && word.meaning ? `EN · ${word.meaningEn}` : word.meaningEn].filter(Boolean).join(' · ');
   let verdict;
-  if (answer.correct) verdict = `<strong>Đúng.</strong> <span lang="ja">${escapeHtml(word.jp)}</span> đọc là <span lang="ja">${escapeHtml(word.reading)}</span>.`;
+  if (answer.correct && answer.check?.via) verdict = `<strong>Đúng.</strong> <span lang="ja">${escapeHtml(word.jp)}</span> đọc là <span lang="ja">${escapeHtml(answer.check.via)}</span>, cũng đọc là <span lang="ja">${escapeHtml(word.reading)}</span>.`;
+  else if (answer.correct) verdict = `<strong>Đúng.</strong> <span lang="ja">${escapeHtml(word.jp)}</span> đọc là <span lang="ja">${escapeHtml(word.reading)}</span>.`;
   else if (item.mode === 'reading' && answer.gaveUp) verdict = `<strong>Đáp án:</strong> <span lang="ja">${escapeHtml(word.jp)}</span> đọc là <span lang="ja">${escapeHtml(word.reading)}</span>.`;
   else if (item.mode === 'reading') {
     // The reading, with the kana the learner missed or got wrong marked, then what they typed.
@@ -107,7 +117,7 @@ function feedbackMarkup(item, answer, index) {
   const swaps = item.mode === 'confusable' ? `<ul class="kq-swaps">${item.swaps.map((pair) => {
     const own = index?.kanji.get(item.focus);
     const other = index?.kanji.get(pair.char);
-    return `<li><span lang="ja">${escapeHtml(item.focus)}</span> ${escapeHtml(formatHanViet(own?.hanviet))} ≠ <span lang="ja">${escapeHtml(pair.char)}</span> ${escapeHtml(formatHanViet(other?.hanviet))} <span class="kq-muted">· ${escapeHtml(pair.reasons.map((reason) => CONFUSION_REASON[reason]).join(', '))}</span></li>`;
+    return `<li><span lang="ja">${escapeHtml(item.focus)}</span> ${escapeHtml(soundOf(own))} ≠ <span lang="ja">${escapeHtml(pair.char)}</span> ${escapeHtml(soundOf(other))} <span class="kq-muted">· ${escapeHtml(pair.reasons.map((reason) => CONFUSION_REASON[reason]).join(', '))}</span></li>`;
   }).join('')}</ul>` : '';
   const chosen = item.mode === 'confusable' && !answer.correct ? kanjiOf(item.options[answer.selected]).filter((char) => !word.jp.includes(char)).join('') : '';
   return `<div class="quiz-explain kq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-kq-feedback>
@@ -157,7 +167,7 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
           ${feedbackMarkup(item, answer, index)}
         </article>
         ${answer ? `<button type="button" class="complete-modal-btn review-next kq-next" data-kq-next>${last ? 'Xem kết quả' : 'Câu tiếp theo'}</button>`
-    : `<p class="review-hint kq-keys">${item.options ? 'Phím 1–4 để chọn.' : 'Enter để kiểm tra.'}<span class="key-hint"> Enter để sang câu tiếp.</span></p>`}
+    : `<p class="review-hint kq-keys key-hint">${item.options ? 'Phím 1–4 để chọn.' : 'Enter để kiểm tra.'} Enter để sang câu tiếp.</p>`}
       </div>`;
     if (!focus) return;
     const target = answer ? host.querySelector('[data-kq-next]') : host.querySelector('[data-kq-input]') || host.querySelector('[data-kq-option]');
@@ -176,7 +186,7 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     const item = items[position];
     const input = host.querySelector('[data-kq-input]');
     if (!item || answer || !input) return;
-    const check = checkReading(item.word.reading, input.value);
+    const check = checkReading(item.word.reading, input.value, { others: otherReadings(index, item.word) });
     const status = host.querySelector('[data-kq-status]');
     if (check.status === 'empty') {
       status.textContent = 'Gõ cách đọc trước đã, hoặc chọn “Không nhớ”.';
@@ -186,6 +196,13 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     if (check.status === 'kanji') {
       // The IME converted the kana; nothing is graded, the learner just types it again.
       status.textContent = 'Bộ gõ vừa đổi sang chữ Hán. Gõ cách đọc bằng kana (không chuyển đổi) hoặc romaji.';
+      input.select();
+      return;
+    }
+    if (check.status === 'other') {
+      // A real reading of the same written word, with another meaning: not a mistake to record.
+      const meaning = meaningText(item.word);
+      status.textContent = `${check.other.reading} là cách đọc của ${item.word.jp} khi nghĩa là “${check.other.meaning}”.${meaning ? ` Ở đây từ nghĩa là “${meaning}”` : ' Ở đây là từ khác'} — gõ cách đọc của nghĩa này.`;
       input.select();
       return;
     }
@@ -324,7 +341,7 @@ function hubMarkup({ index, reviews, pairs, focus, lesson = '' }) {
     }
   }
   const pairButton = ([a, b], tone) => `<li class="kq-pair kq-pair--${tone}">${[a, b].map((char) => {
-    const hv = formatHanViet(index.kanji.get(char)?.hanviet);
+    const hv = soundOf(index.kanji.get(char));
     return `<button type="button" class="kq-kanji__btn" data-kq-kanji="${escapeHtml(char)}" aria-label="Chi tiết chữ ${escapeHtml(char)}${hv ? ` (${escapeHtml(hv)})` : ''}"><span lang="ja">${escapeHtml(char)}</span>${hv ? `<small>${escapeHtml(hv)}</small>` : ''}</button>`;
   }).join('<span class="kq-pair__vs" aria-hidden="true">/</span>')}</li>`;
   const focusEntry = focus ? index.kanji.get(focus) : null;
@@ -346,9 +363,10 @@ function hubMarkup({ index, reviews, pairs, focus, lesson = '' }) {
       </button></li>`).join('')}
     </ul>
     ${confused.length || suggestions.length ? `<section class="kq-pairs" aria-labelledby="kq-pairs-title">
-      <h2 class="subheading" id="kq-pairs-title">${confused.length ? 'Chữ bạn từng nhầm' : 'Cặp chữ dễ nhầm trong bài đã học'}</h2>
+      <h2 class="subheading" id="kq-pairs-title">${confused.length ? 'Chữ bạn từng nhầm' : studiedChars.length ? 'Cặp chữ dễ nhầm trong bài đã học' : 'Cặp chữ dễ nhầm ở những bài đầu'}</h2>
       <ul class="kq-pair-list">${confused.slice(0, 6).map((pair) => pairButton(pair, 'mine')).join('')}${suggestions.map((pair) => pairButton(pair, 'book')).join('')}</ul>
       <p class="kq-muted">Chạm vào một chữ để xem cách đọc, nghĩa và các từ dùng nó.</p>
+      <p class="kanji-credit">Độ giống hình: KanjiVG, © Ulrich Apel, CC BY-SA 3.0.</p>
     </section>` : ''}`;
 }
 
@@ -456,6 +474,8 @@ export function mountKanjiStep(host, step, { onAnswer = () => {}, onDone = () =>
     const answeredSince = Date.parse(since);
     const answered = new Set(Number.isFinite(answeredSince)
       ? reviews.filter((review) => Date.parse(review.lastReviewedAt) >= answeredSince).map((review) => review.key) : []);
+    // The words this step already counted, whatever became of their records.
+    for (const key of since ? stepLedgerKeys(globalThis.localStorage, since) : []) answered.add(key);
     const pool = (Array.isArray(step?.keys) ? step.keys : []).filter((key) => !answered.has(key)).map((key) => byKey.get(key)).filter(Boolean);
     if (!pool.length && answered.size && step?.keys?.some((key) => answered.has(key))) {
       host.innerHTML = '<p class="kq-step-done" role="status">Bạn đã trả lời các từ của bước này. Sang bước tiếp nhé.</p>';
@@ -472,7 +492,9 @@ export function mountKanjiStep(host, step, { onAnswer = () => {}, onDone = () =>
     }
     runner = createRunner(host, {
       items, index, idPrefix: 'kq-step',
-      onAnswer: (item, answer) => onAnswer(answer.correct, item),
+      onAnswer: (item, answer) => {
+        if (!since || noteStepAnswer(globalThis.localStorage, since, item.word.key)) onAnswer(answer.correct, item);
+      },
       onFinish: (answers) => {
         runner?.destroy();
         runner = null;

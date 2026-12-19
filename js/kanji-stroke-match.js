@@ -137,6 +137,9 @@ export function matchStroke(drawnPoints, expectedPoints, tolerance = {}) {
   return verdict(false, 'wrong-place');
 }
 
+/** The attribution KanjiVG's licence (CC BY-SA 3.0) asks for, wherever its strokes are drawn. */
+export const STROKE_CREDIT = 'Nét chữ: KanjiVG, © Ulrich Apel, CC BY-SA 3.0.';
+
 export const STROKE_FEEDBACK = Object.freeze({
   'too-short': 'Nét còn quá ngắn — viết trọn nét rồi thả bút.',
   backwards: 'Đúng nét nhưng sai chiều — viết theo hướng mũi tên.',

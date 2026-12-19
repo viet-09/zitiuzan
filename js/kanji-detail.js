@@ -166,7 +166,7 @@ function bodyMarkup(char, { entry, index, state, pairs, expanded, vocabularyStat
     ${confusablesMarkup(entry, pairs, index)}
     ${wordsMarkup(entry || { words: [] }, char, { expanded, vocabularyStatus })}
     ${lessonsMarkup(entry)}
-    <p class="kd-credit" data-kd-credit hidden>Nét chữ và độ giống hình: KanjiVG, © Ulrich Apel, CC BY-SA 3.0.</p>`;
+    <p class="kd-credit" data-kd-credit>Nét chữ và độ giống hình: KanjiVG, © Ulrich Apel, CC BY-SA 3.0. Cách đọc, nghĩa và từ: sách 日本語総まとめ N2.</p>`;
 }
 
 /** The kanji's strokes as an SVG, each stroke numbered at its start, ready to animate. */

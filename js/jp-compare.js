@@ -8,7 +8,12 @@
 //   · punctuation and spaces are ignored; 々 repeats the kanji before it;
 //   · a long vowel written ー or as its vowel (コーヒー / こうひい, せんせい / せんせー);
 //   · romaji when no Japanese keyboard is at hand (kyou → きょう), if the line has no Latin;
-//   · numbers: a figure as kanji (二十, 千五百) or as it is read (にじゅう, じゅっぷん), ヶ as か.
+//   · numbers: a figure as kanji (二十, 千五百) or as it is read (にじゅう, じゅっぷん), ヶ as か;
+//   · any kanji the book reads that way (v55): a word printed in kana typed with the IME's
+//     kanji (わかんない → 分かんない, じけん → 事件), a homophone (会う → 合う), or a kanji printed
+//     without furigana typed in kana. The readings come from the book's own furigana
+//     (data/jp-readings.json, scripts/build-jp-readings.mjs), fetched by loadReadings() only
+//     when a line is checked; until it arrives (or offline) the rules above still apply.
 // Near misses, half an error each: a small kana written big (っ/つ, ゃ/や…), じ/ぢ and ず/づ,
 // and the particles は/わ, へ/え, を/お. Anything else is an error: a kana heard wrong, left
 // out, or added. The score is the share of the line's reading that was heard right.
@@ -69,6 +74,75 @@ export function kanjiNumberValue(run) {
   }
   return total + (digit ?? 0);
 }
+
+// --- readings of kanji runs, from the book ---------------------------------------------
+
+export const READINGS_URL = 'data/jp-readings.json';
+let loadedReadings = null;
+let readingsPromise = null;
+
+/** data/jp-readings.json as { map: Map(key → [[kana…]…]), longest }, or null when unusable. */
+export function readingsFromJson(json) {
+  const words = json && typeof json === 'object' && json.words && typeof json.words === 'object' ? json.words : null;
+  if (!words) return null;
+  const map = new Map();
+  let longest = 0;
+  for (const [key, value] of Object.entries(words)) {
+    if (typeof value !== 'string' || !key) continue;
+    const options = value.split('|').filter(Boolean).map((reading) => [...reading]);
+    if (!options.length) continue;
+    map.set(key, options);
+    longest = Math.max(longest, [...key].length);
+  }
+  return map.size ? { map, longest } : null;
+}
+
+/**
+ * Fetches the readings once (later calls share the request). Resolves to the dictionary, or
+ * null when it cannot be had (offline): the next call tries again. `fresh` drops what was
+ * loaded (tests).
+ */
+export function loadReadings({ fetch = globalThis.fetch, fresh = false } = {}) {
+  if (fresh) {
+    loadedReadings = null;
+    readingsPromise = null;
+  }
+  if (loadedReadings) return Promise.resolve(loadedReadings);
+  if (!readingsPromise) {
+    readingsPromise = Promise.resolve()
+      // The literal path keeps tests/vercelignore.test.mjs aware the file is loaded (= READINGS_URL).
+      .then(() => fetch('data/jp-readings.json'))
+      .then((response) => (response?.ok ? response.json() : null))
+      .then((json) => {
+        loadedReadings = readingsFromJson(json);
+        if (!loadedReadings) readingsPromise = null;
+        return loadedReadings;
+      })
+      .catch(() => {
+        readingsPromise = null;
+        return null;
+      });
+  }
+  return readingsPromise;
+}
+
+/** For each position of `chars`, the dictionary keys that start there: [{ size, options }]. */
+function keysAt(chars, readings) {
+  const found = chars.map(() => null);
+  if (!readings) return found;
+  for (let at = 0; at < chars.length; at += 1) {
+    if (!HAN.test(chars[at]) && !/[0-9]/.test(chars[at])) continue;
+    let key = '';
+    for (let size = 1; size <= readings.longest && at + size <= chars.length; size += 1) {
+      key += chars[at + size - 1];
+      const options = readings.map.get(key);
+      if (options) (found[at] ||= []).push({ size, options });
+    }
+  }
+  return found;
+}
+
+const startsWith = (chars, at, part) => at + part.length <= chars.length && part.every((ch, offset) => chars[at + offset] === ch);
 
 /** Small kana and the big kana they are mistaken for. */
 const SMALL_PAIRS = Object.freeze({ ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', っ: 'つ', ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ゎ: 'わ', ゕ: 'か', ゖ: 'け' });
@@ -249,7 +323,7 @@ function isSpellingVariant(typed, surfaceChars) {
  *   extraAfter: '', issues: [{ expected, typed, kind }], perfect, empty
  * }.
  */
-export function compareDictation(targetMarkup, input) {
+export function compareDictation(targetMarkup, input, { readings = loadedReadings } = {}) {
   const units = parseTarget(targetMarkup);
   const hasLatin = units.some((unit) => !unit.skip && /[a-z]/.test(unit.reading));
   const typed = normalizeInput(input, { romaji: !hasLatin });
@@ -263,6 +337,10 @@ export function compareDictation(targetMarkup, input) {
   });
   const n = target.length;
   const m = typed.length;
+  // Kanji runs the book reads: typed in place of their reading, or printed and typed in kana.
+  const typedKeys = keysAt(typed, readings);
+  const targetChars = target.map((entry) => entry.ch);
+  const targetKeys = keysAt(targetChars, readings);
   const width = m + 1;
   const cost = new Float64Array((n + 1) * width).fill(Infinity);
   const from = new Int32Array((n + 1) * width).fill(-1);
@@ -297,6 +375,16 @@ export function compareDictation(targetMarkup, input) {
         for (let size = Math.max(1, skeleton); size <= surface.length + 1 && j + size <= m; size += 1) {
           const slice = typed.slice(j, j + size);
           if (slice.join('') !== unit.surfaceKey && isSpellingVariant(slice, surface)) relax(i, j, end, j + size, here, 'surface');
+        }
+      }
+      for (const { size, options } of (j < m && typedKeys[j]) || []) {
+        for (const reading of options) {
+          if (startsWith(targetChars, i, reading)) relax(i, j, i + reading.length, j + size, here, 'surface');
+        }
+      }
+      for (const { size, options } of (i < n && targetKeys[i]) || []) {
+        for (const reading of options) {
+          if (startsWith(typed, j, reading)) relax(i, j, i + size, j + reading.length, here, 'surface');
         }
       }
       for (const alt of unit?.alts || []) {

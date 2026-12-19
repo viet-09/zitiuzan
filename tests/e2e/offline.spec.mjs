@@ -3,7 +3,7 @@
 // and it reaches the server once the connection is back. Real application,
 // real Supabase SDK and real service worker; the Supabase project is a
 // fixture on a *.supabase.co host the CSP allows, so nothing leaves the test.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 
 const SUPABASE = 'https://fixture.supabase.co';
 const user = { id: 'learner-offline', aud: 'authenticated', role: 'authenticated', user_metadata: {}, app_metadata: {} };

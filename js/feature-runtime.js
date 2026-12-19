@@ -12,6 +12,7 @@ import { ROUTE_CHANGED_EVENT } from './router.js';
 import { activityLog, ACTIVITY_CHANGED_EVENT } from './activity-log.js';
 import { goalLabel, goalProgress, normalizeReminder, shouldRemind } from './daily-goal.js';
 import { dayKey } from './local-days.js';
+import { onBeforeAccountClear } from './account-storage.js';
 
 export const GOAL_REACHED_EVENT = 'n2:goal-reached';
 /** Routes where time on the page is study time. */
@@ -153,6 +154,9 @@ export function installStudyFeatures() {
     if (document.visibilityState === 'visible') checkReminder();
   });
   window.addEventListener('pagehide', tick);
+  // A session that ends on its own clears the account's data: the seconds since the last
+  // tick are credited first, so js/study-state-sync.js keeps them with the unsent days.
+  onBeforeAccountClear(tick, { order: -1 });
   tick();
   setInterval(tick, TICK_MS);
   setInterval(() => checkReminder(), REMINDER_CHECK_MS);

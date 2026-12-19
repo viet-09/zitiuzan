@@ -11,7 +11,7 @@
 //     when first opened).
 // It also runs the optional 3-minute "Nghe chép" step of the daily session.
 
-import { HEARD_RIGHT, compareDictation, normalizeInput, scoreLabel } from './jp-compare.js';
+import { HEARD_RIGHT, compareDictation, loadReadings, normalizeInput, scoreLabel } from './jp-compare.js';
 import {
   DICTATION_CHANGED_EVENT, dictationStore, estimateBounds, findTrackBlock, loadTrackTimings, pickSessionLines, trackSummary, trackTiming,
 } from './dictation.js';
@@ -208,7 +208,8 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
     announce(`Câu ${index + 1} trên ${lines.length}.`);
   };
 
-  const check = () => {
+  let checking = false;
+  const check = async () => {
     const line = lines[index];
     const input = host.querySelector('[data-lp-input]');
     if (!line || !input) return;
@@ -218,7 +219,13 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
       input.focus();
       return;
     }
-    const result = compareDictation(line.text, input.value);
+    // The book's kanji readings (kanji typed for kana) load with the first check; offline,
+    // the line is scored without them. Nothing is scored if the learner moved on meanwhile.
+    if (checking) return;
+    checking = true;
+    try { await loadReadings(); } finally { checking = false; }
+    if (lines[index] !== line || !host.isConnected) return;
+    const result = compareDictation(line.text, drafts[line.id]);
     results[line.id] = result;
     counted[line.id] = !revealed[line.id];
     if (counted[line.id]) {

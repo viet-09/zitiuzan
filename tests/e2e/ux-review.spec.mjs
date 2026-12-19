@@ -3,7 +3,7 @@
 // Giáo trình, the masthead says when the device is offline, and the mock
 // exam's answer sheet is one row on a phone.
 // Signed-in screens use the isolated Supabase fixture of the a11y sweep.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import { setUp } from './support/fixture-account.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });

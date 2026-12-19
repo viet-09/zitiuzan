@@ -3,7 +3,7 @@
 // payloads, and the page must show them as text without running them.
 // Also runs the app under the production Content-Security-Policy and
 // Permissions-Policy from vercel.json and checks nothing is blocked.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import { readFileSync } from 'node:fs';
 
 test.use({ serviceWorkers: 'block' });

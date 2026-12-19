@@ -1,7 +1,7 @@
 // Study tools: Sổ lỗi sai and its drill, the quick search, the shortcut sheet, answer keys on
 // lesson pages and the listening practice bar — at phone and desktop widths, in preview
 // (nothing may outlive the tab) and offline.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 import axeCore from 'axe-core';
 import { readFileSync } from 'node:fs';
 

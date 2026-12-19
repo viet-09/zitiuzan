@@ -2,7 +2,7 @@
 // learner against one shared fixture server (merge_study_state as the database merges:
 // newest time per key, sets item by item). Also: a database without the migration, and
 // offline then online. Real app and Supabase SDK; nothing leaves the test.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 
 test.use({ serviceWorkers: 'block' });
 

@@ -2,7 +2,7 @@
 // sentence, compare with the original, keep the last 3 on this device, delete; and preview
 // keeping nothing at all. The fake device flags are added to whatever launch options the
 // configuration already has.
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from './support/test.mjs';
 import { dismissGate, expectAccessible, openLesson } from './support/listening.mjs';
 
 const FAKE_MEDIA = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];

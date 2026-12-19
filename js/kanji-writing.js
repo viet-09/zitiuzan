@@ -1,5 +1,5 @@
 import { activateModalDialog } from './modal-dialog.js';
-import { STROKE_FEEDBACK, matchStroke, resamplePolyline } from './kanji-stroke-match.js';
+import { STROKE_CREDIT, STROKE_FEEDBACK, matchStroke, resamplePolyline } from './kanji-stroke-match.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
 
 /**
@@ -22,6 +22,17 @@ export function writingSummary({ total = 0, misses = 0, hints = 0, mode = 'trace
   if (mode === 'recall' && !misses && !hints) return `Xong cả ${total} nét, viết đúng từ trí nhớ!`;
   if (!misses && !hints) return `Xong cả ${total} nét. Viết rất tốt!`;
   return `${parts.join(' · ')}.`;
+}
+
+/**
+ * A character written from memory, self-graded once the model shows (v55), as an answer on
+ * the kanji's own recall card: written → Good (Hard when a hint was used or strokes had to
+ * be redone), not written → Again. Tracing and stroke-by-stroke are practice, not recall,
+ * and are never graded.
+ */
+export function writingGrade({ wrote = false, misses = 0, hints = 0 } = {}) {
+  if (!wrote) return 'again';
+  return hints > 0 || misses > 0 ? 'hard' : 'good';
 }
 
 let activePad = null;
@@ -122,10 +133,18 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
         </fieldset>
         <p class="kanji-writing-hint" data-writing-hint>Dùng bút, ngón tay hoặc chuột. Nét bút sẽ thay đổi nhẹ theo lực nhấn.</p>
         <p class="kanji-writing-status" data-writing-status role="status" aria-live="polite"></p>
+        <div class="kanji-writing-grade" data-writing-grade hidden>
+          <p id="${titleId}-grade">So với chữ mẫu, bạn có tự viết đúng chữ này không?</p>
+          <div class="kanji-writing-grade__actions" role="group" aria-labelledby="${titleId}-grade">
+            <button type="button" class="study-btn" data-writing-action="grade-yes">Viết được</button>
+            <button type="button" class="study-btn" data-writing-action="grade-no">Chưa viết được</button>
+          </div>
+        </div>
         <div class="kanji-writing-sheet" data-mode="trace">
           <span class="kanji-writing-guide" lang="ja" aria-hidden="true">${escapeHtml(kanji)}</span>
           <canvas class="kanji-writing-canvas" width="512" height="512" aria-label="Vùng viết chữ ${escapeHtml(kanji)}"></canvas>
         </div>
+        <p class="kanji-credit" data-writing-credit hidden>${STROKE_CREDIT}</p>
       </div>
       <footer class="modal-footer kanji-writing-actions">
         <button type="button" class="profile-skip-btn" data-writing-action="undo" aria-label="Xóa nét vừa viết">↶ Nét trước</button>
@@ -159,6 +178,10 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
   let currentStroke = null;
   let modalDialog = null;
   let closed = false;
+  /** The kanji's recall card ({ key, lessonId, prompt, correctAnswer }), once looked up. */
+  let recallCard = null;
+  let graded = false;
+  const gradeEl = overlay.querySelector('[data-writing-grade]');
 
   context.lineCap = 'round';
   context.lineJoin = 'round';
@@ -279,10 +302,31 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
     redraw();
   }
 
+  /** The self-grade shows once a character written from memory is done (and has a card). */
+  function updateGrade() {
+    const show = Boolean(recallCard) && !graded && mode === 'recall' && finished();
+    gradeEl.hidden = !show;
+  }
+
   function commitStroke(points) {
     strokes.push(points);
     redraw();
     setStatus(progressMessage(), strokes.length >= guideStrokes.length ? 'done' : 'ok');
+    updateGrade();
+  }
+
+  async function recordGrade(wrote) {
+    if (!recallCard || graded) return;
+    graded = true;
+    gradeEl.hidden = true;
+    const { learningState } = await import('./learning-state.js');
+    learningState.recordReview({
+      key: recallCard.key, lessonId: recallCard.lessonId, categoryId: 'kanji', prompt: recallCard.prompt, correctAnswer: recallCard.correctAnswer,
+      correct: wrote, grade: writingGrade({ wrote, misses, hints }), source: 'flashcard',
+      selectedAnswer: wrote ? 'Viết được' : 'Chưa viết được', now: new Date(),
+    });
+    setStatus(wrote ? `Đã ghi vào lịch ôn của chữ ${kanji}: viết được.` : `Đã ghi vào lịch ôn của chữ ${kanji}: chữ này sẽ quay lại sớm.`, 'done');
+    overlay.querySelector('[data-writing-action="clear"]')?.focus();
   }
 
   /** Accept the finished stroke, or throw it away with a reason why. */
@@ -348,6 +392,7 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
     peekUntil = 0;
     redraw();
     setStatus(progressMessage());
+    updateGrade();
   }
 
   function close() {
@@ -402,10 +447,13 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
 
   overlay.addEventListener('click', (event) => {
     const action = event.target.closest('[data-writing-action]')?.dataset.writingAction;
-    if (action === 'undo') {
+    if (action === 'grade-yes' || action === 'grade-no') {
+      void recordGrade(action === 'grade-yes');
+    } else if (action === 'undo') {
       strokes.pop();
       redraw();
       setStatus(progressMessage());
+      updateGrade();
     } else if (action === 'clear') {
       strokes.length = 0;
       currentStroke = null;
@@ -413,6 +461,7 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
       hints = 0;
       redraw();
       setStatus(progressMessage());
+      updateGrade();
     } else if (action === 'peek') {
       if (!guided() || finished()) return;
       hints += 1;
@@ -454,7 +503,15 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
     // outline, so it steps aside once the outline is available.
     sheet.dataset.guided = 'true';
     demoButton.hidden = false;
+    overlay.querySelector('[data-writing-credit]').hidden = false;
     setMode(mode);
+    // The kanji's own recall card, for the self-grade of a character written from memory.
+    void import('./kanji-data.js').then((module) => module.loadKanjiIndex()).then(({ index }) => {
+      const entry = index?.kanji?.get(kanji);
+      if (closed || !entry?.key) return;
+      recallCard = { key: entry.key, lessonId: entry.lessonId, prompt: entry.prompt, correctAnswer: entry.correctAnswer };
+      updateGrade();
+    }).catch(() => {});
     void loadHanViet().then(() => {
       if (closed) return;
       const reading = formatHanViet(hanVietOf(kanji));

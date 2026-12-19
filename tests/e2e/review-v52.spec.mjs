@@ -1,5 +1,5 @@
 // v52 review fixes: the fox never covers the page on phones; study-day rough edges.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/test.mjs';
 
 test.use({ serviceWorkers: 'block' });
 
