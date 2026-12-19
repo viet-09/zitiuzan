@@ -16,6 +16,7 @@ import { activitySyncAvailable, getStudySyncStatus } from './study-state-sync.js
 import { examHistoryStore } from './exam-history.js';
 import { renderExamProgress } from './exam-chart.js';
 import { renderLikelihood } from './exam-results.js';
+import { progressInputs, readinessFrom, renderReadinessSection, renderWeeklySection, shareReport, weeklyFrom } from './progress-views.js';
 
 const SKILL_NAME = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu', other: 'Khác' });
 const SKILL_ABBR = Object.freeze({ kanji: 'HT', vocabulary: 'TV', grammar: 'NP', reading: 'ĐH', listening: 'NH', other: 'Khác' });
@@ -306,7 +307,11 @@ export function activityScope({ state = getStudySyncStatus().state, available = 
   };
 }
 
+/** v59: the week the report shows, 0 = this week (kept while the page is redrawn in place). */
+let weekOffset = 0;
+
 export function renderStatsPage(root) {
+  weekOffset = 0;
   paintStats(root);
   // Another device's days arrive after the page is drawn (the sign-in pull, coming back to
   // the tab): drawn again in place, where the reader was, unless they are on the heatmap.
@@ -340,6 +345,7 @@ function paintStats(root) {
   const streakView = currentStreakView(now);
   const estimated = series.some((day) => day.estimated);
   const { totals } = heatmap;
+  const progress = progressInputs(now);
 
   root.innerHTML = `
     <article class="stats-page">
@@ -355,6 +361,8 @@ function paintStats(root) {
         <div><dt>Thời gian học</dt><dd>${escapeHtml(formatDuration(totals.minutes))}</dd></div>
         <div><dt>Đúng · 30 ngày</dt><dd>${accuracy.accuracy == null ? '—' : `${accuracy.accuracy}%`}${accuracy.answered ? `<small> ${accuracy.answered} câu</small>` : ''}</dd></div>
       </dl>
+      ${renderReadinessSection(readinessFrom(progress))}
+      ${renderWeeklySection(weeklyFrom(progress, weekOffset), { streak: streakView })}
       ${renderHeatmap(heatmap)}
       <div class="stats-grid">
         ${renderMistakes(buckets)}
@@ -367,5 +375,29 @@ function paintStats(root) {
     </article>`;
   applyBars(root);
   bindHeatmap(root, heatmap.columns.flatMap((column) => column.cells));
+  bindWeekly(root, progress, streakView);
+}
+
+/** Week navigation redraws the report alone, keeping the focus on the button pressed. */
+function bindWeekly(root, progress, streak) {
+  const section = root.querySelector('#weekly-report');
+  if (!section) return;
+  let report = weeklyFrom(progress, weekOffset);
+  section.addEventListener('click', (event) => {
+    const step = Number(event.target.closest('[data-week-step]')?.dataset.weekStep);
+    if (step) {
+      weekOffset = Math.min(0, weekOffset + step);
+      report = weeklyFrom(progress, weekOffset);
+      const holder = document.createElement('div');
+      holder.innerHTML = renderWeeklySection(report, { streak });
+      const fresh = holder.firstElementChild;
+      section.replaceChildren(...fresh.childNodes);
+      section.dataset.weekStart = report.start;
+      const again = section.querySelector(`[data-week-step="${step}"]`);
+      (again && !again.disabled ? again : section.querySelector('[data-week-step]:not([disabled])'))?.focus();
+      return;
+    }
+    if (event.target.closest('[data-week-share]')) void shareReport(report, section);
+  });
 }
 
