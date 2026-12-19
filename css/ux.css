@@ -662,3 +662,69 @@ a.study-btn { text-decoration: none; }
     .lesson-finish { padding: 18px 16px; margin-top: 24px; }
     .lesson-finish__actions { flex-basis: 100%; }
 }
+
+/* ==========================================================================
+   v50 · Network mark (js/learning-features.js): "Ngoại tuyến" in the masthead
+   bar while offline, "Đã có mạng" for three seconds when it comes back.
+   ========================================================================== */
+.network-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    padding: 3px 8px;
+    border: 1px solid var(--cat-listening);
+    border-radius: 999px;
+    color: var(--text-primary);
+    font: 700 .68rem/1.2 var(--font-sans);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.network-status[hidden] { display: none; }
+.network-status__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cat-listening); }
+.network-status.is-back { border-color: var(--accent-green); }
+.network-status.is-back .network-status__dot { background: var(--accent-green); }
+.network-status + .masthead-date { margin-left: 0; }
+/* A phone's masthead bar has no room for both: the mark stands in for the brand line while it shows. */
+@media (max-width: 600px) {
+    :root[data-network-mark] .masthead-brand { display: none; }
+    .network-status { margin-left: 0; }
+}
+
+/* ==========================================================================
+   v50 · Mock exam on a phone: the answer sheet was a 5-column block that took
+   half the first screen before question 1. Below 600px it is one scrollable
+   row of 36px cells, so the questions start right under the timer.
+   ========================================================================== */
+@media (max-width: 600px) {
+    .exam-tracker { max-width: none; padding: 8px 8px 6px; }
+    .exam-tracker-title { margin-bottom: 6px; }
+    .exam-tracker-grid {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: 36px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        padding-bottom: 4px;
+    }
+    .exam-tracker-cell { width: 36px; height: 36px; scroll-snap-align: start; }
+}
+/* On a phone the lesson toolbar is one row: "←" (named "Quay lại") left, tools right,
+   so the lesson title starts ~60px higher. */
+@media (max-width: 600px) {
+    .lesson-toolbar { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; margin-bottom: 16px; padding-bottom: 12px; }
+    .lesson-back-btn { flex: none; min-width: 44px; justify-content: center; padding-inline: 10px; }
+    .lesson-back-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .lesson-toolbar-actions { flex-wrap: nowrap; min-width: 0; }
+    .lesson-toolbar .complete-toggle-btn { padding-inline: 12px; white-space: nowrap; }
+}
+@media (max-width: 600px) {
+    .lesson-back-btn > span[aria-hidden] { font-size: 1.35rem; line-height: 1; color: var(--text-primary); }
+}
+
+/* Reading motto: the Japanese line in the Japanese face, its English under it as an "EN ·" gloss. */
+.section-intro--bilingual { display: grid; gap: 4px; font-style: normal; }
+.section-intro__ja { color: var(--text-primary); font: 700 1.05rem/1.6 var(--font-jp); }
+.section-intro__en { display: block; margin: 0; font-style: italic; }

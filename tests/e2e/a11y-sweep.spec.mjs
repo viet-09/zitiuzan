@@ -85,6 +85,23 @@ export const SCENARIOS = [
     await page.locator('[data-action="edit-profile"]').click();
     await expect(page.locator('.profile-modal__card')).toBeVisible();
   } },
+  { name: 'mistake notebook', mode: 'account', path: '/#/mistakes', ready: async (page) => {
+    await expect(page.locator('#app .notebook').first()).toBeVisible();
+  } },
+  // v50: the session settings opened in the session card, with the masthead's offline mark.
+  { name: 'dashboard settings + offline', mode: 'account', path: '/', ready: heading('Hôm nay học gì?'),
+    open: async (page) => {
+      await page.locator('.session-settings summary').click();
+      await expect(page.locator('[data-study-minutes]')).toBeVisible();
+      await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+      await expect(page.locator('[data-network-status]')).toBeVisible();
+    } },
+  { name: 'curriculum lesson search', mode: 'account', path: '/#/curriculum', ready: async (page) => {
+    await expect(page.locator('.curriculum-browser')).toBeVisible();
+  }, open: async (page) => {
+    await page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' }).fill('ngữ pháp');
+    await expect(page.locator('.search-result-grid .plan-item').first()).toBeVisible();
+  } },
   { name: 'leaderboard', mode: 'account', path: '/#/leaderboard', ready: async (page) => {
     await expect(page.locator('.lb-table tbody tr').first()).toBeVisible();
   } },
