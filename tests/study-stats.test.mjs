@@ -199,3 +199,22 @@ test('7-day review forecast counts overdue items today and ignores non-retention
   assert.deepEqual(forecast.map((day) => day.count), [2, 1, 1, 0, 0, 0, 1]);
   assert.deepEqual(reviewForecast(null, { now, days: 2 }).map((day) => day.count), [0, 0]);
 });
+
+test('v58: answers recorded inside uncounted() (an exam\'s "Ôn lại các câu sai") are not study answers', () => {
+  const storage = createFakeStorage();
+  const events = [];
+  const log = createActivityLog(storage, { clock: () => at('2026-12-18T10:00:00+09:00'), notify: (detail) => events.push(detail) });
+  log.recordAnswer({ categoryId: 'grammar', correct: true });
+  const result = log.uncounted(() => {
+    log.recordAnswer({ categoryId: 'vocabulary', correct: false });
+    log.recordAnswer({ categoryId: 'reading', correct: false });
+    return 'filed';
+  });
+  assert.equal(result, 'filed');
+  assert.deepEqual(log.today(), { s: 0, l: [], a: 1, c: 1, n: { grammar: 1 }, w: {} });
+  assert.deepEqual(events.map((event) => event.kind), ['answer']);
+  // Counting resumes afterwards, also when the callback throws.
+  assert.throws(() => log.uncounted(() => { throw new Error('boom'); }), /boom/);
+  log.recordAnswer({ categoryId: 'vocabulary', correct: false });
+  assert.deepEqual(log.today().w, { vocabulary: 1 });
+});

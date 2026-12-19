@@ -156,7 +156,11 @@ test('the pass likelihood stays between 5 % and 95 %, rises with scores, and nev
   const low = passLikelihood([attempt(1, 10, 10, 10)], { now: NOW });
   const high = passLikelihood([attempt(1, 58, 58, 58)], { now: NOW });
   assert.equal(low.probability, 0.05);
-  assert.equal(high.probability, 0.95);
+  // v58: one sitting is one sitting — never more than 80 % from a single attempt.
+  assert.equal(high.probability, 0.8);
+  assert.equal(high.basis.cap, 0.8);
+  const highThree = passLikelihood([attempt(1, 58, 58, 58), attempt(8, 58, 58, 58), attempt(15, 58, 58, 58)], { now: NOW });
+  assert.equal(highThree.probability, 0.95);
   let previous = 0;
   for (let s = 10; s <= 58; s += 4) {
     const { probability } = passLikelihood([attempt(1, s, s, s)], { now: NOW });
@@ -165,6 +169,37 @@ test('the pass likelihood stays between 5 % and 95 %, rises with scores, and nev
     previous = probability;
   }
   for (const p of [0.05, 0.3, 0.5, 0.7, 0.95]) assert.doesNotMatch(likelihoodBand(p), /chắc chắn|đỗ chắc/i);
+});
+
+test('v58: no 95 % from little evidence — the cap grows with real-mode attempts, practice counts half', () => {
+  const strong = (daysAgo, mode = 'real') => attempt(daysAgo, 50, 50, 50, { mode });
+  assert.equal(passLikelihood([strong(1)], { now: NOW }).probability, 0.8);
+  assert.equal(passLikelihood([strong(1, 'practice')], { now: NOW }).probability, 0.7);
+  assert.equal(passLikelihood([strong(1), strong(3)], { now: NOW }).probability, 0.9);
+  assert.equal(passLikelihood([strong(1, 'practice'), strong(3, 'practice')], { now: NOW }).probability, 0.8);
+  assert.equal(passLikelihood([strong(1), strong(3), strong(5)], { now: NOW }).probability, 0.95);
+  // A single practice sitting is less sure than a single real one, also at the same scores.
+  const real = passLikelihood([attempt(1, 30, 30, 30)], { now: NOW });
+  const practice = passLikelihood([attempt(1, 30, 30, 30, { mode: 'practice' })], { now: NOW });
+  assert.ok(practice.margin > real.margin);
+});
+
+test('v58: a better score never lowers the likelihood (any attempt, any section)', () => {
+  let seed = 7;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const sections = [['vocab_grammar', 'language'], ['reading', 'reading'], ['listening', 'listening']];
+  for (let run = 0; run < 3000; run += 1) {
+    const list = Array.from({ length: 1 + Math.floor(random() * 5) }, (_, i) => attempt(1 + i * 6, ...[0, 1, 2].map(() => Math.floor(random() * 61)), { mode: random() < 0.3 ? 'practice' : 'real' }));
+    const which = Math.floor(random() * list.length);
+    const [content] = sections[Math.floor(random() * 3)];
+    const better = structuredClone(list);
+    const bucket = better[which].score.bySection[content];
+    if (bucket.correct >= 60) continue;
+    bucket.correct = Math.min(60, bucket.correct + 1 + Math.floor(random() * 15));
+    const before = passLikelihood(list, { now: NOW }).probability;
+    const after = passLikelihood(better, { now: NOW }).probability;
+    assert.ok(after >= before, `${JSON.stringify(list.map((a) => [a.mode, Object.values(a.score.bySection).map((b) => b.correct)]))} #${which} ${content} → ${bucket.correct}: ${before} → ${after}`);
+  }
 });
 
 test('a weak section pulls the likelihood down even when the total clears 90', () => {
@@ -209,4 +244,21 @@ test('time per section is cleaned: known sections, whole ms, at most 4 hours', (
   assert.deepEqual(cleanSectionMs({ vocab_grammar: 1000.6, reading: -1, listening: 9e9, other: 5 }), { vocab_grammar: 1001, listening: 4 * 3_600_000 });
   assert.deepEqual(cleanSectionMs([1, 2]), {});
   assert.deepEqual(cleanSectionMs(null), {});
+});
+
+test('v58: weighted points summed in floating point still round a half up (18.5 → 19 passes the floor)', () => {
+  // 37 of 120 questions worth 0.1 each: 60 × 3.7 ÷ 12 = 18.5 exactly, but the sums carry float error.
+  const sum = (count, weight) => Array.from({ length: count }).reduce((total) => total + weight, 0);
+  assert.equal(scaleSection(sum(37, 0.1), sum(120, 0.1)), 19);
+  assert.equal(scaleSection(sum(2, 0.1), sum(16, 0.1)), 8);
+  for (const weight of [0.1, 0.2, 0.3, 0.7, 1.1, 1.3, 2.3]) {
+    for (let n = 1; n <= 120; n += 1) {
+      for (let k = 0; k <= n; k += 1) {
+        assert.equal(scaleSection(sum(k, weight), sum(n, weight)), Math.floor((120 * k + n) / (2 * n)), `${k}/${n} × ${weight}`);
+      }
+    }
+  }
+  const estimate = scaledEstimate({ vocab_grammar: { correct: sum(37, 0.1), total: sum(120, 0.1) }, reading: { correct: 40, total: 60 }, listening: { correct: 40, total: 60 } }, { method: 'weighted' });
+  assert.equal(estimate.sections.language.scaled, 19);
+  assert.equal(estimate.pass, true);
 });

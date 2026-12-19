@@ -233,3 +233,21 @@ test('a practice sitting keeps its own clock, its checks and the time per sectio
   assert.equal('mode' in real || 'checks' in real || 'phaseRemaining' in real, false);
   assert.equal(isSessionResumable(real), false);
 });
+
+// ── v58: listening plays once, also across a reload ─────────────────────────
+
+test('v58: a real sitting keeps how far the listening has played, so a reload cannot replay it', async () => {
+  const { practiceFromSnapshot } = await import('../js/exam-session.js');
+  setExamSessionOwner('user-a');
+  const base = { level: 'N2', sitting: '2023-12', phaseIndex: 1, phaseDeadline: Date.now() + 60_000, answers: new Map([['listening:問題1:1', 0]]), audioPartIndex: 1 };
+  const snapshot = toSessionSnapshot({ ...base, audioTime: 312.4567 });
+  assert.equal(snapshot.audioTime, 312.4);
+  assert.equal(practiceFromSnapshot(JSON.parse(JSON.stringify(snapshot))).audioTime, 312.4);
+  // Nothing to keep before the recording starts; nonsense is dropped.
+  assert.equal('audioTime' in toSessionSnapshot({ ...base, audioTime: 0 }), false);
+  assert.equal(practiceFromSnapshot({ audioTime: -4 }).audioTime, 0);
+  assert.equal(practiceFromSnapshot({ audioTime: 'x' }).audioTime, 0);
+  assert.equal(practiceFromSnapshot({ audioTime: 1e9 }).audioTime, 6 * 3600);
+  // Practice replays freely: no high-water mark is stored.
+  assert.equal('audioTime' in toSessionSnapshot({ ...base, mode: 'practice', audioTime: 50 }), false);
+});

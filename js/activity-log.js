@@ -170,6 +170,7 @@ export function applySeconds(log, { seconds = 0, now = new Date() } = {}) {
 // --- storage -----------------------------------------------------------------
 
 export function createActivityLog(storage = globalThis.localStorage, { clock = () => new Date(), notify = defaultNotify } = {}) {
+  let uncountedDepth = 0;
   const raw = (key) => {
     try { return storage?.getItem(key) ?? null; } catch { return null; }
   };
@@ -243,7 +244,21 @@ export function createActivityLog(storage = globalThis.localStorage, { clock = (
       return day;
     },
     recordAnswer({ categoryId, correct } = {}) {
+      if (uncountedDepth > 0) return readLocal();
       return update((log, now) => applyAnswer(log, { categoryId, correct, now }), { kind: 'answer' });
+    },
+    /**
+     * v58: runs `fn` with answers not counted as study: records filed rather than answered (an
+     * exam's "Ôn lại các câu sai" turns its wrong answers into review cards — they are the
+     * exam's, not today's mistakes). The review events still fire, so sync and Sổ lỗi sai see them.
+     */
+    uncounted(fn) {
+      uncountedDepth += 1;
+      try {
+        return fn();
+      } finally {
+        uncountedDepth -= 1;
+      }
     },
     /** Called with the result of a completion toggle; returns `done` so it can wrap the toggle. */
     noteLessonToggle(lessonId, done) {

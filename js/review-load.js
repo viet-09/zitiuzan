@@ -7,7 +7,9 @@
 // The load plan never changes a due date. It only decides which due items today's session
 // offers: today's own reviews first, and — after a long break — an even share of the
 // overdue backlog, so 300 overdue items become ~43 a day for a week instead of one wall.
-// Mistakes made today always come back the same day and are never counted against the cap.
+// Mistakes made today always come back the same day and are never counted against the cap;
+// v58: so do the mistakes of the last RECENT_MISTAKE_DAYS days, which a spread backlog would
+// otherwise push back (a 60-day simulation showed one waiting 20 days).
 
 import { addDays, dayKey, parseDayKey } from './local-days.js';
 import { dueCutoff, getDueReviews, isRetentionEvidence } from './learning-engine.js';
@@ -17,6 +19,8 @@ export const REVIEW_CAP_OPTIONS = Object.freeze([30, 50, 100, 200, 500]);
 export const NEW_LESSON_OPTIONS = Object.freeze([1, 2, 3, 5, 8]);
 export const BACKLOG_DAY_OPTIONS = Object.freeze([3, 5, 7, 14]);
 export const RETENTION_OPTIONS = Object.freeze([0.8, 0.85, 0.9, 0.95]);
+/** A mistake answered this recently (rolling days) is never deferred and never charged to the cap. */
+export const RECENT_MISTAKE_DAYS = 2;
 /** A backlog smaller than this is simply done today. */
 export const BACKLOG_TRIGGER = 30;
 
@@ -65,7 +69,8 @@ function backlogOrder(now) {
  * Today's review load.
  * @returns {{ total: number, quota: number, remaining: number, doneToday: number, backlog: number,
  *   spread: boolean, perDay: number, daysToClear: number, offered: object[], deferred: object[], deferredKeys: Set<string> }}
- *   `offered` is what a session may ask today (mistakes from today first), `deferred` waits for a later day.
+ *   `offered` is what a session may ask today (mistakes of the last RECENT_MISTAKE_DAYS days first,
+ *   on top of the cap), `deferred` waits for a later day.
  */
 export function planReviewLoad(reviews, { now = new Date(), settings } = {}) {
   const s = normalizeScheduler(settings);
@@ -110,7 +115,13 @@ export function planReviewLoad(reviews, { now = new Date(), settings } = {}) {
     .slice(0, oldestCount);
   for (const review of oldestPicks) picked.add(review.key);
   const offeredScheduled = [...freshSorted.slice(0, freshTake), ...worthPicks, ...oldestPicks];
-  const deferred = [...freshSorted.slice(freshTake), ...byWorth.filter((review) => !picked.has(review.key))];
+  const held = [...freshSorted.slice(freshTake), ...byWorth.filter((review) => !picked.has(review.key))];
+  // v58: a mistake of the last RECENT_MISTAKE_DAYS days that the cap or the spread would hold
+  // back comes today anyway, on top of the cap, after today's own mistakes.
+  const recentSince = new Date(now).getTime() - RECENT_MISTAKE_DAYS * 86_400_000;
+  const isRecentMistake = (review) => review.lastResult === 'wrong' && time(review.lastReviewedAt) >= recentSince;
+  const recentMistakes = held.filter(isRecentMistake);
+  const deferred = held.filter((review) => !isRecentMistake(review));
   const leftAfterToday = Math.max(0, backlog - Math.min(backlog, perDay));
   return {
     total: due.length,
@@ -122,7 +133,7 @@ export function planReviewLoad(reviews, { now = new Date(), settings } = {}) {
     perDay,
     daysToClear: backlog ? Math.ceil(backlog / Math.max(1, Math.min(perDay, s.reviewsPerDay))) : 0,
     leftAfterToday,
-    offered: [...todayMistakes, ...offeredScheduled],
+    offered: [...todayMistakes, ...recentMistakes, ...offeredScheduled],
     deferred,
     deferredKeys: new Set(deferred.map((review) => review.key)),
   };

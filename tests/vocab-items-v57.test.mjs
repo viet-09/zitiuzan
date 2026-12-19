@@ -12,8 +12,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import * as vocabStudy from '../js/vocab-study.js';
+import { buildKnowledgeItems } from '../js/knowledge-items.js';
 import {
-  READING_ERRATA, buildRound, buildVocabIndex, checkTyped, cleanForm, clozeSources, headword, neighbours, partOfSpeech, plain, readingOptions,
+  buildRound, buildVocabIndex, checkTyped, cleanForm, clozeSources, headword, neighbours, partOfSpeech, plain, readingOptions,
   sameMeaning, seededRandom, wordOverReading,
 } from '../js/vocab-study.js';
 
@@ -44,15 +46,73 @@ test('readings the data mistyped are read as the book prints them (checked on th
     const word = byId(id);
     assert.equal(word.jp, jp, id);
     assert.equal(word.reading, reading, id);
-    assert.ok(READING_ERRATA[id], `${id} is listed with the page it was checked on`);
   }
   assert.equal(byId('v3d2:14').forms.find((form) => form.jp === '長さが等しい')?.reading, 'ながさがひとしい');
   // The other spelling the book gives stays a form of the word (typed answers count it).
   assert.ok(byId('v4d5:4').forms.some((form) => form.jp === 'いっぺんに'));
   assert.ok(byId('v1d1:15').forms.some((form) => form.jp === '広々している' && form.reading === 'ひろびろしている'));
   assert.ok(byId('v2d2:26').forms.some((form) => form.jp === '仕事をサボる'));
-  // The recall card is still the book's own (the errata only fix what the drills ask).
   assert.ok(byId('v5d5:15').key);
+});
+
+// v58: the corrections live in data/book/vocabulary.json itself (checked again on the scans),
+// so the lesson, its recall card, the notebook and search read them too, not only the drills.
+const RAW_BEFORE_V58 = Object.freeze({
+  'v1d1:15': ['広々(と)している', 'ひろひろとしている'],
+  'v1d1:18': ['人通りが多い', 'ひととおりがおおい'],
+  'v1d1:32': ['真前', 'ままえ'],
+  'v2d2:26': ['仕事量を怠る / サボる', 'しごとをなまける / サボる'],
+  'v2d6:6': ['標準サイズの用紙', 'ひょうじゅんしゅん ようし'],
+  'v3d2:14': ['等しい / 長さが等しい', 'ひとしい / なさが ひとしい'],
+  'v3d2:15': ['みにくい / にくい争い', 'みにくい / にくい あらそい'],
+  'v4d5:4': ['一度に\nいっぺんに', 'いちど おぼ む'],
+  'v5d5:0': ['手当て(する)', 'てあ'],
+  'v5d5:6': ['話し手', 'はなて'],
+  'v5d5:7': ['聞き手', 'きて'],
+  'v5d5:15': ['合図(する)', 'あいす'],
+  'v6d5:12': ['無理に引っ張る', 'むり ひ ば'],
+});
+const rawWord = (id) => {
+  const [lessonId, position] = id.split(':');
+  return book[lessonId].sections.flatMap((section) => section.words)[Number(position)];
+};
+
+test('v58: the book data itself holds the corrected words and readings (no drill-only errata)', () => {
+  assert.equal(vocabStudy.READING_ERRATA, undefined);
+  const expected = {
+    'v1d1:15': ['広々としている／広々している', 'ひろびろとしている／ひろびろしている'],
+    'v1d1:18': ['人通りが多い', 'ひとどおりがおおい'],
+    'v1d1:32': ['真ん前', 'まんまえ'],
+    'v2d2:26': ['仕事を怠ける / 仕事をサボる', 'しごとをなまける / しごとをサボる'],
+    'v2d6:6': ['標準サイズの用紙', 'ひょうじゅん ようし'],
+    'v3d2:14': ['等しい / 長さが等しい', 'ひとしい / ながさが ひとしい'],
+    'v3d2:15': ['みにくい / みにくい争い', 'みにくい / みにくい あらそい'],
+    'v4d5:4': ['一度に\nいっぺんに', 'いちど\nいっぺんに'],
+    'v5d5:0': ['手当て(する)', 'てあて'],
+    'v5d5:6': ['話し手', 'はなして'],
+    'v5d5:7': ['聞き手', 'ききて'],
+    'v5d5:15': ['合図(する)', 'あいず'],
+    'v6d5:12': ['無理に引っ張る', 'むり ひ ぱ'],
+  };
+  for (const [id, [jp, reading]] of Object.entries(expected)) {
+    assert.equal(rawWord(id).jp, jp, id);
+    assert.equal(rawWord(id).reading, reading, id);
+  }
+  assert.ok(byId('v3d2:15').forms.some((form) => form.jp === 'みにくい争い' && form.reading === 'みにくいあらそい'));
+});
+
+test('v58: a corrected word keeps its recall card key, so its FSRS history carries over', () => {
+  for (const [id, [jp, reading]] of Object.entries(RAW_BEFORE_V58)) {
+    const lessonId = id.split(':')[0];
+    const [before] = buildKnowledgeItems(lessonId, 'vocabulary', { sections: [{ words: [{ jp, reading, en: 'x' }] }] });
+    const word = byId(id);
+    assert.equal(word.key, before.key, `${id} keeps ${before.key}`);
+    // The card's faces show the corrected word and reading.
+    const card = buildKnowledgeItems(lessonId, 'vocabulary', book[lessonId], (i) => vi[lessonId]?.[i] || '').find((item) => item.key === before.key);
+    assert.ok(card, id);
+    assert.equal(card.prompt, rawWord(id).jp.replace(/<\/?s>/g, '').trim(), id);
+    assert.ok(card.correctAnswer.startsWith(rawWord(id).reading), id);
+  }
 });
 
 test('a reading is never shorter than the word: one kana a kanji at least, and the word’s own kana', () => {

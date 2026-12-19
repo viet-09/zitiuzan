@@ -3,7 +3,10 @@
 // 90 minutes, and four things must hold — the session keeps its length, no optional step
 // waits for ever, a mistake comes back within days, and the days do not all look alike.
 // Found by this simulation and fixed in v57: Nghe chép chosen 1 day in 58 at 30 minutes; a
-// mistake waiting up to 20 days behind a spread backlog at 90 minutes.
+// mistake waiting up to 20 days behind a spread backlog at 90 minutes. v58: the "recent mistakes
+// are never deferred" rule moved into planReviewLoad; a reading/listening mistake waited 13–17
+// days behind older due questions for one of the two context-lesson places (now a lesson
+// with a mistake goes first), and the optional steps' turn now goes round a fixed list.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { longestWait, mistakesComeBack, simulate } from './helpers/session-sim.mjs';
@@ -27,9 +30,9 @@ test('60 days: a mistake comes back the next day as a rule, within days at worst
     const within = (days) => sorted.filter((value) => value <= days).length / sorted.length;
     t.diagnostic(`${minutes} min seed ${seed}: ${sorted.length} mistakes, next day ${(within(1) * 100).toFixed(0)}%, within 3 days ${(within(3) * 100).toFixed(0)}%, longest ${sorted.at(-1)} days`);
     assert.equal(open, 0, `${minutes} min: a mistake never came back`);
-    assert.ok(within(1) >= 0.85, `${minutes} min: ${within(1)} the next day`);
-    assert.ok(within(3) >= 0.97, `${minutes} min: ${within(3)} within 3 days`);
-    assert.ok(sorted.at(-1) <= 14, `${minutes} min: a mistake waited ${sorted.at(-1)} days`);
+    assert.ok(within(1) >= 0.95, `${minutes} min: ${within(1)} the next day`);
+    assert.ok(within(3) >= 0.99, `${minutes} min: ${within(3)} within 3 days`);
+    assert.ok(sorted.at(-1) <= 4, `${minutes} min: a mistake waited ${sorted.at(-1)} days`);
   }
 });
 
@@ -40,7 +43,7 @@ test('60 days: no optional step waits for ever', (t) => {
     for (const [kind, { offered, chosen, longest }] of Object.entries(waits)) {
       if (offered < 10) continue;
       assert.ok(chosen >= offered / (minutes <= 15 ? 8 : 5), `${minutes} min: ${kind} ${chosen} of ${offered} days`);
-      assert.ok(longest <= (minutes <= 15 ? 12 : 8), `${minutes} min: ${kind} waited ${longest} days`);
+      assert.ok(longest <= (minutes <= 15 ? 9 : 5), `${minutes} min: ${kind} waited ${longest} days`);
     }
   }
 });

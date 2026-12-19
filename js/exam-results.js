@@ -178,7 +178,30 @@ function reviewList(review, content) {
         return `<li lang="ja">${esc(id ? `${SECTION_LABEL_JA[id.section] || id.section} ${id.part} · ${id.number}` : row.question_id)}</li>`;
       }).join('')}</ul>
     </details>` : '';
-  return `${wrong.length ? wrong.map((row) => wrongItem(row, content)).join('') : '<p class="dash-empty-state">Không có câu nào trả lời sai.</p>'}${blankHtml}`;
+  return `${wrong.length ? wrongGroups(wrong, content) : '<p class="dash-empty-state">Không có câu nào trả lời sai.</p>'}${blankHtml}`;
+}
+
+/** v58: more wrong answers than this come grouped by section, the first group open. */
+export const WRONG_GROUP_AFTER = 8;
+
+/**
+ * The wrong answers, in exam order. A few are listed as they are; more (on a phone a sitting
+ * with 50 wrong answers was a page 18 000 px long) come in one group per section, the first
+ * open and the others one tap away.
+ */
+function wrongGroups(wrong, content) {
+  if (wrong.length <= WRONG_GROUP_AFTER) return wrong.map((row) => wrongItem(row, content)).join('');
+  const groups = new Map();
+  for (const row of wrong) {
+    const section = parseQuestionId(row.question_id)?.section || '';
+    if (!groups.has(section)) groups.set(section, []);
+    groups.get(section).push(row);
+  }
+  return [...groups.entries()].map(([section, rows], index) => `
+    <details class="exam-review-group"${index === 0 ? ' open' : ''}>
+      <summary><span lang="ja">${esc(SECTION_LABEL_JA[section] || section || 'Khác')}</span> · ${rows.length} câu sai</summary>
+      ${rows.map((row) => wrongItem(row, content)).join('')}
+    </details>`).join('');
 }
 
 /** The pass likelihood card (or why there is none yet). */
@@ -201,7 +224,7 @@ export function renderLikelihood(history, { reviews = [], now = new Date(), head
       <ul>
         <li>${basis.attempts} lần thi gần nhất (trong 180 ngày), lần mới tính nặng hơn${basis.practice ? `; ${basis.practice} lần ở chế độ luyện chỉ tính một nửa` : ''}.</li>
         <li>${basis.recall == null ? 'Chưa đủ thẻ ôn Hán tự, từ vựng, ngữ pháp để tính trí nhớ FSRS.' : `Trí nhớ FSRS hiện tại của Hán tự, từ vựng, ngữ pháp khoảng ${Math.round(basis.recall * 100)}% (${basis.recallShift > 0 ? '+' : ''}${basis.recallShift} điểm cho phần Kiến thức ngôn ngữ).`}</li>
-        <li>Độ lệch giữa các lần thi cộng thêm sai số vì đề thi thử khác đề thật${basis.staleDays > 60 ? ', và lần thi gần nhất đã cách đây hơn 60 ngày' : ''}. Kết quả luôn nằm trong 5–95%.</li>
+        <li>Sai số của một đề thi thử (càng nhiều lần thi càng nhỏ) cộng với sai số vì đề thi thử khác đề thật${basis.staleDays > 60 ? ', và lần thi gần nhất đã cách đây hơn 60 ngày' : ''}. Với ${basis.attempts === 1 ? (basis.practice ? 'một lần thi ở chế độ luyện' : 'một lần thi') : `${basis.attempts} lần thi`}, dự đoán không vượt quá ${Math.round(basis.cap * 100)}%${basis.cap < 0.95 ? ' — thi thêm (chế độ thi thật) để dự đoán chắc hơn' : ''}.</li>
       </ul>
     </details>
     <p class="exam-likelihood__note">Đây là ước lượng để định hướng ôn tập, không phải lời hứa đỗ hay trượt.</p>

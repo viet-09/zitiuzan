@@ -35,7 +35,10 @@ export function buildKnowledgeItems(lessonId, categoryId, content, getVietnamese
     for (const section of content?.sections || []) {
       for (const word of section.words || []) {
         const meaning = getVietnamese(index++) || word.en;
-        add('word', word.jp, [word.reading, meaning].filter(Boolean).join(' · '), `${word.jp}|${word.reading || ''}`);
+        // A word whose spelling or reading was corrected after learners had its card keeps the
+        // card's old identity (`cardIdentity`, "jp|reading" as first published): same key, same
+        // FSRS history, corrected faces.
+        add('word', word.jp, [word.reading, meaning].filter(Boolean).join(' · '), word.cardIdentity || `${word.jp}|${word.reading || ''}`);
       }
     }
   } else if (categoryId === 'grammar') {

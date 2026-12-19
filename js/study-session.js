@@ -3,7 +3,7 @@
 // lessons that need their passage or audio, the next lessons of the plan, then a summary. Every step comes from the learner's own records or the
 // curriculum; a step with nothing behind it is left out, never padded.
 import { buildDailyPlan, buildMiniTest, getDueReviews, isPracticeForm, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
-import { newLessonAllowance, planReviewLoad, visibleReviews } from './review-load.js';
+import { RECENT_MISTAKE_DAYS, newLessonAllowance, planReviewLoad, visibleReviews } from './review-load.js';
 import { dueKanjiWordReviews } from './kanji-study.js';
 import { dueGrammarReviews } from './grammar-due.js';
 import { dueVocabReviews } from './vocab-due.js';
@@ -13,22 +13,16 @@ const WARMUP_SIZE = 3;
 const CONTEXT_LESSONS = 2;
 const PHASE_MINUTES_PER_ITEM = { warmup: 0.5, review: 1, recall: 0.5 };
 
-/** v57: a mistake this recent comes back even when the daily limit spreads the backlog. */
-export const RECENT_MISTAKE_DAYS = 2;
+/** v57: a mistake this recent comes back even when the daily limit spreads the backlog (v58: planReviewLoad's own rule). */
+export { RECENT_MISTAKE_DAYS };
 
 /**
  * The records a session may use today: what the daily load plan offers (js/review-load.js
- * visibleReviews) and, v57, the mistakes of the last RECENT_MISTAKE_DAYS days it would defer.
- * A 60-day simulation showed a mistake waiting up to 20 days behind a spread backlog; the
- * session's own caps still bound how many are asked.
+ * visibleReviews). v58: the plan itself never defers a mistake of the last RECENT_MISTAKE_DAYS
+ * days, so the v57 top-up here is gone.
  */
-export function sessionReviews(allReviews, loadPlan, now = new Date()) {
-  const visible = visibleReviews(allReviews, loadPlan);
-  if (!loadPlan?.deferredKeys?.size) return visible;
-  const since = Number(now) - RECENT_MISTAKE_DAYS * 86_400_000;
-  const recent = (Array.isArray(allReviews) ? allReviews : []).filter((review) => loadPlan.deferredKeys.has(review.key)
-    && review.lastResult === 'wrong' && Date.parse(review.lastReviewedAt) >= since);
-  return recent.length ? [...visible, ...recent] : visible;
+export function sessionReviews(allReviews, loadPlan) {
+  return visibleReviews(allReviews, loadPlan);
 }
 
 /** The learner's local calendar day, which is what a "today" session belongs to. */
@@ -48,7 +42,7 @@ const questionStep = (phase, title, items) => items.length && { kind: 'questions
 export function buildStudySession({ lessons, progress = {}, reviews: allReviews = [], minutes = 30, focus = '', startWeeks = {}, examHistory = [], now = new Date(), scheduler = null, lessonsToday = 0 }) {
   const budget = [15, 30, 60, 90].includes(Number(minutes)) ? Number(minutes) : 30;
   const loadPlan = planReviewLoad(allReviews, { now, settings: scheduler });
-  const reviews = sessionReviews(allReviews, loadPlan, now);
+  const reviews = sessionReviews(allReviews, loadPlan);
   const newAllowed = newLessonAllowance({ settings: scheduler, lessonsToday });
   const due = buildMiniTest(reviews, { now, limit: 500, includeRetention: true, includeForms: true });
   const known = due.filter((item) => item.lastResult === 'correct');
@@ -61,8 +55,12 @@ export function buildStudySession({ lessons, progress = {}, reviews: allReviews 
     .sort((a, b) => Number(a.lastResult === 'correct') - Number(b.lastResult === 'correct'))
     .slice(0, Math.max(5, Math.round(budget / 2)))
     .map((review) => ({ reviewKey: review.key, lessonId: review.lessonId, categoryId: review.categoryId, prompt: review.prompt, correctAnswer: review.correctAnswer, lastResult: review.lastResult === 'correct' ? 'correct' : 'wrong' }));
+  // v58: a lesson holding a question missed last time first (then the longest overdue), so a
+  // reading or listening mistake does not wait behind a stream of older due questions (the
+  // 60-day simulation showed one waiting 13–17 days at 90 minutes).
   const contextLessons = [...new Set(dueRecords
     .filter((review) => review.source === 'lesson-book' && reviewRequiresLesson(review) && !isPracticeForm(review))
+    .sort((a, b) => Number(a.lastResult === 'correct') - Number(b.lastResult === 'correct'))
     .map((review) => review.lessonId))].slice(0, CONTEXT_LESSONS);
   const newLessons = buildDailyPlan({ lessons, progress, reviews, now, minutes: budget, focus, startWeeks, examHistory, maxItems: 3 })
     .filter((item) => item.type === 'lesson' && !contextLessons.includes(item.lessonId))
@@ -124,7 +122,7 @@ export function addKanjiStep(plan, { reviews = [], now = new Date(), scheduler =
  */
 function addDueStep(plan, { kind, title, min, max, due }, { reviews = [], now = new Date(), scheduler = null } = {}) {
   if (!plan || !Array.isArray(plan.steps) || plan.steps.some((step) => step.kind === kind)) return plan;
-  const visible = sessionReviews(reviews, planReviewLoad(reviews, { now, settings: scheduler }), now);
+  const visible = sessionReviews(reviews, planReviewLoad(reviews, { now, settings: scheduler }));
   const cards = due(visible, now).slice(0, max);
   if (cards.length < min) return plan;
   return insertDueStep(plan, { kind, phase: kind, title, minutes: OPTIONAL_STEP_MINUTES, keys: cards.map((review) => review.key) });
@@ -242,8 +240,11 @@ export function withOptionalSteps(plan, { reviews = [], now = new Date(), schedu
   // turns for the first place — every day in a session of two places or more, every other day
   // in one of 15 minutes. The other places go by need.
   const day = dayNumber(plan.day);
-  const order = candidates.map((step) => step.kind).sort((a, b) => OPTIONAL_STEP_KINDS.indexOf(a) - OPTIONAL_STEP_KINDS.indexOf(b));
-  const turnKind = !order.length ? '' : cap >= 2 ? order[day % order.length] : day % 2 ? order[Math.floor(day / 2) % order.length] : '';
+  // v58: the turn goes round the fixed list of kinds (a kind not offered today hands it to the
+  // next one), so a day with fewer candidates does not shift whose turn it is.
+  const turn = cap >= 2 ? day : day % 2 ? Math.floor(day / 2) : -1;
+  const offeredKinds = new Set(candidates.map((step) => step.kind));
+  const turnKind = turn < 0 ? '' : OPTIONAL_STEP_KINDS.map((_, i) => OPTIONAL_STEP_KINDS[(turn + i) % OPTIONAL_STEP_KINDS.length]).find((kind) => offeredKinds.has(kind)) || '';
   const byNeed = ranked.map((entry) => entry.step);
   const turnStep = byNeed.find((step) => step.kind === turnKind);
   const queue = turnStep ? [turnStep, ...byNeed.filter((step) => step !== turnStep)] : byNeed;
@@ -289,7 +290,8 @@ function placeOptionalStep(plan, step) {
 /**
  * Room for the first optional step of a full session: the known questions at the end of the
  * review step wait for another day (they stay due; mistakes are always asked), then the
- * last new lessons (tomorrow's plan offers them again). Lesson reviews in context stay.
+ * last new lessons (tomorrow's plan offers them again), then (v58) all but one lesson review in
+ * context.
  */
 function makeRoom(plan, budget, room) {
   let steps = plan.steps.map((step) => (Array.isArray(step.items) ? { ...step, items: [...step.items] } : step));
@@ -310,6 +312,14 @@ function makeRoom(plan, budget, room) {
   steps = steps.filter((step) => !Array.isArray(step.items) || step.items.length);
   while (over() > 0) {
     const at = steps.findLastIndex((step) => step.kind === 'lesson' && step.phase === 'new');
+    if (at < 0) break;
+    room.lessons.push(steps[at].lessonId);
+    steps.splice(at, 1);
+  }
+  // v58: then a second lesson review in context (its questions stay due, a lesson with a
+  // mistake first tomorrow), so a 15-minute day of two context lessons still has a turn.
+  while (over() > 0 && steps.filter((step) => step.kind === 'lesson').length > 1) {
+    const at = steps.findLastIndex((step) => step.kind === 'lesson' && step.phase === 'context');
     if (at < 0) break;
     room.lessons.push(steps[at].lessonId);
     steps.splice(at, 1);

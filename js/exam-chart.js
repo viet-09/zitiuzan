@@ -79,6 +79,18 @@ function totalChart(series) {
 }
 
 const SECTION_CLASS = { language: 'language', reading: 'reading', listening: 'listening' };
+/**
+ * v58: each section has its own marker shape (and line dash, in the CSS), so the three are
+ * told apart without colour — also with a single attempt, which draws no line.
+ */
+const SECTION_MARK = { language: '●', reading: '■', listening: '▲' };
+function marker(sectionId, cx, cy) {
+  const x = Number(cx);
+  const y = Number(cy);
+  if (sectionId === 'reading') return `<rect x="${(x - 3).toFixed(1)}" y="${(y - 3).toFixed(1)}" width="6" height="6" />`;
+  if (sectionId === 'listening') return `<polygon points="${x.toFixed(1)},${(y - 4).toFixed(1)} ${(x + 3.6).toFixed(1)},${(y + 2.6).toFixed(1)} ${(x - 3.6).toFixed(1)},${(y + 2.6).toFixed(1)}" />`;
+  return `<circle cx="${cx}" cy="${cy}" r="3" />`;
+}
 
 function sectionChart(series) {
   const { plotW, plotH, height } = frame(150);
@@ -92,7 +104,7 @@ function sectionChart(series) {
       const coords = series.map((point, index) => `${xAt(index, series.length, plotW).toFixed(1)},${y(point.sections[section.id]).toFixed(1)}`);
       return `<g class="exam-chart__series exam-chart__series--${SECTION_CLASS[section.id]}">
         ${series.length > 1 ? `<polyline points="${coords.join(' ')}" />` : ''}
-        ${coords.map((coord) => { const [cx, cy] = coord.split(','); return `<circle cx="${cx}" cy="${cy}" r="3" />`; }).join('')}
+        ${coords.map((coord) => { const [cx, cy] = coord.split(','); return marker(section.id, cx, cy); }).join('')}
       </g>`;
     }).join('')}
     ${axisLabels(series, plotW, height)}
@@ -131,7 +143,7 @@ export function renderExamProgress(attempts, { headingId = 'exam-progress-title'
     <div class="exam-progress__charts">
       <figure class="exam-progress__figure"><figcaption>Tổng điểm (0–180)</figcaption>${totalChart(series)}</figure>
       <figure class="exam-progress__figure"><figcaption>Từng phần (0–60)</figcaption>${sectionChart(series)}
-        <ul class="exam-chart__legend" aria-hidden="true">${SCORED_SECTIONS.map((section) => `<li class="exam-chart__key exam-chart__key--${SECTION_CLASS[section.id]}">${esc(section.label)}</li>`).join('')}</ul>
+        <ul class="exam-chart__legend" aria-hidden="true">${SCORED_SECTIONS.map((section) => `<li class="exam-chart__key exam-chart__key--${SECTION_CLASS[section.id]}"><span class="exam-chart__mark" aria-hidden="true">${SECTION_MARK[section.id]}</span>${esc(section.label)}</li>`).join('')}</ul>
       </figure>
     </div>
     <details class="stats-table exam-progress__table">
