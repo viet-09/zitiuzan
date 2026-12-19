@@ -215,3 +215,58 @@ test('reading the records is parsed once per change, so a long transcript paints
     JSON.parse = realParse;
   }
 });
+
+// --- v54: line places from the track's own pauses ------------------------------------------
+
+test('with the track\'s speech segments, a line after a long pause is placed after it, not inside it (v54)', async () => {
+  const { speechTimeAt } = await import('../js/dictation.js');
+  // 2 s, 1.5 s and 2 s of speech; a 6 s pause for answering before the last part.
+  const timing = { d: 130, s: [[0, 20], [25, 40], [100, 120]] };
+  assert.equal(speechTimeAt(timing, 0), 0);
+  assert.equal(speechTimeAt(timing, 1), 12);
+  assert.ok(Math.abs(speechTimeAt(timing, 3.5 / 5.5) - 10) < 1e-9, 'the time when 3.5 s of speech have gone by');
+  const line = { start: 3.5 / 5.5, end: 1 };
+  const linear = estimateBounds(line, 13);
+  assert.ok(linear.a < 7.5, 'the old estimate starts the line in the middle of the pause');
+  const placed = estimateBounds(line, 13, { timing });
+  assert.ok(placed.a >= 9.5 && placed.a <= 10, `starts just before the speech after the pause (${placed.a})`);
+  assert.ok(placed.b >= 12 && placed.b <= 13);
+  // A line that starts a little into a segment snaps back to where that speech starts.
+  const second = estimateBounds({ start: 2.2 / 5.5, end: 3.5 / 5.5 }, 13, { timing });
+  assert.ok(second.a <= 2.5 && second.a >= 2.1, `snapped to the segment start (${second.a})`);
+  assert.ok(second.b >= 4 && second.b <= 4.5, `and ends where that speech ends, before the pause (${second.b})`);
+  // A recording of another length than the one measured: the old estimate.
+  assert.deepEqual(estimateBounds(line, 20, { timing }), estimateBounds(line, 20));
+});
+
+test('the speech segments of every lesson track are measured, and the file stays small (v54)', async () => {
+  const fs = await import('node:fs');
+  const timings = JSON.parse(fs.readFileSync(new URL('../data/book/listening.timings.json', import.meta.url), 'utf8'));
+  const listening = JSON.parse(fs.readFileSync(new URL('../data/book/listening.json', import.meta.url), 'utf8'));
+  const srcs = new Set(Object.values(listening).flatMap((lesson) => (lesson.audioTracks || []).map((track) => track.src)));
+  assert.deepEqual(Object.keys(timings.tracks).sort(), [...srcs].sort());
+  for (const [src, track] of Object.entries(timings.tracks)) {
+    assert.ok(Number.isInteger(track.d) && track.d > 0, src);
+    let last = -1;
+    for (const [a, b] of track.s) {
+      assert.ok(Number.isInteger(a) && Number.isInteger(b) && a >= last && b > a && b <= track.d, `${src} ${a}-${b}`);
+      last = b;
+    }
+  }
+  assert.ok(fs.statSync(new URL('../data/book/listening.timings.json', import.meta.url)).size < 40_000);
+});
+
+test('the measured segments load once, and a failed load leaves the old estimate (v54)', async () => {
+  const { TIMINGS_URL, loadTrackTimings, trackTiming } = await import('../js/dictation.js');
+  const source = (await import('node:fs')).readFileSync(new URL('../js/dictation.js', import.meta.url), 'utf8');
+  assert.ok(source.includes(`fetch('${TIMINGS_URL}')`), 'the literal path is the constant');
+  let calls = 0;
+  const failing = () => { calls += 1; return Promise.reject(new TypeError('offline')); };
+  assert.equal(await loadTrackTimings({ fetchImpl: failing }), null);
+  assert.equal(trackTiming('cd1/25.mp3'), null);
+  const ok = () => { calls += 1; return Promise.resolve({ ok: true, json: async () => ({ tracks: { 'cd1/25.mp3': { d: 714, s: [[5, 18]] } } }) }); };
+  await loadTrackTimings({ fetchImpl: ok });
+  await loadTrackTimings({ fetchImpl: ok });
+  assert.equal(calls, 2, 'tried again after the failure, then kept');
+  assert.deepEqual(trackTiming('cd1/25.mp3').s, [[5, 18]]);
+});

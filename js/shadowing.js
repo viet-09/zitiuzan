@@ -13,7 +13,7 @@
 import { STORAGE_OWNER_KEY } from './account-storage.js';
 import { isPreview } from './preview-mode.js';
 import { formatClock, getLoop, playSegmentOnce, setLoop, LOOP_CHANGED_EVENT } from './listening-tools.js';
-import { estimateBounds } from './dictation.js';
+import { estimateBounds, trackTiming } from './dictation.js';
 
 export const MAX_TAKES = 3;
 export const MAX_RECORD_MS = 30_000;
@@ -635,7 +635,7 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
     if (event.target.matches('[data-lp-sh-along]')) playAlong = event.target.checked;
     if (event.target.matches('[data-lp-sh-line]')) {
       const line = lines.find((entry) => entry.id === event.target.value);
-      const bounds = line ? estimateBounds(line, audio.duration) : null;
+      const bounds = line ? estimateBounds(line, audio.duration, { timing: trackTiming(track) }) : null;
       if (line && !bounds) announce('Chưa biết độ dài track: bấm phát một lần rồi chọn lại.');
       setLoop(audio, bounds);
     }

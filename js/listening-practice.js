@@ -13,7 +13,7 @@
 
 import { HEARD_RIGHT, compareDictation, normalizeInput, scoreLabel } from './jp-compare.js';
 import {
-  DICTATION_CHANGED_EVENT, dictationStore, estimateBounds, findTrackBlock, pickSessionLines, trackSummary,
+  DICTATION_CHANGED_EVENT, dictationStore, estimateBounds, findTrackBlock, loadTrackTimings, pickSessionLines, trackSummary, trackTiming,
 } from './dictation.js';
 import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor, popoverMarkup } from './transcript-tools.js';
@@ -174,7 +174,7 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
           <button type="button" class="listen-btn" data-lp-loop-line><span aria-hidden="true">⟲</span> Lặp quanh câu này</button>
           <button type="button" class="listen-btn" data-lp-play-line><span aria-hidden="true">▶</span> Nghe từ câu này</button>
         </div>
-        <p class="lp-hint lp-hint--small">Vị trí câu là ước lượng theo độ dài lời thoại; chỉnh bằng ±3s hoặc đặt A–B (phím L).</p>
+        <p class="lp-hint lp-hint--small">Vị trí câu là ước lượng theo lời thoại và các quãng nghỉ của audio; chỉnh bằng ±3s hoặc đặt A–B (phím L).</p>
         <label class="lp-dict__label" for="${id}-input">Gõ những gì bạn nghe được${line.speaker ? ` <span class="lp-speaker" lang="ja">(${escapeHtml(line.speaker)})</span>` : ''}</label>
         <textarea id="${id}-input" class="lp-dict__input" lang="ja" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="${id}-hint" data-lp-input>${escapeHtml(draft)}</textarea>
         <p class="lp-hint" id="${id}-hint">Gõ kana hay kanji đều được, chấm theo cách đọc; dấu câu và khoảng trắng không tính. Chưa có bộ gõ tiếng Nhật thì gõ romaji (kyou → きょう). Enter để chấm.</p>
@@ -220,7 +220,7 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
   };
 
   const listen = (loop) => {
-    const bounds = estimateBounds(lines[index], audio?.duration);
+    const bounds = estimateBounds(lines[index], audio?.duration, { timing: trackTiming(track) });
     if (!audio || !bounds) {
       announce('Audio chưa tải xong. Bấm phát một lần rồi thử lại.');
       return;
@@ -407,7 +407,7 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
     }
     const seek = target.closest('[data-lp-seek]');
     if (seek) {
-      const bounds = estimateBounds(lines.find((line) => line.id === seek.dataset.lpSeek), audio?.duration);
+      const bounds = estimateBounds(lines.find((line) => line.id === seek.dataset.lpSeek), audio?.duration, { timing: trackTiming(track) });
       if (!bounds) return announce('Audio chưa tải xong. Bấm phát một lần rồi thử lại.');
       setLoop(audio, null, { say: false });
       audio.currentTime = bounds.a;
@@ -494,6 +494,8 @@ export function attachPractice(audio) {
   const track = audio.dataset.lessonAudioKey || '';
   if (!figure || !lessonId || !track) return null;
   audio.dataset.lpAttached = '';
+  // Where each line sits in the track, from its measured pauses (a small file, once).
+  void loadTrackTimings();
   const found = findTrackBlock(lessonId, getBookContent(lessonId), track);
   const lines = found?.lines || [];
   const label = found?.block.track?.label || track;
@@ -610,6 +612,7 @@ export function mountDictationStep(host, step, { day = '' } = {}) {
   let view = null;
   let destroyed = false;
   host.innerHTML = '<p class="review-hint" role="status">Đang chuẩn bị bài nghe chép…</p>';
+  void loadTrackTimings();
   void ensureLessonContent(step.lessonId).catch(() => 'failed').then((status) => {
     if (destroyed || !host.isConnected) return;
     const content = getBookContent(step.lessonId);

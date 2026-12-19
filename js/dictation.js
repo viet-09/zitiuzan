@@ -103,13 +103,98 @@ export function dictationLines(transcript) {
   }).filter((piece) => piece.usable).map(({ usable, ...piece }) => piece);
 }
 
+// --- the track's own pauses (v54) --------------------------------------------------------
+
+/**
+ * Each track's speech segments, measured once from the recordings (ffmpeg silencedetect,
+ * -35 dB, pauses of 0.4 s or more): { tracks: { src: { d: duration, s: [[start, end], …] } } }
+ * in tenths of a second. The answer pauses of the exam-style tracks (often 3–7 s) are
+ * where a line placed by its share of the transcript drifted furthest.
+ */
+export const TIMINGS_URL = 'data/book/listening.timings.json';
+let timingsPromise = null;
+let timings = null;
+
+/** Loads the measured segments once (a failure leaves the estimate as it was). */
+export function loadTrackTimings({ fetchImpl = null } = {}) {
+  if (timingsPromise) return timingsPromise;
+  if (!fetchImpl && typeof globalThis.fetch !== 'function') return Promise.resolve(null);
+  // The literal path lets tests/vercelignore.test.mjs see that this file is loaded.
+  const request = fetchImpl ? fetchImpl(TIMINGS_URL) : fetch('data/book/listening.timings.json');
+  timingsPromise = request.then((response) => (response.ok ? response.json() : null)).then((value) => {
+    timings = value && typeof value.tracks === 'object' ? value.tracks : null;
+    return timings;
+  }).catch(() => {
+    timingsPromise = null;
+    return null;
+  });
+  return timingsPromise;
+}
+
+/** The measured segments of a track, once loaded; null otherwise. */
+export function trackTiming(src) {
+  const timing = timings?.[src];
+  return timing && Array.isArray(timing.s) && timing.s.length && Number(timing.d) > 0 ? timing : null;
+}
+
+/**
+ * The second at which share `f` (0–1) of the track's speech has been said. Exactly between
+ * two segments it is where the next one starts, or with `ending` where the last one ended.
+ */
+export function speechTimeAt(timing, f, { ending = false } = {}) {
+  const segments = timing.s;
+  const total = segments.reduce((sum, [a, b]) => sum + (b - a), 0);
+  const target = Math.min(1, Math.max(0, f)) * total;
+  let spoken = 0;
+  for (const [a, b] of segments) {
+    // Exactly at the end of a segment, the next one is where speech goes on.
+    if (spoken + (b - a) > target || (ending && spoken + (b - a) >= target)) return (a + (target - spoken)) / 10;
+    spoken += b - a;
+  }
+  return segments.at(-1)[1] / 10;
+}
+
+/** Where speech starts at or around `t` (seconds): the segment start just before or after, when close. */
+function snapStart(timing, t, reach = 1.2) {
+  let best = t;
+  let distance = Infinity;
+  for (const [a] of timing.s) {
+    const start = a / 10;
+    const gap = start <= t ? t - start : (start - t) * 2; // prefer the start just before
+    if (gap < distance && (start <= t ? t - start <= reach : start - t <= reach / 2)) {
+      best = start;
+      distance = gap;
+    }
+  }
+  return best;
+}
+
+/** Where the speech around `t` ends: the end of its segment, when close. */
+function snapEnd(timing, t, reach = 1.2) {
+  for (const [a, b] of timing.s) {
+    const start = a / 10;
+    const end = b / 10;
+    if (t >= start - 0.05 && t <= end) return end - t <= reach ? end : t;
+  }
+  return t;
+}
+
 /**
  * Where a line roughly is, in seconds, given the track's duration, padded so its start is
- * not cut off. Returns null while the duration is unknown.
+ * not cut off. With the track's measured speech (`timing`, see TIMINGS_URL) the line is
+ * placed by its share of the speech, not of the whole track, and its ends move to the
+ * nearest pause. Returns null while the duration is unknown.
  */
-export function estimateBounds(line, duration, { pad = 1.2 } = {}) {
+export function estimateBounds(line, duration, { pad = 1.2, timing = null } = {}) {
   const total = Number(duration);
   if (!line || !Number.isFinite(total) || total <= 0) return null;
+  if (timing && Math.abs(timing.d / 10 - total) <= 1.5) {
+    const start = snapStart(timing, speechTimeAt(timing, line.start));
+    const end = snapEnd(timing, speechTimeAt(timing, line.end, { ending: true }));
+    const a = Math.max(0, start - 0.3);
+    const b = Math.min(total, end + 0.4);
+    return { a: Math.round(a * 10) / 10, b: Math.round(Math.max(b, a + 1) * 10) / 10 };
+  }
   const a = Math.max(0, line.start * total - pad);
   const b = Math.min(total, line.end * total + pad * 0.6);
   return { a: Math.round(a * 10) / 10, b: Math.round(Math.max(b, a + 1) * 10) / 10 };
