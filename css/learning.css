@@ -910,7 +910,9 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 /* Entry points: Ôn tập, a grammar lesson's end card, the quick search. */
 .grammar-card { border-top-color: var(--cat-grammar); }
 .grammar-card .subheading span[lang='ja'] { font-family: var(--font-jp); }
-.learn-search__drill { margin-right: auto; min-height: 36px; font-weight: 700; }
+.learn-search__foot:has(.learn-search__drill:not([hidden])) { flex-wrap: wrap; row-gap: 0; }
+.learn-search__drill { flex: 0 0 auto; margin-right: auto; min-height: 36px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 600px) { .learn-search__drill { flex-basis: 100%; } }
 .learn-search__drill[hidden] { display: none; }
 .learn-search__drill span[lang='ja'] { font-family: var(--font-jp); }
 
