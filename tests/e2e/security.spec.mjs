@@ -131,9 +131,13 @@ test('exam history and AI exam explanations stay text', async ({ page }) => {
   await expect(page.locator('.quiz-question').first()).toContainText('<img src=x onerror=');
   await expectInert(page);
   await page.locator('.quiz-option').first().click();
-  // Language section, then listening, then the score.
-  await page.locator('[data-action="exam-advance"]').first().click();
-  await page.locator('[data-action="exam-advance"]').first().click();
+  // Language section, then listening, then the score (each part with open questions asks twice).
+  const detail = page.locator('[data-action="exam-view-detail"]');
+  for (let press = 0; press < 8 && !(await detail.count()); press += 1) {
+    const advance = page.locator('[data-action="exam-advance"]:not([disabled])').first();
+    if (await advance.count()) await advance.click();
+    else await page.waitForTimeout(200);
+  }
   await page.locator('[data-action="exam-view-detail"]').click();
   await expect(page.locator('.exam-review-list')).toContainText('<img src=x onerror=');
   await expect(page.locator('.exam-weakness-tags')).toContainText('<img src=x onerror=');

@@ -59,6 +59,8 @@ const initialExamState = () => ({
   submitPending: false,
   // Second click needed before an unfinished sitting is thrown away.
   discardArmed: false,
+  // Second click needed before a part with unanswered questions is handed in (it cannot be reopened).
+  advanceArmed: false,
   review: null,
   history: [],
   historyLoading: false,
@@ -167,6 +169,7 @@ function phaseExpired() {
 }
 
 function resetForNewExam() {
+  state.advanceArmed = false;
   state.phaseIndex = 0;
   state.phaseDeadline = Date.now() + PHASES[0].durationMs;
   state.activeSectionId = '';
@@ -246,6 +249,7 @@ async function restoreFromSession(snapshot, token) {
     state.submitError = '';
     state.submitPending = false;
     state.discardArmed = false;
+    state.advanceArmed = false;
     state.view = 'taking';
     claimSitting();
     paint();
@@ -753,9 +757,15 @@ function renderTaking() {
   const totalQuestions = visibleSections.reduce((sum, s) => sum + sectionProgress(s).total, 0);
   const isLastPhase = state.phaseIndex >= PHASES.length - 1;
   const msLeft = state.phaseDeadline - Date.now();
-  const advanceLabel = state.submitting ? 'Đang chấm bài…' : isLastPhase ? 'Nộp bài & xem kết quả' : 'Nộp phần này → chuyển sang Nghe';
-  const advanceButton = (extraClass) => `
-    <button type="button" class="complete-modal-btn${extraClass ? ' ' + extraClass : ''}" data-action="exam-advance" ${state.submitting ? 'disabled' : ''}>
+  const unanswered = Math.max(0, totalQuestions - totalAnswered);
+  const armed = state.advanceArmed && unanswered > 0 && !state.submitting && !state.submitPending;
+  const advanceLabel = state.submitting ? 'Đang chấm bài…'
+    : armed ? `Còn ${unanswered} câu chưa làm · bấm lần nữa để ${isLastPhase ? 'nộp bài' : 'nộp phần này'}`
+      : isLastPhase ? 'Nộp bài & xem kết quả' : 'Nộp phần này → chuyển sang Nghe';
+  // A part handed in cannot be reopened: while questions are open the top button is quiet,
+  // and the first press only asks to press again.
+  const advanceButton = (extraClass, quiet = false) => `
+    <button type="button" class="${quiet && !armed ? 'study-btn' : 'complete-modal-btn'}${extraClass ? ' ' + extraClass : ''}" data-action="exam-advance" ${state.submitting ? 'disabled' : ''}>
       ${advanceLabel}
     </button>`;
 
@@ -766,7 +776,7 @@ function renderTaking() {
         <span class="exam-timer-phase">${esc(phase.label)}</span>
         <span class="exam-timer-clock" data-timer>${formatClock(msLeft)}</span>
         <span class="lesson-meta">${totalAnswered}/${totalQuestions} câu</span>
-        ${advanceButton('exam-advance-top')}
+        ${advanceButton('exam-advance-top', unanswered > 0)}
       </header>
       ${renderTracker(visibleSections)}
       ${tabs ? `<div class="category-tabs" role="group" aria-label="Phần thi">${tabs}</div>` : ''}
@@ -1031,6 +1041,7 @@ function onRootClick(event) {
     // Time is up for this phase: the answers stand as they are (the timer is
     // submitting them, or a failed submission waits for a retry).
     if (phaseExpired() || state.submitting) return;
+    state.advanceArmed = false;
     state.answers.set(key, idx);
     paint();
     // Every answer is a resume point.
@@ -1053,7 +1064,18 @@ function onRootClick(event) {
     void requestDetailedReview(token);
     return;
   }
-  if (event.target.closest('[data-action="exam-advance"]')) {
+  const advance = event.target.closest('[data-action="exam-advance"]');
+  if (advance) {
+    const visible = (state.content?.sections || []).filter((section) => PHASES[state.phaseIndex].sectionIds.includes(section.id));
+    const unanswered = visible.reduce((sum, section) => { const { total, done } = sectionProgress(section); return sum + total - done; }, 0);
+    if (unanswered > 0 && !state.advanceArmed && !state.submitting && !state.submitPending) {
+      state.advanceArmed = true;
+      const top = advance.classList.contains('exam-advance-top');
+      paint();
+      rootEl?.querySelector(top ? '.exam-advance-top' : 'footer [data-action="exam-advance"]')?.focus();
+      return;
+    }
+    state.advanceArmed = false;
     void advancePhaseOrSubmit(token, false);
     return;
   }

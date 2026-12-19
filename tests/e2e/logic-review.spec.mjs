@@ -13,9 +13,18 @@ async function startSitting(page) {
   await page.locator('[data-action="pick-exam"]').first().click();
   await expect(page.locator('.exam-tracker')).toBeVisible();
   await page.locator('[data-action="quiz-option"]').first().click();
-  // Language part → listening part → submit.
+  // Language part → listening part → submit. With questions left open, the first press asks again (v51).
+  await page.locator('footer [data-action="exam-advance"]').click();
+  await expect(page.locator('footer [data-action="exam-advance"]')).toContainText('bấm lần nữa');
   await page.locator('footer [data-action="exam-advance"]').click();
   await expect(page.locator('footer [data-action="exam-advance"]')).toContainText('Nộp bài');
+}
+
+/** Hand in the listening part: confirm the unanswered questions, then submit. */
+async function submitListening(page) {
+  await page.locator('footer [data-action="exam-advance"]').click();
+  await expect(page.locator('footer [data-action="exam-advance"]')).toContainText('bấm lần nữa để nộp bài');
+  await page.locator('footer [data-action="exam-advance"]').click();
 }
 
 test('a mock exam graded while the learner was on another page shows its score on return', async ({ page }) => {
@@ -27,7 +36,7 @@ test('a mock exam graded while the learner was on another page shows its score o
     await route.fulfill({ json: GRADED });
   });
   await startSitting(page);
-  await page.locator('footer [data-action="exam-advance"]').click();
+  await submitListening(page);
   await expect(page.locator('footer [data-action="exam-advance"]')).toContainText('Đang chấm bài');
 
   // Leave and come back while it is still being graded; the answer arrives after.
@@ -56,7 +65,7 @@ test('a submission that failed while the learner was away can be retried on retu
     return route.fulfill({ json: GRADED });
   });
   await startSitting(page);
-  await page.locator('footer [data-action="exam-advance"]').click();
+  await submitListening(page);
   await expect(page.locator('footer [data-action="exam-advance"]')).toContainText('Đang chấm bài');
 
   // Leave and come back while it is still being graded; the answer arrives after.

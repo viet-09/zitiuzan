@@ -113,7 +113,7 @@ test.describe('tutor error advice', () => {
   });
 });
 
-test.describe('exam open in two tabs', () => {
+test.describe('mock exam: handing in, and two tabs', () => {
   const sitting = { level: 'N2', sitting: '2010-07', sections: ['vocab_grammar', 'reading', 'listening'].map((id) => ({
     id, parts: [{ part: '問題1', questions: Array.from({ length: 6 }, (_, i) => ({ number: i + 1, prompt: '選んでください。', options: ['一', '二', '三', '四'] })) }],
   })) };
@@ -125,6 +125,26 @@ test.describe('exam open in two tabs', () => {
       return route.fulfill({ json: body.sitting ? sitting : { exams: [{ level: 'N2', sitting: '2010-07' }] } });
     });
   }
+
+  test('handing in a part with open questions takes a second press; the top button is quiet', async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await examAccount(page, baseURL);
+    await page.goto('/#/exam');
+    await page.locator('[data-action="pick-exam"]').first().click();
+    const top = page.locator('.exam-advance-top');
+    await expect(top).toHaveClass(/study-btn/);
+    await top.click();
+    await expect(top).toContainText('Còn 12 câu chưa làm · bấm lần nữa để nộp phần này');
+    await expect(top).toBeFocused();
+    await expect(page.locator('.exam-timer-phase')).toContainText('言語知識');
+    // Answering in between asks again next time.
+    await page.locator('.quiz-option').first().click();
+    await expect(top).not.toContainText('bấm lần nữa');
+    await top.click();
+    await expect(top).toContainText('Còn 11 câu');
+    await top.click();
+    await expect(page.locator('.exam-timer-phase')).toContainText('聴解');
+  });
 
   test('the older tab pauses when the sitting is resumed in another, and can take it back', async ({ page, context, baseURL }) => {
     await examAccount(page, baseURL);
