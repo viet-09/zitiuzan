@@ -79,3 +79,29 @@ test('the writing pad offers three modes and sums up how a character went', () =
   assert.equal(writingSummary({ total: 0 }), '');
   assert.equal(writingSummary(), '');
 });
+
+// v55: the step remembers the words it counted, so a reload never counts one twice.
+test('the step ledger counts each word once per session and forgets other sessions', async () => {
+  const { KANJI_STEP_STORAGE_KEY, noteStepAnswer, stepLedgerKeys } = await import('../js/kanji-study.js');
+  const { USER_SCOPED_STORAGE_KEYS } = await import('../js/account-storage.js');
+  const { createFakeStorage } = await import('./helpers/fake-storage.mjs');
+  assert.ok(USER_SCOPED_STORAGE_KEYS.includes(KANJI_STEP_STORAGE_KEY), 'cleared with the account');
+  const storage = createFakeStorage();
+  const since = '2026-12-14T00:00:00.000Z';
+  assert.deepEqual([...stepLedgerKeys(storage, since)], []);
+  assert.equal(noteStepAnswer(storage, since, 'k1d1:f:word:a'), true);
+  assert.equal(noteStepAnswer(storage, since, 'k1d1:f:word:a'), false);
+  assert.equal(noteStepAnswer(storage, since, 'k1d1:f:word:b'), true);
+  assert.deepEqual([...stepLedgerKeys(storage, since)].sort(), ['k1d1:f:word:a', 'k1d1:f:word:b']);
+  // Another session starts afresh.
+  const next = '2026-12-15T00:00:00.000Z';
+  assert.deepEqual([...stepLedgerKeys(storage, next)], []);
+  assert.equal(noteStepAnswer(storage, next, 'k1d1:f:word:a'), true);
+  assert.deepEqual([...stepLedgerKeys(storage, since)], []);
+  // Unreadable or blocked storage: every answer counts (as before), nothing throws.
+  storage.setItem(KANJI_STEP_STORAGE_KEY, '{not json');
+  assert.deepEqual([...stepLedgerKeys(storage, next)], []);
+  const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+  assert.equal(noteStepAnswer(blocked, next, 'x'), true);
+  assert.deepEqual([...stepLedgerKeys(null, next)], []);
+});

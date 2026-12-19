@@ -455,6 +455,40 @@ export function isDueKanjiCard(review, now = new Date()) {
     && time(review.dueAt) > 0 && time(review.dueAt) <= dueCutoff(now);
 }
 
+// --- the daily session's step ------------------------------------------------------------
+
+/**
+ * The words the daily session's "Hán tự" step has counted, kept with the session that counted
+ * them ({ since: its startedAt, keys }), so a reload asks none again and counts none twice,
+ * even when an answer's record did not land (a full storage) or was rewritten elsewhere.
+ * Account data: js/account-storage.js clears it with the session.
+ */
+export const KANJI_STEP_STORAGE_KEY = 'n2_kanji_step_v1';
+
+function readLedger(storage) {
+  try {
+    const value = JSON.parse(storage?.getItem(KANJI_STEP_STORAGE_KEY) || 'null');
+    return value && typeof value.since === 'string' && Array.isArray(value.keys) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The keys the step of the session started at `since` has counted. */
+export function stepLedgerKeys(storage, since) {
+  const ledger = readLedger(storage);
+  return new Set(ledger && ledger.since === String(since || '') ? ledger.keys.filter((key) => typeof key === 'string') : []);
+}
+
+/** Notes an answer to `key`; true when it is the first for this session (count it), else false. */
+export function noteStepAnswer(storage, since, key) {
+  const keys = stepLedgerKeys(storage, since);
+  if (keys.has(key)) return false;
+  keys.add(String(key));
+  try { storage?.setItem(KANJI_STEP_STORAGE_KEY, JSON.stringify({ since: String(since || ''), keys: [...keys] })); } catch { /* counted; the records still guard a reload */ }
+  return true;
+}
+
 /** The kanji book's word cards due today that a drill can ask, from the records alone. */
 export function dueKanjiWordReviews(reviews, now = new Date()) {
   return (Array.isArray(reviews) ? reviews : [])

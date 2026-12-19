@@ -13,7 +13,7 @@ import { navigate } from './router.js';
 import { formatHanViet } from './kanji-hanviet.js';
 import {
   CONFUSION_REASON, DRILL_LABEL, DRILL_MODES, KANJI_ROUND_SIZE, buildRound, checkReading, dueKanjiWordReviews, kanaPreview,
-  learnerConfusions, pickPool, reviewInput, summarizeRound,
+  learnerConfusions, noteStepAnswer, pickPool, reviewInput, stepLedgerKeys, summarizeRound,
 } from './kanji-study.js';
 import { loadConfusables, loadKanjiIndex } from './kanji-data.js';
 
@@ -456,6 +456,8 @@ export function mountKanjiStep(host, step, { onAnswer = () => {}, onDone = () =>
     const answeredSince = Date.parse(since);
     const answered = new Set(Number.isFinite(answeredSince)
       ? reviews.filter((review) => Date.parse(review.lastReviewedAt) >= answeredSince).map((review) => review.key) : []);
+    // The words this step already counted, whatever became of their records.
+    for (const key of since ? stepLedgerKeys(globalThis.localStorage, since) : []) answered.add(key);
     const pool = (Array.isArray(step?.keys) ? step.keys : []).filter((key) => !answered.has(key)).map((key) => byKey.get(key)).filter(Boolean);
     if (!pool.length && answered.size && step?.keys?.some((key) => answered.has(key))) {
       host.innerHTML = '<p class="kq-step-done" role="status">Bạn đã trả lời các từ của bước này. Sang bước tiếp nhé.</p>';
@@ -472,7 +474,9 @@ export function mountKanjiStep(host, step, { onAnswer = () => {}, onDone = () =>
     }
     runner = createRunner(host, {
       items, index, idPrefix: 'kq-step',
-      onAnswer: (item, answer) => onAnswer(answer.correct, item),
+      onAnswer: (item, answer) => {
+        if (!since || noteStepAnswer(globalThis.localStorage, since, item.word.key)) onAnswer(answer.correct, item);
+      },
       onFinish: (answers) => {
         runner?.destroy();
         runner = null;

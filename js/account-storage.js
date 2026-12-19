@@ -27,6 +27,8 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_pet_memories_v1',
   'n2_kanji_sheet_v1',
   'n2_study_session_v1',
+  // The words the session's kanji step has counted (js/kanji-study.js KANJI_STEP_STORAGE_KEY).
+  'n2_kanji_step_v1',
   // Per-day study activity behind the stats page, the exam plan's pace and the daily goal,
   // and the account's other devices' days as last fetched (js/activity-log.js).
   'n2_activity_log_v1',
