@@ -224,7 +224,7 @@ function renderKanji(lessonId, content) {
   const cards = kanjiList.map((item, index) => `
     <article class="kanji-item">
       <div class="kanji-char-row">
-        ${wordButton(item?.char || '', kanjiReadingLabel(item), `<span class="kanji-char">${escapeHtml(item?.char || '')}</span>`)}
+        ${wordButton(item?.char || '', kanjiReadingLabel(item), `<span class="kanji-char">${escapeHtml(item?.char || '')}</span>`).replace('data-action="explain-word"', `data-action="kanji-detail" aria-label="Chi tiết chữ ${escapeHtml(item?.char || '')}"`)}
         <button type="button" class="kanji-writing-trigger" data-action="practice-kanji" data-kanji="${escapeHtml(item?.char || '')}" aria-label="Luyện viết chữ ${escapeHtml(item?.char || '')}" title="Luyện viết"><span aria-hidden="true">✎</span></button>
       </div>
       <div class="kanji-readings" lang="ja">
@@ -503,12 +503,20 @@ function renderLessonFinish(lessonId, done) {
   if (sessionLessonBar(lessonId)) return '';
   const next = nextLessonAfter(lessonId);
   const nextTitle = String(next?.title || '');
+  // v54: a kanji lesson ends with its words in the kanji drills (js/kanji-drills.js).
+  const drills = findLesson(lessonId)?.category?.id === 'kanji' && getBookContent(lessonId)?.kanji?.length
+    ? `<p class="lesson-finish__drills"><span>Luyện chữ của bài:</span>
+        <a class="learn-link" href="#/kanji/reading/${encodeURIComponent(lessonId)}">Đọc từ</a>
+        <a class="learn-link" href="#/kanji/confusable/${encodeURIComponent(lessonId)}">Chữ dễ nhầm</a>
+        <a class="learn-link" href="#/kanji/meaning/${encodeURIComponent(lessonId)}">Nghĩa → từ</a></p>`
+    : '';
   return `
       <section class="lesson-finish${done ? ' is-done' : ''}" data-lesson-finish aria-labelledby="lesson-finish-title">
         <div class="lesson-finish__text">
           <p class="eyebrow"><span lang="ja">おわり</span> · Kết thúc bài</p>
           <h2 class="lesson-finish__title" id="lesson-finish-title" data-finish-title>${done ? 'Đã học bài này' : 'Xong bài này?'}</h2>
           <p class="lesson-finish__note" data-finish-note>${finishNote(done)}</p>
+          ${drills}
         </div>
         <div class="lesson-finish__actions">
           <button type="button" class="complete-toggle-btn lesson-finish__complete${done ? ' is-done' : ''}" data-action="finish-complete" aria-pressed="${done}"${done ? ' title="Bấm để bỏ đánh dấu"' : ''}>${completionLabel(done)}</button>
@@ -1029,6 +1037,11 @@ export function renderLesson(root, id) {
     else if (action === 'speak') speak(button.dataset.jp || '');
     else if (QUIZ_ACTIONS.has(action)) handleQuiz(action, button, id, findLesson(id)?.category?.id || '');
     else if (action === 'explain-word') openExplanation(button);
+    else if (action === 'kanji-detail') {
+      void import('./kanji-detail.js').then((module) => module.openKanjiDetail({
+        char: button.dataset.word || '', trigger: button, onExplain: () => openExplanation(button),
+      }));
+    }
     else if (action === 'explain-sentence') openSentenceExplanation(button);
     else if (action === 'practice-kanji') {
       writingPad?.close?.();

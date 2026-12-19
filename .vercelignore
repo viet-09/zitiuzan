@@ -46,6 +46,7 @@
 !/data/lessons.json
 !/data/kanji-strokes.json
 !/data/kanji-hanviet.json
+!/data/kanji-similar.json
 !/data/book
 /data/book/*
 !/data/book/*.json

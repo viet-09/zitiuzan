@@ -62,6 +62,14 @@ function listeningItemMarkup(entry) {
     </li>`;
 }
 
+/** v54: the kanji of a kanji-book item, each opening its detail sheet (js/kanji-detail.js). */
+function kanjiLinks(entry) {
+  if (entry.categoryId !== 'kanji') return '';
+  const chars = [...new Set([...plain(firstLine(entry.review.prompt))].filter((ch) => /\p{Script=Han}/u.test(ch)))].slice(0, 4);
+  if (!chars.length) return '';
+  return `<p class="nb-item__kanji"><span>Xem chữ</span>${chars.map((char) => `<button type="button" class="kq-kanji__btn" data-kanji-detail="${escapeHtml(char)}" aria-label="Chi tiết chữ ${escapeHtml(char)}"><span lang="ja">${escapeHtml(char)}</span></button>`).join('')}</p>`;
+}
+
 function itemMarkup(entry) {
   if (entry.review?.source === 'listening-mark') return listeningItemMarkup(entry);
   const { review } = entry;
@@ -86,6 +94,7 @@ function itemMarkup(entry) {
       <p class="nb-item__prompt" lang="ja">${renderFurigana(firstLine(review.prompt) || '—')}</p>
       <p class="nb-item__answer">${isCard ? 'Mặt sau' : 'Đáp án'}: <strong lang="ja">${renderFurigana(firstLine(review.correctAnswer))}</strong></p>
       ${chosen ? `<p class="nb-item__answer">${chosen}</p>` : ''}
+      ${kanjiLinks(entry)}
       <div class="nb-item__meta">
         ${entry.learned ? '' : streakDots(entry.streak)}
         <span>${isCard ? 'Quên' : 'Sai'} ${entry.wrongTimes} lần</span>

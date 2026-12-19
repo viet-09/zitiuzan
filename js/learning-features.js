@@ -6,6 +6,8 @@
 //   · Listening: each listening track that appears gets the practice bar
 //     (js/listening-tools.js).
 //   · Quick search: Ctrl/⌘ K, "/" or the masthead button (js/quick-search.js).
+//   · Kanji detail: any [data-kanji-detail="字"] button opens that kanji's sheet
+//     (js/kanji-detail.js), e.g. from the Sổ lỗi sai.
 //   · Network: a quiet "Ngoại tuyến" mark in the masthead while the device is offline
 //     (lessons already opened keep working; progress syncs when the connection is back).
 //   · Keyboard: "?" lists the shortcuts; on a lesson page 1–9 answer the question in view
@@ -270,6 +272,13 @@ export function installLearningFeatures() {
     if (help) {
       event.preventDefault();
       void openShortcutHelp({ trigger: help });
+      return;
+    }
+    const kanji = event.target.closest?.('[data-kanji-detail]');
+    if (kanji) {
+      event.preventDefault();
+      void import('./kanji-detail.js').then((module) => module.openKanjiDetail({ char: kanji.dataset.kanjiDetail, trigger: kanji }))
+        .catch((error) => console.warn('[kanji] could not open:', error?.message || error));
     }
   });
   window.addEventListener('offline', () => paintNetworkStatus({ online: false, announce: true }));

@@ -12,6 +12,7 @@ import { navigate } from './router.js';
 import { captureDashboardState } from './dashboard.js';
 import { CATEGORY_NAME } from './session-page.js';
 import { recordPetMemory } from './pet.js?v=53';
+import { dueKanjiWordReviews } from './kanji-study.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -44,6 +45,16 @@ function mistakeBookMarkup() {
   </section>`;
 }
 
+/** v54: the way into the kanji drills (js/kanji-drills.js), with today's due kanji words. */
+function kanjiCardMarkup() {
+  const due = dueKanjiWordReviews(learningState.getReviews()).length;
+  return `<section class="notebook-card kanji-card" aria-labelledby="kanji-card-title">
+    <div class="notebook-card__head"><h2 class="subheading" id="kanji-card-title"><span lang="ja">漢字</span> · Luyện Hán tự</h2><a class="learn-link" href="#/kanji">Mở <span aria-hidden="true">→</span></a></div>
+    <p class="notebook-card__counts">${due ? `<strong>${due}</strong> từ Hán tự đến hạn ôn.` : 'Không có từ Hán tự nào đến hạn hôm nay.'} Đọc từ, chọn đúng chữ giữa các chữ giống nhau, hoặc tìm từ theo nghĩa — mỗi vòng 10 câu.</p>
+    <div class="notebook-card__actions"><a class="study-btn" href="#/kanji/${due ? 'reading' : 'confusable'}">${due ? `Ôn ${Math.min(10, due)} từ đến hạn` : 'Luyện chữ dễ nhầm'}</a></div>
+  </section>`;
+}
+
 export function renderReview(root) {
   const contextLessons = () => [...new Map(getContextReviews(learningState.getReviews()).map((review) => [review.lessonId, review])).values()];
   const contextMarkup = () => {
@@ -71,6 +82,7 @@ export function renderReview(root) {
         <p>Hãy làm phần luyện tập trong một bài học. Các câu có đáp án trong dữ liệu bài học sẽ tự động xuất hiện ở đây đúng lịch ôn.</p>
         ${contextMarkup()}
         ${mistakeBookMarkup()}
+        ${kanjiCardMarkup()}
         <button type="button" class="complete-modal-btn" data-review-home>Về lộ trình hôm nay</button>
       </section>`;
   };
@@ -102,6 +114,7 @@ export function renderReview(root) {
         </div>
         ${contextMarkup()}
         ${mistakeBookMarkup()}
+        ${kanjiCardMarkup()}
       </section>`;
   };
 

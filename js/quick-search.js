@@ -1,7 +1,8 @@
 // js/quick-search.js — "Tra cứu nhanh": one dialog that finds any kanji, word or grammar
 // pattern of the book by what the learner remembers of it (the word, its reading in kana
 // or romaji, its âm Hán Việt, its Vietnamese or English meaning) and opens its lesson
-// scrolled to that item. Also the keyboard shortcut sheet ("?").
+// scrolled to that item — or, for a kanji, its detail sheet (js/kanji-detail.js), which
+// links on to the lesson. Also the keyboard shortcut sheet ("?").
 // Loaded on first use by js/learning-features.js. The book data for kanji, vocabulary and
 // grammar loads when the dialog first opens (about 1.3 MB, cached for offline use by the
 // service worker once fetched); reading and listening are never needed here.
@@ -147,7 +148,7 @@ function resultMarkup(item, position, selected) {
       <span class="learn-result__reading" lang="ja">${readingMarkup(item)}</span>
       ${alternatives}
       ${meaning ? `<span class="learn-result__meaning"${item.meaning ? '' : ' lang="en"'}>${escapeHtml(meaning)}</span>` : ''}
-      <span class="learn-result__where">${escapeHtml(lessonPlace(item))}${item.alsoIn.length ? ` · và ${item.alsoIn.length} bài khác` : ''}</span>
+      <span class="learn-result__where">${item.type === 'kanji' ? '<span class="learn-result__detail">Chi tiết chữ</span> · ' : ''}${escapeHtml(lessonPlace(item))}${item.alsoIn.length ? ` · và ${item.alsoIn.length} bài khác` : ''}</span>
     </li>`;
 }
 
@@ -175,7 +176,7 @@ function dialogMarkup() {
           <ul class="learn-search__list" id="learn-search-list" role="listbox" aria-label="Kết quả tra cứu" data-learn-search-list></ul>
         </div>
         <footer class="learn-search__foot">
-          <span class="learn-search__keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> chọn <kbd>Enter</kbd> mở bài <kbd>Esc</kbd> đóng</span>
+          <span class="learn-search__keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> chọn <kbd>Enter</kbd> mở <kbd>Esc</kbd> đóng</span>
           <button type="button" class="learn-link" data-learn-shortcuts>Phím tắt <kbd aria-hidden="true">?</kbd></button>
         </footer>
       </section>
@@ -285,6 +286,13 @@ export function openQuickSearch({ trigger = null, query = '' } = {}) {
     if (!item) return;
     rememberItem(item);
     close({ restoreFocus: false });
+    // v54: a kanji opens its detail sheet (readings, words, the learner's own state), which
+    // links on to the lesson; focus goes back to what opened the search when it closes.
+    if (item.type === 'kanji') {
+      void import('./kanji-detail.js').then((module) => module.openKanjiDetail({ char: item.jp, trigger }))
+        .catch(() => openItem(item));
+      return;
+    }
     openItem(item);
   };
 

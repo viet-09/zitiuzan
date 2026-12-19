@@ -4,6 +4,7 @@
 // curriculum; a step with nothing behind it is left out, never padded.
 import { buildDailyPlan, buildMiniTest, getDueReviews, isPracticeForm, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 import { newLessonAllowance, planReviewLoad, visibleReviews } from './review-load.js';
+import { dueKanjiWordReviews } from './kanji-study.js';
 
 export const SESSION_STORAGE_KEY = 'n2_study_session_v1';
 const WARMUP_SIZE = 3;
@@ -72,6 +73,36 @@ export function buildStudySession({ lessons, progress = {}, reviews: allReviews 
   for (const step of steps) step.minutes = step.kind === 'lesson' ? lessonMinutes : Math.max(1, Math.ceil(step.items.length * PHASE_MINUTES_PER_ITEM[step.phase]));
   const load = { deferred: loadPlan.deferred.length, spread: loadPlan.spread, perDay: loadPlan.perDay, daysToClear: loadPlan.daysToClear, newAllowed };
   return { day: localDay(now), minutes: budget, load, steps: [...steps, { kind: 'summary', phase: 'summary', title: 'Tổng kết', minutes: summaryMinutes }] };
+}
+
+/** v54: the session's "Hán tự" step asks at least this many due words, at most KANJI_STEP_MAX. */
+export const KANJI_STEP_MIN = 3;
+export const KANJI_STEP_MAX = 8;
+const KANJI_STEP_MINUTES = 3;
+
+/**
+ * Adds a 3-minute "Hán tự" step (js/kanji-drills.js mountKanjiStep) when at least
+ * KANJI_STEP_MIN word cards of the kanji book are due: those words are asked as readings
+ * and look-alike kanji instead of plain recall cards, so they leave the recall step (a
+ * recall step left empty goes). Placed after the recall step, before the lessons. Due
+ * cards are taken from the same capped view of the day's reviews the plan used.
+ */
+export function addKanjiStep(plan, { reviews = [], now = new Date(), scheduler = null } = {}) {
+  if (!plan || !Array.isArray(plan.steps) || plan.steps.some((step) => step.kind === 'kanji')) return plan;
+  const visible = visibleReviews(reviews, planReviewLoad(reviews, { now, settings: scheduler }));
+  const due = dueKanjiWordReviews(visible, now).slice(0, KANJI_STEP_MAX);
+  if (due.length < KANJI_STEP_MIN) return plan;
+  const keys = due.map((review) => review.key);
+  const taken = new Set(keys);
+  const steps = plan.steps.map((step) => (step.kind === 'cards'
+    ? { ...step, items: step.items.filter((item) => !taken.has(item.reviewKey)) }
+    : step)).filter((step) => step.kind !== 'cards' || step.items.length)
+    .map((step) => (step.kind === 'cards' ? { ...step, minutes: Math.max(1, Math.ceil(step.items.length * PHASE_MINUTES_PER_ITEM.recall)) } : step));
+  const step = { kind: 'kanji', phase: 'kanji', title: 'Hán tự', minutes: KANJI_STEP_MINUTES, keys };
+  // After the recall cards (or the reviews), before any lesson and the summary.
+  const firstLater = steps.findIndex((entry) => ['lesson', 'dictation', 'summary'].includes(entry.kind));
+  steps.splice(firstLater < 0 ? steps.length : firstLater, 0, step);
+  return { ...plan, steps };
 }
 
 const emptyResults = () => ({ answered: 0, correct: 0, cards: 0, remembered: 0, mistakes: [], lessons: [] });

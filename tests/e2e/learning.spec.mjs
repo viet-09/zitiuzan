@@ -189,7 +189,11 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
       await expect(page.locator('.learn-result').first()).toHaveAttribute('data-type', 'word');
       await page.locator('label:has([data-learn-search-type][value=""])').click();
       await input.focus();
+      // v54: a kanji opens its detail sheet, which leads on to the lesson.
       await page.keyboard.press('Enter');
+      const sheet = page.getByRole('dialog', { name: /Chữ 禁/ });
+      await expect(sheet).toBeVisible();
+      await sheet.getByRole('button', { name: 'Mở bài Tuần 1 · Ngày 1' }).click();
       await expect(page).toHaveURL(/#\/lesson\/k1d1$/);
       const hit = page.locator('.kanji-grid > .kanji-item').first();
       await expect(hit).toBeFocused();
@@ -280,7 +284,7 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
 test('the review page and the dashboard lead to the notebook', async ({ page }) => {
   await seed(page, notebookReviews().map((row) => ({ ...row, dueAt: '2099-01-01T00:00:00Z' })));
   await open(page, '#/review');
-  const card = page.locator('.notebook-card');
+  const card = page.locator('.notebook-card.mistake-book');
   await expect(card).toContainText('5 câu đang sửa');
   await card.locator('[data-review-practice]').click();
   await expect(page).toHaveURL(/#\/mistakes\/drill$/);

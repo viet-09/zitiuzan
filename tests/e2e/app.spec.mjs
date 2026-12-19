@@ -526,7 +526,8 @@ test('kanji card separates on and kun readings instead of stacking them over the
   const card = page.locator('.kanji-item').filter({ has: page.locator('[data-kanji="数"]') }).first();
   await expect(card.locator('.kanji-char')).toHaveText('数');
   await expect(card.locator('.kanji-char-row ruby')).toHaveCount(0);
-  await expect(card.locator('.kanji-char-row [data-action="explain-word"]')).toHaveAttribute('data-word', '数');
+  // v54: the headword opens the kanji's detail sheet (the AI explanation is one tap away in it).
+  await expect(card.locator('.kanji-char-row [data-action="kanji-detail"]')).toHaveAttribute('data-word', '数');
   // Every headword renders as real markup, never as literal span text.
   await expect(page.locator('.kanji-item').filter({ hasText: '<span' })).toHaveCount(0);
   await expect(card.locator('.kanji-on .kanji-reading-value')).toHaveText(['スウ']);
