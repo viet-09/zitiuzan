@@ -14,6 +14,10 @@ import { renderExamProgress } from './exam-chart.js';
 import { findExamQuestion } from './exam-review-items.js';
 import { isRetentionEvidence } from './learning-engine.js';
 import { recallNow } from './fsrs.js';
+import { focusFromExamRow, installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
+
+// v58: "Hỏi gia sư về lỗi này" under each wrong answer opens the tutor in a sheet on it.
+installTutorLinks();
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -156,6 +160,7 @@ function wrongItem(row, content) {
       ${row.correct_answer ? `<div class="correction-fixed">Đáp án đúng: <span lang="ja">${esc(row.correct_answer)}</span></div>` : ''}`}
       ${row.explanation ? `<p class="exam-review-explain">${esc(row.explanation)}</p>` : ''}
       ${row.remediation_rule ? `<p class="exam-review-rule">📌 ${esc(row.remediation_rule)}</p>` : ''}
+      <p class="exam-review-tutor">${tutorLinkMarkup({ focus: focusFromExamRow(row, found?.question || null, where), origin: 'exam' })}</p>
     </article>`;
 }
 

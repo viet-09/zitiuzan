@@ -1,14 +1,26 @@
 // supabase/functions/gemini-proxy/index.ts
-// Edge Function (Supabase Deno) — generic Gemini text/audio proxy.
+// Edge Function (Supabase Deno) — the AI tutor's Gemini proxy.
 // POST /functions/v1/gemini-proxy
-// Body: { system?: string, history?: Array<{role:'user'|'model', text:string}>,
-//         user?: string, schema?: object, audio?: { base64: string, mimeType: string } }
-// Response: { text: string }
+//
+// v58 body: { mode: string, context?: object, history?: Array<{role:'user'|'model', text:string}>,
+//             user?: string, audio?: { base64: string, mimeType: string } }
+//   `mode` is one of _shared/tutor-modes.js CLIENT_MODES, or 'status'.
+//   The server builds the system prompt, the output schema and the generation
+//   limits from the mode and the structured `context` (lesson id, the item the
+//   learner asks about, recent mistakes, preferences). Book content named by
+//   the context is read by the server itself (_shared/book-source.js).
+// Response: { text, protocol: 2, cached?: true, budget?: { used, limit, remaining } }
+//   mode 'status' answers { protocol: 2, budget } and spends nothing.
+//
+// v57 body (transition only): { system, history?, user?, schema?, audio? }
+//   Accepted only when `system` (and `schema`) is one of the v57 app's own
+//   templates (_shared/legacy-prompts.js), and then answered with the server's
+//   prompt for that mode — never with the browser's text. Anything else gets
+//   400 { reason: 'outdated' } with a Vietnamese "reload the app" message.
+//   Turn the transition off with `supabase secrets set AI_LEGACY_PROMPTS=off`.
 //
 // The raw GEMINI_API_KEY never reaches the browser: this function is the
-// only thing that calls generativelanguage.googleapis.com. Callers
-// (js/gemini.js) keep doing their own JSON.parse when they passed a
-// `schema` — this function only forwards the request and returns text.
+// only thing that calls generativelanguage.googleapis.com.
 //
 // Auth: Supabase verifies the Authorization JWT automatically. Anonymous → 401.
 // Secrets (set via `supabase secrets set`):
@@ -17,20 +29,26 @@
 //                          the single GEMINI_API_KEY secret if unset)
 //   AI_GLOBAL_DAILY_CALLS — optional; calls per Tokyo day across ALL learners
 //                          (default in _shared/ai-budget.js)
+//   TUTOR_BOOK_BASE_URL  — optional; where /data/book/*.json is read from
+//                          (else LESSON_CORPUS_BASE_URL, else the production site)
+//   AI_LEGACY_PROMPTS    — optional; 'off' refuses v57 clients' raw prompts
 //   SUPABASE_URL         — auto-injected
 //   SUPABASE_ANON_KEY    — auto-injected (used only to verify the user's JWT)
-//   SUPABASE_SERVICE_ROLE_KEY — auto-injected (charges the durable AI budget)
+//   SUPABASE_SERVICE_ROLE_KEY — auto-injected (budget ledger, explanation cache)
 //
 // Limits, in the order they are applied:
 //   1. an in-memory burst brake (30/min per isolate) — cheap, not the authority;
-//   2. request size (_shared/proxy-request.js) — 413/400 before anything is spent;
-//   3. the durable daily budget, per learner and shared (consume_ai_budget) —
+//   2. request size and shape (_shared/proxy-request.js, tutor-modes.js) —
+//      400/413 before anything is spent;
+//   3. the shared explanation cache (_shared/ai-cache.js) — a repeat of a
+//      cacheable explanation is answered from it and spends no budget;
+//   4. the durable daily budget, per learner and shared (consume_ai_budget) —
 //      fails CLOSED: if the database cannot answer, the call is refused (503).
 //
-// Follow-up (not done here, a larger redesign): the system prompt is still
-// written by the browser and forwarded as-is, so a signed-in caller can use the
-// proxy as a general-purpose Gemini endpoint within their budget. Building the
-// tutor/voice prompts server-side from a feature id would close that.
+// Responses are not streamed: the app calls through supabase-js
+// functions.invoke, which reads whole bodies; the chat model answers in about
+// a second; and a whole answer is what the practice validation and the cache
+// need. See docs/OPERATIONS.md (AI tutor).
 //
 // Deploy:
 //   supabase functions deploy gemini-proxy --project-ref <ref>
@@ -38,9 +56,13 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-pool.ts';
 import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
-import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
+import { budgetSummary, chargeAiBudget, configuredGlobalDailyCap, readAiBudget } from '../_shared/ai-budget.js';
 import { readJsonBody, validateProxyBody } from '../_shared/proxy-request.js';
 import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
+import { CLIENT_MODES, MODES, TUTOR_PROTOCOL, buildModeRequest, sanitizeContext, validatePracticeItems } from '../_shared/tutor-modes.js';
+import { OUTDATED_CLIENT_MESSAGE, legacyPromptsEnabled, matchLegacyRequest } from '../_shared/legacy-prompts.js';
+import { explanationCacheKey, readCachedExplanation, storeCachedExplanation } from '../_shared/ai-cache.js';
+import { loadLesson } from '../_shared/book-source.js';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -51,6 +73,9 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const AI_GLOBAL_DAILY_CALLS = configuredGlobalDailyCap();
+const LEGACY_PROMPTS = legacyPromptsEnabled();
+
+const PRACTICE_FAILED_MESSAGE = 'AI chưa tạo được câu luyện hợp lệ cho câu này. Hãy thử lại sau.';
 
 // This proxy only ever carries a live chat or voice turn — the learner is
 // staring at the screen waiting on it, not a background job. A thinking
@@ -91,7 +116,9 @@ Deno.serve(async (req) => {
   // CORS for the app's own origins only, POST only (_shared/http.js).
   const refused = guardRequest(req);
   if (refused) return refused;
-  const jsonResponse = (body: unknown, status = 200) => respondJson(req, body, status);
+  // Every answer, errors included, says which protocol this server speaks, so
+  // the web app stops sending its v57 fallback prompt once it has seen one.
+  const jsonResponse = (body: Record<string, unknown>, status = 200) => respondJson(req, { ...body, protocol: TUTOR_PROTOCOL }, status);
 
   if (!hasGeminiKeys() || !SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
     return jsonResponse({ error: 'Server misconfigured: missing secrets' }, 500);
@@ -120,35 +147,73 @@ Deno.serve(async (req) => {
   if (!body.ok) return jsonResponse({ error: body.error }, body.status);
   const parsed = validateProxyBody(body.value);
   if (!parsed.ok) return jsonResponse({ error: parsed.error }, parsed.status);
-  const { system, history, userText, schema, audio } = parsed.value;
+  const { system, history, userText, schema, audio, context } = parsed.value;
+
+  const service = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  // What the learner has left today, read without spending anything.
+  if (parsed.value.mode === 'status') {
+    const budget = await readAiBudget(service, user.id);
+    return jsonResponse(budget ? { budget } : { error: 'Chưa đọc được số lượt AI.' }, budget ? 200 : 503);
+  }
+
+  // The mode: named by a v58 client, or recognised from a v57 template.
+  let mode = parsed.value.mode;
+  let rawContext: unknown = context;
+  if (mode) {
+    if (!CLIENT_MODES.includes(mode)) return jsonResponse({ error: 'Chế độ AI không hợp lệ.', reason: 'mode' }, 400);
+  } else {
+    const legacy = LEGACY_PROMPTS ? await matchLegacyRequest({ system, schema, audio }) : null;
+    if (!legacy) return jsonResponse({ error: OUTDATED_CLIENT_MESSAGE, reason: 'outdated' }, 400);
+    mode = legacy.mode;
+    rawContext = legacy.context;
+  }
+  const spec = MODES[mode as keyof typeof MODES] as { history?: boolean; audio?: boolean; schema?: string };
+  if (Boolean(audio) !== Boolean(spec.audio)) {
+    return jsonResponse({ error: spec.audio ? 'Thiếu đoạn ghi âm.' : 'Chế độ này không nhận âm thanh.', reason: 'mode' }, 400);
+  }
+  const ctx = sanitizeContext(rawContext);
+
+  // The book behind the ids, read by the server. A question key names its lesson.
+  const lessonId = ctx.lessonId || (/^([kvgrl][1-9]\d?d[1-9]\d?):q\d+$/.exec(ctx.focus?.key ?? '')?.[1] ?? '');
+  const book = lessonId ? await loadLesson(lessonId) : null;
+  const built = buildModeRequest(mode, ctx, { user: userText, book });
+  if (!built.ok) return jsonResponse({ error: built.error, reason: 'context' }, built.status);
+  const turns = spec.history ? history : [];
+
+  // A repeat of a cacheable explanation is free.
+  const cacheKey = built.cacheable && !turns.length ? await explanationCacheKey(mode, built) : '';
+  if (cacheKey) {
+    const cached = await readCachedExplanation(service, cacheKey);
+    if (cached) return jsonResponse({ text: cached, cached: true });
+  }
 
   // Durable, cross-isolate budget: per learner AND shared by every learner.
   // Fails closed — when the ledger cannot be reached the call is refused
   // rather than spent unmetered. The call counts before it is spent, so a
   // model error does not hand the slot back: better a slightly pessimistic
   // count than an accountant that shrinks when things fail.
-  const service = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   const budget = await chargeAiBudget(service, user.id, { globalMax: AI_GLOBAL_DAILY_CALLS });
   if (!budget.ok) {
     if (budget.reason === 'user') {
       // Set the in-memory brake too so the next burst pays no DB cost.
       requestLogByUser.set(user.id, new Array(RATE_LIMIT_MAX_REQUESTS + 1).fill(Date.now()));
     }
-    return jsonResponse({ error: budget.message, reason: budget.reason }, budget.status);
+    return jsonResponse({ error: budget.message, reason: budget.reason, ...(budget.reason === 'user' ? { budget: budgetSummary(Number.MAX_SAFE_INTEGER) } : {}) }, budget.status);
   }
 
-  const contents: Content[] = history.map((turn) => ({ role: turn.role, parts: [{ text: turn.text }] }));
+  const contents: Content[] = turns.map((turn) => ({ role: turn.role, parts: [{ text: turn.text }] }));
   const userParts: ContentPart[] = [];
-  if (userText) userParts.push({ text: userText });
+  if (built.user) userParts.push({ text: built.user });
   if (audio) userParts.push({ inline_data: { mime_type: audio.mimeType, data: audio.base64 } });
   contents.push({ role: 'user', parts: userParts });
 
-  const generationConfig: Record<string, unknown> = { temperature: 0.7 };
-  if (schema) {
+  const generationConfig: Record<string, unknown> = { temperature: built.temperature, maxOutputTokens: built.maxOutputTokens };
+  if (built.schema) {
     generationConfig.responseMimeType = 'application/json';
-    generationConfig.responseSchema = schema;
+    generationConfig.responseSchema = built.schema;
   }
 
   const result = await withGeminiModelFallback<string>(CHAT_MODEL, async (attemptModel, key) => {
@@ -158,7 +223,7 @@ Deno.serve(async (req) => {
         method: 'POST',
         headers: geminiHeaders(key),
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: system }] },
+          system_instruction: { parts: [{ text: built.system }] },
           contents,
           generationConfig,
         }),
@@ -181,13 +246,24 @@ Deno.serve(async (req) => {
     }
   });
 
+  const left = budgetSummary(budget.count);
   if (!result.ok) {
     // errorText has already been scrubbed of every key by the key pool.
     console.error('Gemini call failed after trying all keys:', result.status, result.errorText);
     const clientMsg = result.status === 429
       ? 'Đã hết lượt dùng AI hôm nay, vui lòng thử lại sau.'
       : 'Gemini request failed';
-    return jsonResponse({ error: clientMsg }, result.status === 429 ? 429 : 502);
+    return jsonResponse({ error: clientMsg, budget: left }, result.status === 429 ? 429 : 502);
   }
-  return jsonResponse({ text: result.value });
+
+  let text = result.value;
+  if (mode === 'tutor.practice') {
+    // Only well-formed questions reach the learner (and the cache).
+    let items: unknown[] = [];
+    try { items = validatePracticeItems(JSON.parse(text)); } catch { items = []; }
+    if (!items.length) return jsonResponse({ error: PRACTICE_FAILED_MESSAGE, reason: 'invalid-output', budget: left }, 502);
+    text = JSON.stringify({ items });
+  }
+  if (cacheKey) await storeCachedExplanation(service, cacheKey, mode, text);
+  return jsonResponse({ text, budget: left });
 });

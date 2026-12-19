@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { answerProvenance, quizItemKind } from '../../js/quiz-items.js';
 import { TUTOR_SYSTEM_PROMPT } from '../../js/config.js';
 import { buildTutorSystemPrompt, firstTutorRequest, lessonContentForTutor } from '../../js/tutor-prompt.js';
+import { buildModeRequest, sanitizeContext } from '../../supabase/functions/_shared/tutor-modes.js';
 
 const ROOT = new URL('../../', import.meta.url);
 const CATEGORY_FILE = { k: 'kanji', v: 'vocabulary', g: 'grammar', r: 'reading', l: 'listening' };
@@ -58,10 +59,13 @@ function categoryName(lessonId) {
 /** The prompt pair the app sends for one case, plus what a good reply must show. */
 export function buildCase(entry) {
   if (!entry.lessonId) {
+    const opening = buildModeRequest('tutor.chat', sanitizeContext({}));
     return {
       id: entry.id,
       system: buildTutorSystemPrompt({ base: TUTOR_SYSTEM_PROMPT }),
       user: firstTutorRequest({}),
+      // v58: what gemini-proxy itself builds for the same request (the app's default since v58).
+      server: { system: opening.system, user: opening.user },
       expect: { needsJapanese: true },
     };
   }
@@ -78,6 +82,12 @@ export function buildCase(entry) {
     content: lessonContentForTutor(lesson),
     focusedQuestion: focused,
   };
+  const index = entry.index === 'last' ? practice.length - 1 : entry.index;
+  const category = CATEGORY_FILE[entry.lessonId[0]];
+  const explain = buildModeRequest('tutor.explain', sanitizeContext({
+    lessonId: entry.lessonId,
+    focus: { key: `${entry.lessonId}:q${index}`, prompt: focused.prompt, options: focused.options, chosen: focused.selectedAnswer, answer: focused.correctAnswer, source: focused.source === 'book-key' ? 'book' : 'ai' },
+  }), { book: { lessonId: entry.lessonId, category, lesson, gloss: [] } });
   const parts = focused.correctAnswer.split(/ → | \/ |[①-⑳]/).map((part) => squash(unlabel(part)).replace(/。$/, '')).filter(Boolean);
   const hints = parts.length === 1 && MARK_SYNONYMS[parts[0]] ? MARK_SYNONYMS[parts[0]] : parts;
   return {
@@ -87,6 +97,7 @@ export function buildCase(entry) {
     lessonChars: json.length,
     system: buildTutorSystemPrompt({ base: TUTOR_SYSTEM_PROMPT, lessonContext }),
     user: firstTutorRequest({ lessonContext }),
+    server: { system: explain.system, user: explain.user },
     expect: {
       mustHedge: focused.source !== 'book-key',
       answerHints: hints,

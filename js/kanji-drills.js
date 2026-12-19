@@ -17,6 +17,34 @@ import {
   learnerConfusions, noteStepAnswer, otherReadings, pickPool, reviewInput, stepLedgerKeys, summarizeRound,
 } from './kanji-study.js';
 import { loadConfusables, loadKanjiIndex } from './kanji-data.js';
+import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
+
+// v58: a wrong answer can be taken to the tutor, which opens in "gợi ý thay vì đáp án" mode.
+installTutorLinks();
+
+/** The kanji drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
+export function kanjiTutorFocus(item, answer) {
+  const word = item.word || {};
+  const typed = item.mode === 'reading';
+  const prompts = {
+    reading: `Cách đọc của ${word.jp}`,
+    choice: `Chọn cách đọc của ${word.jp}`,
+    meaning: `Từ nào có nghĩa "${word.meaning || word.meaningEn || ''}"?`,
+    confusable: `Chọn chữ đúng cho từ ${word.reading}${word.meaning ? ` (${word.meaning})` : ''}`,
+  };
+  return {
+    key: `kanji:${item.mode}:${word.jp || ''}`.slice(0, 100),
+    kind: `kanji-${item.mode}`,
+    prompt: prompts[item.mode] || `${word.jp}（${word.reading}）`,
+    options: typed ? [] : item.options,
+    chosen: typed ? (answer?.gaveUp ? '' : answer?.typed) : (answer?.selected >= 0 ? item.options[answer.selected] : ''),
+    answer: typed ? word.reading : item.options?.[item.correctIndex],
+    gloss: [word.jp && word.reading ? `${word.jp}（${word.reading}）` : '', word.meaning || word.meaningEn].filter(Boolean).join(': '),
+    source: 'book',
+    lessonId: word.lessonId,
+    label: `Từ ${word.jp || ''}`,
+  };
+}
 
 const MODE_INFO = Object.freeze({
   reading: { glyph: '読', text: 'Nhìn từ, gõ cách đọc bằng kana hoặc romaji.' },
@@ -125,6 +153,7 @@ function feedbackMarkup(item, answer, index) {
     ${meaning ? `<p class="kq-muted">${escapeHtml(meaning)}</p>` : ''}
     ${swaps}
     ${kanjiButtons(index, word.jp + chosen)}
+    ${answer.correct ? '' : `<p class="kq-tutor">${tutorLinkMarkup({ focus: kanjiTutorFocus(item, answer), origin: 'drill', socratic: true })}</p>`}
   </div>`;
 }
 

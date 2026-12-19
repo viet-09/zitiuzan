@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // scripts/eval-tutor.mjs — live check of the AI tutor against data/ai-eval/tutor-cases.json.
 //
-//   node scripts/eval-tutor.mjs [--model gemini-3.5-flash-lite]
+//   node scripts/eval-tutor.mjs [--model gemini-3.5-flash-lite] [--client]
 //
-// Sends each case's exact app prompt straight to the Gemini API (the key comes
+// Sends each case's exact prompt — since v58 the one gemini-proxy builds itself
+// (supabase/functions/_shared/tutor-modes.js); `--client` sends the v57 browser prompt
+// instead, to compare — straight to the Gemini API (the key comes
 // from GEMINI_API_KEYS / GEMINI_API_KEY, or from .env.local read in-process; it
 // travels in a header and is never printed), scores every reply with the rules
 // in scripts/lib/tutor-eval.mjs, and writes data/ai-eval/last-run.json.
@@ -18,6 +20,7 @@ const ROOT = new URL('../', import.meta.url);
 const modelArg = process.argv.indexOf('--model');
 const MODEL = modelArg > 0 ? process.argv[modelArg + 1] : 'gemini-3.5-flash-lite';
 const EXCERPT_CHARS = 400;
+const CLIENT_PROMPTS = process.argv.includes('--client');
 
 function apiKey() {
   const fromEnv = loadGeminiKeyPool()[0];
@@ -56,7 +59,8 @@ for (const entry of loadCases()) {
   for (const model of modelChain(MODEL)) {
     const started = Date.now();
     try {
-      answer = await ask(key, item.system, item.user, model);
+      const prompt = CLIENT_PROMPTS ? item : item.server;
+      answer = await ask(key, prompt.system, prompt.user, model);
     } catch (error) {
       if (error.name !== 'TimeoutError' && !(error instanceof TypeError)) throw error;
       answer = { status: error.name === 'TimeoutError' ? 504 : 502, error: 'transport', latencyMs: Date.now() - started };

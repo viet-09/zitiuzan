@@ -476,6 +476,9 @@ export function renderStudySession(root) {
         category: 'Phiên học hôm nay',
         title: 'Lỗi sai trong phiên học',
         content: session.results.mistakes.map((item) => `- ${plain(item.prompt)} → đáp án in trong sách: ${plain(item.correctAnswer)}`).join('\n'),
+        // v58: the server reads these as the learner's recent mistakes (js/tutor-context.js).
+        mistakes: session.results.mistakes.slice(0, 5).map((item) => ({ key: item.reviewKey, prompt: item.prompt, correctAnswer: item.correctAnswer, categoryId: item.categoryId })),
+        origin: 'session',
       });
       return navigate('#/tutor');
     }

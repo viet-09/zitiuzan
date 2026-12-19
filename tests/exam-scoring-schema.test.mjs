@@ -20,9 +20,10 @@ function fnBody(sql, name) {
   return sql.slice(start, sql.indexOf('$$;', sql.indexOf('$$', start) + 2));
 }
 
-test('it is the newest migration and needs the v53 one first', () => {
+test('it comes after the v53 migration and needs it first', () => {
   const files = fs.readdirSync(path.join(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  assert.equal(files.at(-1), path.basename(MIGRATION));
+  // v58's 20261220120000_ai_tutor.sql is newer (tests/ai-tutor-schema.test.mjs).
+  assert.ok(files.indexOf(path.basename(MIGRATION)) > files.indexOf('20261219180000_activity_sync.sql'));
   assert.match(migration, /apply supabase\/migrations\/20261219180000_activity_sync\.sql before 20261220090000_exam_scoring\.sql/);
 });
 

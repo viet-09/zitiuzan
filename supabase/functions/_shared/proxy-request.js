@@ -25,6 +25,9 @@ export const PROXY_LIMITS = Object.freeze({
   maxSchemaDepth: 12,
   maxAudioBase64Chars: 8_000_000,
   maxMimeTypeChars: 80,
+  /** v58: the structured context a mode request carries (tutor-modes.js bounds each field). */
+  maxContextChars: 16_000,
+  maxModeChars: 40,
   /** What is actually forwarded to Gemini (unchanged from before). */
   forwardTextChars: 4_000,
   forwardHistoryTurns: 40,
@@ -93,6 +96,8 @@ function optionalText(value, field, max) {
  *     userText: string,
  *     schema: Record<string, unknown> | null,
  *     audio: { mimeType: string, base64: string } | null,
+ *     mode: string,
+ *     context: Record<string, unknown> | null,
  *   } } | { ok: false, status: number, error: string }}
  */
 export function validateProxyBody(raw) {
@@ -155,7 +160,23 @@ export function validateProxyBody(raw) {
     audio = { mimeType: mime, base64 };
   }
 
-  if (!user.value && !audio) return refuse(400, 'Provide at least `user` text or `audio`');
+  let mode = '';
+  if (raw.mode !== undefined && raw.mode !== null && raw.mode !== '') {
+    if (typeof raw.mode !== 'string' || raw.mode.length > PROXY_LIMITS.maxModeChars) return refuse(400, '`mode` must be a short string');
+    mode = raw.mode;
+  }
+  let context = null;
+  if (raw.context !== undefined && raw.context !== null) {
+    if (!isPlainObject(raw.context)) return refuse(400, '`context` must be a JSON object');
+    if (JSON.stringify(raw.context).length > PROXY_LIMITS.maxContextChars) {
+      return refuse(413, `\`context\` is too large (max ${PROXY_LIMITS.maxContextChars} characters)`);
+    }
+    context = raw.context;
+  }
 
-  return { ok: true, value: { system: system.value, history, userText: user.value, schema, audio } };
+  // A v58 mode request may open a conversation with no text of the learner's
+  // own (the server writes the opening request); a v57 request may not.
+  if (!mode && !user.value && !audio) return refuse(400, 'Provide at least `user` text or `audio`');
+
+  return { ok: true, value: { system: system.value, history, userText: user.value, schema, audio, mode, context } };
 }

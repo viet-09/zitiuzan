@@ -60,11 +60,13 @@ export const UNAVAILABLE_MESSAGE = 'Máy chủ AI đang tạm bận. Vui lòng t
  * message says which, and is passed on verbatim.
  */
 export class GeminiProxyError extends Error {
-  constructor(message, { status = 0, reason = '' } = {}) {
+  constructor(message, { status = 0, reason = '', body = null } = {}) {
     super(message);
     this.name = 'GeminiProxyError';
     this.status = status;
     this.reason = reason;
+    /** The server's JSON body, when it sent one (protocol, budget). */
+    this.body = body;
   }
 }
 
@@ -94,16 +96,9 @@ export async function extractFunctionError(error) {
   else if (!reason && status === 503 && !forLearner) message = UNAVAILABLE_MESSAGE;
   else if (!reason && status === 502 && (!message || /^Gemini request failed$/i.test(message))) message = UPSTREAM_FAILED_MESSAGE;
   if (!message) message = (error && error.message) || 'Gemini request failed';
-  return new GeminiProxyError(message, { status, reason });
+  return new GeminiProxyError(message, { status, reason, body: body && typeof body === 'object' ? body : null });
 }
 
-/**
- * Call the gemini-proxy Edge Function and return the raw response text.
- * Throws a readable Vietnamese Error on any failure (not signed in, rate
- * limited, network, or an empty/blocked Gemini response).
- * @param {{system?:string, history?:Array, user?:string, schema?:object, audio?:{base64:string,mimeType:string}}} body
- * @returns {Promise<string>}
- */
 // Client-side timeout for an individual chat or voice turn.
 //
 // The server has its own fallback chain (gemini-proxy -> _shared/gemini-models.js)
@@ -142,14 +137,102 @@ export function isInvokeTimeout(error) {
   return /\btimed?\s*out\b|\baborted\b/i.test(String(cause?.message || ''));
 }
 
+// ---------------------------------------------------------------------------
+// v58: the server builds every prompt (gemini-proxy, mode + structured context).
+//
+// A request names a `mode` and sends `context` (ids, the item asked about,
+// preferences). Until this browser has seen the server answer with
+// `protocol: 2`, it also sends the v57 fields (`system`, `schema`), so the web
+// app can be deployed before the functions: a v57 server forwards those, a v58
+// server ignores them. Once seen, the marker is kept for a week.
+// ---------------------------------------------------------------------------
+
+export const AI_PROTOCOL = 2;
+const PROTOCOL_KEY = 'n2_ai_protocol_v1';
+const PROTOCOL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** 'new' once a v58 server answered, 'old' once a v57 one did (this tab only), else 'unknown'. */
+let serverProtocol = 'unknown';
+
+function readProtocolMarker() {
+  try {
+    const stored = JSON.parse(globalThis.localStorage?.getItem(PROTOCOL_KEY) || 'null');
+    return stored?.v === AI_PROTOCOL && Date.now() - Number(stored.at) < PROTOCOL_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
+/** What this browser knows about the AI server: 'new' | 'old' | 'unknown'. */
+export function aiServerProtocol() {
+  if (serverProtocol === 'unknown' && readProtocolMarker()) serverProtocol = 'new';
+  return serverProtocol;
+}
+
+function noteProtocol(body) {
+  if (body && typeof body === 'object' && Number(body.protocol) === AI_PROTOCOL) {
+    serverProtocol = 'new';
+    try { globalThis.localStorage?.setItem(PROTOCOL_KEY, JSON.stringify({ v: AI_PROTOCOL, at: Date.now() })); } catch { /* private mode */ }
+  } else if (body && typeof body === 'object' && serverProtocol !== 'new') {
+    serverProtocol = 'old';
+  }
+}
+
+/** Test hook. */
+export function resetAiProtocol() {
+  serverProtocol = 'unknown';
+  try { globalThis.localStorage?.removeItem(PROTOCOL_KEY); } catch { /* ignore */ }
+}
+
+// ── Remaining AI uses today ─────────────────────────────────────────────────
+
+/** Dispatched on window with { detail: { used, limit, remaining } } whenever the server reports it. */
+export const AI_BUDGET_EVENT = 'n2:ai-budget';
+let lastBudget = null;
+
+function noteBudget(budget) {
+  if (!budget || typeof budget !== 'object') return;
+  const limit = Math.trunc(Number(budget.limit));
+  const remaining = Math.trunc(Number(budget.remaining));
+  if (!(limit > 0) || !(remaining >= 0)) return;
+  lastBudget = { used: Math.max(0, limit - remaining), limit, remaining: Math.min(remaining, limit) };
+  try { globalThis.dispatchEvent?.(new CustomEvent(AI_BUDGET_EVENT, { detail: lastBudget })); } catch { /* no window */ }
+}
+
+/** The last remaining-uses figure the server reported in this tab, or null. */
+export function lastAiBudget() {
+  return lastBudget;
+}
+
+/** The calm line under the tutor: "Còn 18 lượt hỏi AI hôm nay". */
+export function aiBudgetLabel(budget) {
+  if (!budget || !(Number(budget.limit) > 0)) return '';
+  const remaining = Math.max(0, Math.trunc(Number(budget.remaining) || 0));
+  return remaining ? `Còn ${remaining} lượt hỏi AI hôm nay` : 'Hôm nay đã dùng hết lượt hỏi AI — ngày mai dùng tiếp được.';
+}
+
 /**
- * Call the gemini-proxy Edge Function and return the raw response text.
+ * The body sent for a mode request: mode and context always; the v57 fields only
+ * while the server's protocol is not known to be the new one.
+ */
+export function proxyBody({ mode, context = {}, history, user, legacy = null, audio = null }, protocol = aiServerProtocol()) {
+  const body = { mode, context: context || {} };
+  if (Array.isArray(history) && history.length) body.history = trimHistory(history);
+  if (user !== undefined && user !== null && user !== '') body.user = String(user);
+  if (audio) body.audio = audio;
+  if (protocol !== 'new' && legacy) {
+    if (legacy.system) body.system = legacy.system;
+    if (legacy.schema) body.schema = legacy.schema;
+    if (legacy.user && !body.user) body.user = String(legacy.user);
+  }
+  return body;
+}
+
+/**
+ * Call the gemini-proxy Edge Function. Returns { text, cached, budget }.
  * Throws a readable Vietnamese Error on any failure (not signed in, rate
  * limited, network, timeout, or an empty/blocked Gemini response).
- * @param {{system?:string, history?:Array, user?:string, schema?:object, audio?:{base64:string,mimeType:string}}} body
- * @returns {Promise<string>}
  */
-async function callGeminiProxy(body, feature, { signal } = {}) {
+async function callGeminiProxy(body, { signal, allowEmpty = false } = {}) {
   const sb = await getClient();
   if (!sb) {
     throw new Error('Chưa đăng nhập. Vui lòng đăng nhập để dùng trợ lý AI.');
@@ -159,7 +242,7 @@ async function callGeminiProxy(body, feature, { signal } = {}) {
   let error;
   try {
     ({ data, error } = await sb.functions.invoke('gemini-proxy', {
-      body: { ...body, ...(body.history ? { history: trimHistory(body.history) } : {}), feature },
+      body,
       // supabase-js aborts the request itself after this many milliseconds and
       // surfaces a FunctionsFetchError, so a hung upstream cannot keep the
       // learner's chat spinning through the server's whole model chain.
@@ -175,12 +258,18 @@ async function callGeminiProxy(body, feature, { signal } = {}) {
 
   if (error) {
     if (isInvokeTimeout(error)) throw new Error(TIMEOUT_MESSAGE);
-    throw await extractFunctionError(error);
+    const failure = await extractFunctionError(error);
+    noteProtocol(failure.body);
+    noteBudget(failure.body?.budget);
+    throw failure;
   }
+  noteProtocol(data);
+  noteBudget(data?.budget);
+  if (allowEmpty) return { text: '', cached: false, budget: data?.budget || null, data };
   if (!data || typeof data.text !== 'string' || !data.text) {
     throw new Error((data && data.error) || 'Gemini trả về nội dung trống.');
   }
-  return data.text;
+  return { text: data.text, cached: data.cached === true, budget: data.budget || null };
 }
 
 // ---------------------------------------------------------------------------
@@ -188,21 +277,32 @@ async function callGeminiProxy(body, feature, { signal } = {}) {
 // ---------------------------------------------------------------------------
 
 /**
- * Ask Gemini a plain-text question.
- * @param {{system?:string, history?:Array<{role:string,text:string}>, user:string, signal?:AbortSignal}} args
- * @returns {Promise<string>}
+ * Ask the AI in one of the server's modes (see supabase/functions/_shared/tutor-modes.js).
+ * `legacy` ({ system, schema, user }) only reaches a server not updated yet.
+ * @returns {Promise<{ text: string, cached: boolean, budget: object|null }>}
  */
-export async function askText({ system, history = [], user, signal }) {
-  return callGeminiProxy({ system, history, user: String(user || '') }, 'tutor', { signal });
+export async function askAI({ mode, context = {}, history = [], user, legacy = null, audio = null, signal } = {}) {
+  return callGeminiProxy(proxyBody({ mode, context, history, user, legacy, audio }), { signal });
 }
 
 /**
- * Ask Gemini for a JSON-shaped answer; the response text is JSON.parse'd.
- * @param {{system?:string, history?:Array<{role:string,text:string}>, user:string, schema?:object, signal?:AbortSignal}} args
+ * Plain-text answer in `mode`.
+ * @param {{mode:string, context?:object, system?:string, history?:Array<{role:string,text:string}>, user?:string, signal?:AbortSignal}} args
+ *   `system` is the v57 prompt, sent only to a server not updated yet.
+ * @returns {Promise<string>}
+ */
+export async function askText({ mode = 'tutor.chat', context = {}, system, history = [], user, signal }) {
+  const { text } = await askAI({ mode, context, history, user: String(user || ''), legacy: system ? { system } : null, signal });
+  return text;
+}
+
+/**
+ * JSON answer in `mode`; the response text is JSON.parse'd. The schema is the
+ * server's own; `schema` (with `system`) only reaches a server not updated yet.
  * @returns {Promise<object>}
  */
-export async function askJSON({ system, history = [], user, schema, signal }) {
-  const text = await callGeminiProxy({ system, history, user: String(user || ''), schema }, 'voice', { signal });
+export async function askJSON({ mode, context = {}, system, history = [], user, schema, signal }) {
+  const { text } = await askAI({ mode, context, history, user: String(user || ''), legacy: system ? { system, schema } : null, signal });
   try {
     return JSON.parse(text);
   } catch (parseErr) {
@@ -211,24 +311,25 @@ export async function askJSON({ system, history = [], user, schema, signal }) {
 }
 
 /**
- * Ask Gemini about a recorded audio clip (base64, no `data:` prefix).
+ * Ask about a recorded audio clip (base64, no `data:` prefix) in `mode`.
  * If `schema` is given, the response is parsed as JSON; otherwise the raw
  * text is returned.
- * @param {{system?:string, history?:Array<{role:string,text:string}>, audioBase64:string, mimeType:string, promptText?:string, schema?:object}} args
  * @returns {Promise<object|string>}
  */
-export async function askAudio({ system, history = [], audioBase64, mimeType, promptText, schema, signal }) {
+export async function askAudio({ mode = 'voice.audio', context = {}, system, history = [], audioBase64, mimeType, promptText, schema, signal }) {
   if (!audioBase64) {
     throw new Error('Thiếu dữ liệu âm thanh để gửi tới Gemini.');
   }
 
-  const text = await callGeminiProxy({
-    system,
+  const { text } = await askAI({
+    mode,
+    context,
     history,
     user: promptText ? String(promptText) : undefined,
-    schema,
+    legacy: system ? { system, schema } : null,
     audio: { base64: audioBase64, mimeType: mimeType || 'audio/webm' },
-  }, 'voice', { signal });
+    signal,
+  });
 
   if (schema) {
     try {
@@ -239,6 +340,20 @@ export async function askAudio({ system, history = [], audioBase64, mimeType, pr
   }
 
   return text;
+}
+
+/**
+ * The learner's remaining AI uses today, asked of the server without spending
+ * one (mode 'status'). Null when unknown — signed out, offline, or a server
+ * that does not report it yet. Never throws.
+ */
+export async function fetchAiBudget({ signal } = {}) {
+  try {
+    const { budget } = await callGeminiProxy({ mode: 'status', context: {} }, { signal, allowEmpty: true });
+    return budget ? lastAiBudget() : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------

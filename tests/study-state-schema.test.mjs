@@ -20,11 +20,11 @@ function fnBody(sql, name) {
   return sql.slice(start, sql.indexOf('$$;', sql.indexOf('$$', start) + 2));
 }
 
-test('it runs after the v51 migration, and only the v53 and v57 migrations come after it', () => {
+test('it runs after the v51 migration, and only the v53, v57 and v58 migrations come after it', () => {
   const files = fs.readdirSync(path.join(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql')).sort();
   const index = files.indexOf(path.basename(MIGRATION));
   assert.ok(index > files.indexOf('20261219120000_fsrs_streak.sql'));
-  assert.deepEqual(files.slice(index + 1), ['20261219180000_activity_sync.sql', '20261220090000_exam_scoring.sql']);
+  assert.deepEqual(files.slice(index + 1), ['20261219180000_activity_sync.sql', '20261220090000_exam_scoring.sql', '20261220120000_ai_tutor.sql']);
 });
 
 test('every statement of the migration is mirrored in schema.sql, function bodies included', () => {

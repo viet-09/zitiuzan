@@ -52,7 +52,7 @@ export function firstTutorRequest({ lessonContext = null, hasWeakness = false } 
  * @returns {string}
  */
 export function buildTutorSystemPrompt({ base, memory = '', lessonContext = null, weaknessContext = '' }) {
-  let prompt = base + '\nGiữ nguyên chính tả và cách ghi từ trong đề. Chỉ thêm furigana cho từ mới, theo cả từ như {禁止|きんし}. Nếu không chắc cách đọc, chỉ viết từ gốc. Không xuất dấu ngoặc dang dở.';
+  let prompt = base + LEGACY_TUTOR_SUFFIX;
   if (memory) {
     prompt += `\n\nGhi nhớ về người học từ các buổi học trước (thói quen, lỗi thường gặp, chủ đề quan tâm, cách trò chuyện họ thích) — áp dụng một cách tự nhiên khi phù hợp, không đọc lại nguyên văn: ${memory}`;
   }
@@ -73,4 +73,98 @@ export function buildTutorSystemPrompt({ base, memory = '', lessonContext = null
 export function normalizeTutorReply(text) {
   return String(text).replace(/\{([\p{Script=Han}々ぁ-んァ-ヶー]+)\|([ぁ-んァ-ヶー]*)(\}?)/gu,
     (token, base, reading, closed) => closed && reading ? token : base);
+}
+
+// ---------------------------------------------------------------------------
+// v57 prompts, kept only for a server that has not been updated yet.
+// Since v58 gemini-proxy builds every prompt itself from a mode and structured
+// context (supabase/functions/_shared/tutor-modes.js) and ignores these. Until
+// a client has seen the new server answer once (js/gemini.js aiProtocol), it
+// sends them along, so the web app can be deployed before the functions. The
+// server recognises exactly these strings from a v57 client by their SHA-256
+// (supabase/functions/_shared/legacy-prompts.js; tests/tutor-modes.test.mjs
+// keeps the two in step): do not reword them.
+// ---------------------------------------------------------------------------
+
+/** The v57 tutor persona suffix appended to TUTOR_SYSTEM_PROMPT by buildTutorSystemPrompt. */
+export const LEGACY_TUTOR_SUFFIX = '\nGiữ nguyên chính tả và cách ghi từ trong đề. Chỉ thêm furigana cho từ mới, theo cả từ như {禁止|きんし}. Nếu không chắc cách đọc, chỉ viết từ gốc. Không xuất dấu ngoặc dang dở.';
+
+export const LEGACY_MEMORY_SYSTEM = 'Bạn là trợ lý tổng hợp hồ sơ học viên. Chỉ trả về một đoạn ghi chú ngắn (dưới 500 ký tự), tiếng Việt, không chào hỏi, không lặp lại hội thoại — mô tả thói quen học, lỗi thường lặp lại, chủ đề quan tâm, và cách trò chuyện học viên có vẻ thích. Nếu có ghi chú cũ, hãy cập nhật/hợp nhất thay vì viết lại từ đầu.';
+
+export const LEGACY_EXPLAIN_SYSTEM = 'Bạn là giáo viên tiếng Nhật N2. Trả lời ngắn gọn bằng tiếng Việt, không dùng HTML.';
+
+
+const OPENING_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    correction: { type: 'STRING' },
+    reply: { type: 'STRING' },
+    replyFurigana: { type: 'STRING' },
+    vi: { type: 'STRING' },
+  },
+  required: ['correction', 'reply', 'replyFurigana', 'vi'],
+};
+
+const TURN_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    heard: { type: 'STRING' },
+    correction: { type: 'STRING' },
+    reply: { type: 'STRING' },
+    replyFurigana: { type: 'STRING' },
+    vi: { type: 'STRING' },
+  },
+  required: ['heard', 'correction', 'reply', 'replyFurigana', 'vi'],
+};
+
+const REVIEW_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    overallVi: { type: 'STRING' },
+    score: { type: 'NUMBER' },
+    corrections: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          original: { type: 'STRING' },
+          corrected: { type: 'STRING' },
+          explainVi: { type: 'STRING' },
+        },
+      },
+    },
+    grammarPointsVi: { type: 'ARRAY', items: { type: 'STRING' } },
+    vocabSuggestions: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { jp: { type: 'STRING' }, vi: { type: 'STRING' } },
+      },
+    },
+    encouragementVi: { type: 'STRING' },
+  },
+  required: ['overallVi', 'score', 'corrections', 'grammarPointsVi', 'vocabSuggestions', 'encouragementVi'],
+};
+
+export const LEGACY_VOICE_REVIEW_SYSTEM = 'Bạn là giáo viên N2 khó tính nhưng thân thiện. Đánh giá đoạn hội thoại của người học.';
+
+export const VOICE_SCHEMAS = Object.freeze({ opening: OPENING_SCHEMA, turn: TURN_SCHEMA, review: REVIEW_SCHEMA });
+
+export function legacyVoiceSystem(topic, { spoken = false } = {}) {
+  const workflow = [
+    `Bạn là gia sư AI luyện nói tiếng Nhật — kiên nhẫn, nhiệt tình, luôn động viên — đang trò chuyện với người học N2 về chủ đề "${topic.jp}".`,
+    'Làm đúng quy trình này ở mỗi lượt:',
+    '1) Sửa & hướng dẫn: nếu câu vừa nói của người học bị vỡ câu, sai ngữ pháp hoặc không tự nhiên, đưa ngay phiên bản tự nhiên/đúng mà người Nhật thật sự dùng, rồi mời người học lặp lại.',
+    '2) Tiếp tục hội thoại: sau đó hỏi ĐÚNG MỘT câu hỏi ngắn, đơn giản, liên quan chủ đề để duy trì hội thoại tự nhiên.',
+    '3) Tổng hợp: khoảng mỗi 2–3 lượt trao đổi (tự ước lượng dựa trên lịch sử hội thoại), thay vì hỏi câu mới hãy gộp lại ý chính vừa trao đổi thành MỘT câu hoàn chỉnh, trau chuốt, và mời người học lặp lại câu đó để ghi nhớ ngữ cảnh/từ vựng.',
+    'Câu tiếng Nhật ngắn, rõ, dễ nhại lại theo.',
+  ];
+
+  if (spoken) {
+    workflow.push('Đây là hội thoại bằng âm thanh trực tiếp — nói tất cả nội dung trên thành lời tự nhiên (câu sửa + mời lặp lại, rồi câu hỏi hoặc câu tổng hợp), không cần theo format JSON. Không đọc bản dịch tiếng Việt thành tiếng.');
+  } else {
+    workflow.push('Trả về JSON {correction, reply, replyFurigana, vi} — correction = phiên bản sửa tự nhiên/đúng của câu người học vừa nói, chú furigana dạng {漢字|かんじ}, để trống "" nếu không cần sửa; reply = câu nói chính của bạn (câu hỏi tiếp theo, hoặc câu tổng hợp mời lặp lại); replyFurigana = đúng câu reply nhưng chú {漢字|かんじ} cho mỗi từ có kanji; vi = dịch tiếng Việt của reply.');
+  }
+
+  return workflow.join(' ');
 }
