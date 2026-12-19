@@ -32,7 +32,7 @@ export function syncStatusMarkup(status = getStudySyncStatus()) {
   return `
         <section class="settings-group settings-sync" aria-labelledby="sync-panel-title" data-sync-panel>
           <h3 class="settings-group__title" id="sync-panel-title"><span lang="ja">同期</span> · Đồng bộ</h3>
-          <p class="settings-sync__status" data-sync-status>${syncStatusText(status, { queued: queuedSyncCount(status.userId) })}</p>
+          <p class="settings-group__hint settings-sync__status" data-sync-status>${syncStatusText(status, { queued: queuedSyncCount(status.userId) })}</p>
           <p class="settings-group__hint" data-sync-hint>${status.serverSupportsState === false ? SYNC_HINT_LOCAL : SYNC_HINT}</p>
           <button type="button" class="study-btn" data-sync-now>Đồng bộ ngay</button>
           <p class="settings-group__hint" role="status" aria-live="polite" data-sync-result></p>
