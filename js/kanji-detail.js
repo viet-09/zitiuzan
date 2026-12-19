@@ -395,7 +395,7 @@ export function openKanjiDetail({ char = '', trigger = null, onExplain = null } 
     if (event.target.closest('[data-kd-write]')) {
       const char = current;
       close({ restoreFocus: false });
-      void import('./kanji-writing.js?v=54').then((module) => module.openKanjiWritingPad({ character: char, trigger }));
+      void import('./kanji-writing.js?v=55').then((module) => module.openKanjiWritingPad({ character: char, trigger }));
       return undefined;
     }
     if (event.target.closest('[data-kd-animate]')) return animateStrokes();

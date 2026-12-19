@@ -7,13 +7,13 @@
 
 import { findLesson, getBookContent, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=54';
+import { ensureLessonContent } from './book-content.js?v=55';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, reviewEntry } from './quiz-items.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
-import { recordPetMemory } from './pet.js?v=54';
+import { recordPetMemory } from './pet.js?v=55';
 import { dayKey, shortDate } from './local-days.js';
 import {
   CLEAR_AFTER, LEECH_LAPSES, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook,
