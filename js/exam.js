@@ -328,7 +328,8 @@ async function restoreFromSession(snapshot, token) {
     state.checksUnavailable = '';
     state.sectionMs = { ...extra.sectionMs };
     state.lastTick = Date.now();
-    state.audioStarted = state.phaseIndex > 0 && state.mode !== 'practice';
+    // Real mode: the start button comes back in case the browser blocks the autoplay.
+    state.audioStarted = false;
     state.overtime = false;
     state.reviewAdded = null;
     if (state.mode === 'practice') {
