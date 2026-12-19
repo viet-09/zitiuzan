@@ -13,6 +13,10 @@ import {
 } from '../js/store.js';
 import { createFakeStorage } from './helpers/fake-storage.mjs';
 
+// Streak days are Tokyo calendar days (js/store.js); compare against the same calendar,
+// or this fails every day between 15:00 and 24:00 UTC.
+process.env.TZ = 'Asia/Tokyo';
+
 function localDate(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }

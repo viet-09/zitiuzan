@@ -151,10 +151,10 @@ function summaryMarkup(session) {
       <div><strong>${tomorrow}</strong><span>Mục đến hạn ngày mai</span></div>
     </div>
     ${lessons ? `<section class="session-summary-list"><h2 class="subheading">Kiến thức mới</h2><ul>${lessons}</ul></section>` : ''}
-    ${mistakes ? `<section class="session-summary-list"><h2 class="subheading">Lỗi sai cần nhớ</h2><ul>${mistakes}</ul><p class="readiness-evidence">Các câu này đã được đặt lại để ôn sớm.</p></section>` : ''}
+    ${mistakes ? `<section class="session-summary-list"><h2 class="subheading">Lỗi sai cần nhớ</h2><ul>${mistakes}</ul><p class="readiness-evidence">Các câu này đã được đặt lại để ôn sớm và ghi vào Sổ lỗi sai.</p></section>` : ''}
     <div class="review-result__actions">
       <button type="button" class="complete-modal-btn" data-session-finish>Kết thúc phiên học</button>
-      ${mistakes ? '<button type="button" class="study-btn" data-session-tutor>Hỏi gia sư về lỗi sai</button>' : ''}
+      ${mistakes ? '<button type="button" class="study-btn" data-session-tutor>Hỏi gia sư về lỗi sai</button><a class="study-btn session-notebook-link" href="#/mistakes">Mở sổ lỗi sai</a>' : ''}
     </div>`;
 }
 

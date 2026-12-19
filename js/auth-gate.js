@@ -20,6 +20,7 @@ export const ACCOUNT_ROUTES = Object.freeze({
   voice: { jp: '会話', title: 'Luyện nói', text: 'Luyện hội thoại với AI chạy qua máy chủ và lưu bản ghi theo tài khoản, nên cần đăng nhập.' },
   leaderboard: { jp: 'ランキング', title: 'Bảng xếp hạng', text: 'Bảng xếp hạng so chuỗi ngày học giữa những người học có tài khoản.' },
   profile: { jp: 'プロフィール', title: 'Hồ sơ cá nhân', text: 'Hồ sơ, ảnh đại diện và thú cưng học tập gắn với tài khoản Google của bạn.' },
+  mistakes: { jp: '間違いノート', title: 'Sổ lỗi sai', text: 'Sổ lỗi sai gom mọi câu bạn từng làm sai và theo dõi đến khi bạn trả lời đúng ba lần liên tiếp, nên cần tài khoản để lưu.' },
   stats: { jp: '統計', title: 'Thống kê học tập', text: 'Thống kê được tính từ thời gian học và các câu trả lời đã lưu trong tài khoản của bạn.' },
 });
 

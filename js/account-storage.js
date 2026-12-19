@@ -31,6 +31,10 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_activity_log_v1',
   // An in-progress mock exam (answers and clock), stamped with its owner.
   'n2_exam_session_v1',
+  // Sổ lỗi sai: right answers in a row since each item's last mistake (js/mistake-notebook.js).
+  'n2_mistake_notebook_v1',
+  // Listening speed and the items last opened from the quick search (js/learning-prefs.js).
+  'n2_learning_prefs_v1',
 ]);
 
 /**
