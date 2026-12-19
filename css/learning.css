@@ -775,3 +775,150 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; fon
     .kq-mode:hover { transform: none; }
     .kd-strokes .kd-stroke-number { transition: none; }
 }
+
+/* ==========================================================================================
+   v55 · Ngữ pháp: the grammar drills (js/grammar-drills.js, #/grammar and the session step):
+   文の文法1 blanks, 並べ替え ★, 接続 and the "so sánh" card.
+   ========================================================================================== */
+.grammar-drills .section-heading { margin-bottom: 8px; }
+.gq-muted { color: var(--text-muted); }
+.gq-lead { max-width: 640px; margin: 0; color: var(--text-secondary); font: 400 1rem/1.6 var(--font-serif); }
+.gq-due, .gq-focus { margin: 12px 0 0; font: 600 .88rem/1.5 var(--font-sans); }
+.gq-due strong { font: 900 1.3rem/1 var(--font-display); color: var(--cat-grammar); }
+.gq-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; }
+.gq-mode {
+    display: flex; align-items: center; gap: 14px; width: 100%; height: 100%; min-height: 76px; padding: 12px 14px; text-align: left; text-decoration: none;
+    border: 1px solid var(--border-dark); border-left: 4px solid var(--cat-grammar); border-radius: var(--radius); background: var(--bg-card); color: var(--text-primary);
+    transition: transform .14s cubic-bezier(.2, .7, .2, 1), box-shadow .14s ease;
+}
+.gq-mode:hover { transform: translateY(-1px); box-shadow: 0 3px 0 var(--border-color); }
+.gq-mode:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
+.gq-mode__glyph { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--paper-2); color: var(--cat-grammar); font: 700 1.4rem/1 var(--font-jp); }
+.gq-mode__text { display: grid; gap: 4px; min-width: 0; }
+.gq-mode__text strong { font: 800 .95rem/1.25 var(--font-sans); }
+.gq-mode__text .gq-mode__jlpt { color: var(--cat-grammar); font: 700 .72rem/1.2 var(--font-jp); }
+.gq-mode__text small { color: var(--text-muted); font: 500 .8rem/1.4 var(--font-sans); }
+.gq-pairs { margin-top: 26px; }
+.gq-pair-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.gq-pair {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; cursor: pointer;
+    border: 1px dashed var(--border-dark); border-radius: var(--radius); background: var(--bg-card); color: var(--text-primary); font: 700 1rem/1.3 var(--font-jp);
+}
+.gq-pair--mine { border-style: solid; border-color: var(--accent-red); }
+.gq-pair[aria-expanded='true'] { border-style: solid; border-color: var(--cat-grammar); box-shadow: inset 0 -3px 0 var(--cat-grammar); }
+.gq-pair:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
+.gq-pair__vs { color: var(--text-muted); font: 700 .85rem/1 var(--font-sans); }
+.gq-pair-panel { margin-top: 12px; }
+.gq-pair-panel__actions { margin: 10px 0 0; }
+
+/* --- a round ------------------------------------------------------------------------------ */
+.gq-head { margin-bottom: 0; }
+.gq-item { margin-top: 10px; }
+.gq-instruction { margin: 0; color: var(--text-muted); font: 700 .72rem/1.4 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; }
+.gq-instruction span[lang='ja'] { letter-spacing: 0; text-transform: none; }
+.gq-sentence { margin: 12px 0 8px; font: 500 clamp(1.15rem, 3.6vw, 1.45rem)/2 var(--font-jp); overflow-wrap: anywhere; }
+.gq-blank {
+    display: inline-block; min-width: 4.5em; margin: 0 2px; padding: 0 6px; border-bottom: 2px solid var(--cat-grammar);
+    color: var(--text-muted); text-align: center; line-height: 1.5;
+}
+.gq-blank.is-filled { color: var(--text-primary); font-weight: 700; background: var(--paper-2); }
+.gq-blank.is-right { border-bottom-color: var(--accent-green); background: var(--accent-green-bg); color: var(--accent-green); }
+.gq-blank.is-wrong { border-bottom-color: var(--accent-red); }
+.gq-gloss { margin: 0 0 14px; color: var(--text-secondary); font: 500 .92rem/1.5 var(--font-serif); }
+.gq-gloss__key { margin-right: 4px; color: var(--text-muted); font: 800 .66rem/1 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; }
+.gq-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.gq-options .quiz-option { display: flex; align-items: center; gap: 10px; font: 600 1.08rem/1.35 var(--font-jp); }
+.gq-option__num, .gq-chunk__num {
+    flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid currentColor; border-radius: 50%;
+    color: var(--text-muted); font: 800 .7rem/1 var(--font-sans);
+}
+.gq-tag { display: grid; gap: 2px; }
+.gq-tag span[lang='ja'] { font: 700 1.05rem/1.2 var(--font-jp); }
+.gq-tag small { color: var(--text-muted); font: 500 .74rem/1.2 var(--font-sans); }
+.quiz-option.is-correct .gq-tag small, .quiz-option.is-incorrect .gq-tag small { color: inherit; opacity: .85; }
+.gq-rule .gq-tag { display: inline-grid; margin: 4px 8px 0 0; padding: 4px 8px; border: 1px solid var(--border-color); border-radius: var(--radius); background: var(--bg-card); vertical-align: top; }
+
+/* 並べ替え: the frame with four slots, and the chunks to place */
+.gq-frame { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0; font: 500 clamp(1.05rem, 3.2vw, 1.3rem)/1.9 var(--font-jp); }
+.gq-slot {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 4.2em; min-height: 44px; padding: 2px 10px;
+    border: 1px dashed var(--border-dark); border-radius: var(--radius); background: var(--bg-card); color: var(--text-primary); font: inherit;
+}
+button.gq-slot { cursor: pointer; }
+button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
+.gq-slot__line { display: block; width: 3em; height: 0; border-bottom: 2px solid var(--border-dark); }
+.gq-slot.is-star { border: 2px solid var(--cat-grammar); }
+.gq-slot.is-filled { border-style: solid; }
+.gq-slot.is-wrong { border-color: var(--accent-red); background: var(--accent-red-bg); }
+.gq-slot.is-right { border-color: var(--accent-green-border); background: var(--accent-green-bg); }
+.gq-star { position: absolute; top: -10px; left: -6px; padding: 0 3px; border-radius: 999px; background: var(--cat-grammar); color: var(--on-accent); font: 800 .7rem/1.4 var(--font-sans); }
+.gq-chunks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+.gq-chunk { display: flex; align-items: center; gap: 10px; font: 600 1.08rem/1.35 var(--font-jp); }
+.gq-chunk.is-used { opacity: .45; }
+.gq-order-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.gq-order-actions > * { min-height: 44px; }
+
+/* 接続 */
+.gq-connect { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 14px 0 6px; font: 700 clamp(1.5rem, 6vw, 2.1rem)/1.3 var(--font-jp); }
+.gq-connect__blank { color: var(--cat-grammar); letter-spacing: .1em; }
+.gq-connect__plus { color: var(--text-muted); font-size: .7em; }
+
+/* feedback */
+.gq-feedback { margin-top: 14px; font: 500 .96rem/1.6 var(--font-serif); }
+.gq-feedback > p, .gq-feedback .gq-rule p { margin: 0; }
+.gq-feedback > * + * { margin-top: 6px; }
+.gq-feedback.is-right { border-left-color: var(--accent-green); background: var(--accent-green-bg); }
+.gq-feedback span[lang='ja'] { font-family: var(--font-jp); }
+.gq-feedback mark, .gq-example mark { padding: 0 2px; border-radius: 2px; background: var(--tint-warm); color: inherit; font-weight: 700; }
+.gq-verdict span[lang='ja'] { font-weight: 600; }
+.gq-pattern { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.gq-pattern__label { font: 800 1.05rem/1.3 var(--font-jp); color: var(--cat-grammar); }
+.gq-meaning { color: var(--text-secondary); }
+.gq-rule p + p { margin-top: 4px; }
+.gq-example { display: grid; gap: 2px; margin: 6px 0 0; font: 500 1rem/1.8 var(--font-jp); }
+.gq-example small { color: var(--text-muted); font: 500 .85rem/1.45 var(--font-serif); }
+.gq-compare-toggle { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.gq-compare-toggle .learn-link { min-height: 40px; text-align: left; }
+.gq-compare-btn span[lang='ja'] { font: 700 .95rem/1.3 var(--font-jp); letter-spacing: 0; text-transform: none; }
+.gq-next { margin-top: 16px; }
+.gq-keys { margin-top: 12px; }
+
+/* so sánh */
+.gq-compare { margin-top: 8px; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius); background: var(--bg-card); }
+.gq-compare__title { margin: 0; color: var(--cat-grammar); font: 800 .72rem/1.3 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; }
+.gq-compare__note { margin: 6px 0 0; color: var(--text-secondary); font: 500 .88rem/1.5 var(--font-sans); }
+.gq-compare__grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+@media (min-width: 640px) { .gq-compare__grid { grid-template-columns: 1fr 1fr; } }
+.gq-compare__side { min-width: 0; padding: 10px 12px; border-left: 3px solid var(--cat-grammar); background: var(--paper-2); }
+.gq-compare__side + .gq-compare__side { border-left-color: var(--text-muted); }
+.gq-compare__side p { margin: 0; }
+.gq-compare__side p + p { margin-top: 6px; }
+.gq-compare__label { font: 800 1.15rem/1.3 var(--font-jp); }
+.gq-compare__meaning { font: 500 .9rem/1.5 var(--font-sans); }
+.gq-compare__connection { font: 500 .88rem/1.6 var(--font-jp); overflow-wrap: anywhere; }
+.gq-compare__key { color: var(--text-muted); font: 800 .66rem/1 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; }
+.gq-compare__where { color: var(--text-muted); font: 600 .72rem/1.3 var(--font-sans) !important; }
+
+.gq-missed ul { margin: 0; padding: 0; list-style: none; }
+.gq-missed li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 0; border-bottom: 1px dashed var(--border-color); font: 500 .95rem/1.5 var(--font-sans); }
+.gq-missed .learn-link { min-height: 36px; }
+.gq-step-done { margin: 8px 0 0; font: 600 .95rem/1.5 var(--font-sans); }
+.grammar-session { margin-top: 4px; }
+/* The session has its own progress bar; the step keeps only its "Câu 2/4". */
+.grammar-session .gq-round > .review-session__progress { display: none; }
+
+/* Entry points: Ôn tập, a grammar lesson's end card, the quick search. */
+.grammar-card { border-top-color: var(--cat-grammar); }
+.grammar-card .subheading span[lang='ja'] { font-family: var(--font-jp); }
+.learn-search__drill { margin-right: auto; min-height: 36px; font-weight: 700; }
+.learn-search__drill[hidden] { display: none; }
+.learn-search__drill span[lang='ja'] { font-family: var(--font-jp); }
+
+@media (max-width: 420px) {
+    .gq-slot { min-width: 3.4em; padding: 2px 8px; }
+    .gq-frame { gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gq-mode { transition: none; }
+    .gq-mode:hover { transform: none; }
+}
