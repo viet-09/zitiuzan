@@ -23,7 +23,7 @@ import {
   renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions,
 } from './quiz-items.js';
 import {
-  aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, passageSegments, readingBlocks, readingIntro,
+  aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, passageSegments, readingBlocks, readingIntro, splitBilingualIntro,
 } from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
 import { lessonContentForTutor } from './tutor-prompt.js';
@@ -396,7 +396,7 @@ function renderReading(lessonId, content) {
   return `
     <section class="content-section reading-section">
       <h2 class="section-heading">Đọc hiểu</h2>
-      ${intro ? `<p class="section-intro" lang="ja">${renderFurigana(intro)}</p>` : ''}
+      ${intro ? renderReadingIntro(intro) : ''}
       ${renderImagesSection(lessonId)}
       ${body}
     </section>`;
@@ -457,6 +457,12 @@ function renderListening(lessonId, content) {
       ${renderImagesSection(lessonId)}
       ${body}
     </section>`;
+}
+
+function renderReadingIntro(intro) {
+  const { ja, en, rest } = splitBilingualIntro(intro);
+  if (!en) return `<p class="section-intro" lang="ja">${renderFurigana(intro)}</p>`;
+  return `<p class="section-intro section-intro--bilingual"><span class="section-intro__ja" lang="ja">${renderFurigana(ja)}</span><span class="section-intro__en lesson-title-en" lang="en">${escapeHtml(en)}</span></p>${rest.trim() ? `<p class="section-intro" lang="ja">${renderFurigana(rest)}</p>` : ''}`;
 }
 
 function renderBookContent(categoryId, content, lessonId = '') {
@@ -540,7 +546,7 @@ function paintCompletion(scope, done) {
 function renderToolbar(done, bookmarked) {
   return `
     <div class="lesson-toolbar">
-      <button type="button" class="back-btn" data-action="back">← Quay lại</button>
+      <button type="button" class="back-btn lesson-back-btn" data-action="back"><span aria-hidden="true">←</span> <span class="lesson-back-btn__label">Quay lại</span></button>
       <div class="lesson-toolbar-actions">
         <button type="button" class="furigana-toggle-btn" data-action="toggle-furigana" aria-pressed="${getFurigana()}">${getFurigana() ? 'あ' : 'ア'}<span class="sr-only">Furigana</span></button>
         <button type="button" class="bookmark-btn${bookmarked ? ' is-saved' : ''}" data-action="bookmark" aria-pressed="${bookmarked}" aria-label="${bookmarked ? 'Bỏ lưu bài học' : 'Lưu bài học'}">${bookmarked ? '★' : '☆'}</button>
