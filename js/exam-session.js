@@ -225,3 +225,44 @@ export function isExamSittingActive({
     return false;
   }
 }
+
+/** BroadcastChannel name the exam tabs talk on. */
+export const EXAM_TAB_CHANNEL = 'n2-exam-tab-v1';
+
+/**
+ * One sitting, one tab. Every tab saves the sitting under the same key, so two tabs
+ * taking it would overwrite each other's answers (last write wins). A tab that starts
+ * or resumes a sitting claims it for the account; a tab already taking it hears the
+ * claim and is told through `onElsewhere` (js/exam.js pauses it). The newest tab wins:
+ * a learner who comes back to the older tab takes it back from there.
+ * Returns `{ claim(accountId), release(), close() }`; a no-op where BroadcastChannel is missing.
+ */
+export function watchExamTabs({ onElsewhere = () => {}, tabId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}` } = {}) {
+  let channel = null;
+  try { channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(EXAM_TAB_CHANNEL) : null; } catch { channel = null; }
+  let claimed = '';
+  if (channel) {
+    channel.onmessage = (event) => {
+      const message = event?.data;
+      if (!message || message.type !== 'claim' || message.tab === tabId) return;
+      if (claimed && message.account === claimed) {
+        claimed = '';
+        onElsewhere();
+      }
+    };
+  }
+  return {
+    claim(accountId) {
+      claimed = String(accountId || '');
+      if (claimed) {
+        try { channel?.postMessage({ type: 'claim', account: claimed, tab: tabId }); } catch { /* channel closed */ }
+      }
+    },
+    release() { claimed = ''; },
+    close() {
+      claimed = '';
+      try { channel?.close(); } catch { /* already closed */ }
+      channel = null;
+    },
+  };
+}

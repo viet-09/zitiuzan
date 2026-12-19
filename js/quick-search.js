@@ -67,6 +67,50 @@ function ensureIndex() {
   return loading;
 }
 
+const OPENERS = '[(（「【『';
+const CLOSERS = '])）」】』';
+
+/** Splits on line breaks and slashes that are not inside brackets or quotes. */
+function topLevelParts(value) {
+  const parts = [];
+  let depth = 0;
+  let current = '';
+  for (const ch of String(value ?? '')) {
+    if (OPENERS.includes(ch)) depth += 1;
+    else if (CLOSERS.includes(ch)) depth = Math.max(0, depth - 1);
+    if (!depth && (ch === '\n' || ch === '/' || ch === '／')) {
+      parts.push(current);
+      current = '';
+    } else current += ch;
+  }
+  parts.push(current);
+  return parts.map((part) => part.replace(/\s+/g, ' ').trim());
+}
+
+/**
+ * The book prints some words with their example on the next line ("学者\n言語学者") or
+ * with alternatives side by side ("同僚 / 仕事仲間"). The first form is the headword;
+ * the rest follow on a quieter line. A lone particle line ("を") stays with its word.
+ * The reading is split the same way when it lines up with the forms, else kept whole.
+ */
+export function splitHeadword(jp, reading = '') {
+  const forms = topLevelParts(jp);
+  const readings = topLevelParts(reading);
+  const groups = [];
+  forms.forEach((form, position) => {
+    if (!form) return;
+    if (groups.length && /^[\u3041-\u309F]{1,2}$/.test(form)) groups[groups.length - 1].push(position);
+    else groups.push([position]);
+  });
+  const join = (list, group) => group.map((position) => list[position] || '').join('');
+  const aligned = readings.length === forms.length && forms.length > 1;
+  return {
+    head: groups.length ? join(forms, groups[0]) : '',
+    reading: aligned ? join(readings, groups[0]) : String(reading ?? '').replace(/\s+/g, ' ').trim(),
+    rest: groups.slice(1).map((group) => join(forms, group)),
+  };
+}
+
 function lessonPlace(item) {
   const found = findLesson(item.lessonId);
   const category = CATEGORIES.find((entry) => entry.id === item.categoryId)?.label || '';
@@ -82,15 +126,18 @@ function readingMarkup(item) {
     return chips + (item.hanviet ? `<span class="learn-result__hanviet" lang="vi">${escapeHtml(item.hanviet)}</span>` : '');
   }
   if (item.type === 'grammar') return item.connection ? `<span class="learn-result__kana">${renderFurigana(item.connection.split('\n')[0])}</span>` : '';
-  const plainJp = item.jp.replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1');
-  return item.reading && item.reading !== plainJp ? `<span class="learn-result__kana">${escapeHtml(item.reading)}</span>` : '';
+  const { head, reading } = splitHeadword(item.jp, item.reading);
+  const plainJp = head.replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1');
+  return reading && reading !== plainJp ? `<span class="learn-result__kana">${escapeHtml(reading)}</span>` : '';
 }
 
 function resultMarkup(item, position, selected) {
   const meaning = item.meaning || (item.meaningEn ? `EN · ${item.meaningEn}` : '');
+  const split = item.type === 'word' ? splitHeadword(item.jp, item.reading) : null;
   const headword = item.type === 'grammar'
     ? renderFurigana(item.jp).replace(/&lt;s&gt;/g, '<s>').replace(/&lt;\/s&gt;/g, '</s>')
-    : escapeHtml(item.jp);
+    : escapeHtml(split ? split.head : item.jp);
+  const alternatives = split?.rest.length ? `<span class="learn-result__alt" lang="ja"><span class="sr-only" lang="vi">Cũng ghi: </span>${split.rest.map(escapeHtml).join('<span aria-hidden="true"> · </span>')}</span>` : '';
   return `
     <li class="learn-result" role="option" id="learn-result-${position}" data-result="${position}" aria-selected="${selected}" data-type="${item.type}">
       <span class="learn-result__head">
@@ -98,6 +145,7 @@ function resultMarkup(item, position, selected) {
         <span class="learn-result__type">${TYPE_LABEL[item.type]}</span>
       </span>
       <span class="learn-result__reading" lang="ja">${readingMarkup(item)}</span>
+      ${alternatives}
       ${meaning ? `<span class="learn-result__meaning"${item.meaning ? '' : ' lang="en"'}>${escapeHtml(meaning)}</span>` : ''}
       <span class="learn-result__where">${escapeHtml(lessonPlace(item))}${item.alsoIn.length ? ` · và ${item.alsoIn.length} bài khác` : ''}</span>
     </li>`;

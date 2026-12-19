@@ -85,6 +85,13 @@ test('onboarding is offered only to a signed-in learner with nothing recorded', 
   assert.equal(shouldOfferOnboarding({ examCount: 1 }), false);
 });
 
+test('onboarding waits for the account\'s first pull on this device', () => {
+  // A returning learner on a new device has nothing local until the server answers.
+  assert.equal(shouldOfferOnboarding({ synced: false }), false);
+  assert.equal(shouldOfferOnboarding({ synced: true }), true);
+  assert.equal(shouldOfferOnboarding({ settings: { onboarding: 'again' }, synced: false }), true, 'asked for again from Cài đặt');
+});
+
 test('a daily goal maps to a session length that holds it', () => {
   assert.deepEqual(DAILY_MINUTE_CHOICES.map((choice) => sessionMinutesForGoal(choice.minutes)), [15, 30, 30, 60]);
   assert.equal(sessionMinutesForGoal(15), 15);

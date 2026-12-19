@@ -586,6 +586,8 @@ export async function pullFromCloud(userId) {
     // and every record the migration changed is pushed back so other devices agree.
     const { reviews: merged, changed } = applyAnswerKeyMigration(mergeReviewCollections(learningState.getStoredReviews(), remote), REVIEW_KEY_MIGRATIONS);
     learningState.replaceReviews(merged);
+    // This account's record is now on this device: the first-run card may judge it (js/onboarding.js).
+    if (progressRes.data && !progressRes.error) setSettings({ cloudSynced: true });
     await loadLegacySources();
     const changedKeys = new Set(changed.map((review) => review.key));
     const remoteByKey = new Map(remote.map((review) => [review.key, review]));

@@ -92,6 +92,7 @@ kbd {
 .learn-result[data-type='kanji'] .learn-result__type { border-color: var(--cat-kanji); color: var(--cat-kanji); }
 .learn-result[data-type='word'] .learn-result__type { border-color: var(--cat-vocabulary); color: var(--cat-vocabulary); }
 .learn-result[data-type='grammar'] .learn-result__type { border-color: var(--cat-grammar); color: var(--cat-grammar); }
+.learn-result__alt { color: var(--text-secondary); font: 500 .92rem/1.4 var(--font-jp); overflow-wrap: anywhere; }
 .learn-result__reading { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--text-secondary); font: 500 .9rem/1.4 var(--font-jp); }
 .learn-result__reading:empty { display: none; }
 .learn-result__kana-label { color: var(--text-muted); font-size: .78em; }
@@ -357,3 +358,5 @@ kbd {
 .settings-scheduler > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; cursor: pointer; list-style-position: inside; }
 .settings-summary__hint { color: var(--text-muted); font: 500 .76rem/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
 .settings-scheduler[open] > summary { margin-bottom: 8px; }
+/* Exam paused because the sitting was taken up in another tab (js/exam.js). */
+.exam-elsewhere__title { margin: 0; font: 700 1.2rem/1.3 var(--font-serif); outline: none; }

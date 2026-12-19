@@ -101,3 +101,18 @@ export function enterPreview() {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(PREVIEW_CHANGED_EVENT, { detail: { active: true } }));
   return true;
 }
+
+/**
+ * A reload in a tab that chose preview: enter it before the first route renders, so
+ * the page never paints from the device's real storage first (a previous learner's
+ * data, left by a session that expired). Only when the tab holds no session: one that
+ * signed in meanwhile (in another tab) is checked by the app as usual.
+ * Returns true when preview was entered.
+ */
+export function resumeChosenPreview() {
+  if (active || !wasPreviewChosen()) return false;
+  try {
+    if (globalThis.localStorage?.getItem('n2_sb_session')) return false;
+  } catch { /* storage blocked: nothing stored to flash */ }
+  return enterPreview();
+}

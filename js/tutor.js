@@ -14,6 +14,9 @@ import {
   setTutorMemory,
 } from './store.js';
 import { renderFurigana } from './furigana.js';
+import { storedSessionUser } from './supabase.js';
+import { isPreview } from './preview-mode.js';
+import { STORAGE_OWNER_KEY } from './account-storage.js';
 import { askText, lastLinesWithin, MAX_USER_TEXT_CHARS, openSettings, trimHistory } from './gemini.js';
 import { learningState } from './learning-state.js';
 import { examHistoryStore } from './exam-history.js';
@@ -33,6 +36,19 @@ export function shouldRefreshTutorMemory(chat) {
   const learnerTurns = (Array.isArray(chat) ? chat : []).filter((message) => message?.role === 'user').length;
   const every = MEMORY_REFRESH_EVERY / 2;
   return learnerTurns >= every && learnerTurns % every === 0;
+}
+
+const CLEAR_LABEL = '<span aria-hidden="true">🗑️ </span>Xóa hội thoại';
+
+/**
+ * The first press of "Xóa hội thoại" on a chat the learner has written in only asks again
+ * (the chat cannot be brought back); a chat with nothing of theirs clears at once.
+ * Returns the label for the armed button, or '' when it should clear now.
+ */
+export function clearConfirmLabel(chat, armed) {
+  const learnerTurns = (Array.isArray(chat) ? chat : []).filter((message) => message?.role === 'user').length;
+  if (armed || !learnerTurns) return '';
+  return `Bấm lần nữa để xóa ${learnerTurns} câu đã hỏi`;
 }
 
 // Module state — one tutor view is mounted at a time.
@@ -66,6 +82,9 @@ function systemPrompt() {
 async function maybeRefreshMemory() {
   if (memoryRefreshInFlight || !shouldRefreshTutorMemory(history)) return;
   memoryRefreshInFlight = true;
+  // The note belongs to the account that had this conversation: one that signed out meanwhile
+  // must not hand it to the next learner, and an empty answer must not wipe the old note.
+  const owner = readOwner();
   try {
     const priorMemory = getTutorMemory().trim();
     const recent = history.slice(-MEMORY_REFRESH_EVERY * 2);
@@ -80,7 +99,7 @@ async function maybeRefreshMemory() {
       history: [],
       user: `${head}${transcript}`,
     });
-    setTutorMemory(summary);
+    if (String(summary || '').trim() && readOwner() === owner) setTutorMemory(summary);
   } catch {
     // Silent — this is a nice-to-have, never worth surfacing an error for.
   } finally {
@@ -138,9 +157,7 @@ function shellTemplate() {
       ${weaknessProfile?.total ? `<aside class="tutor-weakness-banner" aria-label="Điểm yếu đang ưu tiên"><strong>${weaknessProfile.due || weaknessProfile.total} điểm yếu ưu tiên</strong><span>Gia sư sẽ dùng đúng các lỗi đã ghi, không hỏi ngẫu nhiên.</span></aside>` : ''}
       <div class="chat-toolbar">
         ${lessonContext ? '' : '<a href="#/voice" class="chat-settings-btn">Luyện nói</a>'}
-        <button type="button" id="tutor-clear-btn" class="chat-clear-btn">
-          🗑️ Xóa hội thoại
-        </button>
+        <button type="button" id="tutor-clear-btn" class="chat-clear-btn">${CLEAR_LABEL}</button>
         <button type="button" id="tutor-settings-btn" class="chat-settings-btn">
           ⚙ Cài đặt
         </button>
@@ -186,13 +203,31 @@ function bindShellEvents() {
   }
 
   if (clearBtn) {
+    let clearArmed = false;
     clearBtn.addEventListener('click', () => {
       if (isLoading) return;
+      const ask = clearConfirmLabel(history, clearArmed);
+      if (ask) {
+        clearArmed = true;
+        clearBtn.textContent = ask;
+        clearBtn.classList.add('is-armed');
+        return;
+      }
+      clearArmed = false;
+      clearBtn.innerHTML = CLEAR_LABEL;
+      clearBtn.classList.remove('is-armed');
       clearTutorHistory();
       history = [];
       errorText = null;
       paintMessages();
       fetchFirstChallenge(mountToken);
+    });
+    // Anything else done meanwhile takes the question back.
+    clearBtn.addEventListener('blur', () => {
+      if (!clearArmed) return;
+      clearArmed = false;
+      clearBtn.innerHTML = CLEAR_LABEL;
+      clearBtn.classList.remove('is-armed');
     });
   }
 
@@ -306,19 +341,35 @@ async function handleSend(rawText) {
 function messageFromError(err) {
   // The proxy's own Vietnamese message (daily budget, shared budget, budget
   // check unavailable) is shown as is; `reason` picks the advice under it.
-  errorReason = String(err?.reason || (err?.status === 429 ? 'rate' : err?.status === 503 ? 'unavailable' : ''));
+  errorReason = String(err?.reason || (err?.status === 429 ? 'rate' : err?.status === 503 ? 'unavailable' : err?.status === 401 ? 'session' : ''));
   const raw = err && err.message ? String(err.message) : 'Đã có lỗi không xác định.';
   return raw;
 }
 
-/** The advice under an error bubble, by the server's refusal reason. */
-export function tutorErrorHint(message, reason = '') {
-  if (reason === 'user' || reason === 'global' || /hết lượt|quota/i.test(String(message || ''))) {
+function readOwner() {
+  try { return globalThis.localStorage?.getItem(STORAGE_OWNER_KEY) || ''; } catch { return ''; }
+}
+
+/** Signed in on this device: a stored session, outside preview. */
+function isSignedIn() {
+  try { return !isPreview() && Boolean(storedSessionUser()); } catch { return false; }
+}
+
+/**
+ * The advice under an error bubble, by the server's refusal reason. A learner who is
+ * signed in is never told to sign in; only a session that ended asks them to sign in again.
+ */
+export function tutorErrorHint(message, reason = '', { signedIn = false } = {}) {
+  const text = String(message || '');
+  if (reason === 'user' || reason === 'global' || /hết lượt|quota/i.test(text)) {
     return 'Hôm nay đã hết lượt dùng AI. Bạn vẫn có thể học bài và ôn lỗi sai bình thường — phần gia sư sẽ hoạt động lại sau khi hạn ngạch được làm mới.';
   }
   if (reason === 'unavailable') return 'Máy chủ AI đang bận. Hãy thử lại sau ít phút.';
   if (reason === 'rate') return 'Chờ vài giây rồi bấm Thử lại.';
-  return 'Nếu chưa đăng nhập, hãy đăng nhập rồi thử lại — trợ lý AI cần tài khoản để hoạt động.';
+  if (reason === 'session') return 'Câu bạn gửi vẫn còn đây: đăng nhập lại xong, bấm Thử lại.';
+  if (!signedIn) return 'Nếu chưa đăng nhập, hãy đăng nhập rồi thử lại — trợ lý AI cần tài khoản để hoạt động.';
+  if (/trống|empty/i.test(text)) return 'AI chưa trả lời được câu này. Bấm Thử lại, hoặc hỏi lại theo cách khác.';
+  return 'Bấm Thử lại. Nếu vẫn lỗi, kiểm tra kết nối mạng hoặc thử lại sau ít phút.';
 }
 
 function setFormDisabled(disabled) {
@@ -383,7 +434,7 @@ function errorBubble(message) {
   // The learner's own message is still the last turn in `history`, so a retry
   // re-sends exactly what they typed instead of making them retype it. The
   // button is the difference between a dead end and one click.
-  const retryHint = tutorErrorHint(message, errorReason);
+  const retryHint = tutorErrorHint(message, errorReason, { signedIn: isSignedIn() });
   return `
     <div class="chat-msg model chat-error" role="alert">
       <div class="chat-msg-bubble">

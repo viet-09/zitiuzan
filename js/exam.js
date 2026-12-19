@@ -17,6 +17,7 @@ import {
   isSessionResumable,
   isSessionSubmittable,
   isExamSessionLive,
+  watchExamTabs,
   answersFromSnapshot,
   getExamSessionOwner,
   onExamSessionOwnerChange,
@@ -58,6 +59,8 @@ const initialExamState = () => ({
   submitPending: false,
   // Second click needed before an unfinished sitting is thrown away.
   discardArmed: false,
+  // Second click needed before a part with unanswered questions is handed in (it cannot be reopened).
+  advanceArmed: false,
   review: null,
   history: [],
   historyLoading: false,
@@ -71,9 +74,29 @@ const initialExamState = () => ({
 });
 let state = initialExamState();
 
+// One sitting, one tab (js/exam-session.js watchExamTabs): a tab that starts or resumes
+// the account's sitting pauses any other tab taking it, so neither overwrites the other.
+let examTabs = null;
+function claimSitting() {
+  examTabs ||= watchExamTabs({ onElsewhere: pauseForOtherTab });
+  examTabs.claim(getExamSessionOwner());
+}
+function releaseSitting() {
+  examTabs?.release();
+}
+function pauseForOtherTab() {
+  if (state.view !== 'taking') return;
+  clearTimer();
+  try { rootEl?.querySelector('audio[data-exam-audio]')?.pause(); } catch { /* no audio */ }
+  state.view = 'elsewhere';
+  paint();
+  rootEl?.querySelector('#exam-elsewhere-title')?.focus({ preventScroll: true });
+}
+
 export function resetExamAccount() {
   ++mountToken;
   clearTimer();
+  releaseSitting();
   state = initialExamState();
   clearExamSession();
 }
@@ -146,6 +169,7 @@ function phaseExpired() {
 }
 
 function resetForNewExam() {
+  state.advanceArmed = false;
   state.phaseIndex = 0;
   state.phaseDeadline = Date.now() + PHASES[0].durationMs;
   state.activeSectionId = '';
@@ -225,7 +249,9 @@ async function restoreFromSession(snapshot, token) {
     state.submitError = '';
     state.submitPending = false;
     state.discardArmed = false;
+    state.advanceArmed = false;
     state.view = 'taking';
+    claimSitting();
     paint();
     // This tab is taking the sitting now: a reload resumes it directly.
     persistSession();
@@ -258,6 +284,7 @@ async function pickExam(level, sitting, token) {
     resetForNewExam();
     state.activeSectionId = firstSectionIdForPhase(0);
     state.view = 'taking';
+    claimSitting();
     paint();
     startPhaseTimer(token);
   } catch (err) {
@@ -437,6 +464,7 @@ async function submitExam(token, auto = false) {
     state.submitPending = false;
     state.submitError = '';
     state.view = 'score';
+    releaseSitting();
   } catch (err) {
     // Too many attempts today (429), offline, a server error: nothing the
     // learner answered may be lost. Keep it all, saved, and let them retry.
@@ -729,9 +757,15 @@ function renderTaking() {
   const totalQuestions = visibleSections.reduce((sum, s) => sum + sectionProgress(s).total, 0);
   const isLastPhase = state.phaseIndex >= PHASES.length - 1;
   const msLeft = state.phaseDeadline - Date.now();
-  const advanceLabel = state.submitting ? 'Đang chấm bài…' : isLastPhase ? 'Nộp bài & xem kết quả' : 'Nộp phần này → chuyển sang Nghe';
-  const advanceButton = (extraClass) => `
-    <button type="button" class="complete-modal-btn${extraClass ? ' ' + extraClass : ''}" data-action="exam-advance" ${state.submitting ? 'disabled' : ''}>
+  const unanswered = Math.max(0, totalQuestions - totalAnswered);
+  const armed = state.advanceArmed && unanswered > 0 && !state.submitting && !state.submitPending;
+  const advanceLabel = state.submitting ? 'Đang chấm bài…'
+    : armed ? `Còn ${unanswered} câu chưa làm · bấm lần nữa để ${isLastPhase ? 'nộp bài' : 'nộp phần này'}`
+      : isLastPhase ? 'Nộp bài & xem kết quả' : 'Nộp phần này → chuyển sang Nghe';
+  // A part handed in cannot be reopened: while questions are open the top button is quiet,
+  // and the first press only asks to press again.
+  const advanceButton = (extraClass, quiet = false) => `
+    <button type="button" class="${quiet && !armed ? 'study-btn' : 'complete-modal-btn'}${extraClass ? ' ' + extraClass : ''}" data-action="exam-advance" ${state.submitting ? 'disabled' : ''}>
       ${advanceLabel}
     </button>`;
 
@@ -742,7 +776,7 @@ function renderTaking() {
         <span class="exam-timer-phase">${esc(phase.label)}</span>
         <span class="exam-timer-clock" data-timer>${formatClock(msLeft)}</span>
         <span class="lesson-meta">${totalAnswered}/${totalQuestions} câu</span>
-        ${advanceButton('exam-advance-top')}
+        ${advanceButton('exam-advance-top', unanswered > 0)}
       </header>
       ${renderTracker(visibleSections)}
       ${tabs ? `<div class="category-tabs" role="group" aria-label="Phần thi">${tabs}</div>` : ''}
@@ -884,6 +918,17 @@ function renderRetest() {
     </section>`;
 }
 
+function renderElsewhere() {
+  rootEl.innerHTML = `
+    <section class="exam-page">
+      <div class="exam-resume-banner exam-elsewhere" role="alert">
+        <h2 id="exam-elsewhere-title" class="exam-elsewhere__title" tabindex="-1">Bài thi đang mở ở tab khác</h2>
+        <p>Bạn vừa làm tiếp bài thi này ở một tab hoặc cửa sổ khác. Tab này đã tạm dừng để hai nơi không ghi đè câu trả lời của nhau. Đồng hồ vẫn chạy.</p>
+        <div class="exam-resume-actions"><button type="button" class="complete-modal-btn" data-action="exam-take-back">Làm tiếp ở tab này</button></div>
+      </div>
+    </section>`;
+}
+
 function renderRestoring() {
   rootEl.innerHTML = `
     <section class="exam-page">
@@ -898,6 +943,7 @@ function paint() {
   if (!rootEl) return;
   const savedAudio = captureAudioState();
   if (state.view === 'restoring') renderRestoring();
+  else if (state.view === 'elsewhere') renderElsewhere();
   else if (state.view === 'taking' && state.content) renderTaking();
   else if (state.view === 'score') renderScore();
   else if (state.view === 'review') renderReview();
@@ -932,6 +978,21 @@ function onRootClick(event) {
       paint();
     }
     rootEl?.querySelector(`.quiz-question[data-key="${key}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (event.target.closest('[data-action="exam-take-back"]')) {
+    // Pick the sitting up where the other tab left it (its answers are the saved ones).
+    const saved = readExamSession();
+    if (isSessionResumable(saved)) {
+      state.view = 'restoring';
+      paint();
+      void restoreFromSession(saved, token);
+    } else {
+      state.view = 'picker';
+      paint();
+      void loadExamList(token);
+      void loadHistory(token);
+    }
     return;
   }
   if (event.target.closest('[data-action="exam-resume"]')) {
@@ -980,6 +1041,7 @@ function onRootClick(event) {
     // Time is up for this phase: the answers stand as they are (the timer is
     // submitting them, or a failed submission waits for a retry).
     if (phaseExpired() || state.submitting) return;
+    state.advanceArmed = false;
     state.answers.set(key, idx);
     paint();
     // Every answer is a resume point.
@@ -988,6 +1050,7 @@ function onRootClick(event) {
   }
   if (event.target.closest('[data-action="exam-exit"]')) {
     clearTimer();
+    releaseSitting();
     state.view = 'picker';
     // The learner explicitly abandoned the sitting — the resume snapshot
     // must go too, otherwise a later "Thi thử" would revive it.
@@ -1001,7 +1064,18 @@ function onRootClick(event) {
     void requestDetailedReview(token);
     return;
   }
-  if (event.target.closest('[data-action="exam-advance"]')) {
+  const advance = event.target.closest('[data-action="exam-advance"]');
+  if (advance) {
+    const visible = (state.content?.sections || []).filter((section) => PHASES[state.phaseIndex].sectionIds.includes(section.id));
+    const unanswered = visible.reduce((sum, section) => { const { total, done } = sectionProgress(section); return sum + total - done; }, 0);
+    if (unanswered > 0 && !state.advanceArmed && !state.submitting && !state.submitPending) {
+      state.advanceArmed = true;
+      const top = advance.classList.contains('exam-advance-top');
+      paint();
+      rootEl?.querySelector(top ? '.exam-advance-top' : 'footer [data-action="exam-advance"]')?.focus();
+      return;
+    }
+    state.advanceArmed = false;
     void advancePhaseOrSubmit(token, false);
     return;
   }
