@@ -729,15 +729,17 @@
           },
           {
             "jp": "座り心地が※いいソファー",
-            "reading": "す ごこち",
+            "reading": "すわりごこちがいいソファー",
             "en": "a comfortable sofa",
-            "note": ""
+            "note": "",
+            "cardIdentity": "座り心地が※いいソファー|す ごこち"
           },
           {
             "jp": "⇒寝心地が※いいベッド",
-            "reading": "ね ごこち",
+            "reading": "ねごこちがいいベッド",
             "en": "a comfortable bed",
-            "note": ""
+            "note": "",
+            "cardIdentity": "⇒寝心地が※いいベッド|ね ごこち"
           },
           {
             "jp": "⇒居心地が※いい家",

@@ -53,8 +53,9 @@ Một project mới chỉ cần `node scripts/apply-schema.mjs` (đã gồm tấ
 | 5 | `20261219180000_activity_sync.sql` | v53 | `user_activity_days` + `merge_activity_days()` (hoạt động từng ngày của mỗi máy), gộp set một lượt, giữ dấu xoá | `ACTIVITY SYNC (20261219180000): OK` | `20261219_activity_sync.sql` |
 | 6 | `20261220090000_exam_scoring.sql` | v57 | `exam_attempts.estimate` / `mode` / `section_ms`, `exam_estimate_from_score()`, `consume_exam_checks()` | `EXAM SCORING (20261220090000): OK` | `20261220_exam_scoring.sql` |
 | 7 | `20261220120000_ai_tutor.sql` | v58 | `ai_explanation_cache` + `ai_cache_get` / `ai_cache_put` (chỉ service role) | `AI TUTOR (20261220120000): OK` | `20261220_ai_tutor.sql` |
+| 8 | `20261221090000_exam_sittings.sql` | v60 | `exam_sittings` (RLS bật, không policy) + `start_exam_sitting` / `mark_exam_sittings_checked` / `exam_sitting_verdict` / `close_exam_sitting` (chỉ service role): bài nộp "Thi thật" chỉ được lưu là thi thật khi máy chủ đã ghi lúc bắt đầu và không có lần xem đáp án nào trong lúc thi | `EXAM SITTINGS (20261221090000): OK` | `20261221_exam_sittings.sql` |
 
-v54, v55, v56, v59 và v60 không có migration. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
+v54, v55, v56 và v59 không có migration. Migration 8 cần migration 6. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
 
 ### Edge Functions
 
@@ -184,9 +185,26 @@ supabase secrets set TUTOR_BOOK_BASE_URL=https://zitiuzan.vercel.app --project-r
 - Gemini Live (hội thoại giọng nói trực tiếp) vẫn dùng prompt do trình duyệt đặt trong lúc mở WebSocket; token Live chỉ dùng một lần, gắn một model, tối đa 15 phút và tính vào hạn mức AI.
 - Rollback: `supabase/rollback/20261220_ai_tutor.sql` (chỉ mất cache của ngày).
 
-### Đợt v59 và v60
+### Đợt v59
 
-Không có migration. v59 deploy lại `gemini-proxy`. v60 không đổi gì phía máy chủ.
+Không có migration. Deploy lại `gemini-proxy` (bộ câu luyện mới mỗi lần bấm "Tạo 3 câu khác", luật phạm vi cho luyện nói).
+
+### Đợt v60: phiên thi thật do máy chủ ghi nhận (`20261221090000_exam_sittings.sql`)
+
+- `exam-fetch` nhận `{ start: 'real' }` và trả `sitting_id`; `exam-check` đánh dấu các phiên đang mở của đề đó khi có lần xem đáp án; `exam-review` chỉ lưu `mode = real` khi phiên "sạch", nếu không thì lưu là bài luyện và trả `mode_note` để trang kết quả giải thích.
+- Tối đa 30 phiên / học viên / ngày; phiên mở tối đa 12 giờ; dòng cũ hơn 2 ngày bị xoá dần.
+- Mọi RPC "thất bại êm": thiếu migration thì luật của v59 vẫn áp dụng.
+- App v59 không gửi `sitting_id`, nên sau khi deploy, bài "Thi thật" từ máy còn chạy v59 được lưu là bài luyện cho tới khi máy đó cập nhật.
+
+```powershell
+node scripts/apply-schema.mjs      # hoặc chạy riêng supabase/migrations/20261221090000_exam_sittings.sql
+node scripts/verify-schema.mjs     # phải có dòng: EXAM SITTINGS (20261221090000): OK
+supabase functions deploy exam-fetch --project-ref <ref>
+supabase functions deploy exam-check --project-ref <ref>
+supabase functions deploy exam-review --project-ref <ref>
+```
+
+- Rollback: `supabase/rollback/20261221_exam_sittings.sql`.
 
 ## Mục "Ôn lại" trong bài học
 

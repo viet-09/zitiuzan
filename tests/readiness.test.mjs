@@ -303,3 +303,32 @@ test('a weak mock exam holds the band down and the note says which section', () 
   assert.equal(result.band, 'building');
   assert.match(result.notes.join(' '), /phần Nghe hiểu khoảng 21\/60\), nên mức chung là "Đang xây nền"/);
 });
+
+// v60 review: thin evidence must never read as "Sẵn sàng".
+test('a mock exam alone cannot make a skill "Vững"', () => {
+  const only = assessSkill('grammar', { coverage: { covered: 12, total: 40 }, mock: { scaled: 45 } });
+  assert.equal(only.level, 'solid');
+  assert.equal(only.limitedBy, 'mock-only');
+  assert.match(only.reason, /cần thêm câu luyện tập/);
+});
+
+test('one practice mock and a third of the book is not "Sẵn sàng"', () => {
+  const result = assessReadiness({
+    today: TODAY, now: NOW, categories: categories(12),
+    examHistory: [attempt('p1', 2, { language: 45, reading: 45, listening: 45 }, 'practice')],
+  });
+  assert.notEqual(result.band, 'ready');
+  assert.ok(result.skills.every((row) => row.level !== 'strong'));
+});
+
+test('one real sitting on a strong learner stops at "Gần sẵn sàng" and says why', () => {
+  const result = assessReadiness({ today: TODAY, now: NOW, ...steadyLearner(), examHistory: [attempt('a1', 3, { language: 45, reading: 42, listening: 40 })] });
+  assert.equal(result.band, 'close');
+  assert.match(result.notes.join(' '), /Cần thêm đề thi thử/);
+});
+
+test('the "chưa đo được" note only appears when it lowered the band', () => {
+  const two = { ...steadyLearner({ accuracy: 0.4 }) };
+  const result = assessReadiness({ today: TODAY, now: NOW, ...two });
+  assert.ok(!result.notes.some((note) => note.startsWith('Chưa đo được')) || result.band === 'close');
+});

@@ -139,6 +139,7 @@ export function mockSections(examHistory, now = new Date()) {
     probability: result.probability,
     attempts: result.basis.attempts,
     staleDays: result.basis.staleDays,
+    evidence: Number.isFinite(result.basis.evidence) ? result.basis.evidence : result.basis.attempts,
   };
 }
 
@@ -204,6 +205,12 @@ export function assessSkill(skill, evidence = {}) {
     score = 0.59;
     limitedBy = 'coverage';
   }
+  // A mock exam alone (no answers, nothing in long-term review yet) cannot confirm a skill:
+  // 言語知識 alone feeds three skills, so one good sitting would otherwise mark them all "Vững".
+  else if (signals.mock && !signals.accuracy && !signals.retention && score >= 0.8) {
+    score = 0.79;
+    limitedBy = 'mock-only';
+  }
   score = Math.round(score * 1000) / 1000;
   const level = levelFor(score);
   let reason;
@@ -213,6 +220,7 @@ export function assessSkill(skill, evidence = {}) {
       ? `Làm tốt phần đã học, nhưng mới học ${signals.coverage.covered}/${signals.coverage.total} bài.`
       : `Trả lời tốt, nhưng chưa học bài nào trong ${signals.coverage.total} bài của phần này.`;
   }
+  else if (limitedBy === 'mock-only') reason = 'Mới có điểm thi thử; cần thêm câu luyện tập của phần này để xác nhận.';
   else if (level === 'low' || level === 'building') {
     const [kind, signal] = Object.entries(signals).sort((a, b) => a[1].score - b[1].score || SIGNAL_WEIGHTS[b[0]] - SIGNAL_WEIGHTS[a[0]])[0];
     limitedBy = kind;
@@ -312,8 +320,8 @@ export function assessReadiness({ today: todayKey, examDate = '', now = new Date
     score = Math.round((0.6 * (scores.reduce((sum, value) => sum + value, 0) / scores.length) + 0.4 * Math.min(...scores)) * 1000) / 1000;
     band = bandFor(score);
     if (measured.length < READINESS_SKILLS.length) {
+      if (band === 'ready') notes.push(`Chưa đo được ${skills.filter((row) => row.level === 'unknown').map((row) => SKILL_LABEL[row.skill]).join(', ')}, nên chưa thể nói là sẵn sàng.`);
       band = capBand(band, 'close');
-      notes.push(`Chưa đo được ${skills.filter((row) => row.level === 'unknown').map((row) => SKILL_LABEL[row.skill]).join(', ')}, nên chưa thể nói là sẵn sàng.`);
     }
     if (!mock) {
       if (band === 'ready') notes.push('Chưa có đề thi thử đủ ba phần trong 180 ngày qua, nên chưa thể nói là sẵn sàng.');
@@ -325,6 +333,11 @@ export function assessReadiness({ today: todayKey, examDate = '', now = new Date
         notes.push(`Các đề thi thử gần đây cho thấy khả năng đỗ chưa cao (phần ${SECTION_LABEL[weak[0]]} khoảng ${weak[1]}/60), nên mức chung là "${BANDS[cap].label}".`);
       }
       if (cap) band = capBand(band, cap);
+      // One sitting (or two practice sheets) is not enough to call someone ready.
+      if (band === 'ready' && !(mock.evidence >= 1.5)) {
+        notes.push('Cần thêm đề thi thử (ví dụ hai đề thi thật, hoặc một đề thi thật và hai đề luyện) để nói là sẵn sàng.');
+        band = 'close';
+      }
     }
   }
   const weakest = measured.length ? [...measured].sort((a, b) => a.score - b.score || READINESS_SKILLS.indexOf(a.skill) - READINESS_SKILLS.indexOf(b.skill))[0].skill : '';

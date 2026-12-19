@@ -173,3 +173,15 @@ test('v59: a vocabulary drill\'s wrong answer hands the tutor the item, the pick
   const gaveUp = normalizeFocus(vocabTutorFocus({ mode: 'type', word, target: '手入れ' }, { correct: false, gaveUp: true }));
   assert.equal(gaveUp.chosen, '');
 });
+
+test('v60: 座り心地 and 寝心地 hold the whole reading and keep their cards', async () => {
+  const { readFileSync } = await import('node:fs');
+  const vocab = JSON.parse(readFileSync(new URL('../data/book/vocabulary.json', import.meta.url), 'utf8'));
+  const words = Object.values(vocab).flatMap((lesson) => (lesson.sections || []).flatMap((s) => s.words || []));
+  const sofa = words.find((w) => w.jp === '座り心地が※いいソファー');
+  const bed = words.find((w) => w.jp === '⇒寝心地が※いいベッド');
+  assert.equal(sofa.reading, 'すわりごこちがいいソファー');
+  assert.equal(sofa.cardIdentity, '座り心地が※いいソファー|す ごこち');
+  assert.equal(bed.reading, 'ねごこちがいいベッド');
+  assert.equal(bed.cardIdentity, '⇒寝心地が※いいベッド|ね ごこち');
+});

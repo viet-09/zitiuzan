@@ -139,7 +139,7 @@ test('weakest area and next focus', () => {
   const weakest = weakestArea(totals);
   assert.equal(weakest.skill, 'listening');
   assert.equal(weakest.text, 'Nghe hiểu: đúng 50% (12 câu)');
-  assert.deepEqual(nextFocus({ current: totals, weakest }), { skill: 'listening', label: 'Luyện Nghe hiểu', href: '#/curriculum/listening', reason: 'Phần có nhiều câu sai nhất tuần này.' });
+  assert.deepEqual(nextFocus({ current: totals, weakest }), { skill: 'listening', label: 'Luyện Nghe hiểu', href: '#/curriculum/listening', reason: 'Phần có tỉ lệ đúng thấp nhất trong tuần.' });
   // Only a few answers: the skill with most wrong ones (3+).
   const fewTotals = rangeTotals({ '2027-03-08': day({ skills: { kanji: [5, 4], vocabulary: [3, 1] } }) }, '2027-03-08', '2027-03-08');
   assert.equal(weakestArea(fewTotals).skill, 'kanji');

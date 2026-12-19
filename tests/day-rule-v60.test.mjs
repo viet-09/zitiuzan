@@ -74,7 +74,7 @@ test('v60 day rule: a Tokyo device at the same instant is already on Monday, in 
 
 test('v60 day rule: no learner-facing day module reads the Tokyo day (only the streak does)', async () => {
   const { readFileSync } = await import('node:fs');
-  for (const file of ['js/readiness.js', 'js/weekly-report.js', 'js/study-plan.js', 'js/activity-log.js', 'js/study-stats.js', 'js/daily-goal.js']) {
+  for (const file of ['js/readiness.js', 'js/weekly-report.js', 'js/study-plan.js', 'js/activity-log.js', 'js/study-stats.js', 'js/daily-goal.js', 'js/progress-views.js']) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.ok(!/tokyoDay|Asia\/Tokyo/.test(source), `${file} keeps to the local day`);
   }

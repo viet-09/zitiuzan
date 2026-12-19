@@ -13,9 +13,8 @@ import { activityLog } from './activity-log.js';
 import { examHistoryStore } from './exam-history.js';
 import { buildNotebook, notebookStore, summarizeNotebook } from './mistake-notebook.js';
 import { getDueReviews, isRetentionEvidence } from './learning-engine.js';
-import { tokyoDay } from './streak.js';
 import { currentStreakView } from './streak-view.js';
-import { longDate, shortDate } from './local-days.js';
+import { dayKey, longDate, shortDate } from './local-days.js';
 import { BANDS, LEVELS, MIN_ACCURACY_ANSWERS, MIN_RECALL_ITEMS, SKILL_LABEL, assessReadiness } from './readiness.js';
 import { REPORT_SKILLS, buildWeeklyReport, comparisonLabel, minutesText, shareText, weekLabel } from './weekly-report.js';
 import {
@@ -36,7 +35,7 @@ export function progressInputs(now = new Date()) {
   const notebookEntries = buildNotebook(reviews, notebookStore.read(), now);
   return {
     now,
-    today: tokyoDay(now),
+    today: dayKey(now),
     settings,
     lessons: getLessons(),
     progress: getProgressMap(),

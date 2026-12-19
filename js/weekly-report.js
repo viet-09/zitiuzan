@@ -127,7 +127,7 @@ export function weakestArea(current) {
 /** Next week's suggested focus: one thing, linked to the page where it is done. */
 export function nextFocus({ current, weakest, notebookActive = 0 }) {
   if (weakest) {
-    return { skill: weakest.skill, label: `Luyện ${SKILL_LABEL[weakest.skill]}`, href: SKILL_ROUTE[weakest.skill], reason: `Phần có nhiều câu sai nhất tuần này.` };
+    return { skill: weakest.skill, label: `Luyện ${SKILL_LABEL[weakest.skill]}`, href: SKILL_ROUTE[weakest.skill], reason: 'Phần có tỉ lệ đúng thấp nhất trong tuần.' };
   }
   if (notebookActive >= 5) return { skill: '', label: 'Sửa lỗi trong Sổ lỗi sai', href: '#/mistakes', reason: `${notebookActive} lỗi đang chờ sửa.` };
   if (!current.activeDays) return { skill: '', label: 'Một phiên ngắn mỗi ngày', href: '#/session', reason: 'Bắt đầu lại nhẹ nhàng: 15 phút là đủ.' };
