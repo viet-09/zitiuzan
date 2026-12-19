@@ -1,7 +1,17 @@
 // js/local-days.js — calendar-day helpers in the browser's own local time.
-// Every plan, heatmap and goal in js/study-plan.js, js/study-stats.js and
-// js/daily-goal.js buckets by the device's local calendar day (the same rule
-// js/study-session.js uses for "today's session"). Day arithmetic goes through
+//
+// The app's day (v60, one rule everywhere a learner sees days): the device's local
+// calendar day, dayKey(now). The activity log (js/activity-log.js) files study under it,
+// and every view built on that log uses it too: the study plan and its "days left"
+// (js/study-plan.js), the heatmap and weekly bars (js/study-stats.js), the daily goal
+// (js/daily-goal.js), "today's session" (js/study-session.js), the readiness card's days
+// left (js/readiness.js) and the weekly report's Monday–Sunday weeks (js/weekly-report.js).
+// A learner in Việt Nam (UTC+7) who studies at 23:00 on Sunday sees it in that Sunday's
+// week, and the plan and the readiness card count the same days to the exam.
+// The one exception is the streak, which the server counts in Asia/Tokyo days
+// (get_streak_status); js/streak.js tokyoDay and studiedThisStreakDay bridge the two.
+//
+// Day arithmetic goes through
 // UTC day numbers built from the local Y/M/D, so a DST jump can never turn one
 // calendar day into 23 or 25 hours of drift.
 

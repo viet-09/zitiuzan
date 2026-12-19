@@ -12,10 +12,11 @@
 // The overall result is a band, not a percentage: a self-study estimate cannot honestly be
 // read to the point, and the JLPT itself is pass/fail on a total and three section floors.
 //
-// Days: `today` is passed in, as a YYYY-MM-DD in Asia/Tokyo (js/streak.js tokyoDay), the
-// app's own day; the exam date is the plan's (settings.examTargetDate).
+// Days: `today` is the app's day, the device's local calendar day (js/local-days.js dayKey),
+// the same day the activity log files study under and the study plan counts "days left"
+// from; it defaults to dayKey(now). The exam date is the plan's (settings.examTargetDate).
 
-import { addDays, diffDays, isDayKey } from './local-days.js';
+import { addDays, dayKey, diffDays, isDayKey } from './local-days.js';
 import { isRetentionEvidence } from './learning-engine.js';
 import { recallNow } from './fsrs.js';
 import { PASS_SECTION, SECTION_MAX, passLikelihood } from './exam-score.js';
@@ -278,12 +279,13 @@ export function suggestActions({ skills, timing, coverage, mock, dueCount = 0, n
 
 /**
  * The whole readiness estimate.
- * @param {{ today: string, examDate?: string, now?: Date,
+ * @param {{ today?: string, examDate?: string, now?: Date,
  *   categories?: {id:string,total:number,done:number,skipped:number}[],
  *   reviews?: object[], days?: Record<string, object>, examHistory?: object[],
  *   dueCount?: number, notebookActive?: number }} input
  */
-export function assessReadiness({ today, examDate = '', now = new Date(), categories = [], reviews = [], days = {}, examHistory = [], dueCount = 0, notebookActive = 0 } = {}) {
+export function assessReadiness({ today: todayKey, examDate = '', now = new Date(), categories = [], reviews = [], days = {}, examHistory = [], dueCount = 0, notebookActive = 0 } = {}) {
+  const today = isDayKey(todayKey) ? todayKey : dayKey(now);
   const timing = examTiming(examDate, today);
   const recall = recallBySkill(reviews, now);
   const accuracy = accuracyBySkill(days, today);
