@@ -127,15 +127,25 @@ function normalizeGloss(value, options) {
     .map((part) => normalizeQuery(part, options)).filter(Boolean).join(', ');
 }
 
-/** The forms a Japanese headword is found by: as printed, as read, and without a parenthetical. */
+/**
+ * The forms a Japanese headword is found by: as printed, as read, and without a
+ * parenthetical. The whole entry comes first (it names the item); then, when the
+ * book prints a headword with its example on the next line ("学者\n言語学者") or
+ * alternatives side by side ("同僚 / 仕事仲間"), each line and alternative alone.
+ */
 function japaneseKeys(...values) {
   const keys = new Set();
+  const add = (text) => {
+    for (const variant of [text, text.replace(/[（(][^）)]*[）)]/g, '')]) {
+      const key = normalizeQuery(variant).replace(/\s+/g, '');
+      if (key) keys.add(key);
+    }
+  };
   for (const value of values) {
     for (const form of expandMarkup(value)) {
-      for (const variant of [form, form.replace(/[（(][^）)]*[）)]/g, '')]) {
-        const key = normalizeQuery(variant).replace(/\s+/g, '');
-        if (key) keys.add(key);
-      }
+      add(form);
+      const parts = form.split(/\n|\s*[/／]\s*/);
+      if (parts.length > 1) parts.forEach(add);
     }
   }
   return [...keys];

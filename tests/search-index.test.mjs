@@ -160,3 +160,20 @@ test('the whole book indexes and answers common queries quickly', () => {
   assert.equal(searchItems(full, 'kissaten')[0].jp, '喫茶店');
   assert.equal(searchItems(full, '喫')[0].type, 'kanji');
 });
+
+test('a headword printed with its example or an alternative is found exactly by either form', () => {
+  // The book writes some entries as "headword\nexample" or "form / other form".
+  const lessons = { categories: [{ id: 'vocabulary', weeks: [{ week: 1, lessons: [{ id: 'v9d1', day: 1, title: 't' }] }] }] };
+  const content = { v9d1: { sections: [{ words: [
+    { jp: '学者\n言語学者', reading: 'がくしゃ\nげんごがくしゃ', en: 'scholar' },
+    { jp: '学者会議', reading: 'がくしゃかいぎ', en: 'conference' },
+    { jp: '同僚 / 仕事仲間', reading: 'どうりょう / しごとなかま', en: 'colleague' },
+  ] }] } };
+  const index = buildItemIndex({ lessons, getContent: (id) => content[id] });
+  const [first] = searchItems(index, '学者');
+  assert.equal(first.jp, '学者\n言語学者');
+  assert.equal(first.score, 100, 'the headword itself is an exact match');
+  assert.equal(searchItems(index, 'gakusha')[0].score, 92, 'and so is its reading');
+  assert.equal(searchItems(index, '仕事仲間')[0].score, 100, 'an alternative after " / " is a headword too');
+  assert.equal(searchItems(index, 'しごとなかま')[0].score, 92);
+});
