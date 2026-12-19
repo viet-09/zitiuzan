@@ -34,12 +34,12 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=50';
-import { openKanjiSheet } from './kanji-sheet.js?v=50';
-import { announceLessonCompleted } from './pet.js?v=50';
+import { openKanjiWritingPad } from './kanji-writing.js?v=51';
+import { openKanjiSheet } from './kanji-sheet.js?v=51';
+import { announceLessonCompleted } from './pet.js?v=51';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=50';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=51';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 
 function escapeHtml(value) {
