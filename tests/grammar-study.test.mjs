@@ -237,7 +237,11 @@ test('connection drill: one form the book allows, three nothing allows', () => {
     assert.ok(!item.options.some((tag, i) => i !== item.correctIndex && ['Ai', 'Nno'].includes(tag)), item.options.join());
   }
   assert.deepEqual([...study.takesClosure(['Vru', 'Vta'])].sort(), ['Ai', 'Vnai', 'Vru', 'Vta', 'Vteiru', 'nana'].sort());
-  assert.equal(study.connectionClash(pattern('g1d1:1'), pattern('g1d1:0')), true);
+  // げ after a stem is clash enough for がち, except that 自信ありげ puts げ after Vます too (v56).
+  assert.equal(study.connectionClash(pattern('g1d1:1'), pattern('g1d1:0')), false);
+  assert.equal(study.connectionClash(pattern('g1d1:1'), pattern('g1d5:2')), true);
+  // 雨にしろ: a bare noun goes before にしろ, so にしろ is no sure wrong option in a noun's blank.
+  assert.equal(study.connectionClash(pattern('g4d3:1'), pattern('g7d2:2')), false);
   assert.equal(study.connectionClash(pattern('g1d1:1'), pattern('g1d1:3')), false);
 });
 

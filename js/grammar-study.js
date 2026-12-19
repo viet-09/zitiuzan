@@ -559,11 +559,15 @@ export function takesClosure(takes) {
   return set;
 }
 
-/** True when nothing that can stand before `a` can stand before `b`: `b` is then surely wrong in `a`'s blank. */
+/**
+ * True when nothing that can stand before `a` can stand before `b`: `b` is then surely wrong in
+ * `a`'s blank. What can stand before a pattern is its 接続 and the forms everyday Japanese adds
+ * (meta `not`): 雨にしろ is fine though the book's 接続 for にしろ lists no bare noun.
+ */
 export function connectionClash(a, b) {
   if (!a?.takes?.length || !b?.takes?.length) return false;
-  const left = takesClosure(a.takes);
-  const right = takesClosure(b.takes);
+  const left = new Set([...takesClosure(a.takes), ...(a.not || [])]);
+  const right = new Set([...takesClosure(b.takes), ...(b.not || [])]);
   // Bare nouns and nouns with の reach many patterns through other routes: they clash only both ways.
   return ![...left].some((tag) => right.has(tag));
 }

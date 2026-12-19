@@ -81,8 +81,8 @@ export const PATTERN_META = Object.freeze({
   'g2d4:2': { label: '〜てこそ', core: ['こそ'], takes: ['Vte'], not: ['N', 'Vba'] },
   'g2d4:3': { label: '〜ばかりだ', core: ['ばかりだ', 'のみだ'], takes: ['Vru'], tail: 'ばかりだ', not: ['Vta', 'Vte'] },
   'g2d5:0': { label: 'Nにしたら／にすれば', core: ['にしたら', 'にすれば'], takes: ['N'], tail: 'にしたら' },
-  'g2d5:1': { label: '〜としたら／とすれば', core: ['としたら', 'とすれば'], takes: ['Vru', 'Vta', 'Ai'], tail: 'としたら' },
-  'g2d5:2': { label: '〜としても', core: ['としても', 'にしても'], takes: ['Vru', 'Vta', 'Ai'], tail: 'としても' },
+  'g2d5:1': { label: '〜としたら／とすれば', core: ['としたら', 'とすれば'], takes: ['Vru', 'Vta', 'Ai'], tail: 'としたら', not: ['N'] },
+  'g2d5:2': { label: '〜としても', core: ['としても', 'にしても'], takes: ['Vru', 'Vta', 'Ai'], tail: 'としても', not: ['N'] },
   'g2d5:3': { label: 'N₁をN₂として', core: ['として', 'とする', 'とした'], takes: ['N'], not: ['Vru', 'Vta', 'Vnai', 'Ai', 'Vyou'] },
   'g2d6:0': { label: '〜とともに', core: ['とともに'], takes: ['N', 'Vru'], not: ['Ai'] },
   'g2d6:1': { label: '〜にともなって', core: ['にともなって', 'にともない'], takes: ['N'] },
@@ -154,7 +154,7 @@ export const PATTERN_META = Object.freeze({
   'g5d4:3': { label: '〜のみならず', core: ['のみならず', 'のみか'], takes: [] },
   'g5d5:0': { label: 'Vようではないか', core: ['ではないか', 'じゃないか'], takes: ['Vyou'], tail: 'ではないか', not: ['N', 'Vru', 'Vta', 'Vnai', 'Ai'] },
   'g5d5:1': { label: 'Vますようがない', core: ['ようがない', 'ようもない'], takes: ['Vmasu'], tail: 'ようがない' },
-  'g5d5:2': { label: '〜かのようだ', core: ['かのように', 'かのようだ'], takes: ['Vru', 'Vta', 'Ai'], tail: 'かのようだ' },
+  'g5d5:2': { label: '〜かのようだ', core: ['かのように', 'かのようだ'], takes: ['Vru', 'Vta', 'Ai'], tail: 'かのようだ', not: ['N'] },
   'g5d5:3': { label: 'Vますそうにない', core: ['そうにない', 'そうもない'], takes: ['Vmasu'], tail: 'そうにない' },
   'g5d6:0': { label: '〜に際して', core: ['に際しては', 'に際し'], takes: ['N', 'Vru'], tail: 'に際して' },
   'g5d6:1': { label: 'Nに基づいて', core: ['に基づいて', 'に基づき'], takes: ['N'], tail: 'に基づいて' },
@@ -190,7 +190,7 @@ export const PATTERN_META = Object.freeze({
   'g7d1:3': { label: 'Nを問わず', core: ['を問わず'], takes: ['N'], not: ['Vru', 'Vnai'] },
   'g7d2:0': { label: '〜やら〜やら', core: ['やら'], takes: [] },
   'g7d2:1': { label: '〜につけ', core: ['につけ'], takes: ['Vru', 'Ai'] },
-  'g7d2:2': { label: '〜にしろ／にせよ', core: ['にしろ', 'にせよ'], takes: ['Vru', 'Vta', 'Vnai', 'Ai'], tail: 'にしろ' },
+  'g7d2:2': { label: '〜にしろ／にせよ', core: ['にしろ', 'にせよ'], takes: ['Vru', 'Vta', 'Vnai', 'Ai'], tail: 'にしろ', not: ['N'] },
   'g7d2:3': { label: 'N₁も〜ばN₂も', core: [], takes: [] },
   'g7d3:0': { label: '〜ものだ（一般）', core: ['ものだ'], takes: ['Vru', 'Vnai', 'Ai', 'nana'], not: ['Vta'] },
   'g7d3:1': { label: '〜たいものだ（願望）', core: ['ものだ'], takes: [] },
@@ -263,7 +263,7 @@ export const INTERCHANGEABLE = Object.freeze([
   ['g3d4:0', 'g3d4:1'],
   ['g3d6:1', 'g3d6:2'],
   ['g4d1:2', 'g4d1:3', 'g6d1:1', 'g6d1:2', 'g6d1:3'],
-  ['g4d3:0', 'g4d3:2'], // 意見にこたえて / 意見により延長する
+  ['g4d3:0', 'g4d3:1', 'g4d3:2'], // 意見にこたえて / に対して / により延長する
   ['g4d3:2', 'g4d3:3'], // 事件にかかわって / 事件により逮捕された
   ['g4d4:0', 'g4d4:1', 'g4d4:2'],
   ['g4d6:0', 'g4d6:2'], // 開発にあたって / に先立って調査する
@@ -285,10 +285,8 @@ export const INTERCHANGEABLE = Object.freeze([
   ['g8d1:0', 'g8d1:1', 'g8d3:2', 'g8d2:0', 'g8d4:4'], // しかし: それなのに, それでも, だが, それが, ただ
   ['g8d1:3', 'g8d1:4', 'g8d4:2', 'g8d2:1', 'g8d5:3'], // だから: それで, したがって, そこで, すると
   ['g8d1:2', 'g8d5:4'], // それなら / すると（判断）
-  ['g8d3:0', 'g8d6:0'],
-  ['g8d4:0', 'g8d5:4'],
-  ['g8d4:0', 'g8d4:2'], // ということは / したがって
-  ['g8d4:0', 'g8d6:0'], // ということは / 要するに
+  ['g8d3:0', 'g8d6:0', 'g8d4:0', 'g8d4:2', 'g8d5:4'], // つまり: すなわち, 要するに, ということは, したがって, すると（判断）
+  ['g8d4:0', 'g8d1:3', 'g8d1:4'], // ということは / それで、欠席ということですね
   ['g8d3:3', 'g8d4:1'], // だって / というのは
   ['g8d4:3', 'g8d4:4', 'g8d5:0', 'g8d5:1', 'g8d6:3'], // 補足: ただし, ただ, もっとも, なお, ちなみに
   ['g8d2:2', 'g8d2:3', 'g8d5:2'], // 話題転換: そういえば, それはそうと, さて
