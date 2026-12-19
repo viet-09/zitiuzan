@@ -26,17 +26,16 @@ let active = null;
 const SYNC_HINT = 'Dấu trang, Sổ lỗi sai, chỗ đang học dở, tốc độ nghe và cài đặt học tập theo tài khoản sang mọi máy. Giao diện sáng/tối giữ riêng từng máy.';
 const SYNC_HINT_LOCAL = 'Bài đã học và lịch ôn đã theo tài khoản. Dấu trang, Sổ lỗi sai và cài đặt học tập hiện được lưu trên máy này.';
 
-/** The sync panel, or '' in preview or signed out. */
+/** The sync panel (closed, its summary says where the sync stands), or '' in preview or signed out. */
 export function syncStatusMarkup(status = getStudySyncStatus()) {
   if (!status || ['preview', 'signed-out'].includes(status.state)) return '';
   return `
-        <section class="settings-group settings-sync" aria-labelledby="sync-panel-title" data-sync-panel>
-          <h3 class="settings-group__title" id="sync-panel-title"><span lang="ja">同期</span> · Đồng bộ</h3>
-          <p class="settings-group__hint settings-sync__status" data-sync-status>${syncStatusText(status, { queued: queuedSyncCount(status.userId) })}</p>
+        <details class="settings-group settings-sync" data-sync-panel>
+          <summary class="settings-group__title"><span lang="ja">同期</span> · Đồng bộ <span class="settings-summary__hint" data-sync-status>${syncStatusText(status, { queued: queuedSyncCount(status.userId) })}</span></summary>
           <p class="settings-group__hint" data-sync-hint>${status.serverSupportsState === false ? SYNC_HINT_LOCAL : SYNC_HINT}</p>
           <button type="button" class="study-btn" data-sync-now>Đồng bộ ngay</button>
           <p class="settings-group__hint" role="status" aria-live="polite" data-sync-result></p>
-        </section>`;
+        </details>`;
 }
 
 function syncResultText(result, status) {
@@ -187,20 +186,20 @@ export function openAppSettings() {
           <div class="theme-options">
             ${THEME_OPTIONS.map((option) => `
               <label class="theme-option">
-                <input type="radio" name="app-theme" value="${option.value}"${choice === option.value ? ' checked' : ''} data-theme-choice>
+                <input type="radio" name="app-theme" value="${option.value}"${choice === option.value ? ' checked' : ''}${option.value === 'system' ? ' aria-describedby="app-settings-theme-hint"' : ''} data-theme-choice>
                 <span class="theme-option__swatch theme-option__swatch--${option.value}" aria-hidden="true"><span lang="ja">${option.jp}</span></span>
                 <span class="theme-option__label">${option.label}</span>
               </label>`).join('')}
           </div>
-          <p class="settings-group__hint">“Theo hệ thống” tự đổi sáng/tối theo điện thoại hoặc máy tính của bạn.</p>
+          <span class="sr-only" id="app-settings-theme-hint">Tự đổi sáng hoặc tối theo điện thoại hay máy tính của bạn.</span>
         </fieldset>
         ${schedulerMarkup(normalizeScheduler(getSettings().scheduler))}
         ${syncStatusMarkup()}
         ${isPreview() ? '' : `
         <section class="settings-group" aria-labelledby="app-settings-start">
           <h3 class="settings-group__title" id="app-settings-start"><span lang="ja">はじめに</span> · Bắt đầu</h3>
-          <p class="settings-group__hint">Chọn lại kỳ thi, thời gian mỗi ngày và cách bắt đầu.</p>
-          <button type="button" class="study-btn" data-settings-onboarding>Xem lại hướng dẫn bắt đầu</button>
+          <button type="button" class="study-btn" data-settings-onboarding aria-describedby="app-settings-start-hint">Xem lại hướng dẫn bắt đầu</button>
+          <span class="sr-only" id="app-settings-start-hint">Chọn lại kỳ thi, thời gian mỗi ngày và cách bắt đầu.</span>
         </section>`}
         <section class="settings-group" aria-labelledby="app-settings-ai">
           <h3 class="settings-group__title" id="app-settings-ai"><span lang="ja">AI</span> · Trợ lý AI</h3>

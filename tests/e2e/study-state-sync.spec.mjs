@@ -107,6 +107,7 @@ test('a bookmark, Sổ lỗi sai progress and the resume point made on one devic
     expect(errorsB).toEqual([]);
     await a.evaluate(() => { location.hash = '#/'; });
     await a.locator('#btn-settings').click();
+    await a.locator('[data-sync-panel] summary').click();
     await a.locator('[data-sync-now]').click();
     await expect(a.locator('[data-sync-result]')).toHaveText('Đã đồng bộ.');
     await expect(a.locator('[data-sync-status]')).toHaveText(/^Đã đồng bộ · /);
@@ -128,6 +129,7 @@ test('against a database without the study state migration everything stays on t
   await expect.poll(() => remote.requests).toBeGreaterThan(0);
   await page.evaluate(() => { location.hash = '#/'; });
   await page.locator('#btn-settings').click();
+  await page.locator('[data-sync-panel] summary').click();
   await expect(page.locator('[data-sync-hint]')).toContainText('hiện được lưu trên máy này');
   await expect(page.locator('[data-sync-status]')).not.toContainText('Chưa đồng bộ được');
   await page.locator('[data-sync-now]').click();
@@ -150,6 +152,7 @@ test('offline: the change waits on the device, Cài đặt says so plainly, and 
   await page.locator('[data-action="bookmark"]').click();
   await page.locator('#btn-settings').click();
   await expect(page.locator('[data-sync-status]')).toContainText(/^Ngoại tuyến/);
+  await page.locator('[data-sync-panel] summary').click();
   await page.locator('[data-sync-now]').click();
   await expect(page.locator('[data-sync-result]')).toHaveText('Không có mạng. Thay đổi vẫn được giữ trên máy này và sẽ tự đồng bộ khi có mạng.');
   expect(remote.doc.bookmarks).toBeUndefined();
