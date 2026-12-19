@@ -5,6 +5,7 @@
 import { buildDailyPlan, buildMiniTest, getDueReviews, isPracticeForm, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 import { newLessonAllowance, planReviewLoad, visibleReviews } from './review-load.js';
 import { dueKanjiWordReviews } from './kanji-study.js';
+import { dueGrammarReviews } from './grammar-due.js';
 
 export const SESSION_STORAGE_KEY = 'n2_study_session_v1';
 const WARMUP_SIZE = 3;
@@ -100,6 +101,35 @@ export function addKanjiStep(plan, { reviews = [], now = new Date(), scheduler =
     .map((step) => (step.kind === 'cards' ? { ...step, minutes: Math.max(1, Math.ceil(step.items.length * PHASE_MINUTES_PER_ITEM.recall)) } : step));
   const step = { kind: 'kanji', phase: 'kanji', title: 'Hán tự', minutes: KANJI_STEP_MINUTES, keys };
   // After the recall cards (or the reviews), before any lesson and the summary.
+  const firstLater = steps.findIndex((entry) => ['lesson', 'dictation', 'summary'].includes(entry.kind));
+  steps.splice(firstLater < 0 ? steps.length : firstLater, 0, step);
+  return { ...plan, steps };
+}
+
+/** v55: the session's "Ngữ pháp" step asks at least this many due patterns, at most GRAMMAR_STEP_MAX. */
+export const GRAMMAR_STEP_MIN = 2;
+export const GRAMMAR_STEP_MAX = 6;
+const GRAMMAR_STEP_MINUTES = 3;
+
+/**
+ * Adds a 3-minute "Ngữ pháp" step (js/grammar-drills.js mountGrammarStep) when at least
+ * GRAMMAR_STEP_MIN grammar recall cards are due: those patterns are asked in a sentence (a
+ * blank, an ordering, a connection) instead of as plain recall cards, so they leave the
+ * recall step (a recall step left empty goes). Placed after the recall step and the "Hán tự"
+ * step, before the lessons, like addKanjiStep.
+ */
+export function addGrammarStep(plan, { reviews = [], now = new Date(), scheduler = null } = {}) {
+  if (!plan || !Array.isArray(plan.steps) || plan.steps.some((step) => step.kind === 'grammar')) return plan;
+  const visible = visibleReviews(reviews, planReviewLoad(reviews, { now, settings: scheduler }));
+  const due = dueGrammarReviews(visible, now).slice(0, GRAMMAR_STEP_MAX);
+  if (due.length < GRAMMAR_STEP_MIN) return plan;
+  const keys = due.map((review) => review.key);
+  const taken = new Set(keys);
+  const steps = plan.steps.map((step) => (step.kind === 'cards'
+    ? { ...step, items: step.items.filter((item) => !taken.has(item.reviewKey)) }
+    : step)).filter((step) => step.kind !== 'cards' || step.items.length)
+    .map((step) => (step.kind === 'cards' ? { ...step, minutes: Math.max(1, Math.ceil(step.items.length * PHASE_MINUTES_PER_ITEM.recall)) } : step));
+  const step = { kind: 'grammar', phase: 'grammar', title: 'Ngữ pháp', minutes: GRAMMAR_STEP_MINUTES, keys };
   const firstLater = steps.findIndex((entry) => ['lesson', 'dictation', 'summary'].includes(entry.kind));
   steps.splice(firstLater < 0 ? steps.length : firstLater, 0, step);
   return { ...plan, steps };

@@ -13,6 +13,7 @@ import { captureDashboardState } from './dashboard.js';
 import { CATEGORY_NAME } from './session-page.js';
 import { recordPetMemory } from './pet.js?v=54';
 import { dueKanjiWordReviews } from './kanji-study.js';
+import { dueGrammarReviews } from './grammar-due.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -55,6 +56,16 @@ function kanjiCardMarkup() {
   </section>`;
 }
 
+/** v55: the way into the grammar drills (js/grammar-drills.js), with today's due patterns. */
+function grammarCardMarkup() {
+  const due = dueGrammarReviews(learningState.getReviews()).length;
+  return `<section class="notebook-card grammar-card" aria-labelledby="grammar-card-title">
+    <div class="notebook-card__head"><h2 class="subheading" id="grammar-card-title"><span lang="ja">文法</span> · Luyện ngữ pháp</h2><a class="learn-link" href="#/grammar">Mở <span aria-hidden="true">→</span></a></div>
+    <p class="notebook-card__counts">${due ? `<strong>${due}</strong> mẫu ngữ pháp đến hạn ôn.` : 'Không có mẫu ngữ pháp nào đến hạn hôm nay.'} Điền mẫu đúng vào câu, sắp xếp câu ★ và chọn cách nối như đề JLPT — mỗi vòng 10 câu.</p>
+    <div class="notebook-card__actions"><a class="study-btn" href="#/grammar/cloze">${due ? `Ôn ${Math.min(10, due)} mẫu đến hạn` : 'Luyện chọn mẫu đúng'}</a></div>
+  </section>`;
+}
+
 export function renderReview(root) {
   const contextLessons = () => [...new Map(getContextReviews(learningState.getReviews()).map((review) => [review.lessonId, review])).values()];
   const contextMarkup = () => {
@@ -83,6 +94,7 @@ export function renderReview(root) {
         ${contextMarkup()}
         ${mistakeBookMarkup()}
         ${kanjiCardMarkup()}
+        ${grammarCardMarkup()}
         <button type="button" class="complete-modal-btn" data-review-home>Về lộ trình hôm nay</button>
       </section>`;
   };
@@ -115,6 +127,7 @@ export function renderReview(root) {
         ${contextMarkup()}
         ${mistakeBookMarkup()}
         ${kanjiCardMarkup()}
+        ${grammarCardMarkup()}
       </section>`;
   };
 

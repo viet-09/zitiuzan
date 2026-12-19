@@ -509,7 +509,13 @@ function renderLessonFinish(lessonId, done) {
         <a class="learn-link" href="#/kanji/reading/${encodeURIComponent(lessonId)}">Đọc từ</a>
         <a class="learn-link" href="#/kanji/confusable/${encodeURIComponent(lessonId)}">Chữ dễ nhầm</a>
         <a class="learn-link" href="#/kanji/meaning/${encodeURIComponent(lessonId)}">Nghĩa → từ</a></p>`
-    : '';
+    // v55: a grammar lesson ends with its patterns in the grammar drills (js/grammar-drills.js).
+    : findLesson(lessonId)?.category?.id === 'grammar' && getBookContent(lessonId)?.patterns?.length
+      ? `<p class="lesson-finish__drills"><span>Luyện mẫu của bài:</span>
+        <a class="learn-link" href="#/grammar/cloze/${encodeURIComponent(lessonId)}">Chọn mẫu đúng</a>
+        <a class="learn-link" href="#/grammar/order/${encodeURIComponent(lessonId)}">Sắp xếp câu ★</a>
+        <a class="learn-link" href="#/grammar/connect/${encodeURIComponent(lessonId)}">Cách nối</a></p>`
+      : '';
   return `
       <section class="lesson-finish${done ? ' is-done' : ''}" data-lesson-finish aria-labelledby="lesson-finish-title">
         <div class="lesson-finish__text">

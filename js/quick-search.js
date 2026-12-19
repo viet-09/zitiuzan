@@ -176,6 +176,7 @@ function dialogMarkup() {
           <ul class="learn-search__list" id="learn-search-list" role="listbox" aria-label="Kết quả tra cứu" data-learn-search-list></ul>
         </div>
         <footer class="learn-search__foot">
+          <a class="learn-link learn-search__drill" href="#/grammar" data-learn-drill hidden></a>
           <span class="learn-search__keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> chọn <kbd>Enter</kbd> mở <kbd>Esc</kbd> đóng</span>
           <button type="button" class="learn-link" data-learn-shortcuts>Phím tắt <kbd aria-hidden="true">?</kbd></button>
         </footer>
@@ -235,6 +236,18 @@ export function openQuickSearch({ trigger = null, query = '' } = {}) {
       if (isSelected && scroll) option.scrollIntoView({ block: 'nearest' });
     });
     input.setAttribute('aria-activedescendant', `learn-result-${selected}`);
+    syncDrill();
+  };
+
+  // v55: a grammar pattern can be drilled straight from here (js/grammar-drills.js).
+  const drill = overlay.querySelector('[data-learn-drill]');
+  const syncDrill = () => {
+    const item = results[selected];
+    const show = item?.type === 'grammar' && Number.isInteger(item.target?.index);
+    drill.hidden = !show;
+    if (!show) return;
+    drill.href = `#/grammar/cloze/${encodeURIComponent(`${item.lessonId}:${item.target.index}`)}`;
+    drill.innerHTML = `Luyện mẫu <span lang="ja">${renderFurigana(String(item.jp).split('\n')[0]).replace(/&lt;\/?s&gt;/g, '')}</span> <span aria-hidden="true">→</span>`;
   };
 
   const paintEmpty = () => {
@@ -251,6 +264,7 @@ export function openQuickSearch({ trigger = null, query = '' } = {}) {
     list.insertAdjacentHTML('afterend', examples);
     selected = 0;
     input.setAttribute('aria-activedescendant', recent.length ? 'learn-result-0' : '');
+    syncDrill();
   };
 
   const run = () => {
@@ -279,6 +293,7 @@ export function openQuickSearch({ trigger = null, query = '' } = {}) {
     selected = 0;
     input.setAttribute('aria-activedescendant', results.length ? 'learn-result-0' : '');
     list.scrollTop = 0;
+    syncDrill();
   };
 
   const choose = (position) => {
@@ -336,6 +351,12 @@ export function openQuickSearch({ trigger = null, query = '' } = {}) {
       input.value = example.dataset.learnExample;
       run();
       input.focus();
+      return;
+    }
+    if (event.target.closest('[data-learn-drill]')) {
+      const item = results[selected];
+      if (item) rememberItem(item);
+      close({ restoreFocus: false });
       return;
     }
     const option = event.target.closest('[data-result]');

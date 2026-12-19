@@ -126,6 +126,27 @@ export const SCENARIOS = [
       await expect(page.locator('.kanji-detail .kd-words')).toBeVisible();
       await expect(page.locator('.kanji-detail .kd-strokes')).toBeVisible();
     } },
+  // v55: the grammar drills: the hub with a so-sánh card open, a blank answered, an ordering.
+  { name: 'grammar drills', mode: 'account', path: '/#/grammar', ready: async (page) => {
+    await expect(page.locator('.gq-mode').first()).toBeVisible();
+  }, open: async (page) => {
+    await page.locator('[data-gq-pair]').first().click();
+    await expect(page.locator('.gq-compare')).toBeVisible();
+  } },
+  { name: 'grammar blank round', mode: 'account', path: '/#/grammar/cloze/g5d4', ready: async (page) => {
+    await expect(page.locator('[data-gq-option]').first()).toBeVisible();
+  }, open: async (page) => {
+    await page.locator('[data-gq-option]').first().click();
+    await expect(page.locator('.gq-feedback')).toBeVisible();
+    const compare = page.locator('[data-gq-compare]');
+    if (await compare.count()) {
+      await compare.click();
+      await expect(page.locator('.gq-compare')).toBeVisible();
+    }
+  } },
+  { name: 'grammar ordering round', mode: 'account', path: '/#/grammar/order/g1d1', ready: async (page) => {
+    await expect(page.locator('[data-gq-chunk]').first()).toBeVisible();
+  } },
 ];
 
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];

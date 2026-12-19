@@ -53,6 +53,23 @@ const ROUTES = [
     await expect(page.locator('.kanji-detail .kd-words')).toBeVisible();
   } },
   { name: 'preview kanji drill', mode: 'preview', path: '/#/kanji/meaning', ready: '.kq-option' },
+  // v55: the grammar drills: the hub with a so-sánh card, each drill answered.
+  { name: 'grammar drills', mode: 'account', path: '/#/grammar', ready: '.gq-mode', then: async (page) => {
+    await page.locator('[data-gq-pair]').first().click();
+    await expect(page.locator('.gq-compare')).toBeVisible();
+  } },
+  { name: 'grammar blank round', mode: 'account', path: '/#/grammar/cloze/g6d6', ready: '[data-gq-option]', then: async (page) => {
+    await page.locator('[data-gq-option]').first().click();
+    await expect(page.locator('.gq-feedback')).toBeVisible();
+  } },
+  { name: 'grammar ordering round', mode: 'account', path: '/#/grammar/order/g8d1', ready: '[data-gq-chunk]', then: async (page) => {
+    await page.locator('[data-gq-chunk]').first().click();
+    await expect(page.locator('.gq-feedback')).toBeVisible();
+  } },
+  { name: 'preview grammar connection drill', mode: 'preview', path: '/#/grammar/connect/g2d3', ready: '[data-gq-option]', then: async (page) => {
+    await page.locator('[data-gq-option]').first().click();
+    await expect(page.locator('.gq-rule')).toBeVisible();
+  } },
   { name: 'preview account page', mode: 'preview', path: '/#/stats', ready: '.account-required' },
 ];
 

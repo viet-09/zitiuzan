@@ -5,7 +5,7 @@ import { learningState } from './learning-state.js';
 import { ensureLessonContent } from './book-content.js?v=54';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
-import { addKanjiStep, addResult, buildStudySession, dueLeftToday, dueTomorrow, sessionStore } from './study-session.js';
+import { addGrammarStep, addKanjiStep, addResult, buildStudySession, dueLeftToday, dueTomorrow, sessionStore } from './study-session.js';
 import { PLACEMENT_CATEGORIES, PLACEMENT_WEEKS, pickPlacementQuestions, placementStartWeeks } from './placement.js';
 import { examHistoryStore } from './exam-history.js';
 import { summarizeMastery } from './learning-engine.js';
@@ -36,8 +36,9 @@ function todaysPlan() {
   const settings = getSettings();
   // v53: a 3-minute "Nghe chép" step once a listening lesson is done (js/dictation.js).
   // v54: a 3-minute "Hán tự" step when kanji words are due (js/kanji-drills.js).
+  // v55: a 3-minute "Ngữ pháp" step when grammar patterns are due (js/grammar-drills.js).
   const reviews = learningState.getReviews();
-  return addKanjiStep(addDictationStep(buildStudySession({
+  return addGrammarStep(addKanjiStep(addDictationStep(buildStudySession({
     lessons: getLessons(),
     progress: getProgressMap(),
     reviews: learningState.getReviews(),
@@ -47,7 +48,7 @@ function todaysPlan() {
     startWeeks: settings.startWeeks,
     scheduler: settings.scheduler,
     lessonsToday: activityLog.today().l.length,
-  }), { lessons: getLessons(), progress: getProgressMap(), records: dictationStore.read() }), { reviews, scheduler: settings.scheduler });
+  }), { lessons: getLessons(), progress: getProgressMap(), records: dictationStore.read() }), { reviews, scheduler: settings.scheduler }), { reviews, scheduler: settings.scheduler });
 }
 
 /** What the daily limits held back today, said calmly; '' when nothing was. */
@@ -67,6 +68,7 @@ function stepSummary(step) {
   if (step.kind === 'cards') return `${step.items.length} thẻ`;
   if (step.kind === 'dictation') return 'Nghe hiểu · chép lại 3 câu';
   if (step.kind === 'kanji') return `${step.keys?.length || 0} từ · đọc và chọn đúng chữ`;
+  if (step.kind === 'grammar') return `${step.keys?.length || 0} mẫu · điền chỗ trống, sắp xếp câu`;
   if (step.kind === 'lesson') {
     const { title, category } = lessonName(step.lessonId);
     return `${CATEGORY_NAME[category] || ''} · <span lang="ja">${renderFurigana(title)}</span>`;
@@ -199,6 +201,7 @@ export function renderStudySession(root) {
   let failedKey = '';
   let dictation = null;
   let kanjiStep = null;
+  let grammarStep = null;
 
   /** Loads the lesson a practice-form question lives in, then repaints if it is still on screen. */
   const loadForm = (item) => {
@@ -253,6 +256,10 @@ export function renderStudySession(root) {
       body = `<p class="eyebrow">Hán tự · ${escapeHtml(step.title)} · khoảng ${step.minutes} phút</p>
         <h1 class="section-heading" data-route-heading>Từ Hán tự đến hạn</h1><div class="kanji-session" data-kanji-session></div>
         <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-session-skip>Xong, sang bước tiếp</button></div>`;
+    } else if (step.kind === 'grammar') {
+      body = `<p class="eyebrow">Ngữ pháp · ${escapeHtml(step.title)} · khoảng ${step.minutes} phút</p>
+        <h1 class="section-heading" data-route-heading>Mẫu ngữ pháp đến hạn</h1><div class="grammar-session" data-grammar-session></div>
+        <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-session-skip>Xong, sang bước tiếp</button></div>`;
     } else {
       body = summaryMarkup(session);
     }
@@ -262,6 +269,23 @@ export function renderStudySession(root) {
     dictation = null;
     kanjiStep?.destroy();
     kanjiStep = null;
+    grammarStep?.destroy();
+    grammarStep = null;
+    const grammarHost = root.querySelector('[data-grammar-session]');
+    if (grammarHost) {
+      void import('./grammar-drills.js').then((module) => {
+        if (disposed || !grammarHost.isConnected) return;
+        grammarStep = module.mountGrammarStep(grammarHost, step, {
+          // Patterns answered earlier in this session (before a reload) are not asked again.
+          since: session.startedAt,
+          onAnswer: (correct, item) => {
+            const current = sessionStore.active();
+            if (current) sessionStore.update({ results: addResult(current.results, { kind: 'question', correct, prompt: item.pattern.recall?.prompt || item.pattern.label, correctAnswer: item.pattern.meaningVi || item.pattern.meaningEn, lessonId: item.pattern.lessonId }) });
+          },
+          onDone: () => root.querySelector('[data-session-skip]')?.focus({ preventScroll: true }),
+        });
+      });
+    }
     const kanjiHost = root.querySelector('[data-kanji-session]');
     if (kanjiHost) {
       void import('./kanji-drills.js').then((module) => {
@@ -391,6 +415,7 @@ export function renderStudySession(root) {
       disposed = true;
       dictation?.destroy();
       kanjiStep?.destroy();
+      grammarStep?.destroy();
       if (root.onclick === onClick) root.onclick = null;
     },
   };
