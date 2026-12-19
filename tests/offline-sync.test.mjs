@@ -271,7 +271,9 @@ test('sign-out gives the queues a bounded chance to drain and reports what is le
   server.tables.learning_reviews = (_call, json) => json([]);
   storage.removeItem('n2_completion_queue_v1');
   storage.removeItem('n2_review_sync_queue_v1');
-  sync.queueCompletionMutation({ lessonId: 'k1d1', categoryId: 'kanji', done: true }, USER);
+  // Another lesson: k1d1's request above never answers, and a later k1d1
+  // request waits (up to COMPLETION_ORDER_WAIT_MS) to keep the two in order.
+  sync.queueCompletionMutation({ lessonId: 'k1d5', categoryId: 'kanji', done: true }, USER);
   assert.equal(await sync.flushBeforeSignOut(USER.id, { timeoutMs: 2000 }), 0);
   delete server.tables.learning_reviews;
 });
@@ -290,4 +292,85 @@ test('a review answered offline is queued with its owner and sent on reconnect',
   assert.equal(rows.length, 1);
   assert.equal(rows[0].review_key, 'k1d1:q0');
   delete server.tables.learning_reviews;
+});
+
+// --- ordering: a lesson toggled twice in a row ends as the learner left it ---
+
+/** set_lesson_completion that applies each call only when the test releases it. */
+function gatedCompletionServer() {
+  const state = { onServer: new Set(), pending: [] };
+  server.rpc.set_lesson_completion = ({ body }, json) => new Promise((resolve) => {
+    state.pending.push({
+      body,
+      release() {
+        if (body.p_done) state.onServer.add(body.p_lesson_id);
+        else state.onServer.delete(body.p_lesson_id);
+        resolve(json([{ done: body.p_done, streak: 1, last_date: '2026-12-18' }]));
+      },
+    });
+  });
+  return state;
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+test('a check then an un-check of the same lesson reach the server in that order', async () => {
+  reset();
+  const remote = gatedCompletionServer();
+  const first = sync.syncCompletion({ lessonId: 'k2d1', categoryId: 'kanji', done: true }, USER);
+  await settle();
+  const second = sync.syncCompletion({ lessonId: 'k2d1', categoryId: 'kanji', done: false }, USER);
+  await settle();
+  // The network may answer the later request first; the earlier one must not
+  // be applied after it. Release whatever is waiting, newest first.
+  while (remote.pending.length) {
+    remote.pending.pop().release();
+    await settle();
+  }
+  await Promise.all([first, second]);
+  assert.equal(remote.onServer.has('k2d1'), false, 'the learner\'s last word (un-checked) is what the server keeps');
+  assert.deepEqual(queue(), []);
+});
+
+test('the answer to an earlier toggle never removes a later one still on its way', async () => {
+  reset();
+  const remote = gatedCompletionServer();
+  const first = sync.syncCompletion({ lessonId: 'k2d2', categoryId: 'kanji', done: true }, USER);
+  await settle();
+  const second = sync.syncCompletion({ lessonId: 'k2d2', categoryId: 'kanji', done: false }, USER);
+  const third = sync.syncCompletion({ lessonId: 'k2d2', categoryId: 'kanji', done: true }, USER);
+  await settle();
+  remote.pending.shift().release(); // the first check lands
+  await first;
+  await settle();
+  // The third toggle (checked again) has not reached the server: it must still
+  // be in the outbox, or a tab closed now loses it.
+  assert.deepEqual(queue().map((item) => [item.lessonId, item.done]), [['k2d2', true]]);
+  while (remote.pending.length) {
+    remote.pending.shift().release();
+    await settle();
+  }
+  await Promise.all([second, third]);
+  assert.ok(remote.onServer.has('k2d2'));
+  assert.deepEqual(queue(), []);
+});
+
+test('a flush never sends a toggle the learner has since replaced', async () => {
+  reset();
+  const remote = gatedCompletionServer();
+  sync.queueCompletionMutation({ lessonId: 'k2d3', categoryId: 'kanji', done: true }, USER);
+  sync.queueCompletionMutation({ lessonId: 'k2d4', categoryId: 'kanji', done: true }, USER);
+  const flushing = sync.flushCompletionQueue(USER.id);
+  await settle();
+  // While the flush waits on k2d3, the learner un-checks k2d4 and that lands.
+  const uncheck = sync.syncCompletion({ lessonId: 'k2d4', categoryId: 'kanji', done: false }, USER);
+  await settle();
+  while (remote.pending.length) {
+    remote.pending.shift().release();
+    await settle();
+  }
+  await Promise.all([flushing, uncheck]);
+  assert.equal(remote.onServer.has('k2d4'), false, 'the stale "done" from the flush snapshot was not sent after the un-check');
+  assert.ok(remote.onServer.has('k2d3'));
+  assert.deepEqual(queue(), []);
 });

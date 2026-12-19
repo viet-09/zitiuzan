@@ -227,14 +227,46 @@ export async function flushReviewQueue(userId) {
   return pending.filter((item) => item.userId === userId).length;
 }
 
+// Distinguishes two toggles of one lesson queued within the same millisecond.
+let completionSequence = 0;
+
+/** Queue a completion toggle (replacing this learner's earlier one for the lesson); returns the entry. */
 export function queueCompletionMutation(mutation, user) {
-  if (!user?.id || !mutation?.lessonId) return;
+  if (!user?.id || !mutation?.lessonId) return null;
   const queue = readCompletionQueue().filter((item) => !(
     item.userId === user.id && item.lessonId === mutation.lessonId
   ));
-  queue.push({ ...mutation, userId: user.id, queuedAt: new Date().toISOString() });
+  completionSequence += 1;
+  const entry = { ...mutation, userId: user.id, queuedAt: new Date().toISOString(), seq: completionSequence };
+  queue.push(entry);
   writeCompletionQueue(queue);
+  return entry;
 }
+
+// Completion requests for one lesson go out one at a time, in the order they
+// were made. Sent concurrently, a check followed by an un-check could reach
+// the server in the other order and leave the lesson checked there while the
+// learner sees it unchecked. Different lessons do not wait on each other, and
+// a request that hangs holds the next one back for COMPLETION_ORDER_WAIT_MS at
+// most, so a dead connection cannot stall the lesson's sync for the page's life.
+export const COMPLETION_ORDER_WAIT_MS = 5000;
+const completionChains = new Map();
+function inLessonOrder(lessonId, task) {
+  const earlier = completionChains.get(lessonId);
+  let timer;
+  const previous = earlier
+    ? Promise.race([earlier, new Promise((resolve) => { timer = setTimeout(resolve, COMPLETION_ORDER_WAIT_MS); })])
+      .finally(() => clearTimeout(timer))
+    : Promise.resolve();
+  const run = previous.then(task, task);
+  const tail = run.then(() => {}, () => {});
+  completionChains.set(lessonId, tail);
+  tail.then(() => { if (completionChains.get(lessonId) === tail) completionChains.delete(lessonId); });
+  return run;
+}
+
+const sameEntry = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isQueued = (entry) => readCompletionQueue().some((item) => sameEntry(item, entry));
 
 export async function setLessonCompletionRemote({ lessonId, categoryId, done }) {
   const sb = await getClient();
@@ -256,9 +288,10 @@ export function isDailyCompletionLimit(error) {
   return String(error?.message || error?.details || error?.hint || error || '').includes(DAILY_COMPLETION_LIMIT_ERROR);
 }
 
-function removeCompletionEntry(userId, lessonId, done) {
+/** Drop exactly this queued entry — never a later toggle of the same lesson that replaced it. */
+function removeCompletionEntry(entry) {
   const queue = readCompletionQueue();
-  const next = queue.filter((item) => !(item.userId === userId && item.lessonId === lessonId && Boolean(item.done) === Boolean(done)));
+  const next = queue.filter((item) => !sameEntry(item, entry));
   if (next.length !== queue.length) writeCompletionQueue(next);
 }
 
@@ -269,11 +302,13 @@ function removeCompletionEntry(userId, lessonId, done) {
  * sees the learner's intent and never rolls the checkbox back.
  */
 export async function syncCompletion(mutation, user) {
-  queueCompletionMutation(mutation, user);
+  const entry = queueCompletionMutation(mutation, user);
   if (isOffline()) throw new Error('offline');
-  const result = await setLessonCompletionRemote(mutation);
-  removeCompletionEntry(user.id, mutation.lessonId, mutation.done);
-  return result;
+  return inLessonOrder(mutation.lessonId, async () => {
+    const result = await setLessonCompletionRemote(mutation);
+    if (entry) removeCompletionEntry(entry);
+    return result;
+  });
 }
 
 /**
@@ -292,8 +327,14 @@ export async function flushCompletionQueue(userId) {
     if (localStorage.getItem(STORAGE_OWNER_KEY) !== userId) return mine.length;
     if (capped && item.done) continue;
     try {
-      await setLessonCompletionRemote(item);
-      succeeded.add(JSON.stringify(item));
+      // A toggle replaced since the flush began (or already sent by its own
+      // request) is skipped: sending it now would overwrite the newer intent.
+      const sent = await inLessonOrder(item.lessonId, async () => {
+        if (!isQueued(item)) return false;
+        await setLessonCompletionRemote(item);
+        return true;
+      });
+      if (sent) succeeded.add(JSON.stringify(item));
     } catch (error) {
       if (isDailyCompletionLimit(error)) capped = true;
       else console.warn('[sync] pending completion:', error?.message || error);
