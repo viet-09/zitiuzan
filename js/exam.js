@@ -17,6 +17,7 @@ import {
   isSessionResumable,
   isSessionSubmittable,
   isExamSessionLive,
+  watchExamTabs,
   answersFromSnapshot,
   getExamSessionOwner,
   onExamSessionOwnerChange,
@@ -71,9 +72,29 @@ const initialExamState = () => ({
 });
 let state = initialExamState();
 
+// One sitting, one tab (js/exam-session.js watchExamTabs): a tab that starts or resumes
+// the account's sitting pauses any other tab taking it, so neither overwrites the other.
+let examTabs = null;
+function claimSitting() {
+  examTabs ||= watchExamTabs({ onElsewhere: pauseForOtherTab });
+  examTabs.claim(getExamSessionOwner());
+}
+function releaseSitting() {
+  examTabs?.release();
+}
+function pauseForOtherTab() {
+  if (state.view !== 'taking') return;
+  clearTimer();
+  try { rootEl?.querySelector('audio[data-exam-audio]')?.pause(); } catch { /* no audio */ }
+  state.view = 'elsewhere';
+  paint();
+  rootEl?.querySelector('#exam-elsewhere-title')?.focus({ preventScroll: true });
+}
+
 export function resetExamAccount() {
   ++mountToken;
   clearTimer();
+  releaseSitting();
   state = initialExamState();
   clearExamSession();
 }
@@ -226,6 +247,7 @@ async function restoreFromSession(snapshot, token) {
     state.submitPending = false;
     state.discardArmed = false;
     state.view = 'taking';
+    claimSitting();
     paint();
     // This tab is taking the sitting now: a reload resumes it directly.
     persistSession();
@@ -258,6 +280,7 @@ async function pickExam(level, sitting, token) {
     resetForNewExam();
     state.activeSectionId = firstSectionIdForPhase(0);
     state.view = 'taking';
+    claimSitting();
     paint();
     startPhaseTimer(token);
   } catch (err) {
@@ -437,6 +460,7 @@ async function submitExam(token, auto = false) {
     state.submitPending = false;
     state.submitError = '';
     state.view = 'score';
+    releaseSitting();
   } catch (err) {
     // Too many attempts today (429), offline, a server error: nothing the
     // learner answered may be lost. Keep it all, saved, and let them retry.
@@ -884,6 +908,17 @@ function renderRetest() {
     </section>`;
 }
 
+function renderElsewhere() {
+  rootEl.innerHTML = `
+    <section class="exam-page">
+      <div class="exam-resume-banner exam-elsewhere" role="alert">
+        <h2 id="exam-elsewhere-title" class="exam-elsewhere__title" tabindex="-1">Bài thi đang mở ở tab khác</h2>
+        <p>Bạn vừa làm tiếp bài thi này ở một tab hoặc cửa sổ khác. Tab này đã tạm dừng để hai nơi không ghi đè câu trả lời của nhau. Đồng hồ vẫn chạy.</p>
+        <div class="exam-resume-actions"><button type="button" class="complete-modal-btn" data-action="exam-take-back">Làm tiếp ở tab này</button></div>
+      </div>
+    </section>`;
+}
+
 function renderRestoring() {
   rootEl.innerHTML = `
     <section class="exam-page">
@@ -898,6 +933,7 @@ function paint() {
   if (!rootEl) return;
   const savedAudio = captureAudioState();
   if (state.view === 'restoring') renderRestoring();
+  else if (state.view === 'elsewhere') renderElsewhere();
   else if (state.view === 'taking' && state.content) renderTaking();
   else if (state.view === 'score') renderScore();
   else if (state.view === 'review') renderReview();
@@ -932,6 +968,21 @@ function onRootClick(event) {
       paint();
     }
     rootEl?.querySelector(`.quiz-question[data-key="${key}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (event.target.closest('[data-action="exam-take-back"]')) {
+    // Pick the sitting up where the other tab left it (its answers are the saved ones).
+    const saved = readExamSession();
+    if (isSessionResumable(saved)) {
+      state.view = 'restoring';
+      paint();
+      void restoreFromSession(saved, token);
+    } else {
+      state.view = 'picker';
+      paint();
+      void loadExamList(token);
+      void loadHistory(token);
+    }
     return;
   }
   if (event.target.closest('[data-action="exam-resume"]')) {
@@ -988,6 +1039,7 @@ function onRootClick(event) {
   }
   if (event.target.closest('[data-action="exam-exit"]')) {
     clearTimer();
+    releaseSitting();
     state.view = 'picker';
     // The learner explicitly abandoned the sitting — the resume snapshot
     // must go too, otherwise a later "Thi thử" would revive it.

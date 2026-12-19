@@ -179,3 +179,28 @@ test('restoreFromSession reload-populates the exam list on failure', () => {
     'restoreFromSession catch must ignore a stale mount'
   );
 });
+
+test('a sitting taken up in another tab pauses this one (newest tab wins)', async () => {
+  const { watchExamTabs } = await import('../js/exam-session.js');
+  const seen = { a: 0, b: 0 };
+  const a = watchExamTabs({ tabId: 'tab-a', onElsewhere: () => { seen.a += 1; } });
+  const b = watchExamTabs({ tabId: 'tab-b', onElsewhere: () => { seen.b += 1; } });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+  a.claim('learner-1');
+  await settle();
+  assert.deepEqual(seen, { a: 0, b: 0 }, 'a tab alone is not warned');
+  b.claim('learner-1');
+  await settle();
+  assert.deepEqual(seen, { a: 1, b: 0 }, 'the older tab is told');
+  // Another account's sitting is not this one's business.
+  b.claim('learner-2');
+  await settle();
+  assert.deepEqual(seen, { a: 1, b: 0 });
+  // A tab that let go of its sitting is not told again.
+  a.release();
+  b.claim('learner-1');
+  await settle();
+  assert.deepEqual(seen, { a: 1, b: 0 });
+  a.close();
+  b.close();
+});

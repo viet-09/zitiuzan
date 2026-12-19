@@ -112,3 +112,44 @@ test.describe('tutor error advice', () => {
     await expect(error).toContainText('hỏi lại theo cách khác');
   });
 });
+
+test.describe('exam open in two tabs', () => {
+  const sitting = { level: 'N2', sitting: '2010-07', sections: ['vocab_grammar', 'reading', 'listening'].map((id) => ({
+    id, parts: [{ part: '問題1', questions: Array.from({ length: 6 }, (_, i) => ({ number: i + 1, prompt: '選んでください。', options: ['一', '二', '三', '四'] })) }],
+  })) };
+
+  async function examAccount(page, baseURL) {
+    await account(page, baseURL, { rows: { learning_progress: [{ lesson_id: 'k1d1' }], user_profiles: [{ display_name: 'Learner', avatar_type: 'fox', streak: 1 }] } });
+    await page.route('**/functions/v1/exam-fetch', (route) => {
+      const body = route.request().postDataJSON() || {};
+      return route.fulfill({ json: body.sitting ? sitting : { exams: [{ level: 'N2', sitting: '2010-07' }] } });
+    });
+  }
+
+  test('the older tab pauses when the sitting is resumed in another, and can take it back', async ({ page, context, baseURL }) => {
+    await examAccount(page, baseURL);
+    await page.goto('/#/exam');
+    await page.locator('[data-action="pick-exam"]').first().click();
+    await page.locator('.quiz-option').first().click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('n2_exam_session_v1') || 'null')?.answers?.length)).toBe(1);
+
+    const second = await context.newPage();
+    await examAccount(second, baseURL);
+    await second.goto('/#/exam');
+    await second.getByRole('button', { name: 'Tiếp tục bài thi đang làm' }).click();
+    await expect(second.locator('[data-timer]')).toBeVisible();
+
+    // The first tab stops writing and says why.
+    const notice = page.getByRole('heading', { name: 'Bài thi đang mở ở tab khác' });
+    await expect(notice).toBeVisible();
+    await expect(page.locator('[data-timer]')).toHaveCount(0);
+
+    // An answer in the second tab is the saved one; the first tab picks it up when taken back.
+    await second.locator('.quiz-question').nth(1).locator('.quiz-option').nth(2).click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('n2_exam_session_v1') || 'null')?.answers?.length)).toBe(2);
+    await page.getByRole('button', { name: 'Làm tiếp ở tab này' }).click();
+    await expect(page.locator('[data-timer]')).toBeVisible();
+    await expect(page.locator('.quiz-question').nth(1).locator('.quiz-option').nth(2)).toHaveClass(/selected/);
+    await expect(second.getByRole('heading', { name: 'Bài thi đang mở ở tab khác' })).toBeVisible();
+  });
+});

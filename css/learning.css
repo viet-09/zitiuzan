@@ -306,3 +306,6 @@ kbd {
     .is-search-hit, .learn-toast { animation: none; }
 }
 .session-notebook-link { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* Exam paused because the sitting was taken up in another tab (js/exam.js). */
+.exam-elsewhere__title { margin: 0; font: 700 1.2rem/1.3 var(--font-serif); outline: none; }
