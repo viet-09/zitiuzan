@@ -11,7 +11,7 @@ import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { captureDashboardState } from './dashboard.js';
 import { CATEGORY_NAME } from './session-page.js';
-import { recordPetMemory } from './pet.js?v=53';
+import { recordPetMemory } from './pet.js?v=54';
 import { dueKanjiWordReviews } from './kanji-study.js';
 
 function escapeHtml(value) {
