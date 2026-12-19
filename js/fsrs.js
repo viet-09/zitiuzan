@@ -16,8 +16,11 @@
 //
 // The app asks questions, not timed flashcards, so it adds three rules of its own:
 //   * a wrong answer is due again at once (it joins today's mistakes, as before);
-//   * a second right answer within a day of the last one never moves a scheduled item
-//     sooner or later — re-answering the same question in one sitting is not spacing;
+//   * a second right answer within a day of the last one never moves an item that is not
+//     due yet sooner or later — re-answering the same question in one sitting is not
+//     spacing. An item that IS due today always moves on after a right answer, even when
+//     the last answer was less than 24 hours ago (an evening fix reviewed the next
+//     morning), or it would stay due for good;
 //   * a right answer never brings the due date forward.
 // A card also counts `run`, the right answers in a row since the last wrong one, which the
 // mistake notebook (js/mistake-notebook.js) reads on a device that did not see them.
@@ -158,12 +161,14 @@ export function fuzzInterval(interval, seed, maxInterval = MAX_INTERVAL_DAYS) {
  * @param {object|null} card  normalized card, or null for an item answered for the first time
  * @param {number|string} grade  1–4 or 'again'|'hard'|'good'|'easy'
  * @param {{ now?: Date, retention?: number, weights?: number[], maxInterval?: number,
- *           previousDueAt?: string, fuzzSeed?: string }} options
+ *           previousDueAt?: string, fuzzSeed?: string, dayStart?: number, dayEnd?: number }} options
+ *   `dayStart`/`dayEnd` bound the learner's local calendar day (ms); without them the day is
+ *   taken as "the 24 hours since the last answer" and "due" as "due by now".
  * @returns {{ card: object, intervalDays: number, dueAt: string, recall: number|null, sameDay: boolean }}
  */
 export function reviewCard(card, grade, {
   now = new Date(), retention = DEFAULT_RETENTION, weights = FSRS_WEIGHTS, maxInterval = MAX_INTERVAL_DAYS,
-  previousDueAt = '', fuzzSeed = '',
+  previousDueAt = '', fuzzSeed = '', dayStart, dayEnd,
 } = {}) {
   const w = weights;
   const g = toRating(grade);
@@ -174,6 +179,10 @@ export function reviewCard(card, grade, {
   let recall = null;
   let sameDay = false;
   let keepSchedule = false;
+  const previousDue = Date.parse(previousDueAt);
+  const endOfDay = finite(dayEnd) ? dayEnd : nowTime;
+  // Was the item due today before this answer? (No due date known: treat it as not due.)
+  const wasDue = Number.isFinite(previousDue) && previousDue <= endOfDay;
 
   if (!current) {
     next = {
@@ -184,6 +193,7 @@ export function reviewCard(card, grade, {
     const elapsed = Math.max(0, (nowTime - Date.parse(current.at)) / DAY_MS);
     recall = retrievability(elapsed, current.s);
     sameDay = elapsed < 1;
+    const sameCalendarDay = finite(dayStart) ? Date.parse(current.at) >= dayStart : sameDay;
     const learning = current.state === 'learning' || current.state === 'relearning';
     let s;
     let d = nextDifficulty(current.d, g, w);
@@ -195,18 +205,20 @@ export function reviewCard(card, grade, {
       state = current.state === 'review' || current.state === 'relearning' ? 'relearning' : 'learning';
     } else if (sameDay && learning) {
       s = shortTermStability(current.s, g, w);
-    } else if (sameDay) {
+    } else if (sameDay && !wasDue) {
       // Re-answering a scheduled item within the day: memory has not been spaced, so nothing moves.
       s = current.s;
       d = current.d;
       keepSchedule = true;
+    } else if (sameCalendarDay) {
+      // A due review item answered again on the day of its last answer: FSRS-5's same-day rule.
+      s = shortTermStability(current.s, g, w);
     } else {
       s = nextRecallStability(current.d, current.s, recall, g, w);
     }
     next = { s, d, reps: current.reps + 1, lapses, run: g === RATING.again ? 0 : current.run + 1, state, at };
   }
 
-  const previousDue = Date.parse(previousDueAt);
   let intervalDays;
   let dueTime;
   if (g === RATING.again) {

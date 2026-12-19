@@ -125,6 +125,7 @@ export function recordReviewResult(previous, input) {
     const key = String(input.key || prior.key || '');
     const result = reviewCard(Number(prior.attempts) > 0 ? cardForReview(prior) : null, answerGrade(input), {
       now, retention: clampRetention(input.scheduler?.retention), previousDueAt: Number(prior.attempts) > 0 ? prior.dueAt : '', fuzzSeed: key,
+      dayStart: new Date(now.getTime()).setHours(0, 0, 0, 0), dayEnd: dueCutoff(now),
     });
     schedule = { intervalDays: result.intervalDays, dueAt: result.dueAt };
     fsrs = result.card;
