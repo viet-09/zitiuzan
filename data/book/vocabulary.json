@@ -102,10 +102,11 @@
         "heading": "",
         "words": [
           {
-            "jp": "広々(と)している",
-            "reading": "ひろひろとしている",
+            "jp": "広々としている／広々している",
+            "reading": "ひろびろとしている／ひろびろしている",
             "en": "spacious",
-            "note": ""
+            "note": "",
+            "cardIdentity": "広々(と)している|ひろひろとしている"
           },
           {
             "jp": "ながめがいい",
@@ -121,9 +122,10 @@
           },
           {
             "jp": "人通りが多い",
-            "reading": "ひととおりがおおい",
+            "reading": "ひとどおりがおおい",
             "en": "street with lots of pedestrians",
-            "note": ""
+            "note": "",
+            "cardIdentity": "人通りが多い|ひととおりがおおい"
           },
           {
             "jp": "一軒家／一戸建て",
@@ -204,10 +206,11 @@
             "note": ""
           },
           {
-            "jp": "真前",
-            "reading": "ままえ",
+            "jp": "真ん前",
+            "reading": "まんまえ",
             "en": "right in front of ...",
-            "note": ""
+            "note": "",
+            "cardIdentity": "真前|ままえ"
           },
           {
             "jp": "真後ろ",
@@ -2391,10 +2394,11 @@
             "note": ""
           },
           {
-            "jp": "仕事量を怠る / サボる",
-            "reading": "しごとをなまける / サボる",
+            "jp": "仕事を怠ける / 仕事をサボる",
+            "reading": "しごとをなまける / しごとをサボる",
             "en": "neglect one's work",
-            "note": ""
+            "note": "",
+            "cardIdentity": "仕事量を怠る / サボる|しごとをなまける / サボる"
           },
           {
             "jp": "怠け者",
@@ -3365,9 +3369,10 @@
           },
           {
             "jp": "標準サイズの用紙",
-            "reading": "ひょうじゅんしゅん ようし",
+            "reading": "ひょうじゅん ようし",
             "en": "standard sized paper",
-            "note": ""
+            "note": "",
+            "cardIdentity": "標準サイズの用紙|ひょうじゅんしゅん ようし"
           },
           {
             "jp": "印刷がずれる",
@@ -4311,15 +4316,17 @@
           },
           {
             "jp": "等しい / 長さが等しい",
-            "reading": "ひとしい / なさが ひとしい",
+            "reading": "ひとしい / ながさが ひとしい",
             "en": "be the same length",
-            "note": ""
+            "note": "",
+            "cardIdentity": "等しい / 長さが等しい|ひとしい / なさが ひとしい"
           },
           {
-            "jp": "みにくい / にくい争い",
-            "reading": "みにくい / にくい あらそい",
+            "jp": "みにくい / みにくい争い",
+            "reading": "みにくい / みにくい あらそい",
             "en": "ugly dispute",
-            "note": ""
+            "note": "",
+            "cardIdentity": "みにくい / にくい争い|みにくい / にくい あらそい"
           },
           {
             "jp": "荒っぽい / 荒っぽい言葉",
@@ -6934,9 +6941,10 @@
           },
           {
             "jp": "一度に\nいっぺんに",
-            "reading": "いちど おぼ む",
+            "reading": "いちど\nいっぺんに",
             "en": "It is impossible to memorize everything at once.",
-            "note": ""
+            "note": "",
+            "cardIdentity": "一度に\nいっぺんに|いちど おぼ む"
           },
           {
             "jp": "一気に\nいっき",
@@ -8766,9 +8774,10 @@
         "words": [
           {
             "jp": "手当て(する)",
-            "reading": "てあ",
+            "reading": "てあて",
             "en": "treat the injury",
-            "note": ""
+            "note": "",
+            "cardIdentity": "手当て(する)|てあ"
           },
           {
             "jp": "手入れ(する)",
@@ -8802,15 +8811,17 @@
           },
           {
             "jp": "話し手",
-            "reading": "はなて",
+            "reading": "はなして",
             "en": "speaker",
-            "note": ""
+            "note": "",
+            "cardIdentity": "話し手|はなて"
           },
           {
             "jp": "聞き手",
-            "reading": "きて",
+            "reading": "ききて",
             "en": "listener",
-            "note": ""
+            "note": "",
+            "cardIdentity": "聞き手|きて"
           },
           {
             "jp": "人手",
@@ -8861,9 +8872,10 @@
           },
           {
             "jp": "合図(する)",
-            "reading": "あいす",
+            "reading": "あいず",
             "en": "send a signal",
-            "note": ""
+            "note": "",
+            "cardIdentity": "合図(する)|あいす"
           },
           {
             "jp": "合間",
@@ -10903,9 +10915,10 @@
           },
           {
             "jp": "無理に引っ張る",
-            "reading": "むり ひ ば",
+            "reading": "むり ひ ぱ",
             "en": "",
-            "note": ""
+            "note": "",
+            "cardIdentity": "無理に引っ張る|むり ひ ば"
           },
           {
             "jp": "高級(な) 高級ホテル",

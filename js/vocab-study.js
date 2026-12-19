@@ -47,26 +47,6 @@ const OPEN = '(（[［';
 const CLOSE = ')）]］';
 const MAX_WORD = 14;
 
-/**
- * v57: headwords whose data was mistyped, read as the book prints them (each checked on the
- * page scan named). Applied to what the drills ask only: the recall card keeps the book data's
- * face, so answers still land on the same card. To be moved into data/book/vocabulary.json.
- */
-export const READING_ERRATA = Object.freeze({
-  'v1d1:15': { jp: '広々としている／広々している', reading: 'ひろびろとしている／ひろびろしている', page: 'p.12' },
-  'v1d1:18': { jp: '人通りが多い', reading: 'ひとどおりがおおい', page: 'p.12' },
-  'v1d1:32': { jp: '真ん前', reading: 'まんまえ', page: 'p.13' },
-  'v2d2:26': { jp: '仕事を怠ける／仕事をサボる', reading: 'しごとをなまける／しごとをサボる', page: 'p.31' },
-  'v2d6:6': { jp: '標準サイズの用紙', reading: 'ひょうじゅんサイズのようし', page: 'p.38' },
-  'v3d2:14': { jp: '等しい／長さが等しい', reading: 'ひとしい／ながさがひとしい', page: 'p.46' },
-  'v4d5:4': { jp: '一度に／いっぺんに', reading: 'いちどに／いっぺんに', page: 'p.68' },
-  'v5d5:0': { jp: '手当て(する)', reading: 'てあて', page: 'p.84' },
-  'v5d5:6': { jp: '話し手', reading: 'はなして', page: 'p.84' },
-  'v5d5:7': { jp: '聞き手', reading: 'ききて', page: 'p.84' },
-  'v5d5:15': { jp: '合図(する)', reading: 'あいず', page: 'p.84' },
-  'v6d5:12': { jp: '無理に引っ張る', reading: 'むりにひっぱる', page: 'p.100' },
-});
-
 /** Readings people really say that a 漢字読み trap would otherwise offer as wrong. */
 const ALSO_READ = Object.freeze({ 面倒くさい: ['めんどくさい'] });
 
@@ -547,8 +527,7 @@ export function buildVocabIndex({ lessons, getContent, getVietnamese = () => '' 
         index += 1;
         const gloss = getVietnamese(row.lessonId, position) || '';
         const card = find(raw, gloss);
-        const errata = READING_ERRATA[`${row.lessonId}:${position}`];
-        const entry = errata || wordOverReading(raw?.jp, raw?.reading);
+        const entry = wordOverReading(raw?.jp, raw?.reading);
         const { jpParts, readingParts } = sharedTail(alternatives(entry.jp), alternatives(entry.reading));
         const forms = [];
         jpParts.forEach((part, i) => {
