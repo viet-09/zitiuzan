@@ -386,3 +386,27 @@ test('due kanji word cards are found from the records alone, mistakes first', ()
   assert.equal(study.isDueKanjiCard(cards[2], NOW), true);
   assert.deepEqual(study.dueKanjiWordReviews(null, NOW), []);
 });
+
+// v55 review: a written word the book reads two ways. The other reading is right when it
+// means the same (二十歳 はたち); with another meaning (表 おもて for 表 ひょう) it is not a
+// mistake to record, but the learner is told which word that reading belongs to.
+test('typed readings: another book reading of the same written word is right, or pointed out', () => {
+  const sameWord = (jp) => index.words.filter((word) => word.jp === jp && word.categoryId === 'kanji');
+  const [age, ...ageOthers] = sameWord('二十歳');
+  assert.ok(ageOthers.length);
+  const ageAlts = study.otherReadings(index, age);
+  const typedOther = ageOthers[0].reading;
+  assert.equal(study.checkReading(age.reading, typedOther, { others: ageAlts }).status, 'correct');
+  const table = sameWord('表').find((word) => word.reading === 'ひょう');
+  const tableAlts = study.otherReadings(index, table);
+  assert.deepEqual(tableAlts.map((alt) => [alt.reading, alt.same]), [['おもて', false]]);
+  const check = study.checkReading('ひょう', 'omote', { others: tableAlts });
+  assert.equal(check.status, 'other');
+  assert.equal(check.other.reading, 'おもて');
+  assert.match(check.other.meaning, /Mặt ngoài/);
+  // Its own reading is still simply right; something else still wrong.
+  assert.equal(study.checkReading('ひょう', 'ひょう', { others: tableAlts }).status, 'correct');
+  assert.equal(study.checkReading('ひょう', 'ひよう', { others: tableAlts }).status, 'near');
+  // A word read one way only has no others.
+  assert.deepEqual(study.otherReadings(index, index.words.find((word) => word.jp === '禁止')), []);
+});

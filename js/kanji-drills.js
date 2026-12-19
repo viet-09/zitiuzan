@@ -13,7 +13,7 @@ import { navigate } from './router.js';
 import { formatHanViet } from './kanji-hanviet.js';
 import {
   CONFUSION_REASON, DRILL_LABEL, DRILL_MODES, KANJI_ROUND_SIZE, buildRound, checkReading, dueKanjiWordReviews, kanaPreview,
-  learnerConfusions, noteStepAnswer, pickPool, reviewInput, stepLedgerKeys, summarizeRound,
+  learnerConfusions, noteStepAnswer, otherReadings, pickPool, reviewInput, stepLedgerKeys, summarizeRound,
 } from './kanji-study.js';
 import { loadConfusables, loadKanjiIndex } from './kanji-data.js';
 
@@ -98,7 +98,8 @@ function feedbackMarkup(item, answer, index) {
   const word = item.word;
   const meaning = [word.meaning, word.meaningEn && word.meaning ? `EN · ${word.meaningEn}` : word.meaningEn].filter(Boolean).join(' · ');
   let verdict;
-  if (answer.correct) verdict = `<strong>Đúng.</strong> <span lang="ja">${escapeHtml(word.jp)}</span> đọc là <span lang="ja">${escapeHtml(word.reading)}</span>.`;
+  if (answer.correct && answer.check?.via) verdict = `<strong>Đúng.</strong> <span lang="ja">${escapeHtml(word.jp)}</span> đọc là <span lang="ja">${escapeHtml(answer.check.via)}</span>, cũng đọc là <span lang="ja">${escapeHtml(word.reading)}</span>.`;
+  else if (answer.correct) verdict = `<strong>Đúng.</strong> <span lang="ja">${escapeHtml(word.jp)}</span> đọc là <span lang="ja">${escapeHtml(word.reading)}</span>.`;
   else if (item.mode === 'reading' && answer.gaveUp) verdict = `<strong>Đáp án:</strong> <span lang="ja">${escapeHtml(word.jp)}</span> đọc là <span lang="ja">${escapeHtml(word.reading)}</span>.`;
   else if (item.mode === 'reading') {
     // The reading, with the kana the learner missed or got wrong marked, then what they typed.
@@ -176,7 +177,7 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     const item = items[position];
     const input = host.querySelector('[data-kq-input]');
     if (!item || answer || !input) return;
-    const check = checkReading(item.word.reading, input.value);
+    const check = checkReading(item.word.reading, input.value, { others: otherReadings(index, item.word) });
     const status = host.querySelector('[data-kq-status]');
     if (check.status === 'empty') {
       status.textContent = 'Gõ cách đọc trước đã, hoặc chọn “Không nhớ”.';
@@ -186,6 +187,13 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     if (check.status === 'kanji') {
       // The IME converted the kana; nothing is graded, the learner just types it again.
       status.textContent = 'Bộ gõ vừa đổi sang chữ Hán. Gõ cách đọc bằng kana (không chuyển đổi) hoặc romaji.';
+      input.select();
+      return;
+    }
+    if (check.status === 'other') {
+      // A real reading of the same written word, with another meaning: not a mistake to record.
+      const meaning = meaningText(item.word);
+      status.textContent = `${check.other.reading} là cách đọc của ${item.word.jp} khi nghĩa là “${check.other.meaning}”.${meaning ? ` Ở đây từ nghĩa là “${meaning}”` : ' Ở đây là từ khác'} — gõ cách đọc của nghĩa này.`;
       input.select();
       return;
     }
@@ -349,6 +357,7 @@ function hubMarkup({ index, reviews, pairs, focus, lesson = '' }) {
       <h2 class="subheading" id="kq-pairs-title">${confused.length ? 'Chữ bạn từng nhầm' : 'Cặp chữ dễ nhầm trong bài đã học'}</h2>
       <ul class="kq-pair-list">${confused.slice(0, 6).map((pair) => pairButton(pair, 'mine')).join('')}${suggestions.map((pair) => pairButton(pair, 'book')).join('')}</ul>
       <p class="kq-muted">Chạm vào một chữ để xem cách đọc, nghĩa và các từ dùng nó.</p>
+      <p class="kanji-credit">Độ giống hình: KanjiVG, © Ulrich Apel, CC BY-SA 3.0.</p>
     </section>` : ''}`;
 }
 

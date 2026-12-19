@@ -141,3 +141,25 @@ test('data that arrived while the learner typed is drawn once they leave the fie
   await expect(page.locator('.curriculum-browser')).toBeVisible();
   await expect(page.getByRole('searchbox', { name: 'Tìm trong toàn bộ nội dung N2' })).toHaveValue('ngữ pháp');
 });
+
+test('typing the reading of the other word written alike (表 おもて for 表 ひょう) is pointed out, not recorded as wrong', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/kanji/reading/表');
+  await dismissGate(page);
+  const word = page.locator('.kq-word');
+  await expect(word).toBeVisible();
+  // The kanji's own words come first; move on to 表 itself.
+  for (let i = 0; i < 10 && (await word.innerText()) !== '表'; i += 1) {
+    await page.locator('[data-kq-giveup]').click();
+    await page.locator('[data-kq-next]').click();
+  }
+  await expect(word).toHaveText('表');
+  const hint = await page.locator('.kq-hint').innerText();
+  const other = /Bảng|table/i.test(hint) ? 'omote' : 'hyou';
+  const before = await page.evaluate(() => (localStorage.getItem('n2_reviews_v1') || '').length);
+  await page.locator('[data-kq-input]').fill(other);
+  await page.locator('[data-kq-input]').press('Enter');
+  await expect(page.locator('[data-kq-status]')).toContainText('là cách đọc của 表 khi nghĩa là');
+  await expect(page.locator('[data-kq-feedback]')).toHaveCount(0);
+  expect(await page.evaluate(() => (localStorage.getItem('n2_reviews_v1') || '').length)).toBe(before);
+});

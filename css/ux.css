@@ -770,3 +770,6 @@ a.study-btn { text-decoration: none; }
 .kanji-writing-grade p { margin: 0 0 8px; font-weight: 600; }
 .kanji-writing-grade__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .kanji-writing-grade__actions .study-btn { min-height: 44px; }
+/* KanjiVG's attribution wherever its strokes are drawn or its shapes compared (CC BY-SA 3.0). */
+.kanji-credit { margin: 8px 0 0; color: var(--text-muted); font: 500 .68rem/1.4 var(--font-sans); }
+.kanji-credit[hidden] { display: none; }

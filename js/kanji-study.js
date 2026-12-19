@@ -641,15 +641,44 @@ export function buildRound(index, { mode = 'reading', pool = [], confusables = n
  * a reading), 'wrong', 'kanji' (the IME turned it into kanji: ask again, no answer
  * recorded) or 'empty'.
  */
-export function checkReading(reading, input) {
+export function checkReading(reading, input, { others = [] } = {}) {
   const typed = normalizeInput(input);
   if (!typed.length) return { status: 'empty', score: 0, units: [], issues: [] };
   if (typed.some((ch) => HAN.test(ch))) return { status: 'kanji', score: 0, units: [], issues: [] };
-  const result = compareDictation(reading, input);
+  // Another reading the book gives the same written word (otherReadings): right when it means
+  // the same (二十歳 はたち), otherwise 'other' (not a mistake: that reading is another word).
+  for (const other of others) {
+    const heard = compareDictation(other.reading, input, { readings: null });
+    if (!heard.perfect || compareDictation(reading, input, { readings: null }).perfect) continue;
+    if (other.same) return { status: 'correct', score: 100, units: heard.units, issues: [], via: other.reading };
+    return { status: 'other', score: 0, units: [], issues: [], other };
+  }
+  const result = compareDictation(reading, input, { readings: null });
   if (result.perfect || result.score >= 100) return { status: 'correct', score: 100, units: result.units, issues: [] };
   const onlyNear = result.issues.length > 0 && result.issues.every((issue) => issue.kind === 'near');
   return { status: onlyNear ? 'near' : 'wrong', score: result.score, units: result.units, issues: result.issues };
 }
+
+/**
+ * The other readings the book gives the same written word: [{ reading, meaning, same }], where
+ * `same` is true when that word means the same (二十歳 にじゅっさい / はたち) and false when it is
+ * another word written alike (表 ひょう "bảng" / おもて "mặt ngoài").
+ */
+export function otherReadings(index, word) {
+  const own = toHiragana(word?.reading || '');
+  const seen = new Set([own]);
+  const out = [];
+  for (const other of index?.words || []) {
+    if (other === word || other.jp !== word?.jp) continue;
+    const reading = toHiragana(other.reading);
+    if (seen.has(reading)) continue;
+    seen.add(reading);
+    out.push({ reading, meaning: meaningOf(other), same: sameMeaning(other, word) });
+  }
+  return out;
+}
+
+const meaningOf = (word) => word.meaning || word.meaningEn || '';
 
 /** Kana a learner typed as romaji, as it will be checked ('' when there is nothing to show). */
 export function kanaPreview(input) {

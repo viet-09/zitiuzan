@@ -12,7 +12,7 @@
 // the ink under the pen at any magnification.
 
 import { activateModalDialog } from './modal-dialog.js';
-import { STROKE_FEEDBACK, matchStroke } from './kanji-stroke-match.js';
+import { STROKE_CREDIT, STROKE_FEEDBACK, matchStroke } from './kanji-stroke-match.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
 import { clearSheet, decodeStroke, encodeStroke, loadSheet, saveSheet } from './kanji-sheet-store.js';
 
@@ -108,6 +108,7 @@ export function openKanjiSheet({ characters = [], title = '', lessonId = '', tri
         </p>
         <p class="kanji-sheet-status" data-sheet-status role="status" aria-live="polite"></p>
         <div class="kanji-sheet-rows" data-sheet-rows></div>
+        <p class="kanji-credit">${STROKE_CREDIT}</p>
       </div>
       <footer class="modal-footer kanji-sheet-actions">
         <button type="button" class="profile-skip-btn" data-sheet-action="clear">Xóa cả tờ</button>

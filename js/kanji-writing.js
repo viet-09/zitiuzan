@@ -1,5 +1,5 @@
 import { activateModalDialog } from './modal-dialog.js';
-import { STROKE_FEEDBACK, matchStroke, resamplePolyline } from './kanji-stroke-match.js';
+import { STROKE_CREDIT, STROKE_FEEDBACK, matchStroke, resamplePolyline } from './kanji-stroke-match.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
 
 /**
@@ -144,6 +144,7 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
           <span class="kanji-writing-guide" lang="ja" aria-hidden="true">${escapeHtml(kanji)}</span>
           <canvas class="kanji-writing-canvas" width="512" height="512" aria-label="Vùng viết chữ ${escapeHtml(kanji)}"></canvas>
         </div>
+        <p class="kanji-credit" data-writing-credit hidden>${STROKE_CREDIT}</p>
       </div>
       <footer class="modal-footer kanji-writing-actions">
         <button type="button" class="profile-skip-btn" data-writing-action="undo" aria-label="Xóa nét vừa viết">↶ Nét trước</button>
@@ -502,6 +503,7 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
     // outline, so it steps aside once the outline is available.
     sheet.dataset.guided = 'true';
     demoButton.hidden = false;
+    overlay.querySelector('[data-writing-credit]').hidden = false;
     setMode(mode);
     // The kanji's own recall card, for the self-grade of a character written from memory.
     void import('./kanji-data.js').then((module) => module.loadKanjiIndex()).then(({ index }) => {
