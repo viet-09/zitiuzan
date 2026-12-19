@@ -1,10 +1,10 @@
 {
-  "_comment": "Local Supabase config. Override per environment:",
-  "_comment_2": "  - Vercel: paste via Dashboard → Settings → Environment Variables, then",
-  "_comment_3": "    serve a config.json at runtime that reads those env vars",
-  "_comment_4": "  - Local dev: copy this file to config.json (which is .gitignored) and edit",
-  "_comment_5": "    url + anonKey to match your Supabase project.",
-  "_comment_6": "Both fields are PUBLIC (anon key + project URL). RLS keeps data locked.",
+  "_comment": "Template for config.json, which the app fetches at start (js/supabase.js).",
+  "_comment_2": "  - config.json is tracked in git and deployed as is (see .gitignore and",
+  "_comment_3": "    .vercelignore): commit the real project URL and publishable key there.",
+  "_comment_4": "  - Local dev against another project: copy this file over config.json, fill",
+  "_comment_5": "    in url + anonKey, and don't commit that change.",
+  "_comment_6": "Both fields are PUBLIC (anon key + project URL). RLS keeps data locked; secret keys live in .env.local only.",
   "url": "",
   "anonKey": ""
 }
