@@ -73,3 +73,68 @@ test('property: random answer histories keep every invariant', () => {
     }
   }
 });
+
+// ---------- daily load plan ----------
+const { planReviewLoad } = await import('../js/review-load.js');
+
+/**
+ * Days of study under a daily cap: each day the learner answers what the plan offers
+ * (or a share of it). Returns the longest run of days any due item went unoffered.
+ */
+function simulateLoad({ n = 600, days = 60, cap = 30, answerShare = 1, seed = 1, newPerDay = 0, backlogDays = 7 }) {
+  const random = rng(seed);
+  const start = Date.parse('2026-09-01T02:00:00Z');
+  let reviews = [];
+  let next = 0;
+  const add = (time) => {
+    const key = `k${next++}`;
+    reviews.push(recordReviewResult(null, { key, lessonId: 'l', categoryId: 'grammar', source: 'flashcard', prompt: key, correctAnswer: 'x', correct: random() < 0.85, now: new Date(time) }));
+  };
+  for (let i = 0; i < n; i += 1) add(start - Math.floor(random() * 30 * DAY));
+  const waiting = new Map();
+  let maxWait = 0;
+  for (let day = 0; day < days; day += 1) {
+    const now = start + day * DAY + 8 * HOUR;
+    for (let i = 0; i < newPerDay; i += 1) add(now - HOUR);
+    const plan = planReviewLoad(reviews, { now: new Date(now), settings: { reviewsPerDay: cap, backlogDays } });
+    assert.ok(plan.offered.length <= cap + plan.offered.filter((r) => r.lastResult === 'wrong').length, 'the cap holds');
+    const offered = new Set(plan.offered.map((review) => review.key));
+    for (const review of getDueReviews(reviews, new Date(now))) {
+      if (offered.has(review.key)) { waiting.delete(review.key); continue; }
+      const wait = (waiting.get(review.key) || 0) + 1;
+      waiting.set(review.key, wait);
+      maxWait = Math.max(maxWait, wait);
+    }
+    const answer = new Set(plan.offered.filter(() => random() < answerShare).map((review) => review.key));
+    let time = now;
+    reviews = reviews.map((review) => (answer.has(review.key)
+      ? recordReviewResult(review, { key: review.key, source: 'flashcard', correct: random() < 0.85, now: new Date(time += 30_000) })
+      : review));
+  }
+  return maxWait;
+}
+
+test('load plan: no due item waits for ever when today\'s own reviews fill the cap', () => {
+  // 300 items and 5 new a day under a cap of 30: today's own reviews often fill the cap. Before
+  // v52 the backlog then got nothing and its oldest items waited the whole 90 days.
+  for (const seed of [1, 2, 3]) {
+    const wait = simulateLoad({ n: 300, cap: 30, newPerDay: 5, days: 90, seed });
+    assert.ok(wait < 80, `an item waited ${wait} days (seed ${seed})`);
+  }
+});
+
+test('load plan: a learner who answers only half of what is offered still sees every item', () => {
+  const wait = simulateLoad({ n: 200, cap: 50, answerShare: 0.5, newPerDay: 3, days: 90, seed: 7 });
+  assert.ok(wait < 85, `an item waited ${wait} days`);
+});
+
+test('load plan: answering items that were not due does not use up today\'s reviews', () => {
+  const now = new Date('2026-12-19T10:00:00+07:00');
+  const base = (i, patch) => ({ key: `x${i}`, lessonId: 'l', categoryId: 'grammar', source: 'flashcard', prompt: 'p', correctAnswer: 'a', attempts: 2, correctAttempts: 2, lapses: 0, lastResult: 'correct', intervalDays: 3, ...patch });
+  const due = Array.from({ length: 40 }, (_, i) => base(i, { lastReviewedAt: new Date(now - 3 * DAY).toISOString(), dueAt: new Date(now - HOUR).toISOString() }));
+  // 20 items re-answered this morning in a lesson, none of them due (they were due next week).
+  const early = Array.from({ length: 20 }, (_, i) => base(100 + i, { attempts: 3, lastReviewedAt: new Date(now - HOUR).toISOString(), prevDueAt: new Date(now.getTime() + 6 * DAY).toISOString(), dueAt: new Date(now.getTime() + 6 * DAY).toISOString() }));
+  const plan = planReviewLoad([...due, ...early], { now, settings: { reviewsPerDay: 30 } });
+  assert.equal(plan.doneToday, 0);
+  assert.equal(plan.offered.length, 30);
+});

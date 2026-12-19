@@ -10,7 +10,7 @@
 // Mistakes made today always come back the same day and are never counted against the cap.
 
 import { addDays, dayKey, parseDayKey } from './local-days.js';
-import { getDueReviews, isRetentionEvidence } from './learning-engine.js';
+import { dueCutoff, getDueReviews, isRetentionEvidence } from './learning-engine.js';
 import { DEFAULT_RETENTION, MAX_RETENTION, MIN_RETENTION, clampRetention, recallNow } from './fsrs.js';
 
 export const REVIEW_CAP_OPTIONS = Object.freeze([30, 50, 100, 200, 500]);
@@ -49,6 +49,12 @@ const time = (value) => {
   return Number.isFinite(parsed) ? parsed : NaN;
 };
 
+/**
+ * When today's own reviews fill the cap, the backlog still gets this share of what is left,
+ * so a long-overdue item cannot wait behind a steady stream of new due dates for ever.
+ */
+export const BACKLOG_RESERVE = 0.25;
+
 /** Higher first: wrong last time, then the items most likely still remembered (cheapest to save). */
 function backlogOrder(now) {
   const score = (review) => (review.lastResult === 'wrong' ? 2 : 0) + (recallNow(review, now) ?? 0);
@@ -73,18 +79,38 @@ export function planReviewLoad(reviews, { now = new Date(), settings } = {}) {
   const scheduled = due.filter((review) => !mistakeKeys.has(review.key));
   const overdue = scheduled.filter((review) => time(review.dueAt) < startOfToday);
   const fresh = scheduled.filter((review) => time(review.dueAt) >= startOfToday);
-  // Reviews already done today: records that had a due date before this answer (not first answers).
-  const done = evidence.filter((review) => answeredToday(review) && Number(review.attempts) > 1 && Number.isFinite(time(review.prevDueAt)));
+  // Reviews already done today: records that were due by today before this answer (not first
+  // answers, and not items re-answered early in a lesson, which no plan asked for).
+  const endOfToday = dueCutoff(now);
+  const done = evidence.filter((review) => answeredToday(review) && Number(review.attempts) > 1
+    && Number.isFinite(time(review.prevDueAt)) && time(review.prevDueAt) <= endOfToday);
   const doneOverdue = done.filter((review) => time(review.prevDueAt) < startOfToday).length;
   const backlog = overdue.length + doneOverdue;
   const spread = s.spreadBacklog && backlog >= BACKLOG_TRIGGER;
   const perDay = spread ? Math.ceil(backlog / s.backlogDays) : backlog;
   const quota = Math.min(s.reviewsPerDay, fresh.length + (done.length - doneOverdue) + perDay);
   const remaining = Math.max(0, quota - done.length);
-  // Today's own reviews first, then the backlog's share; the backlog takes what is left of the cap.
-  const ordered = [...fresh.sort((a, b) => time(a.dueAt) - time(b.dueAt)), ...overdue.sort(backlogOrder(now))];
-  const offeredScheduled = ordered.slice(0, remaining);
-  const deferred = ordered.slice(remaining);
+  // Today's own reviews first, then the backlog's share. When today's own reviews alone fill
+  // the cap, the backlog keeps a quarter of it, so nothing overdue waits for ever.
+  const backlogWant = Math.max(0, Math.min(overdue.length, perDay - doneOverdue));
+  let backlogTake = Math.min(backlogWant, remaining);
+  if (fresh.length + backlogTake > remaining) {
+    backlogTake = Math.min(backlogWant, Math.max(remaining - fresh.length, Math.ceil(remaining * BACKLOG_RESERVE)));
+  }
+  const freshSorted = fresh.sort((a, b) => time(a.dueAt) - time(b.dueAt));
+  const freshTake = Math.min(freshSorted.length, remaining - backlogTake);
+  // The backlog's share: mostly the items most worth saving, and a quarter (at least one)
+  // from the longest-waiting end, so a weak item is never pushed back day after day.
+  const byWorth = [...overdue].sort(backlogOrder(now));
+  const oldestCount = backlogTake >= 2 ? Math.max(1, Math.floor(backlogTake / 4)) : 0;
+  const worthPicks = byWorth.slice(0, backlogTake - oldestCount);
+  const picked = new Set(worthPicks.map((review) => review.key));
+  const oldestPicks = byWorth.filter((review) => !picked.has(review.key))
+    .sort((a, b) => time(a.dueAt) - time(b.dueAt) || String(a.key).localeCompare(String(b.key)))
+    .slice(0, oldestCount);
+  for (const review of oldestPicks) picked.add(review.key);
+  const offeredScheduled = [...freshSorted.slice(0, freshTake), ...worthPicks, ...oldestPicks];
+  const deferred = [...freshSorted.slice(freshTake), ...byWorth.filter((review) => !picked.has(review.key))];
   const leftAfterToday = Math.max(0, backlog - Math.min(backlog, perDay));
   return {
     total: due.length,
