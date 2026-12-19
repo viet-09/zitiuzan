@@ -4,7 +4,10 @@ import { createFakeStorage } from './helpers/fake-storage.mjs';
 
 process.env.TZ = 'Asia/Ho_Chi_Minh';
 
-const { recordReviewResult } = await import('../js/learning-engine.js');
+const engine = await import('../js/learning-engine.js');
+// These tests pin the notebook to the multiplier scheduler's 1 → 3 → 7 intervals; the
+// FSRS scheduler's interplay with the notebook is tested at the end of this file.
+const recordReviewResult = (previous, input) => engine.recordReviewResult(previous, { scheduler: { fsrs: false }, ...input });
 const {
   CLEAR_AFTER, LEECH_LAPSES, NOTEBOOK_CAPACITY, NOTEBOOK_STORAGE_KEY, applyAnswer, buildNotebook, compareEntries, createNotebookStore, drillKind,
   emptyNotebook, filterNotebook, normalizeNotebook, pickDrillRound, requeueAfterMistake, restoreItem, streakFromInterval, summarizeNotebook,
@@ -248,4 +251,22 @@ test('across local midnight: the scheduler spaces the next answer, and both coun
   assert.equal(streakFromInterval(review.intervalDays), 2);
   const [entry] = buildNotebook([review], notebook, new Date('2026-12-02T00:06:00+07:00'));
   assert.deepEqual([entry.streak, entry.learned, entry.due], [2, false, false]);
+});
+
+test('FSRS scheduler: a mistake then three spaced right answers reads as learned on another device too', () => {
+  const notebook = emptyNotebook();
+  let review = null;
+  let now = new Date('2026-12-01T09:00:00+07:00');
+  review = engine.recordReviewResult(review, { ...question(), correct: false, now });
+  applyAnswer(notebook, review, now);
+  for (let i = 0; i < 3; i += 1) {
+    // Each answer on the day it falls due.
+    now = new Date(Math.max(Date.parse(review.dueAt), now.getTime() + 3_600_000));
+    review = engine.recordReviewResult(review, { ...question(), correct: true, now });
+    applyAnswer(notebook, review, now);
+  }
+  assert.equal(notebook.items['g1d1:q0'].s, 3);
+  assert.equal(review.fsrs.run, 3);
+  // Another device sees only the synced record and agrees.
+  assert.equal(buildNotebook([review], emptyNotebook(), now)[0].learned, true);
 });

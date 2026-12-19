@@ -1,3 +1,5 @@
+import { cardForReview, clampRetention, reviewCard } from './fsrs.js';
+
 function stripMarks(value) {
   return String(value ?? '')
     .normalize('NFD')
@@ -83,17 +85,52 @@ export function dueCutoff(now = new Date()) {
   return day.getTime();
 }
 
+/** The answer's FSRS grade: an explicit 'easy'/'hard'/'good'/'again', else right → Good, wrong → Again. */
+export function answerGrade(input) {
+  const grade = String(input?.grade || '').toLowerCase();
+  if (!input?.correct) return 'again';
+  return ['hard', 'good', 'easy'].includes(grade) ? grade : 'good';
+}
+
+/**
+ * The previous multiplier scheduler, kept behind the "Lịch ôn FSRS" switch in Cài đặt:
+ * ×2.2 after a right answer (capped at 60 days), 0 after a wrong one, and an early right
+ * answer leaves the schedule alone.
+ */
+function legacySchedule(prior, correct, now) {
+  const priorInterval = Math.max(0, Number(prior.intervalDays) || 0);
+  const priorDue = Date.parse(prior.dueAt);
+  const isEarly = correct && prior.lastResult === 'correct' && priorInterval > 0 && priorDue > dueCutoff(now);
+  const intervalDays = correct ? (isEarly ? priorInterval : priorInterval <= 0 ? 1 : Math.min(60, Math.ceil(Math.min(60, priorInterval) * 2.2))) : 0;
+  return { intervalDays, dueAt: new Date(isEarly ? priorDue : now.getTime() + intervalDays * 86_400_000).toISOString() };
+}
+
+/**
+ * One answer folded into a review record. `input.scheduler` = { fsrs: boolean (default
+ * true), retention: 0.80–0.95 } picks the scheduler; the FSRS card is kept on the record
+ * as `fsrs` and re-derived from the legacy fields whenever it does not belong to the
+ * record's latest answer (an older app version or the old scheduler wrote it last).
+ */
 export function recordReviewResult(previous, input) {
   const now = input.now instanceof Date ? input.now : new Date(input.now || Date.now());
   const prior = input.source === 'lesson-book' && previous?.source !== 'lesson-book' ? {} : previous || {};
+  const correct = Boolean(input.correct);
   const attempts = Math.max(0, Number(prior.attempts) || 0) + 1;
-  const correctAttempts = Math.max(0, Number(prior.correctAttempts) || 0) + (input.correct ? 1 : 0);
-  const lapses = Math.max(0, Number(prior.lapses) || 0) + (input.correct ? 0 : 1);
-  const priorInterval = Math.max(0, Number(prior.intervalDays) || 0);
-  const priorDue = Date.parse(prior.dueAt);
-  const isEarly = input.correct && prior.lastResult === 'correct' && priorInterval > 0 && priorDue > dueCutoff(now);
-  const intervalDays = input.correct ? (isEarly ? priorInterval : priorInterval <= 0 ? 1 : Math.min(60, Math.ceil(priorInterval * 2.2))) : 0;
-  const dueAt = new Date(isEarly ? priorDue : now.getTime() + intervalDays * 86_400_000);
+  const correctAttempts = Math.max(0, Number(prior.correctAttempts) || 0) + (correct ? 1 : 0);
+  const lapses = Math.max(0, Number(prior.lapses) || 0) + (correct ? 0 : 1);
+  const useFsrs = input.scheduler?.fsrs !== false;
+  let schedule;
+  let fsrs = prior.fsrs;
+  if (useFsrs) {
+    const key = String(input.key || prior.key || '');
+    const result = reviewCard(Number(prior.attempts) > 0 ? cardForReview(prior) : null, answerGrade(input), {
+      now, retention: clampRetention(input.scheduler?.retention), previousDueAt: Number(prior.attempts) > 0 ? prior.dueAt : '', fuzzSeed: key,
+    });
+    schedule = { intervalDays: result.intervalDays, dueAt: result.dueAt };
+    fsrs = result.card;
+  } else {
+    schedule = legacySchedule(prior, correct, now);
+  }
   const incomingOptions = Array.isArray(input.options)
     ? input.options.map((option) => String(option ?? '')).filter(Boolean).slice(0, 8)
     : null;
@@ -118,10 +155,14 @@ export function recordReviewResult(previous, input) {
     attempts,
     correctAttempts,
     lapses,
-    intervalDays,
-    lastResult: input.correct ? 'correct' : 'wrong',
+    intervalDays: schedule.intervalDays,
+    lastResult: correct ? 'correct' : 'wrong',
     lastReviewedAt: now.toISOString(),
-    dueAt: dueAt.toISOString(),
+    dueAt: schedule.dueAt,
+    // When this item was due before the answer: the daily load plan (js/review-load.js) tells
+    // a backlog review from today's own. Kept on this device only.
+    prevDueAt: Number(prior.attempts) > 0 && Number.isFinite(Date.parse(prior.dueAt)) ? new Date(Date.parse(prior.dueAt)).toISOString() : '',
+    ...(fsrs ? { fsrs } : {}),
   };
 }
 
