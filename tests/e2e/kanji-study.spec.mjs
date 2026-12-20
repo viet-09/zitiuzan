@@ -3,6 +3,7 @@
 // kanji among look-alikes) and their records, the daily session's "Hán tự" step, the
 // writing pad's modes — at phone and desktop widths, in preview (nothing kept) and offline.
 import { test, expect } from './support/test.mjs';
+import { routeTo } from './support/route.mjs';
 import axeCore from 'axe-core';
 import { readFileSync } from 'node:fs';
 import { buildKanjiIndex } from '../../js/kanji-study.js';
@@ -35,10 +36,7 @@ async function open(page, hash) {
   // a learner reaches it, so its own first focus is not lost to the gate.
   await page.goto('/');
   await dismissGate(page);
-  await page.evaluate((target) => new Promise((resolve) => {
-    window.addEventListener('n2:route-changed', () => resolve(), { once: true });
-    location.hash = target;
-  }), hash);
+  await routeTo(page, hash);
   await page.locator('#app [data-route-heading]').first().waitFor();
 }
 

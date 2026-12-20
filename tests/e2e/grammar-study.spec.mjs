@@ -4,6 +4,7 @@
 // session's "Ngữ pháp" step, the entry points (Ôn tập, a grammar lesson's end card, the quick
 // search) — at phone and desktop widths, in preview (nothing kept) and offline.
 import { test, expect } from './support/test.mjs';
+import { routeTo } from './support/route.mjs';
 import axeCore from 'axe-core';
 import { readFileSync } from 'node:fs';
 import { buildGrammarIndex } from '../../js/grammar-study.js';
@@ -35,10 +36,7 @@ async function open(page, hash) {
   // a learner reaches it, so its own first focus is not lost to the gate.
   await page.goto('/');
   await dismissGate(page);
-  await page.evaluate((target) => new Promise((resolve) => {
-    window.addEventListener('n2:route-changed', () => resolve(), { once: true });
-    location.hash = target;
-  }), hash);
+  await routeTo(page, hash);
   await page.locator('#app [data-route-heading]').first().waitFor();
 }
 

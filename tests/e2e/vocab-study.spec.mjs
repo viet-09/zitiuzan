@@ -5,6 +5,7 @@
 // "Từ vựng" step; the entry points; preview (nothing kept) and offline — at phone and desktop
 // widths. speechSynthesis is a stand-in (tests/e2e/support/speech.mjs) that records utterances.
 import { test, expect } from './support/test.mjs';
+import { routeTo } from './support/route.mjs';
 import { cancels, installFakeSpeech, spoken } from './support/speech.mjs';
 import axeCore from 'axe-core';
 import { readFileSync } from 'node:fs';
@@ -31,19 +32,13 @@ async function open(page, hash) {
   // Within a loaded app a new hash is a route change (the sign-in gate is already gone).
   const loaded = await page.evaluate(() => Boolean(document.querySelector('#app [data-route-heading]')) && !document.querySelector('.auth-modal')).catch(() => false);
   if (loaded) {
-    await page.evaluate((target) => new Promise((resolve) => {
-      window.addEventListener('n2:route-changed', () => resolve(), { once: true });
-      location.hash = target;
-    }), hash);
+    await routeTo(page, hash);
   } else {
     // The sign-in gate takes focus while it is up; the drill under test is opened after it, as
     // a learner reaches it, so its own first focus is not lost to the gate.
     await page.goto('/');
     await dismissGate(page);
-    await page.evaluate((target) => new Promise((resolve) => {
-      window.addEventListener('n2:route-changed', () => resolve(), { once: true });
-      location.hash = target;
-    }), hash);
+    await routeTo(page, hash);
   }
   await page.locator('#app [data-route-heading]').first().waitFor();
 }
