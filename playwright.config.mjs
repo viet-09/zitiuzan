@@ -3,6 +3,9 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
+  // The CI runner's headless browser sometimes dies mid-run; a crashed test gets a fresh
+  // browser. A test that fails every time still fails, and a retried pass is listed as flaky.
+  retries: process.env.CI ? 2 : 0,
   timeout: 45_000,
   expect: { timeout: 10_000 },
   // On CI each failure also lands in the run's annotations, readable without the log.
