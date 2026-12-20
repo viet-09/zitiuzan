@@ -5,7 +5,8 @@ export default defineConfig({
   fullyParallel: false,
   timeout: 45_000,
   expect: { timeout: 10_000 },
-  reporter: [['list']],
+  // On CI each failure also lands in the run's annotations, readable without the log.
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   use: {
     baseURL: 'http://127.0.0.1:4173',
     ...(process.env.CI ? {} : { channel: 'chrome' }),

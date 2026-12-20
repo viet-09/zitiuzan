@@ -31,8 +31,14 @@ async function dismissGate(page) {
 }
 
 async function open(page, hash) {
-  await page.goto(`/${hash}`);
+  // The sign-in gate takes focus while it is up; the drill under test is opened after it, as
+  // a learner reaches it, so its own first focus is not lost to the gate.
+  await page.goto('/');
   await dismissGate(page);
+  await page.evaluate((target) => new Promise((resolve) => {
+    window.addEventListener('n2:route-changed', () => resolve(), { once: true });
+    location.hash = target;
+  }), hash);
   await page.locator('#app [data-route-heading]').first().waitFor();
 }
 
@@ -92,7 +98,7 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
       await expect(trigger).toBeFocused();
       // A word's lesson link opens that lesson on the word.
       await trigger.click();
-      await sheet.locator('.kd-word', { hasText: '開放厳禁' }).getByRole('button').click();
+      await sheet.locator('.kd-word', { hasText: '開放厳禁' }).locator('.kd-word__lesson').click();
       await expect(page).toHaveURL(/#\/lesson\/k1d3$/);
       await expect(page.locator('.kanji-word-list > li:focus')).toContainText('開放厳禁');
     });

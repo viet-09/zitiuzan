@@ -5,6 +5,7 @@
 // rotating handful, so over a few weeks of runs every lesson comes round.
 import { test, expect } from './support/test.mjs';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { prepareContext, sweepLesson } from '../../scripts/lib/lesson-sweep-run.mjs';
 import { allLessons } from '../../scripts/lesson-sweep.mjs';
 
@@ -44,13 +45,13 @@ for (const lessonId of [...FIXED, ...ROTATING]) {
     for (const run of runs) {
       const { issues: found } = await sweepLesson(page, {
         baseURL, lessonId, width: run.width, lessonData: data[lessonId], scanCount: scans[lessonId] || 0,
-        interact: run.interact, viewer: run.viewer, repoRoot: new URL('.', ROOT).pathname,
+        interact: run.interact, viewer: run.viewer, repoRoot: fileURLToPath(ROOT),
       });
       issues.push(...found.map((issue) => ({ ...issue, width: run.width })));
     }
     await page.emulateMedia({ colorScheme: 'dark' });
     const { issues: dark } = await sweepLesson(page, {
-      baseURL, lessonId, width: 360, lessonData: data[lessonId], scanCount: 0, contrast: true, repoRoot: new URL('.', ROOT).pathname,
+      baseURL, lessonId, width: 360, lessonData: data[lessonId], scanCount: 0, contrast: true, repoRoot: fileURLToPath(ROOT),
     });
     issues.push(...dark.map((issue) => ({ ...issue, width: '360 dark' })));
     const unexpected = issues.filter((issue) => !ALLOWED.some((allow) => allow(issue)));

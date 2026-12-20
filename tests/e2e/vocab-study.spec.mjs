@@ -36,8 +36,14 @@ async function open(page, hash) {
       location.hash = target;
     }), hash);
   } else {
-    await page.goto(`/${hash}`);
+    // The sign-in gate takes focus while it is up; the drill under test is opened after it, as
+    // a learner reaches it, so its own first focus is not lost to the gate.
+    await page.goto('/');
     await dismissGate(page);
+    await page.evaluate((target) => new Promise((resolve) => {
+      window.addEventListener('n2:route-changed', () => resolve(), { once: true });
+      location.hash = target;
+    }), hash);
   }
   await page.locator('#app [data-route-heading]').first().waitFor();
 }

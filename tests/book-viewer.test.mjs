@@ -53,7 +53,8 @@ test('book viewer images carry their real pixel size so the strip does not jump 
 test('every book page image in the manifests is WebP with its real size recorded', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
-  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('..', import.meta.url));
   const manifests = fs.readdirSync(path.join(root, 'data/book')).filter((name) => name.endsWith('.images.json'));
   assert.ok(manifests.length >= 5);
   for (const name of manifests) {
