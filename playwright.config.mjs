@@ -3,8 +3,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
-  // The CI runner's headless browser sometimes dies mid-run; a crashed test gets a fresh
-  // browser. A test that fails every time still fails, and a retried pass is listed as flaky.
+  // A browser that dies mid-run on CI gets the test a fresh one. A test that fails every
+  // time still fails, and a retried pass is listed as flaky.
   retries: process.env.CI ? 2 : 0,
   timeout: 45_000,
   expect: { timeout: 10_000 },
@@ -12,7 +12,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   use: {
     baseURL: 'http://127.0.0.1:4173',
-    ...(process.env.CI ? {} : { channel: 'chrome' }),
+    // CI runs the full Chromium in new headless mode, like local Chrome: the separate
+    // headless shell crashed at launch on the runner (SEGV), taking tests down with it.
+    channel: process.env.CI ? 'chromium' : 'chrome',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
