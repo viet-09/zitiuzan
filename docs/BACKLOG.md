@@ -149,3 +149,12 @@
 - Kiểm thử sau code: unit 1172 tests, 1118 pass, 54 skipped, 0 fail; syntax 179/179; validate data pass; version v63; coverage line 64.85%, branch 83.14%, function 63.93%.
 - E2E/trực quan: thêm spec 360/390/768/1440px và lesson nav; chờ CI.
 - Rollback: revert commit v63; không đổi session/FSRS/dữ liệu.
+
+### v64 — Thi thử ít ma sát
+
+- Trạng thái: Đã code; chờ CI/e2e và kiểm tra trực quan.
+- Thay đổi: flag từng câu lưu snapshot theo tài khoản/khôi phục reload; navigator phân biệt chưa làm/đã làm/đã đánh dấu + nhảy câu cần xem; cảnh báo trước nộp/chuyển phần gồm câu chưa làm và đã đánh dấu; Thi thật ẩn furigana không đổi cài đặt; kết quả lọc sai/đánh dấu/sai+đánh dấu.
+- Test đỏ trước: 4/4 fail đúng lý do.
+- Kiểm thử sau code: unit 1176 tests, 1122 pass, 54 skipped, 0 fail; syntax 179/179; validate data pass; version v64; coverage line 64.80%, branch 83.16%, function 63.93%.
+- E2E/trực quan: thêm spec flag/navigator 360/390/768/1440px; chờ CI.
+- Rollback: revert v64; flag local optional, không đổi chấm/sitting.

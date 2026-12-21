@@ -57,6 +57,11 @@ function cleanSectionMs(value) {
 }
 
 /** Practice checks kept with the sitting: [key, { c: right?, i: right option }] — the learner's own, after each check. */
+function cleanFlags(value) {
+  const source = value instanceof Set ? [...value] : Array.isArray(value) ? value : [];
+  return [...new Set(source.filter((key) => typeof key === 'string' && key.length <= 120))].slice(0, MAX_ANSWERS);
+}
+
 function cleanChecks(value) {
   if (!Array.isArray(value)) return [];
   return value.filter((entry) => Array.isArray(entry) && typeof entry[0] === 'string' && entry[1] && typeof entry[1] === 'object'
@@ -108,7 +113,8 @@ export function toSessionSnapshot(state) {
   const answers = state.answers instanceof Map
     ? [...state.answers.entries()]
     : Array.isArray(state.answers) ? state.answers : [];
-  if (!answers.length && !state.submitPending) return null;
+  const flags = cleanFlags(state.flags);
+  if (!answers.length && !flags.length && !state.submitPending) return null;
   return {
     // A snapshot with no owner is nobody's: it can be resumed by whoever
     // signs in next. When the account is unknown the snapshot is dropped
@@ -120,6 +126,7 @@ export function toSessionSnapshot(state) {
     phaseDeadline: Number(state.phaseDeadline) || 0,
     activeSectionId: String(state.activeSectionId || ''),
     answers: answers.slice(0, MAX_ANSWERS),
+    ...(flags.length ? { flags } : {}),
     audioPartIndex: Math.max(0, Number(state.audioPartIndex) || 0),
     // v57: practice mode keeps its own clock per phase (it stops while paused or away),
     // the checks it showed, and both modes the time spent per section.
@@ -155,7 +162,8 @@ export function readExamSession(userId = ownerId, storage = defaultStorage()) {
     const parsed = JSON.parse(raw || 'null');
     if (!parsed || typeof parsed !== 'object') return null;
     if (!parsed.level || !parsed.sitting) return null;
-    if (!Array.isArray(parsed.answers) || (!parsed.answers.length && !parsed.submitPending)) return null;
+    if (!Array.isArray(parsed.answers) || (!parsed.answers.length && !cleanFlags(parsed.flags).length && !parsed.submitPending)) return null;
+    parsed.flags = cleanFlags(parsed.flags);
     // A snapshot belongs to the account it names, and to no one else. With no
     // signed-in account there is nobody to attribute it to, so it is not
     // offered at all.

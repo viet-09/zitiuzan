@@ -145,7 +145,7 @@ function optionList(question, userAnswer, correctAnswer) {
   }).join('')}</ol>`;
 }
 
-function wrongItem(row, content) {
+function wrongItem(row, content, flagged = false) {
   const id = parseQuestionId(row.question_id);
   const found = id && content ? findExamQuestion(content, id.section, id.part, id.number) : null;
   const prompt = String(found?.question?.prompt ?? '').trim();
@@ -154,7 +154,7 @@ function wrongItem(row, content) {
   const where = id ? `${SECTION_LABEL_JA[id.section] || id.section} ${id.part} · câu ${id.number}` : String(row.question_id ?? '');
   return `
     <article class="exam-review-item">
-      <div class="exam-review-id" lang="ja">${esc(where)}</div>
+      <div class="exam-review-id" lang="ja">${flagged ? '⚑ ' : ''}${esc(where)}${flagged ? ' · đã đánh dấu' : ''}</div>
       ${prompt ? `<p class="exam-review-prompt" lang="ja">${renderFurigana(prompt)}</p>` : found?.question?.audioOnly ? '<p class="exam-review-prompt">🎧 Câu nghe không in trên đề.</p>' : ''}
       ${options ? `${options}<p class="exam-answer-legend">✓ đáp án đúng · ✗ bạn chọn</p>` : `
       <div class="correction-original">Bạn chọn: <span lang="ja">${esc(row.user_answer)}</span></div>
@@ -164,10 +164,17 @@ function wrongItem(row, content) {
     </article>`;
 }
 
-function reviewList(review, content) {
-  const rows = (review?.detailed_review || []).filter((row) => row && !row.is_correct);
+function reviewList(review, content, flaggedKeys = [], resultFilter = 'wrong') {
+  const flagged = new Set(flaggedKeys);
+  const keyOf = (row) => { const id = parseQuestionId(row.question_id); return id ? `${id.section}:${id.part}:${id.number}` : String(row.question_id || ''); };
+  const all = (review?.detailed_review || []).filter(Boolean);
+  const rows = resultFilter === 'flagged'
+    ? all.filter((row) => flagged.has(keyOf(row)))
+    : resultFilter === 'wrong-flagged'
+      ? all.filter((row) => !row.is_correct && flagged.has(keyOf(row)))
+      : all.filter((row) => !row.is_correct);
   const wrong = rows.filter(rowAnswered);
-  const blank = rows.filter((row) => !rowAnswered(row));
+  const blank = resultFilter === 'wrong' ? rows.filter((row) => !rowAnswered(row)) : [];
   if (!rows.length) return '<p class="dash-empty-state">🎉 Làm đúng hết! Không có câu nào cần xem lại.</p>';
   const blankHtml = blank.length ? `
     <details class="exam-blank">
@@ -178,7 +185,7 @@ function reviewList(review, content) {
         return `<li lang="ja">${esc(id ? `${SECTION_LABEL_JA[id.section] || id.section} ${id.part} · ${id.number}` : row.question_id)}</li>`;
       }).join('')}</ul>
     </details>` : '';
-  return `${wrong.length ? wrongGroups(wrong, content) : '<p class="dash-empty-state">Không có câu nào trả lời sai.</p>'}${blankHtml}`;
+  return `${wrong.length ? wrongGroups(wrong, content, flagged, keyOf) : '<p class="dash-empty-state">Không có câu nào trong bộ lọc này.</p>'}${blankHtml}`;
 }
 
 /** v58: more wrong answers than this come grouped by section, the first group open. */
@@ -189,8 +196,8 @@ export const WRONG_GROUP_AFTER = 8;
  * with 50 wrong answers was a page 18 000 px long) come in one group per section, the first
  * open and the others one tap away.
  */
-function wrongGroups(wrong, content) {
-  if (wrong.length <= WRONG_GROUP_AFTER) return wrong.map((row) => wrongItem(row, content)).join('');
+function wrongGroups(wrong, content, flagged = new Set(), keyOf = () => '') {
+  if (wrong.length <= WRONG_GROUP_AFTER) return wrong.map((row) => wrongItem(row, content, flagged.has(keyOf(row)))).join('');
   const groups = new Map();
   for (const row of wrong) {
     const section = parseQuestionId(row.question_id)?.section || '';
@@ -200,7 +207,7 @@ function wrongGroups(wrong, content) {
   return [...groups.entries()].map(([section, rows], index) => `
     <details class="exam-review-group"${index === 0 ? ' open' : ''}>
       <summary><span lang="ja">${esc(SECTION_LABEL_JA[section] || section || 'Khác')}</span> · ${rows.length} câu sai</summary>
-      ${rows.map((row) => wrongItem(row, content)).join('')}
+      ${rows.map((row) => wrongItem(row, content, flagged.has(keyOf(row)))).join('')}
     </details>`).join('');
 }
 
@@ -236,7 +243,7 @@ export function renderLikelihood(history, { reviews = [], now = new Date(), head
  * @param {{ review: object, content?: object|null, meta: { level: string, sitting: string, mode?: string },
  *   history?: object[], reviews?: object[], ui?: object, now?: Date }} input
  */
-export function renderResults({ review, content = null, meta, history = [], reviews = [], ui = {}, now = new Date() }) {
+export function renderResults({ review, content = null, meta, history = [], reviews = [], ui = {}, now = new Date(), flaggedKeys = [], resultFilter = 'wrong' }) {
   const { estimate, source } = reviewEstimate(review);
   const verdict = verdictText(estimate);
   const breakdown = mondaiBreakdown(review?.detailed_review);
@@ -276,7 +283,10 @@ export function renderResults({ review, content = null, meta, history = [], revi
       ${tags}
       <section class="exam-review-section" aria-labelledby="exam-review-title">
         <h3 class="subheading" id="exam-review-title">Xem lại câu sai</h3>
-        <div class="exam-review-list">${reviewList(review, content)}</div>
+        <div class="exam-result-filters" role="group" aria-label="Lọc câu xem lại">
+          ${[['wrong','Tất cả câu sai'],['flagged','Đã đánh dấu'],['wrong-flagged','Sai và đã đánh dấu']].map(([value,label]) => `<button type="button" class="study-btn${resultFilter === value ? ' is-active' : ''}" data-result-filter="${value}" aria-pressed="${resultFilter === value}">${label}</button>`).join('')}
+        </div>
+        <div class="exam-review-list">${reviewList(review, content, flaggedKeys, resultFilter)}</div>
       </section>
       <div class="exam-results__progress">
         ${renderExamProgress(history, { headingId: 'exam-results-progress' })}
