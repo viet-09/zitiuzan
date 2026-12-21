@@ -168,3 +168,13 @@
 - E2E/trực quan: thêm spec panel tải audio; chờ CI.
 - Chưa kiểm chứng: CORS/quota/eviction iOS/Android thật, dung lượng file production.
 - Rollback: revert v65; cache audio tách khỏi dữ liệu học.
+
+### v66 — Chất lượng nội dung và tìm kiếm
+
+- Trạng thái: Đã code; chờ CI/e2e và kiểm tra trực quan.
+- Thay đổi: tìm giáo trình chấm theo biên từ (nguyên từ > đầu từ > chứa trong từ), từ Latin ngắn không khớp giữa từ khác; copy “kết quả phù hợp nhất”; tra cứu nhanh hiện mục đến hạn/từng sai trong bài; audit nội dung đếm furigana hỏng, gloss Anh còn CJK, gloss Việt trống/chưa dịch.
+- Số liệu audit sau sửa: furigana hỏng 0 ở cả 5 kỹ năng; gloss Việt trống/chưa dịch 0; tùy chọn trùng 0; gloss Anh còn CJK còn 3 ở Hán tự (đồng nghĩa tiếng Nhật trong ngoặc, hợp lệ). Đã sửa 7 gloss Anh rõ ràng (tên địa danh/người/thuyền, tham chiếu mục, “to be fired”, hai nghĩa ngữ pháp).
+- Test đỏ trước: 4/4 fail đúng lý do.
+- Kiểm thử sau code: unit 1183 tests, 1129 pass, 54 skipped, 0 fail; syntax 180/180; validate data pass; version v66; coverage line 64.90%, branch 83.03%, function 64.02%.
+- E2E/trực quan: thêm spec copy tìm kiếm; chờ CI.
+- Rollback: revert v66; không đổi đáp án/card identity/dữ liệu học.

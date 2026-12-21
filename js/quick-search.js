@@ -8,7 +8,7 @@
 // service worker once fetched); reading and listening are never needed here.
 
 import { findLesson, getBookContent, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=65';
+import { ensureLessonContent } from './book-content.js?v=66';
 import { hanVietOf, loadHanViet, formatHanViet } from './kanji-hanviet.js';
 import { formatKanjiReading, splitKanjiReadings } from './kanji-readings.js';
 import { renderFurigana } from './furigana.js';
@@ -17,6 +17,8 @@ import { navigate } from './router.js';
 import { buildItemIndex, searchItems } from './search-index.js';
 import { readLearningPrefs, updateLearningPrefs } from './learning-prefs.js';
 import { speakButton, spokenWord } from './speech.js';
+import { learningState } from './learning-state.js';
+import { dueCutoff } from './learning-engine.js';
 
 const CATEGORIES = Object.freeze([
   { id: 'kanji', label: 'Hán tự' },
@@ -133,6 +135,18 @@ function readingMarkup(item) {
   return reading && reading !== plainJp ? `<span class="learn-result__kana">${escapeHtml(reading)}</span>` : '';
 }
 
+function learningContext(item) {
+  try {
+    const reviews = learningState.getReviews().filter((review) => review.lessonId === item.lessonId);
+    const due = reviews.filter((review) => Date.parse(review.dueAt) <= dueCutoff(new Date())).length;
+    const wrong = reviews.filter((review) => (Number(review.lapses) || 0) > 0 || review.lastResult === 'wrong').length;
+    const parts = [];
+    if (due) parts.push(`${due} mục đến hạn trong bài`);
+    if (wrong) parts.push(`${wrong} mục từng sai trong bài`);
+    return parts.length ? `<span class="learn-result__context">${escapeHtml(parts.join(' · '))}</span>` : '';
+  } catch { return ''; }
+}
+
 function resultMarkup(item, position, selected) {
   const meaning = item.meaning || (item.meaningEn ? `EN · ${item.meaningEn}` : '');
   const split = item.type === 'word' ? splitHeadword(item.jp, item.reading) : null;
@@ -149,6 +163,7 @@ function resultMarkup(item, position, selected) {
       <span class="learn-result__reading" lang="ja">${readingMarkup(item)}</span>
       ${alternatives}
       ${meaning ? `<span class="learn-result__meaning"${item.meaning ? '' : ' lang="en"'}>${escapeHtml(meaning)}</span>` : ''}
+      ${learningContext(item)}
       <span class="learn-result__where">${item.type === 'kanji' ? '<span class="learn-result__detail">Chi tiết chữ</span> · ' : ''}${escapeHtml(lessonPlace(item))}${item.alsoIn.length ? ` · và ${item.alsoIn.length} bài khác` : ''}</span>
     </li>`;
 }

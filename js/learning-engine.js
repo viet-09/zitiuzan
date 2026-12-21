@@ -60,16 +60,33 @@ export function buildSearchIndex(data, getContent = () => null) {
   });
 }
 
+/** Token-aware term score: exact token > token prefix > substring; short Latin terms never match mid-word. */
+export function searchTermScore(text, term) {
+  const haystack = String(text || '');
+  const needle = String(term || '');
+  if (!haystack || !needle) return 0;
+  const tokens = haystack.split(' ').filter(Boolean);
+  if (tokens.includes(needle)) return 4;
+  if (tokens.some((token) => token.startsWith(needle))) return 3;
+  if (/^[a-z0-9]+$/.test(needle) && needle.length <= 2) return 0;
+  return haystack.includes(needle) ? 1 : 0;
+}
+
+export function searchTermMatches(text, term) {
+  return searchTermScore(text, term) > 0;
+}
+
 export function searchCurriculum(index, query, limit = 30) {
   const normalized = normalizeSearchText(query);
   if (!normalized) return [];
   const terms = normalized.split(' ').filter(Boolean);
   return (index || [])
     .map((item) => {
-      const matches = terms.filter((term) => item.searchText.includes(term)).length;
       const titleText = normalizeSearchText(`${item.title} ${item.titleEn}`);
-      const titleMatches = terms.filter((term) => titleText.includes(term)).length;
-      return { item, score: matches + titleMatches * 2 };
+      const score = terms.reduce((sum, term) => sum
+        + searchTermScore(item.searchText, term)
+        + searchTermScore(titleText, term) * 2, 0);
+      return { item, score };
     })
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || a.item.lessonId.localeCompare(b.item.lessonId))
