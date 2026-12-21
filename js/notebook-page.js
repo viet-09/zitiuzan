@@ -7,7 +7,7 @@
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=73';
+import { ensureLessonContent } from './book-content.js?v=74';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -15,7 +15,7 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=73';
+import { recordPetMemory } from './pet.js?v=74';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { focusFromReview, mistakeFromEntry, openTutorSheet } from './tutor-context.js';
@@ -217,6 +217,7 @@ function listMarkup(view) {
           <a class="complete-modal-btn" href="#/session">Bắt đầu phiên học</a>
           <a class="study-btn" href="#/curriculum">Xem giáo trình</a>
         </div>
+        <div data-mined></div>
         ${aiPracticeSection()}
       </section>`;
   }
@@ -263,7 +264,8 @@ function listMarkup(view) {
       <p class="sr-only" role="status" aria-live="polite" data-nb-live></p>
       ${shown.length ? groupsMarkup(shown, view.limit) : `<p class="notebook__none">${view.status === 'learned' ? 'Chưa có câu nào đã thuộc ở mục này.' : 'Không còn câu nào đang sửa ở mục này.'}</p>`}
       ${shown.length > view.limit ? `<button type="button" class="study-btn notebook__more" data-nb-more>Xem thêm ${Math.min(PAGE_SIZE, shown.length - view.limit)} câu (còn ${shown.length - view.limit})</button>` : ''}
-      ${aiPracticeSection()}
+      <div data-mined></div>
+        ${aiPracticeSection()}
     </section>`;
 }
 
@@ -539,6 +541,8 @@ export function renderNotebook(root, param = '') {
     if (!drill) root.innerHTML = listMarkup(view);
     else root.innerHTML = drill.finished ? resultBody() : drillBody();
     hydrateLessonAudio(root);
+    const mined = root.querySelector('[data-mined]');
+    if (mined) void import('./sentence-mining.js').then((m) => { if (mined.isConnected) m.mountMinedPanel(mined); }).catch(() => {});
   };
 
   /** Repainting drops focus: hand it to the next control. */

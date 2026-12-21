@@ -248,6 +248,15 @@
 - Test đỏ trước: module chưa tồn tại. Sau code: check 1.250 test/1.196 pass/54 skipped (một lần treo flaky `exam-session` 0% CPU như v70, chạy riêng và lại toàn bộ đều xanh); e2e fake backend `shadowing-session-v73` 4/4 (360/390/768/1440: ẩn/hiện lời thoại, tốc độ, tự đánh giá, reload tiếp tục, không tràn, nút ≥44px).
 - Chưa kiểm chứng: micro/Safari standalone thiết bị thật; đoạn câu là ước lượng theo timings sẵn có. Rollback: revert v73, shadowing cũ và bản ghi nguyên vẹn.
 
+### v74 — Sentence mining giữ ngữ cảnh (local, tách FSRS)
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V74_SPEC.md`.
+- Quyết định dữ liệu: **không migration, không nhét vào FSRS giáo trình** (khóa ôn gắn câu in sẵn + sync server + readiness). Kho riêng `n2_mined_sentences_v1` local account-scoped, identity hash xác định `mined:<hash>` theo kind/bài/câu/từ nên lưu lại hay import v75 không nhân đôi và không reset lịch; UI nói rõ chưa đồng bộ PC↔điện thoại.
+- Thay đổi: lưu câu lời thoại (câu gốc furigana, bài, track, id câu, đoạn ước lượng), lưu từ từ popover (từ + cách đọc + câu), lưu câu cạnh đoạn văn đọc hiểu; không bịa nghĩa khi nguồn không có. Giới hạn 500 thẻ/câu 300 ký tự, đầy thì báo không tự xóa. “Câu đã lưu” trong Sổ lỗi sai: danh sách, mở bài gốc, nghe đoạn audio bài học, xóa + hoàn tác, ôn riêng (chưa nhớ → mai, đã nhớ → nhân đôi từ 3, trần 30 ngày) không ghi FSRS/notebook/activity/readiness.
+- Ngân sách không nới: module optional; hai atlas pet trong shell mã hóa lại từ PNG master q90→q86 (alpha vẫn lossless, PSNR pixel nhìn thấy 30,8/35,8 dB, so cạnh nhau kích thước đầy đủ không thấy khác, sprite hiện ≤121 CSS px; `scripts/convert-pet-images.py` ghi rõ) −36.518 byte. Core 2.426.415/2.450.000, toàn shell 2.924.257/2.950.000.
+- Test đỏ trước: module chưa tồn tại. Sau code: check 1.253/1.199/54; e2e fake backend `sentence-mining-v74` 4/4 (360/390/768/1440: lưu không trùng, nút bài đọc, ôn + snapshot FSRS/notebook/activity không đổi, xóa/hoàn tác, không tràn).
+- Chưa kiểm chứng: thiết bị thật; đồng bộ thẻ mined cần spec migration riêng nếu làm sau. Rollback: revert v74, mất thẻ local, dữ liệu khác nguyên vẹn.
+
 ### v70–v72 — Nhật ký bằng chứng cụm
 
 - Commit local trên `codex/v67-v76-upgrades`: v70 `d59befd`, v71 `ab54475`, v72 (commit này). Chưa push/PR/merge/deploy; không sửa workflows, không migration/Edge Function, không nới ngân sách, không xóa test.

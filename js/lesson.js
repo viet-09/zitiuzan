@@ -34,12 +34,12 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=73';
-import { openKanjiSheet } from './kanji-sheet.js?v=73';
-import { announceLessonCompleted } from './pet.js?v=73';
+import { openKanjiWritingPad } from './kanji-writing.js?v=74';
+import { openKanjiSheet } from './kanji-sheet.js?v=74';
+import { announceLessonCompleted } from './pet.js?v=74';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=73';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=74';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 import { speakButton, spokenWord, stopSpeech } from './speech.js';
 import { escapeHtml } from './html.js';
@@ -799,6 +799,7 @@ export function renderLesson(root, id) {
     updateLessonProgress(root.querySelector('.lesson-page'));
     bindTableScroll(root);
     hydrateLessonAudio(root);
+    if (found.category.id === 'reading') void import('./sentence-mining.js').then((m) => m.enhanceMining(root, { lessonId: id })).catch(() => {});
     void hydrateHanViet(root);
     if (bookContent) {
       const items = buildKnowledgeItems(id, found.category.id, bookContent, (index) => getVietnameseExplanation(id, index));

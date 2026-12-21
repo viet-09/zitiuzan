@@ -18,7 +18,7 @@ import {
 import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor, popoverMarkup } from './transcript-tools.js';
 import { getBookContent, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=73';
+import { ensureLessonContent } from './book-content.js?v=74';
 import { renderFurigana } from './furigana.js';
 import { getCurrentRoute, ROUTE_CHANGED_EVENT } from './router.js';
 import { renderAudioTrack } from './quiz-items.js';
@@ -346,6 +346,7 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
           <button type="button" class="lp-icon" data-lp-seek="${escapeHtml(line.id)}" aria-label="Nghe từ câu ${position + 1} (ước lượng)" title="Nghe từ câu này (ước lượng)"><span aria-hidden="true">▶</span></button>
           <button type="button" class="lp-icon" data-lp-dictate="${escapeHtml(line.id)}" aria-label="Chép câu ${position + 1}" title="Chép câu này"><span aria-hidden="true">✎</span></button>
           <button type="button" class="lp-flag${state === 'active' ? ' is-on' : ''}" data-lp-flag="${escapeHtml(line.id)}" aria-pressed="${state === 'active'}" aria-label="Câu ${position + 1} nghe khó"><span aria-hidden="true">⚑</span><span class="lp-flag__text"> Nghe khó</span></button>
+          <button type="button" class="lp-flag" data-lp-mine="${escapeHtml(line.id)}" aria-label="Lưu câu ${position + 1} để ôn lại"><span aria-hidden="true">＋</span><span class="lp-flag__text"> Lưu câu</span></button>
         </div>
       </li>`;
   };
@@ -438,6 +439,24 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
     }
     const dictate = target.closest('[data-lp-dictate]');
     if (dictate) return onDictate(dictate.dataset.lpDictate);
+    const mine = target.closest('[data-lp-mine], [data-lp-mine-word]');
+    if (mine) {
+      const lineId = mine.dataset.lpMine || popover?.trigger?.closest('[data-lp-line-id]')?.dataset.lpLineId;
+      const line = lines.find((entry) => entry.id === lineId);
+      if (!line) return undefined;
+      const word = mine.hasAttribute('data-lp-mine-word') ? popover?.trigger : null;
+      const bounds = estimateBounds(line, audio?.duration, { timing: trackTiming(track) });
+      void import('./sentence-mining.js').then(({ minedStore, minedMessage }) => {
+        const { status } = minedStore.add({
+          kind: word ? 'word' : 'sentence', text: line.text, word: word?.dataset.lpWord || '',
+          reading: word?.dataset.lpReading || '', lessonId, categoryId: 'listening', track,
+          lineId: line.id, bounds: bounds ? [bounds.a, bounds.b] : null,
+        });
+        announce(minedMessage(status));
+        if (!word && (status === 'added' || status === 'duplicate')) mine.querySelector('.lp-flag__text').textContent = ' Đã lưu ✓';
+      }).catch(() => announce('Không mở được kho câu đã lưu. Kiểm tra mạng rồi thử lại.'));
+      return undefined;
+    }
     const flag = target.closest('[data-lp-flag]');
     if (flag) {
       const line = lines.find((entry) => entry.id === flag.dataset.lpFlag);

@@ -11,7 +11,7 @@
 // Also the 3-minute "Ngữ pháp" step of the daily session (mountGrammarStep).
 
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=73';
+import { ensureLessonContent } from './book-content.js?v=74';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';

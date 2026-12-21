@@ -70,6 +70,7 @@ export function popoverMarkup({ word, reading, explain = false, id = 'lp-pop' })
       </div>
       <div class="lp-pop__actions">
         <button type="button" class="study-btn" data-lp-lookup="${escapeHtml(word)}">Tra trong sách</button>
+        <button type="button" class="study-btn" data-lp-mine-word>Lưu từ này</button>
         ${explain ? `<button type="button" class="study-btn" data-action="explain-word" data-word="${escapeHtml(word)}" data-reading="${escapeHtml(showReading ? reading : '')}">Giải thích (AI)</button>` : ''}
       </div>
     </div>`;
