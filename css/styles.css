@@ -3625,7 +3625,7 @@ body.modal-open { overflow: hidden; }
     letter-spacing: .06em;
 }
 .lesson-local-nav a,
-.lesson-local-nav button { min-height: 36px; display: inline-flex; align-items: center; padding: 7px 10px; border: 0; background: transparent; color: var(--text-primary); text-decoration: none; cursor: pointer; }
+.lesson-local-nav button { min-height: 44px; display: inline-flex; align-items: center; padding: 7px 10px; border: 0; background: transparent; color: var(--text-primary); text-decoration: none; cursor: pointer; }
 .lesson-local-nav a:hover,
 .lesson-local-nav button:hover { color: var(--accent-red); }
 .lesson-local-progress { display: grid; grid-template-columns: auto 72px; align-items: center; gap: 8px; margin-left: auto; white-space: nowrap; }
@@ -5249,3 +5249,8 @@ body.modal-open { overflow: hidden; }
 .achievements__more > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--text-secondary); font: 700 .85rem/1.3 var(--font-sans); }
 .achievements__more > summary:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
 .achievements__more[open] > summary { margin-bottom: 6px; }
+
+.today-guidance { margin-top: 12px; color: var(--text-muted); font-size: .9rem; line-height: 1.55; }
+.today-guidance strong { color: var(--text-primary); }
+.today-forecast { margin-top: 4px; color: var(--text-muted); font: 600 .78rem/1.5 var(--font-sans); }
+.lesson-local-nav button[aria-current="true"] { color: var(--accent-red); box-shadow: inset 0 -2px 0 var(--accent-red); }

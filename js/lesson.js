@@ -34,12 +34,12 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=62';
-import { openKanjiSheet } from './kanji-sheet.js?v=62';
-import { announceLessonCompleted } from './pet.js?v=62';
+import { openKanjiWritingPad } from './kanji-writing.js?v=63';
+import { openKanjiSheet } from './kanji-sheet.js?v=63';
+import { announceLessonCompleted } from './pet.js?v=63';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=62';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=63';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 import { speakButton, spokenWord, stopSpeech } from './speech.js';
 
@@ -689,7 +689,8 @@ function updateLessonProgress(scope) {
   const answered = questions.filter((question) => question.classList.contains('is-answered')).length;
   const output = scope.querySelector('[data-lesson-progress-text]');
   const progress = scope.querySelector('[data-lesson-progress]');
-  if (output) output.textContent = `${answered}/${questions.length} câu`;
+  const remaining = Math.max(0, questions.length - answered);
+  if (output) output.textContent = questions.length ? `${answered}/${questions.length} câu · còn ${remaining} câu` : '0/0 câu';
   if (progress) {
     progress.max = Math.max(1, questions.length);
     progress.value = answered;
@@ -703,6 +704,7 @@ function updateLessonProgress(scope) {
     link.hidden = !block;
     link.disabled = !block;
   }
+  updateLessonNavCurrent(scope);
 }
 
 /**
@@ -713,6 +715,20 @@ function updateLessonProgress(scope) {
  * to parse it as a route and falls back to the dashboard. Clicking "Luyện tập"
  * therefore threw the learner out of the lesson entirely.
  */
+function updateLessonNavCurrent(scope) {
+  const buttons = [...(scope?.querySelectorAll('.lesson-local-nav [data-target]') || [])];
+  if (!buttons.length || typeof window === 'undefined') return;
+  let current = buttons[0];
+  for (const button of buttons) {
+    const target = scope.querySelector(`#${CSS.escape(button.dataset.target || '')}`);
+    if (target && !target.hidden && target.getBoundingClientRect().top <= 120) current = button;
+  }
+  for (const button of buttons) {
+    if (button === current) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
+}
+
 function jumpToSection(scope, targetId) {
   const target = scope?.querySelector(`#${CSS.escape(String(targetId || ''))}`);
   if (!target) return;
@@ -1196,8 +1212,10 @@ export function renderLesson(root, id) {
     });
   };
 
+  const onScroll = () => updateLessonNavCurrent(root.querySelector('.lesson-page'));
   root.addEventListener('click', onClick);
   root.addEventListener('keydown', handleQuizKeydown);
+  window.addEventListener('scroll', onScroll, { passive: true });
 
   // The book payload is fetched per category on demand (see js/book-content.js),
   // so the first paint may not have this lesson's body yet. lessons.json carries
@@ -1221,6 +1239,7 @@ export function renderLesson(root, id) {
 
   return {
     cleanup() {
+      window.removeEventListener('scroll', onScroll);
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', handleQuizKeydown);
       closePopup();

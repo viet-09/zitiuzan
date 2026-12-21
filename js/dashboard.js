@@ -13,11 +13,12 @@ import {
 } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=62';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=63';
 import { toggleLessonCompletion } from './completion.js';
 import {
   buildDailyPlan,
   buildNextBestAction,
+  buildTodayGuidance,
   buildMiniTest,
   buildSearchIndex,
   buildWeaknessProfile,
@@ -32,7 +33,7 @@ import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
 import { currentUser } from './supabase.js';
 import { pushProfile } from './sync.js';
-import { ensureAllBookContent } from './book-content.js?v=62';
+import { ensureAllBookContent } from './book-content.js?v=63';
 import { buildStudySession, sessionStore } from './study-session.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
 import { renderOnboarding } from './onboarding.js';
@@ -43,6 +44,7 @@ import { currentStreakView } from './streak-view.js';
 import { streakStatMarkup } from './streak.js';
 import { isPreview } from './preview-mode.js';
 import { installAchievementWatch } from './achievement-watch.js';
+import { plannedForecast } from './review-load.js';
 
 installResumeTracking();
 // v59: achievements are checked after study, in a module loaded only then.
@@ -280,6 +282,12 @@ function renderLearningHub(data) {
   const weaknessProfile = buildWeaknessProfile(reviews, { limit: 3 });
   const miniTest = buildMiniTest(reviews, { limit: 5, includeRetention: true });
   const nextAction = buildNextBestAction({ plan, weaknessProfile, miniTest });
+  const guidance = buildTodayGuidance({
+    dueCount: dueReviews.length,
+    repeatedMistakes: weaknessProfile.top.filter((item) => (Number(item.lapses) || 0) > 1).length,
+    weakestCategory: weaknessProfile.top[0]?.categoryId || readiness.weakestCategory || '',
+    forecast: plannedForecast(reviews, { settings: settings.scheduler }),
+  });
   const bookmarks = learningState.getBookmarks().map((lessonId) => {
     const found = findLesson(lessonId);
     return found ? { type: 'bookmark', lessonId, categoryId: found.category.id, title: found.lesson.title } : null;
@@ -331,6 +339,8 @@ function renderLearningHub(data) {
             <h3>${sessionSteps.length ? (activeSession ? 'Tiếp tục phiên học' : 'Sẵn sàng cho hôm nay') : 'Đã hết việc cho hôm nay'}</h3>
             ${examGuidance(readiness) ? `<p class="learning-guidance">${escapeHtml(examGuidance(readiness))}</p>` : ''}
             ${sessionSteps.length ? `<ol class="session-preview">${sessionSteps.map((step, index) => `<li class="${activeSession && index < activeSession.stepIndex ? 'is-done' : ''}">${stepLabel(step)}</li>`).join('')}</ol>` : `<p>${escapeHtml(nextAction.reason)}</p>`}
+            <p class="today-guidance"><strong>Vì sao bước này?</strong> ${escapeHtml(guidance.reason)} ${escapeHtml(guidance.advice)}</p>
+            <p class="today-forecast" data-today-forecast>${escapeHtml(guidance.forecastText)}</p>
             <details class="session-settings"${dashboardState.sessionSettingsOpen ? ' open' : ''}>
               <summary><span>Phiên <strong data-session-length>${escapeHtml(sessionLength)}</strong> · Ưu tiên <strong>${escapeHtml(focusLabel)}</strong></span><span class="session-settings__change">Đổi</span></summary>
               <div class="study-preferences">
@@ -392,7 +402,7 @@ function renderLearningHub(data) {
     </details>`}
   `;
   window.dispatchEvent(new CustomEvent(PET_CONTEXT_EVENT, {
-    detail: { dailyPlan: plan, weaknessProfile, miniTest, readiness, reviews },
+    detail: { dailyPlan: plan, weaknessProfile, miniTest, readiness, reviews, guidance },
   }));
   bindLearningHub(data, hub);
 }

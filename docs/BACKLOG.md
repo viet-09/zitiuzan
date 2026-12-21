@@ -140,3 +140,12 @@
 - E2E/trực quan: thêm spec focus tìm kiếm; chưa chạy local vì Chromium chưa tải được, chờ CI.
 - Chưa kiểm chứng: OAuth iOS standalone và hành vi tiết kiệm dữ liệu trên thiết bị thật.
 - Rollback: revert commit v62; không migration/dữ liệu mới.
+
+### v63 — Một bước học tiếp theo, nói rõ vì sao
+
+- Trạng thái: Đã code; chờ CI/e2e và kiểm tra trực quan.
+- Thay đổi: `buildTodayGuidance` tổng hợp đến hạn/lỗi lặp lại/kỹ năng yếu/dự báo; dashboard luôn hiện “Vì sao bước này?” và dự báo hôm nay/ngày mai/7 ngày; pet dùng cùng lý do; mục lục bài có `aria-current`, tiến độ còn lại và nút chạm 44px.
+- Test đỏ trước: guidance/dashboard/pet/lesson nav chưa tồn tại.
+- Kiểm thử sau code: unit 1172 tests, 1118 pass, 54 skipped, 0 fail; syntax 179/179; validate data pass; version v63; coverage line 64.85%, branch 83.14%, function 63.93%.
+- E2E/trực quan: thêm spec 360/390/768/1440px và lesson nav; chờ CI.
+- Rollback: revert commit v63; không đổi session/FSRS/dữ liệu.

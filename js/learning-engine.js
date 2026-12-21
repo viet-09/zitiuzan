@@ -489,6 +489,38 @@ export function buildNextBestAction({ plan = [], weaknessProfile = {}, miniTest 
   };
 }
 
+/** One calm explanation for today's next step, from evidence the engine already has. */
+export function buildTodayGuidance({ dueCount = 0, repeatedMistakes = 0, weakestCategory = '', forecast = [] } = {}) {
+  const clean = (value) => Math.max(0, Math.floor(Number(value) || 0));
+  const due = clean(dueCount);
+  const repeated = clean(repeatedMistakes);
+  const counts = (Array.isArray(forecast) ? forecast : []).map((day) => clean(day?.count));
+  const tomorrow = counts[1] || 0;
+  const week = counts.slice(0, 7).reduce((sum, count) => sum + count, 0);
+  const labels = { kanji: 'hán tự', vocabulary: 'từ vựng', grammar: 'ngữ pháp', reading: 'đọc hiểu', listening: 'nghe hiểu' };
+  const weakest = labels[weakestCategory] || '';
+  const parts = [];
+  if (due) parts.push(`${due} mục đến hạn`);
+  if (repeated) parts.push(`${repeated} lỗi lặp lại`);
+  if (weakest && (due || repeated)) parts.push(`yếu nhất ở ${weakest}`);
+  const priority = due || repeated ? 'review' : 'new-lesson';
+  return {
+    priority,
+    dueCount: due,
+    repeatedMistakes: repeated,
+    weakestCategory: weakestCategory || '',
+    tomorrow,
+    week,
+    reason: parts.length ? `Ưu tiên ôn vì có ${parts.join(', ')}.` : 'Không có mục ôn đang chờ, nên bước tiếp theo là bài mới trong lộ trình.',
+    forecastText: `Hôm nay ${counts[0] || due} mục · Ngày mai ${tomorrow} mục · 7 ngày tới ${week} mục.`,
+    advice: tomorrow >= 25
+      ? 'Ngày mai khá nhiều mục ôn; hãy ôn phần đến hạn trước khi thêm bài mới.'
+      : priority === 'review'
+        ? 'Ôn phần đến hạn trước, rồi học bài mới nếu còn thời gian.'
+        : 'Tải ôn đang nhẹ, bạn có thể học bài mới.',
+  };
+}
+
 function percentage(value) {
   if (value == null || !/^\d+(?:\.\d+)?%?$/.test(String(value))) return null;
   const number = Number.parseFloat(value);
