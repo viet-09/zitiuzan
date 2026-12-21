@@ -1,0 +1,63 @@
+// js/audio-cache.js — learner-initiated offline copies of lesson audio.
+// Nothing downloads until the learner taps the button in the listening panel.
+// Only the project's GitHub Release audio is accepted; exam audio is excluded
+// so the real-sitting listening rules are untouched.
+
+export const AUDIO_CACHE_NAME = 'n2-audio-v1';
+const AUDIO_URL = /^https:\/\/github\.com\/viet-09\/zitiuzan\/releases\/download\/audio-v1\/lesson-cd[12]-\d{2}\.mp3$/;
+
+export function isCacheableAudioUrl(url) {
+  return AUDIO_URL.test(String(url || ''));
+}
+
+export function formatAudioBytes(bytes) {
+  const value = Math.max(0, Number(bytes) || 0);
+  if (value < 1024) return `${Math.round(value)} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1).replace('.', ',')} KB`;
+  return `${(value / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+}
+
+async function openCache(cachesApi) {
+  if (!cachesApi?.open) throw new Error('Trình duyệt này không hỗ trợ tải audio ngoại tuyến.');
+  return cachesApi.open(AUDIO_CACHE_NAME);
+}
+
+async function responseBytes(response) {
+  const declared = Number(response?.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > 0) return declared;
+  try { return (await response.clone().blob()).size; } catch { return 0; }
+}
+
+export async function audioCacheStatus(url, { caches: cachesApi = globalThis.caches } = {}) {
+  if (!isCacheableAudioUrl(url)) return { state: 'unsupported', bytes: 0 };
+  if (!cachesApi?.open) return { state: 'unsupported', bytes: 0 };
+  const cache = await openCache(cachesApi);
+  const hit = await cache.match(url);
+  if (!hit) return { state: 'missing', bytes: 0 };
+  return { state: 'cached', bytes: await responseBytes(hit) };
+}
+
+export async function downloadAudio(url, { caches: cachesApi = globalThis.caches, fetchFn = globalThis.fetch } = {}) {
+  if (!isCacheableAudioUrl(url)) throw new Error('Địa chỉ audio này không hỗ trợ tải ngoại tuyến.');
+  const cache = await openCache(cachesApi);
+  const response = await fetchFn(url, { mode: 'cors', credentials: 'omit' });
+  if (!response?.ok) throw new Error('Chưa tải được audio. Kiểm tra mạng rồi thử lại.');
+  const bytes = await responseBytes(response);
+  await cache.put(url, response.clone());
+  return { state: 'cached', bytes };
+}
+
+export async function deleteCachedAudio(url, { caches: cachesApi = globalThis.caches } = {}) {
+  if (!isCacheableAudioUrl(url) || !cachesApi?.open) return false;
+  const cache = await openCache(cachesApi);
+  return cache.delete(url);
+}
+
+/** A blob URL for the cached copy, or '' when it is not downloaded. Caller revokes it. */
+export async function cachedAudioObjectUrl(url, { caches: cachesApi = globalThis.caches, urlApi = globalThis.URL } = {}) {
+  if (!isCacheableAudioUrl(url) || !cachesApi?.open || !urlApi?.createObjectURL) return '';
+  const cache = await openCache(cachesApi);
+  const hit = await cache.match(url);
+  if (!hit) return '';
+  return urlApi.createObjectURL(await hit.blob());
+}

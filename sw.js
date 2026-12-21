@@ -1,16 +1,17 @@
-const CACHE_NAME = 'n2-journal-v64';
+const CACHE_NAME = 'n2-journal-v65';
 // Runtime caches that outlive a version bump. Page scans and pet skins never change
 // under the same URL, and lesson data is always fetched network-first, so neither has
 // to be thrown away (and downloaded again) each time the app shell changes.
 const IMAGE_CACHE = 'n2-images';
 const DATA_CACHE = 'n2-data';
+const AUDIO_CACHE = 'n2-audio-v1';
 // ~400 images is about 20 MB of WebP page strips: a few lessons' worth of book pages.
 const IMAGE_CACHE_LIMIT = 400;
 // Exists once a page that can show the "Có bản cập nhật" prompt (js/app-health.js)
 // has run. Until then an update cannot be offered, so it activates at once as before.
 const UPDATE_UI_CACHE = 'n2-update-ui';
 // Everything else this app ever cached is dropped when a new version activates.
-const KEPT_CACHES = new Set([IMAGE_CACHE, DATA_CACHE, UPDATE_UI_CACHE]);
+const KEPT_CACHES = new Set([IMAGE_CACHE, DATA_CACHE, UPDATE_UI_CACHE, AUDIO_CACHE]);
 
 // Everything the app needs to start offline after one visit: the page, the styles, the
 // boot script and the whole module graph of js/app.js — the routes it imports on first
@@ -27,16 +28,17 @@ const CORE_SHELL = [
   './icons/apple-touch-icon.png',
   './icons/app-icon-maskable-192.png',
   './icons/app-icon-maskable-512.png',
-  './css/styles.css?v=64',
-  './css/ux.css?v=64',
-  './css/learning.css?v=64',
-  './js/boot.js?v=64',
-  './js/app.js?v=64',
+  './css/styles.css?v=65',
+  './css/ux.css?v=65',
+  './css/learning.css?v=65',
+  './js/boot.js?v=65',
+  './js/app.js?v=65',
   './js/account-storage.js',
   './js/answer-explanation.js',
   './js/audio-source.js',
+  './js/audio-cache.js',
   './js/auth.js',
-  './js/book-content.js?v=64',
+  './js/book-content.js?v=65',
   './js/book-layout.js',
   './js/book-viewer.js',
   './js/completion-service.js',
@@ -56,9 +58,9 @@ const CORE_SHELL = [
   './js/kanji-hanviet.js',
   './js/kanji-readings.js',
   './js/kanji-sheet-store.js',
-  './js/kanji-sheet.js?v=64',
+  './js/kanji-sheet.js?v=65',
   './js/kanji-stroke-match.js',
-  './js/kanji-writing.js?v=64',
+  './js/kanji-writing.js?v=65',
   './js/knowledge-items.js',
   './js/learning-engine.js',
   './js/learning-state.js',
@@ -66,11 +68,11 @@ const CORE_SHELL = [
   './js/lesson-review.js',
   './js/lesson.js',
   './js/modal-dialog.js',
-  './js/pet.js?v=64',
-  './js/pet-art.js?v=64',
-  './js/pet-companion.js?v=64',
-  './js/pet-companion-state.js?v=64',
-  './js/pet-motion.js?v=64',
+  './js/pet.js?v=65',
+  './js/pet-art.js?v=65',
+  './js/pet-companion.js?v=65',
+  './js/pet-companion-state.js?v=65',
+  './js/pet-motion.js?v=65',
   './js/placement.js',
   './js/profile-avatar.js',
   './js/profile-page.js',
@@ -106,7 +108,7 @@ const CORE_SHELL = [
   './js/achievements.js',
   './js/achievement-watch.js',
   './js/progress-views.js',
-  './js/viewport-fit.js?v=64',
+  './js/viewport-fit.js?v=65',
   './js/preview-mode.js',
   './js/auth-gate.js',
   './js/route-loader.js',

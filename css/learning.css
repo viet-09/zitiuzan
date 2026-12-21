@@ -1499,3 +1499,6 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 @media (prefers-reduced-motion: reduce) { .achievement-toast { animation: none; } .achievement[data-earned='true'] .achievement__mark { transform: none; } }
 /* The preview's profile: achievements below the sign-in page. */
 .account-required + .achievements { max-width: 760px; }
+
+.lp-audio-cache { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; color: var(--text-muted); font: 600 .8rem/1.5 var(--font-sans); }
+.lp-audio-cache .study-btn { min-height: 44px; }

@@ -158,3 +158,13 @@
 - Kiểm thử sau code: unit 1176 tests, 1122 pass, 54 skipped, 0 fail; syntax 179/179; validate data pass; version v64; coverage line 64.80%, branch 83.16%, function 63.93%.
 - E2E/trực quan: thêm spec flag/navigator 360/390/768/1440px; chờ CI.
 - Rollback: revert v64; flag local optional, không đổi chấm/sitting.
+
+### v65 — Nghe và phát âm bền hơn
+
+- Trạng thái: Đã code; chờ CI/e2e và kiểm tra trực quan/thiết bị thật.
+- Thay đổi: tải audio bài nghe theo cú bấm vào Cache Storage `n2-audio-v1`, hiện dung lượng/trạng thái, xóa được, phát bản cache; ghi rõ Audio CD của sách; Cài đặt có kiểm tra lại giọng tiếng Nhật; không TTS trả phí, không tải audio thi.
+- Test đỏ trước: module `audio-cache` chưa tồn tại.
+- Kiểm thử sau code: unit 1179 tests, 1125 pass, 54 skipped, 0 fail; syntax 180/180; validate data pass; version v65; coverage tổng line 64.84%, branch 83.10%, function 63.97%; `audio-cache.js` line 87.30%.
+- E2E/trực quan: thêm spec panel tải audio; chờ CI.
+- Chưa kiểm chứng: CORS/quota/eviction iOS/Android thật, dung lượng file production.
+- Rollback: revert v65; cache audio tách khỏi dữ liệu học.

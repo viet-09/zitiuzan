@@ -7,13 +7,13 @@
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=64';
+import { ensureLessonContent } from './book-content.js?v=65';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, reviewEntry } from './quiz-items.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
-import { recordPetMemory } from './pet.js?v=64';
+import { recordPetMemory } from './pet.js?v=65';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { focusFromReview, mistakeFromEntry, openTutorSheet } from './tutor-context.js';

@@ -18,13 +18,15 @@ import {
 import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor, popoverMarkup } from './transcript-tools.js';
 import { getBookContent, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=64';
+import { ensureLessonContent } from './book-content.js?v=65';
 import { renderFurigana } from './furigana.js';
 import { getCurrentRoute, ROUTE_CHANGED_EVENT } from './router.js';
 import { renderAudioTrack } from './quiz-items.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { setLoop } from './listening-tools.js';
 import { openQuickSearch } from './learning-features.js';
+import { lessonAudioUrl } from './audio-source.js';
+import { audioCacheStatus, cachedAudioObjectUrl, deleteCachedAudio, downloadAudio, formatAudioBytes } from './audio-cache.js';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const MODES = Object.freeze([
@@ -532,6 +534,11 @@ export function attachPractice(audio) {
         <button type="button" class="lp-mode" data-lp-mode="${mode}" aria-expanded="false" aria-controls="lp-${n}-panel"><span aria-hidden="true" lang="ja">${icon}</span> ${text}</button>`).join('')}</div>
     </div>
     <p class="lp-offline" data-lp-offline hidden></p>
+    <div class="lp-audio-cache" data-lp-audio-cache>
+      <span>Audio CD của sách</span>
+      <button type="button" class="study-btn" data-lp-audio-download>Tải audio bài này để nghe ngoại tuyến</button>
+      <span role="status" data-lp-audio-status>Chưa tải ngoại tuyến. Nên dùng Wi-Fi nếu file lớn.</span>
+    </div>
     <div class="lp__panel" id="lp-${n}-panel" data-lp-panel hidden></div>
     <p class="sr-only" aria-live="polite" data-lp-live></p>`;
   figure.after(element);
@@ -551,6 +558,60 @@ export function attachPractice(audio) {
     note.textContent = text;
     note.hidden = !text;
   };
+
+  const audioUrl = lessonAudioUrl(track);
+  let cachedObjectUrl = '';
+  const paintAudioCache = async () => {
+    const statusEl = element.querySelector('[data-lp-audio-status]');
+    const button = element.querySelector('[data-lp-audio-download]');
+    if (!statusEl || !button || !audioUrl) return;
+    try {
+      const status = await audioCacheStatus(audioUrl);
+      if (!element.isConnected) return;
+      if (status.state === 'cached') {
+        button.textContent = 'Xóa bản audio đã tải';
+        button.dataset.cached = '1';
+        statusEl.textContent = `Đã tải ngoại tuyến${status.bytes ? ` · ${formatAudioBytes(status.bytes)}` : ''}.`;
+        if (!cachedObjectUrl) {
+          cachedObjectUrl = await cachedAudioObjectUrl(audioUrl);
+          if (cachedObjectUrl && audio.paused) audio.src = cachedObjectUrl;
+        }
+      } else if (status.state === 'unsupported') {
+        button.disabled = true;
+        statusEl.textContent = 'Trình duyệt này không hỗ trợ tải audio ngoại tuyến.';
+      } else {
+        button.textContent = 'Tải audio bài này để nghe ngoại tuyến';
+        delete button.dataset.cached;
+        statusEl.textContent = 'Chưa tải ngoại tuyến. Nên dùng Wi-Fi nếu file lớn.';
+      }
+    } catch {
+      statusEl.textContent = 'Chưa kiểm tra được bản tải ngoại tuyến.';
+    }
+  };
+  element.querySelector('[data-lp-audio-download]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const statusEl = element.querySelector('[data-lp-audio-status]');
+    button.disabled = true;
+    try {
+      if (button.dataset.cached) {
+        await deleteCachedAudio(audioUrl);
+        if (cachedObjectUrl) URL.revokeObjectURL(cachedObjectUrl);
+        cachedObjectUrl = '';
+        audio.src = audioUrl;
+        statusEl.textContent = 'Đã xóa bản tải ngoại tuyến.';
+      } else {
+        statusEl.textContent = 'Đang tải audio…';
+        const saved = await downloadAudio(audioUrl);
+        statusEl.textContent = `Đã tải ngoại tuyến${saved.bytes ? ` · ${formatAudioBytes(saved.bytes)}` : ''}.`;
+      }
+    } catch (error) {
+      statusEl.textContent = error?.message || 'Chưa tải được audio.';
+    } finally {
+      button.disabled = false;
+      void paintAudioCache();
+    }
+  });
+  void paintAudioCache();
 
   let showing = 0;
   const show = async (mode) => {
@@ -611,6 +672,7 @@ export function attachPractice(audio) {
       view?.destroy();
       view = null;
       element.removeEventListener('click', onClick);
+      if (cachedObjectUrl) URL.revokeObjectURL(cachedObjectUrl);
       audio.removeEventListener('error', onNetwork);
       window.removeEventListener('online', onNetwork);
       window.removeEventListener('offline', onNetwork);

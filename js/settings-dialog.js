@@ -50,6 +50,7 @@ function speechMarkup() {
           <summary class="settings-group__title"><span lang="ja">発音</span> · Phát âm <span class="settings-summary__hint" data-settings-speech-summary>${speechSummaryText(speech.status, speech.voice())}</span></summary>
           <p class="settings-group__hint" data-settings-speech>${speechStatusText(speech.status)}</p>
           <button type="button" class="study-btn speak-btn speak-btn--text" data-speak="日本語の勉強、一緒にがんばりましょう。" aria-label="Nghe thử giọng đọc (${SPEAK_LABEL_NOTE})"><span aria-hidden="true">🔊</span> Nghe thử</button>
+          <button type="button" class="study-btn" data-settings-speech-refresh>Kiểm tra lại giọng tiếng Nhật</button>
         </details>`;
 }
 
@@ -303,6 +304,9 @@ export function openAppSettings() {
     trigger,
     initialFocus: overlay.querySelector('[data-theme-choice]:checked'),
     onEscape: () => closeAppSettings(),
+  });
+  overlay.querySelector('[data-settings-speech-refresh]')?.addEventListener('click', () => {
+    getSpeech().refresh({ final: true });
   });
   const stopVoice = getSpeech().onChange((status, voice) => {
     const line = overlay.querySelector('[data-settings-speech]');
