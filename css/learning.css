@@ -1508,3 +1508,13 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 .diagnostics-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--border-color); font: 500 .92rem/1.5 var(--font-sans); }
 .diagnostics-list strong { font-variant-numeric: tabular-nums; text-align: right; }
 .diagnostics-export { min-height: 44px; margin-top: 14px; }
+
+/* v68: leech clinic card and per-item rhythm choices. */
+.notebook-clinic { margin: 18px 0; padding-top: 14px; border-top: 3px solid var(--border-dark); }
+.nb-clinic-list { margin: 10px 0; padding: 0; list-style: none; }
+.nb-clinic-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--border-color); overflow-wrap: anywhere; }
+.nb-clinic-list small { color: var(--text-muted); font: 600 .76rem/1.4 var(--font-sans); }
+.nb-clinic-list .learn-link { min-height: 44px; }
+.nb-clinic-actions { margin-top: 14px; }
+.nb-clinic-actions .study-btn { min-height: 44px; }
+.nb-clinic-actions [aria-pressed="true"] { border-color: var(--accent-red); color: var(--accent-red); }

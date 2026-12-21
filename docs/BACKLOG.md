@@ -46,7 +46,8 @@
 | v65 | Nghe và phát âm bền hơn | TTS dự phòng có cache/quota, gói audio offline theo bài khi người học chủ động tải | Đã code, chờ CI: `docs/V65_SPEC.md` |
 | v66 | Chất lượng nội dung và tìm kiếm | Đo tỉ lệ lỗi gloss/cách đọc, sửa theo tần suất, xếp hạng tìm kiếm tiếng Việt/Nhật chính xác hơn | Đã code, chờ CI: `docs/V66_SPEC.md` |
 | v67 | Kiểm chứng thực địa (phần làm được) + đo lường tối thiểu | Ma trận thiết bị thật trung thực chưa test; chẩn đoán local true retention/lỗi lặp/hoàn thành phiên + export ẩn danh; vá TTS muộn, bàn phím ảo, tải nền optional shell | Đã code local, chưa push/deploy: `docs/V67_SPEC.md`, `docs/DEVICE_VERIFICATION.md` |
-| Sau v67 | Leech clinic → cram → authored explanations → confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
+| v68 | Leech clinic | Phiên ngắn sửa mục cứng đầu có lý do, explanation v61, giữ lịch/hạ nhịp/tạm gác gợi ý có hạn, pet gợi ý sau ôn đến hạn | Đã code local, chưa push/deploy: `docs/V68_SPEC.md` |
+| Sau v68 | Cram → authored explanations → confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
 
 ## Chi tiết backlog
 
@@ -189,6 +190,15 @@
 - Test đỏ trước: `tests/learning-diagnostics-v67.test.mjs` fail vì module chưa tồn tại. Sau code: unit toàn bộ 1.223 test / 1.169 pass / 54 skipped / 0 fail; syntax 184/184; validate data pass; version v67; e2e fake backend `learning-diagnostics-v67` 4/4 (360/390/768/1440, export tải được, không tràn ngang, nút ≥44px).
 - Chưa kiểm chứng: thiết bị thật (iOS OAuth standalone, audio CORS/quota/eviction, micro, bàn phím ảo thật, resume sau OS kill, hai thiết bị), Core Web Vitals thực địa, truy vấn production độ phủ explanation/phân bố câu sai. Mẫu chẩn đoán ban đầu nhỏ, chưa đủ cho hiệu chỉnh v72.
 - Rollback: revert commit v67; mất số đo local đã tích lũy, dữ liệu học/FSRS/notebook không đổi.
+
+### v68 — Leech clinic (phiên sửa mục cứng đầu)
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V68_SPEC.md`.
+- Thay đổi: candidate xác định từ sổ lỗi (active + drillable; sai ≥4 lần, hoặc sai ≥3 + lần gần nhất vẫn sai trong 30 ngày), lý do từng mục, tối đa 5 mục/phiên, câu sai hỏi lại một lần; route `#/mistakes/clinic`; thẻ clinic trong Sổ lỗi sai (kể cả số mục cần bài gốc và danh sách đang hạ nhịp/tạm gác để bỏ tạm gác); sau câu trả lời có explanation v61 + chọn giữ lịch/hạ nhịp 7 ngày/tạm gác 14 ngày; pet gợi ý clinic chỉ khi không có ôn đến hạn và chưa ẩn gợi ý (ẩn 14 ngày, bỏ ẩn được); chẩn đoán phiên `clinic` started/completed.
+- An toàn lịch: hạ nhịp/tạm gác chỉ dừng gợi ý clinic trên máy này, **không đổi due date/FSRS chính** (đổi dueAt thủ công không an toàn với sync merge); UI nói rõ. Kế hoạch `n2_leech_clinic_v1` local account-scoped, chưa đồng bộ PC↔điện thoại. Không tuyên bố đã thuộc chỉ vì xong clinic.
+- Test đỏ trước: module `js/leech-clinic.js` chưa tồn tại. Sau code: `npm run check` pass 1.228 test / 1.174 pass / 54 skipped; syntax 185/185; validate data + version v68 pass; e2e fake backend `leech-clinic-v68` 4/4 (360/390/768/1440: lý do, explanation, tạm gác, hỏi lại một lần, bỏ tạm gác, không tràn ngang, nút ≥44px).
+- Chưa kiểm chứng: hiệu quả thật trên người học/thiết bị thật; kế hoạch clinic chưa đồng bộ hai máy.
+- Rollback: revert commit v68; mất kế hoạch clinic local, dữ liệu học không đổi.
 
 ### v61–v66 — Nhật ký bằng chứng (branch `codex/v61-answer-explanations`, chưa merge/deploy)
 

@@ -4,7 +4,7 @@
 
 import { getSettings, setSettings } from './store.js';
 import { buildNextBestAction, isRetentionEvidence } from './learning-engine.js';
-import { renderPetArt } from './pet-art.js?v=67';
+import { renderPetArt } from './pet-art.js?v=68';
 import { renderFurigana } from './furigana.js';
 import { escapeHtml } from './html.js';
 
@@ -105,7 +105,7 @@ const CATEGORY_LABELS = Object.freeze({
 });
 
 /** Turn the learning engine snapshot into one emotionally supportive quest. */
-export function buildPetCoachState({ dailyPlan = [], weaknessProfile = {}, miniTest = [], readiness = {}, reviews = [], guidance = null } = {}) {
+export function buildPetCoachState({ dailyPlan = [], weaknessProfile = {}, miniTest = [], readiness = {}, reviews = [], guidance = null, clinic = null } = {}) {
   const evolution = getPetEvolution(reviews);
   const due = Math.max(0, Number(weaknessProfile?.due) || 0);
   const weakest = weaknessProfile?.top?.[0]?.categoryId || readiness?.weakestCategory || '';
@@ -124,6 +124,20 @@ export function buildPetCoachState({ dailyPlan = [], weaknessProfile = {}, miniT
         reason: guidance?.reason || `${count} mục ${skill} đang đến hạn.`,
         label: 'Ôn 3 phút',
         route: '#/review',
+      },
+    };
+  }
+  // v68: clinic only when no due review is waiting and the learner has not hidden it.
+  if (clinic?.count > 0 && !clinic.hidden) {
+    return {
+      mood: 'focused',
+      moodLabel: 'Đang cầm thẻ lỗi',
+      evolution,
+      quest: {
+        title: 'Sửa mục cứng đầu',
+        reason: `${clinic.count} mục hay sai đang chờ một phiên ngắn, khi bạn sẵn sàng.`,
+        label: 'Mở phiên sửa lỗi',
+        route: '#/mistakes/clinic',
       },
     };
   }
@@ -362,7 +376,7 @@ export function mountPet(target, options = {}) {
       </aside>`;
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
-    afterFirstScreen().then(() => import('./pet-companion.js?v=67')).then(({ mountPetCompanion }) => {
+    afterFirstScreen().then(() => import('./pet-companion.js?v=68')).then(({ mountPetCompanion }) => {
       if (destroyed || loadToken !== companionLoadToken || !companionHost?.isConnected) return;
       petCompanionController = mountPetCompanion(companionHost, {
         mount,

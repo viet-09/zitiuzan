@@ -53,6 +53,8 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_progress_marks_v1',
   // v67: local aggregate learning diagnostics (js/learning-diagnostics.js).
   'n2_learning_diagnostics_v1',
+  // v68: leech-clinic plan on this device (js/leech-clinic.js).
+  'n2_leech_clinic_v1',
 ]);
 
 /** js/study-state-sync.js: per learner, the changes not yet on the server and what was last synced. */
