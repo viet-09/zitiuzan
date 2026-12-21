@@ -257,6 +257,14 @@
 - Test đỏ trước: module chưa tồn tại. Sau code: check 1.253/1.199/54; e2e fake backend `sentence-mining-v74` 4/4 (360/390/768/1440: lưu không trùng, nút bài đọc, ôn + snapshot FSRS/notebook/activity không đổi, xóa/hoàn tác, không tràn).
 - Chưa kiểm chứng: thiết bị thật; đồng bộ thẻ mined cần spec migration riêng nếu làm sau. Rollback: revert v74, mất thẻ local, dữ liệu khác nguyên vẹn.
 
+### v75 — Import/export dữ liệu học
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V75_SPEC.md`.
+- Thay đổi: Cài đặt → “Dữ liệu của bạn” (`js/data-transfer.js`, optional). Export JSON schema 1 (tiến độ, FSRS, sổ lỗi, điểm thi thử, cài đặt, hoạt động, nghe chép, chẩn đoán, clinic/cặp dễ nhầm/shadowing, câu đã lưu), Markdown tóm tắt, CSV câu đã lưu. Không corpus sách/đề, phiên thi đang làm, hàng đợi sync, session/secret, gia sư, ghi âm; bản ghi FSRS `exam:` bị tước prompt/lựa chọn/đáp án/giải thích.
+- Import: kiểm tra app/schema/kích thước/allowlist (file cũ không schema nhận như schema 0, schema mới hơn từ chối), xem trước từng mục trước khi áp, sao lưu `n2_import_backup_v1`, hoàn tác đúng trạng thái trước (mục vắng trước thì vắng lại), câu đã lưu gộp theo identity v74. Khôi phục trên máy này; dữ liệu đồng bộ vẫn theo merge hiện hành, không hứa ghi đè server.
+- Test đỏ trước: module chưa tồn tại. Sau code: check 1.257/1.203/54 (hai lần trước flaky `exam-session` treo/timing dưới tải, chạy lại xanh); e2e `data-transfer-v75` 4/4 (export đúng schema không token, file hỏng không đổi dữ liệu, preview→áp→hoàn tác, 360/390/768/1440). Ngân sách: toàn shell 2.936.514/2.950.000.
+- Chưa kiểm chứng: chia sẻ/lưu file trên iOS/Android thật. Rollback: revert v75, file JSON đã xuất vẫn đọc được.
+
 ### v70–v72 — Nhật ký bằng chứng cụm
 
 - Commit local trên `codex/v67-v76-upgrades`: v70 `d59befd`, v71 `ab54475`, v72 (commit này). Chưa push/PR/merge/deploy; không sửa workflows, không migration/Edge Function, không nới ngân sách, không xóa test.

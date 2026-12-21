@@ -59,6 +59,7 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_confusable_evidence_v1',
   'n2_shadowing_session_v1',
   'n2_mined_sentences_v1',
+  'n2_import_backup_v1',
 ]);
 
 /** js/study-state-sync.js: per learner, the changes not yet on the server and what was last synced. */

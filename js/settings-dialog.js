@@ -244,6 +244,10 @@ export function openAppSettings() {
           <button type="button" class="study-btn" data-settings-onboarding aria-describedby="app-settings-start-hint">Xem lại hướng dẫn bắt đầu</button>
           <span class="sr-only" id="app-settings-start-hint">Chọn lại kỳ thi, thời gian mỗi ngày và cách bắt đầu.</span>
         </section>`}
+        <section class="settings-group" aria-labelledby="app-settings-data">
+          <h3 class="settings-group__title" id="app-settings-data"><span lang="ja">記録</span> · Dữ liệu của bạn</h3>
+          <div data-settings-data></div>
+        </section>
         <section class="settings-group" aria-labelledby="app-settings-ai">
           <h3 class="settings-group__title" id="app-settings-ai"><span lang="ja">AI</span> · Trợ lý AI</h3>
           <p class="settings-group__hint">Model cho hội thoại trực tiếp của gia sư và luyện nói.</p>
@@ -315,6 +319,7 @@ export function openAppSettings() {
     if (summary) summary.textContent = speechSummaryText(status, voice);
   });
   const stopSyncStatus = wireSyncStatus(overlay);
+  void import('./data-transfer.js').then((m) => m.mountDataTransfer(overlay.querySelector('[data-settings-data]'))).catch(() => {});
   active = { overlay, dialog, stopSync: () => { stopVoice(); stopSyncStatus?.(); } };
   return overlay;
 }
