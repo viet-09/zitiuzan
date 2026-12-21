@@ -4,7 +4,7 @@
 // curriculum; a step with nothing behind it is left out, never padded.
 import { buildDailyPlan, buildMiniTest, getDueReviews, isPracticeForm, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 import { RECENT_MISTAKE_DAYS, newLessonAllowance, planReviewLoad, visibleReviews } from './review-load.js';
-import { dueKanjiWordReviews } from './kanji-study.js';
+import { dueKanjiWordReviews } from './kanji-due.js';
 import { dueGrammarReviews } from './grammar-due.js';
 import { dueVocabReviews } from './vocab-due.js';
 import { diagnosticsStore } from './learning-diagnostics.js';

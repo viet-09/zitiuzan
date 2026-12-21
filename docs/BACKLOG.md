@@ -265,6 +265,23 @@
 - Test đỏ trước: module chưa tồn tại. Sau code: check 1.257/1.203/54 (hai lần trước flaky `exam-session` treo/timing dưới tải, chạy lại xanh); e2e `data-transfer-v75` 4/4 (export đúng schema không token, file hỏng không đổi dữ liệu, preview→áp→hoàn tác, 360/390/768/1440). Ngân sách: toàn shell 2.936.514/2.950.000.
 - Chưa kiểm chứng: chia sẻ/lưu file trên iOS/Android thật. Rollback: revert v75, file JSON đã xuất vẫn đọc được.
 
+### v76 — Hiệu năng vòng 2 và gói offline theo tuần
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V76_SPEC.md`. Không có số thiết bị thật v67 nên không bịa LCP/INP; audit byte/route trong spec.
+- Hiệu năng chứng minh được: tách `js/kanji-due.js` khỏi `kanji-study` (tiền lệ vocab/grammar-due) — first screen 66 module/1.035.180 byte → 63/974.981 (**−60.199 byte**, `kanji-study` + `jp-compare` ra khỏi đường dashboard), test khóa; icon PNG nén lại không mất dữ liệu (cùng pixel, −1.351 byte). Ngân sách test không nới và không tự siết cứng.
+- Gói offline: Cài đặt → Học ngoại tuyến, chọn tuần 1–8; dung lượng ước tính bằng `HEAD` trước khi tải, cảnh báo Wi-Fi/mạng di động/save-data với xác nhận lần hai, không tự tải, không audio thi/ảnh quét. Dữ liệu sách theo kỹ năng dùng chung (nói rõ) vào `n2-data`, audio tuần vào `n2-audio-v1`; trạng thái đọc cache thật (eviction hiện đúng), xóa audio tuần/dữ liệu sách riêng, lỗi từng file bù được.
+- **Vá lỗi v65:** CSP `connect-src` thiếu `github.com`/`*.githubusercontent.com` nên tải audio offline bị trình duyệt chặn trong khi phát trực tiếp vẫn được (`media-src`). Sửa `index.html` + `vercel.json`, khóa bằng test; CORS GitHub Release trên production vẫn phải kiểm chứng khi deploy.
+- Test đỏ trước: module chưa tồn tại. Sau code: unit toàn bộ 1.262/1.208/54, syntax 193/193, validate 0 cảnh báo, version v76; e2e `offline-packs-v76` 4/4 (dung lượng trước, tải thật vào Cache Storage, reload vẫn đủ, xóa audio, 360/390/768/1440). Rollback: revert v76 (lưu ý revert cũng bỏ vá CSP).
+
+### v73–v76 — Nhật ký bằng chứng cụm
+
+- Commit local trên `codex/v67-v76-upgrades`: v73 `0d105e1`, v74 `4ad9951`, v75 `737bcfa`, v76 (commit này). Chưa push/PR/merge/deploy; không workflows, không migration/Edge Function, không dữ liệu production, không xóa test, không nới ngân sách.
+- Check từng bản: v73 1.250/1.196/54; v74 1.253/1.199/54; v75 1.257/1.203/54; v76 1.262/1.208/54 (baseline v72 1.246/1.192/54). Flaky cũ `exam-session` treo 0% CPU/timing dưới tải gặp nhiều lần; chạy riêng/lại đều xanh, không phải hồi quy.
+- Coverage cuối cụm: line 66,18 / branch 83,19 / function 66,10 (trước cụm 66,34/83,25/65,73 — line −0,16 vì UI mới chủ yếu được phủ bởi e2e, function +0,37).
+- E2E fake backend: v73/v74/v75/v76 mỗi bản 4/4 ở 360/390/768/1440; gộp liên quan v65+v69+v74+v75 = 13/13. Screenshot 390px shadowing + gói offline đã xem trực tiếp, lưu ngoài repo. Chưa chạy toàn bộ e2e (CI là cổng).
+- Ngân sách cuối: core 2.426.639/2.450.000 (gzip 835.614/900.000), toàn shell 2.945.999/2.950.000, CSS 343.166/370.000 (gzip 68.254/70.000), first screen JS 974.981 byte đồ thị tĩnh. Toàn shell chỉ còn ~4,1 KB — bản sau phải có tối ưu thật hoặc quyết định ngân sách của chủ dự án.
+- Chưa kiểm chứng: thiết bị thật (micro/Safari standalone, CORS/quota/eviction audio GitHub trên production, lưu/chia sẻ file iOS, bàn phím ảo), đồng bộ PC↔điện thoại cho shadowing/mined (cố ý local + export v75), hiệu quả học thật của shadowing/mining, Core Web Vitals thực địa. Deploy cần chú ý CSP mới và kiểm tra tải audio thật ngay sau khi lên.
+
 ### v70–v72 — Nhật ký bằng chứng cụm
 
 - Commit local trên `codex/v67-v76-upgrades`: v70 `d59befd`, v71 `ab54475`, v72 (commit này). Chưa push/PR/merge/deploy; không sửa workflows, không migration/Edge Function, không nới ngân sách, không xóa test.

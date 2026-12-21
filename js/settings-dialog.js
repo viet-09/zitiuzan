@@ -237,6 +237,7 @@ export function openAppSettings() {
         <section class="settings-group" aria-labelledby="app-settings-offline">
           <h3 class="settings-group__title" id="app-settings-offline"><span lang="ja">オフライン</span> · Học ngoại tuyến</h3>
           <p class="settings-group__hint">Phần học cốt lõi đã sẵn sàng ngoại tuyến sau lần vào mạng đầu tiên. Thi thử, gia sư và luyện nói sẽ tải khi mạng tốt hoặc khi bạn mở lần đầu, để không tốn dữ liệu di động.</p>
+          <div data-settings-packs></div>
         </section>
         ${isPreview() ? '' : `
         <section class="settings-group" aria-labelledby="app-settings-start">
@@ -319,6 +320,7 @@ export function openAppSettings() {
     if (summary) summary.textContent = speechSummaryText(status, voice);
   });
   const stopSyncStatus = wireSyncStatus(overlay);
+  void import('./offline-packs.js').then((m) => m.mountOfflinePacks(overlay.querySelector('[data-settings-packs]'))).catch(() => {});
   void import('./data-transfer.js').then((m) => m.mountDataTransfer(overlay.querySelector('[data-settings-data]'))).catch(() => {});
   active = { overlay, dialog, stopSync: () => { stopVoice(); stopSyncStatus?.(); } };
   return overlay;
