@@ -143,7 +143,7 @@ export function openKanjiSheet({ characters = [], title = '', lessonId = '', tri
       </div>
     </section>`).join('');
 
-  // ---- drawing -------------------------------------------------------------
+  // ---- drawing ---
 
   const cellState = (canvas) => {
     if (!cells.has(canvas)) {

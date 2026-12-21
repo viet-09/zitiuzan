@@ -48,7 +48,7 @@ export function currentPlan(now = new Date()) {
   return buildStudyPlan({ categories, targetDate: settings.examTargetDate, now, recent: recentPace(activityLog.read(now), now) });
 }
 
-// --- exam plan card ----------------------------------------------------------
+// --- exam plan card ---
 
 function quickPicks(selected) {
   return upcomingJlptDates(new Date(), 2).map((key) => `
@@ -163,7 +163,7 @@ function renderPlanCard(plan, settings) {
     </article>`;
 }
 
-// --- daily goal card -----------------------------------------------------------
+// --- daily goal card ---
 
 function goalRing(progress, animate) {
   const filled = RING_LENGTH * progress.ratio;
@@ -255,7 +255,7 @@ function renderGoalCard(settings, animate, pickerOpen) {
     </article>`;
 }
 
-// --- band ------------------------------------------------------------------------
+// --- band ---
 
 function downloadIcs(settings) {
   const reminder = normalizeReminder(settings.studyReminder);

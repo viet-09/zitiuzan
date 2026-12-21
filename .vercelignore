@@ -47,6 +47,7 @@
 !/data/kanji-strokes.json
 !/data/kanji-hanviet.json
 !/data/kanji-similar.json
+!/data/confusable-pairs.json
 !/data/jp-readings.json
 !/data/book
 /data/book/*

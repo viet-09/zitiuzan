@@ -242,7 +242,7 @@ export function createSpeech({
   };
 }
 
-// --- the app's one engine ------------------------------------------------------------------
+// --- the app's one engine ---
 
 let engine = null;
 

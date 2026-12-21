@@ -8,7 +8,7 @@
 // service worker once fetched); reading and listening are never needed here.
 
 import { findLesson, getBookContent, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=70';
+import { ensureLessonContent } from './book-content.js?v=71';
 import { hanVietOf, loadHanViet, formatHanViet } from './kanji-hanviet.js';
 import { formatKanjiReading, splitKanjiReadings } from './kanji-readings.js';
 import { renderFurigana } from './furigana.js';
@@ -399,7 +399,7 @@ export function openQuickSearch({ trigger = null, query = '' } = {}) {
   return open;
 }
 
-// --- opening an item ---------------------------------------------------------------
+// --- opening an item ---
 
 /** Where an item sits in the rendered lesson. */
 export function itemSelector(target) {
@@ -448,7 +448,7 @@ export function openItem(item) {
   setTimeout(attempt, 60);
 }
 
-// --- shortcut sheet -------------------------------------------------------------------
+// --- shortcut sheet ---
 
 const SHORTCUTS = Object.freeze([
   ['Mọi nơi', [

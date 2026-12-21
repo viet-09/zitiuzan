@@ -51,7 +51,7 @@ export async function startGoogleSignIn({ button = null, status = null } = {}) {
   }
 }
 
-// --- compact prompt ------------------------------------------------------------
+// --- compact prompt ---
 
 let activePrompt = null;
 
@@ -116,7 +116,7 @@ export function requireAccount(label) {
   return false;
 }
 
-// --- placeholder page for account routes -----------------------------------------
+// --- placeholder page for account routes ---
 
 export function renderAccountRequired(root, routeName) {
   const copy = ACCOUNT_ROUTES[routeName] || ACCOUNT_ROUTES.profile;
@@ -143,7 +143,7 @@ export function accountRoute(routeName, render) {
   return (root, ...args) => (isPreview() ? renderAccountRequired(root, routeName) : render(root, ...args));
 }
 
-// --- persistent preview bar ---------------------------------------------------------
+// --- persistent preview bar ---
 
 export function mountPreviewBar() {
   if (typeof document === 'undefined') return null;

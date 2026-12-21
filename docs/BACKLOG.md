@@ -49,7 +49,8 @@
 | v68 | Leech clinic | Phiên ngắn sửa mục cứng đầu có lý do, explanation v61, giữ lịch/hạ nhịp/tạm gác gợi ý có hạn, pet gợi ý sau ôn đến hạn | Đã code local, chưa push/deploy: `docs/V68_SPEC.md` |
 | v69 | Cram tách SRS | Luyện thêm 5/10 câu từ mục cứng đầu/sổ lỗi/kỹ năng/bài/tuần, không ghi FSRS/notebook/activity | Đã code local, chưa push/deploy: `docs/V69_SPEC.md` |
 | v70 | Authored explanations đọc/nghe | Giải thích tiếng Việt có kiểm chứng chéo cho câu chỉ có locator, qua enrichment optional | Đã code local, chưa push/deploy: `docs/V70_SPEC.md` |
-| Sau v70 | Confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
+| v71 | Confusable pairs | Thẻ tương phản duyệt tay + bằng chứng cá nhân lặp lại local | Đã code local, chưa push/deploy: `docs/V71_SPEC.md` |
+| Sau v71 | Hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
 
 ## Chi tiết backlog
 
@@ -219,6 +220,16 @@
 - Ngân sách không nới: dữ liệu authored nằm ngoài app shell (runtime cache như dữ liệu sách); code mới bù byte bằng nén comment đầu `answer-explanation-producer.js`.
 - Test đỏ trước: `tests/authored-explanations-v70.test.mjs` fail vì store chưa có authored API. Sau code: xem nhật ký cụm v70–v72.
 - Rollback: revert commit v70; mất giải thích authored, anchor/locator v61 còn nguyên, dữ liệu học không đổi.
+
+### v71 — Confusable pairs
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V71_SPEC.md`.
+- Dữ liệu: `data/confusable-pairs.json` 28 cặp duyệt tay (8 Hán tự hình tự/âm, 10 từ vựng đồng âm/gần nghĩa, 10 ngữ pháp gần nhau), mỗi cặp có điểm khác quyết định, ví dụ mỗi bên, câu phân biệt; test khóa mọi phía có trong giáo trình. Không sinh cặp bằng giống chuỗi; không làm lại `findConfusables`/`comparePairs` sẵn có.
+- Hiển thị: thẻ tương phản dưới explanation khi đáp án đúng/lựa chọn sai là hai phía xác định của một cặp (sổ lỗi/clinic/cram dùng chung verdict), mục “Cặp dễ nhầm của bạn” trong Sổ lỗi sai. Không nav mới.
+- Bằng chứng cá nhân: lịch sử cũ chỉ giữ lựa chọn gần nhất nên **không đủ** kết luận lặp lại — không bịa. Khóa local account-scoped `n2_confusable_evidence_v1` chỉ đếm `{pairId:{n,lastDay}}` từ `REVIEW_RECORDED_EVENT` (cram không ghi, giữ hợp đồng v69); nhãn cá nhân chỉ khi n ≥ 2. Giới hạn: tích lũy từ v71 trên một máy, chưa đồng bộ PC↔điện thoại.
+- Ngân sách không nới: dữ liệu cặp ngoài shell (optional fetch + runtime cache, thêm vào allowlist `.vercelignore`); code mới bù bằng rút gọn dải trang trí `====`/`----` trong comment CSS/JS (~15,9 KB, giữ nguyên chữ).
+- Test đỏ trước: module `js/confusable-pairs.js` chưa tồn tại. Sau code: xem nhật ký cụm v70–v72.
+- Rollback: revert commit v71; mất thẻ + bằng chứng local, FSRS/notebook không đổi.
 
 ### v67–v69 — Nhật ký bằng chứng (branch `codex/v67-v76-upgrades`, chưa push/deploy)
 

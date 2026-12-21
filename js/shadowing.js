@@ -23,7 +23,7 @@ const TAKES_STORE = 'takes';
 const MIME_CANDIDATES = Object.freeze(['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg']);
 
 
-// --- what this browser can do -------------------------------------------------------
+// --- what this browser can do ---
 
 /** { ok, reason }: reason is '' or a sentence saying why recording cannot start here. */
 export function recordingSupport(env = globalThis) {
@@ -69,7 +69,7 @@ export const STATE_TEXT = Object.freeze({
   error: 'Không bắt đầu ghi âm được. Thử lại sau.',
 });
 
-// --- the recorder ---------------------------------------------------------------------
+// --- the recorder ---
 
 /**
  * One recorder, as a small state machine:
@@ -199,7 +199,7 @@ export function createRecorder({
   };
 }
 
-// --- where takes are kept -------------------------------------------------------------
+// --- where takes are kept ---
 
 /** The segment a take belongs to: the track and its A–B loop (to a tenth of a second), or the whole track. */
 export function segmentKey(track, loop) {
@@ -376,7 +376,7 @@ export function takeStore({ preview = isPreview(), storage = globalThis.localSto
   return deviceStore.store;
 }
 
-// --- the view -------------------------------------------------------------------------
+// --- the view ---
 
 const clock = (ms) => formatClock(Math.round((Number(ms) || 0) / 1000));
 const timeOfDay = (at) => {

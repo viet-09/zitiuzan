@@ -14,7 +14,7 @@ import { getSettings, setSettings, findLesson } from './store.js';
 import { ROUTE_CHANGED_EVENT, navigate } from './router.js';
 import { announceStudyStateChange } from './account-storage.js';
 
-// --- this device -------------------------------------------------------------------
+// --- this device ---
 
 /** A random id for this browser (not account data: it names a device, nobody). */
 export const DEVICE_ID_KEY = 'n2_device_id_v1';
@@ -143,7 +143,7 @@ export function getResume() {
   return normalizeResume(getSettings().resume);
 }
 
-// --- tracking ------------------------------------------------------------------
+// --- tracking ---
 
 function currentLessonId() {
   const match = /^#\/lesson\/([^/]+)/.exec(location.hash || '');
@@ -210,7 +210,7 @@ export function installResumeTracking() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && currentLessonId()) save(); });
 }
 
-// --- resuming --------------------------------------------------------------------
+// --- resuming ---
 
 function normalizedText(value) {
   return String(value || '').replace(/\s+/g, ' ').trim();

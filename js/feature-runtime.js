@@ -14,6 +14,7 @@ import { goalLabel, goalProgress, normalizeReminder, shouldRemind } from './dail
 import { dayKey } from './local-days.js';
 import { onBeforeAccountClear } from './account-storage.js';
 import { diagnosticsStore } from './learning-diagnostics.js';
+import { confusableEvidence, loadConfusablePairs, matchConfusablePair } from './confusable-pairs.js';
 
 export const GOAL_REACHED_EVENT = 'n2:goal-reached';
 /** Routes where time on the page is study time. */
@@ -91,7 +92,7 @@ function showGoalToast(progress) {
   setTimeout(close, 7000);
 }
 
-// --- reminder ---------------------------------------------------------------
+// --- reminder ---
 
 export function notificationPermission() {
   return typeof Notification === 'function' ? Notification.permission : 'unsupported';
@@ -150,6 +151,11 @@ export function installStudyFeatures() {
       activityLog.recordAnswer({ categoryId: review.categoryId, correct: review.lastResult === 'correct' });
       // v67: aggregate-only local measurement (true retention, repeat errors).
       diagnosticsStore.recordAnswer({ previous: event.detail?.previous || null, review });
+      // v71: a wrong answer that is the other side of a curated pair counts, locally.
+      if (review.lastResult !== 'correct') loadConfusablePairs().then((pairs) => {
+        const hit = matchConfusablePair(pairs, review);
+        if (hit) confusableEvidence.record(hit.pair.id);
+      });
     }
   });
   window.addEventListener(ACTIVITY_CHANGED_EVENT, () => { celebrateIfMet(); });

@@ -4,9 +4,9 @@
 
 import { STORAGE, DEFAULT_SETTINGS } from './config.js';
 
-// ---------------------------------------------------------------------------
+// ---
 // Generic localStorage helpers (never throw)
-// ---------------------------------------------------------------------------
+// ---
 
 function readJSON(key, fallback) {
   try {
@@ -91,9 +91,9 @@ function previousLocalDateString() {
   return '';
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Lessons (in-memory, set once at boot from data/lessons.json)
-// ---------------------------------------------------------------------------
+// ---
 
 let _lessons = null;
 const _bookById = new Map();
@@ -116,10 +116,10 @@ export function resetBookContent() {
   _authoredById.clear();
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Enrichment (classification.json + images.json + vietnamese.json) —
 // read-only in-memory caches.
-// ---------------------------------------------------------------------------
+// ---
 
 const _classificationById = new Map();
 const _imagesById = new Map();
@@ -272,9 +272,9 @@ export function countProgress() {
   return result;
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Progress (done/not-done per lesson id)
-// ---------------------------------------------------------------------------
+// ---
 
 function readProgressMap() {
   const map = readJSON(STORAGE.progress, {});
@@ -324,9 +324,9 @@ export function toggleDone(id) {
   }
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Streak
-// ---------------------------------------------------------------------------
+// ---
 
 function readStreak() {
   const s = readJSON(STORAGE.streak, { streak: 0, lastDate: '' });
@@ -379,9 +379,9 @@ export function writeStreak(value) {
   writeJSON(STORAGE.streak, safe);
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Tutor chat history: array of { role: 'user'|'model', text }
-// ---------------------------------------------------------------------------
+// ---
 
 export function getTutorHistory() {
   const arr = readJSON(STORAGE.tutor, []);
@@ -417,9 +417,9 @@ export function setTutorMemory(note) {
   writeJSON(STORAGE.tutorMemory, typeof note === 'string' ? note.trim().slice(0, 600) : '');
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Voice transcript + tap-kanji explanation cache
-// ---------------------------------------------------------------------------
+// ---
 
 export function getVoiceTranscript() {
   const value = readJSON(STORAGE.voice, []);
@@ -447,9 +447,9 @@ export function setKanjiGloss(key, value) {
   writeJSON(STORAGE.kanjiGloss, safeMap);
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Settings (merged over DEFAULT_SETTINGS)
-// ---------------------------------------------------------------------------
+// ---
 
 export function getSettings() {
   try {

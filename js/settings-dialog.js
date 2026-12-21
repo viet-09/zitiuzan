@@ -22,7 +22,7 @@ const THEME_OPTIONS = Object.freeze([
 
 let active = null;
 
-// --- v56 "Phát âm": what the 🔊 buttons read with, said once, here --------------------------
+// --- v56 "Phát âm": what the 🔊 buttons read with, said once, here ---
 
 /** The short line under the closed "Phát âm" section. */
 export function speechSummaryText(status, voice = null) {

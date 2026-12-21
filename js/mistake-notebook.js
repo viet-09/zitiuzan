@@ -247,7 +247,7 @@ export function requeueAfterMistake(queue, index, { gap = 3, alreadyRequeued = f
   return next;
 }
 
-// --- across devices (js/study-state-sync.js) ------------------------------------
+// --- across devices (js/study-state-sync.js) ---
 
 /** Entries that follow the account: the newest this many (a few dozen KB at most). */
 export const NOTEBOOK_SYNC_LIMIT = 400;
@@ -298,7 +298,7 @@ export function mergeNotebookItems(notebook, items) {
   return { notebook: changed.length ? prune(next) : next, changed };
 }
 
-// --- "Câu này nghe khó": listening lines (js/listening-practice.js) ------------------
+// --- "Câu này nghe khó": listening lines (js/listening-practice.js) ---
 //
 // A line of a listening transcript the learner marked as hard to hear is an item of its
 // own, with no spaced-repetition record behind it: its entry lives in the same items under
@@ -390,7 +390,7 @@ export function listeningMarkEntries(stored) {
   return entries;
 }
 
-// --- storage -----------------------------------------------------------------
+// --- storage ---
 
 export function createNotebookStore(storage = globalThis.localStorage, { notify = defaultNotify } = {}) {
   const read = () => {

@@ -50,7 +50,7 @@ const plain = (value) => String(value ?? '').replace(/\{([^{}|]+)\|[^{}]+\}/g, '
 const firstGlossLine = (value) => String(value ?? '').split('\n')[0].replace(/^★\s*/, '').trim();
 const hanOf = (text) => [...String(text ?? '')].filter((ch) => HAN.test(ch));
 
-// --- words ----------------------------------------------------------------------------
+// --- words ---
 
 /** Splits on ／ and / outside brackets. */
 function alternatives(value) {
@@ -257,7 +257,7 @@ export function buildKanjiIndex({ lessons, getContent, getVietnamese = () => '',
   return { kanji, words, order };
 }
 
-// --- confusable kanji ---------------------------------------------------------------
+// --- confusable kanji ---
 
 /** Two written forms that differ in exactly one kanji: [right, other] or null. */
 export function oneKanjiSwap(right, other) {
@@ -370,7 +370,7 @@ export function findConfusables(index, { similar = {}, reviews = [], bookPairs =
   return result;
 }
 
-// --- randomness -----------------------------------------------------------------------
+// --- randomness ---
 
 /** A small seeded generator (mulberry32), so a round is reproducible in tests. */
 export function seededRandom(seed = 1) {
@@ -393,7 +393,7 @@ function shuffle(list, random) {
   return copy;
 }
 
-// --- reading distractors --------------------------------------------------------------
+// --- reading distractors ---
 
 // ぢ and づ are left out: a reading with them as a trap looks made up rather than misread.
 const VOICED = Object.freeze({
@@ -437,7 +437,7 @@ export function readingVariants(reading) {
   return [...out];
 }
 
-// --- the learner's records ------------------------------------------------------------
+// --- the learner's records ---
 
 const time = (value) => {
   const parsed = Date.parse(value);
@@ -455,7 +455,7 @@ export function isDueKanjiCard(review, now = new Date()) {
     && time(review.dueAt) > 0 && time(review.dueAt) <= dueCutoff(now);
 }
 
-// --- the daily session's step ------------------------------------------------------------
+// --- the daily session's step ---
 
 /**
  * The words the daily session's "Hán tự" step has counted, kept with the session that counted
@@ -533,7 +533,7 @@ export function pickPool(index, { reviews = [], progress = {}, now = new Date(),
   return [...useful, ...fallback].map((entry) => entry.word);
 }
 
-// --- rounds ---------------------------------------------------------------------------
+// --- rounds ---
 
 const sameMeaning = (a, b) => Boolean(a.meaning && b.meaning && a.meaning === b.meaning)
   || Boolean(a.meaningEn && b.meaningEn && a.meaningEn === b.meaningEn);
@@ -632,7 +632,7 @@ export function buildRound(index, { mode = 'reading', pool = [], confusables = n
   return items;
 }
 
-// --- answers --------------------------------------------------------------------------
+// --- answers ---
 
 /**
  * A typed reading, checked the Japanese way (js/jp-compare.js): kana of either script or
@@ -719,7 +719,7 @@ export function summarizeRound(answers) {
   };
 }
 
-// --- one kanji's state ----------------------------------------------------------------
+// --- one kanji's state ---
 
 function recordState(review, now) {
   if (!review || !(Number(review.attempts) > 0)) return null;

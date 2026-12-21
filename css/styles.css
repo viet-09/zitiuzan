@@ -6,15 +6,15 @@
 .context-review-list { margin: 1rem 0; }
 .context-review-list > h2, .context-review-list > p { flex-basis: 100%; }
 .context-review-list button { text-align: left; white-space: normal; overflow-wrap: anywhere; }
-/* ==========================================================================
+/* ===
    N2 Study Journal — styles.css
    TYPOGRAPHY FIRST design system: ink on warm paper, one vivid vermillion
    accent, dramatic type scale, editorial rhythm, restrained snappy motion.
    Fonts: Fraunces (display/serif), Space Grotesk (UI/sans), Zen Kaku Gothic
    New (Japanese). See docs/DESIGN_TYPO.md for the full spec this implements.
-   ========================================================================== */
+   === */
 
-/* ---------- Metric-matched fallback faces ----------
+/* --- Metric-matched fallback faces ---
    The web fonts arrive after first paint (font-display: swap, js/boot.js).
    Until then, or offline, text is set in a local font scaled and given the
    web font's vertical metrics, so the swap moves almost nothing (CLS).
@@ -111,7 +111,7 @@
     line-gap-override: 0%;
 }
 
-/* ---------- Design tokens ---------- */
+/* --- Design tokens --- */
 :root {
     --bg-page: #F6F3EC;
     --bg-card: #FCFBF7;
@@ -170,7 +170,7 @@
     --exam-tracker-width: 212px;
 }
 
-/* ---------- Reset ---------- */
+/* --- Reset --- */
 * {
     margin: 0;
     padding: 0;
@@ -230,16 +230,16 @@ a {
     }
 }
 
-/* ---------- Layout ---------- */
+/* --- Layout --- */
 .container {
     max-width: var(--container-max);
     margin: 0 auto;
     padding: 0 var(--container-pad);
 }
 
-/* ==========================================================================
+/* ===
    Masthead
-   ========================================================================== */
+   === */
 .masthead {
     padding: 28px 20px 26px;
     border-bottom: 3px solid var(--border-dark);
@@ -354,9 +354,9 @@ a {
 :root[data-route='tutor'] .masthead-tools,
 :root[data-route='voice'] .masthead-tools { display: none; }
 
-/* ==========================================================================
+/* ===
    Editorial stats bar (dashboard)
-   ========================================================================== */
+   === */
 .stats-bar {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -393,7 +393,7 @@ a {
     color: var(--text-muted);
 }
 
-/* ---------- Category filter tabs ---------- */
+/* --- Category filter tabs --- */
 .category-tabs {
     display: flex;
     gap: 8px;
@@ -442,7 +442,7 @@ a {
 .tab-btn[data-cat="reading"].active { background: var(--cat-reading); border-color: var(--cat-reading); color: var(--on-accent); }
 .tab-btn[data-cat="listening"].active { background: var(--cat-listening); border-color: var(--cat-listening); color: var(--on-accent); }
 
-/* ---------- Category / week / lesson list ---------- */
+/* --- Category / week / lesson list --- */
 .category-block {
     margin-bottom: 48px;
 }
@@ -643,9 +643,9 @@ a {
     cursor: not-allowed;
 }
 
-/* ==========================================================================
+/* ===
    Generic back / round icon buttons
-   ========================================================================== */
+   === */
 .back-btn {
     display: inline-flex;
     align-items: center;
@@ -705,9 +705,9 @@ a {
     padding: 8px 12px;
 }
 
-/* ==========================================================================
+/* ===
    Loading / error / empty states
-   ========================================================================== */
+   === */
 .spinner {
     width: 20px;
     height: 20px;
@@ -735,9 +735,9 @@ a {
     display: none !important;
 }
 
-/* ==========================================================================
+/* ===
    Bottom navigation
-   ========================================================================== */
+   === */
 .bottom-nav {
     position: fixed;
     left: 0;
@@ -792,12 +792,12 @@ a {
     border-top-color: var(--accent-red);
 }
 
-/* ==========================================================================
+/* ===
    Furigana / ruby
    Modern Chromium-based Edge handles <ruby> natively; we just style the
    size and color of the reading. Body-level .furigana-off toggles the
    <rt> off and the line-height collapses so the layout does not jump.
-   ========================================================================== */
+   === */
 ruby {
     ruby-position: over;
     ruby-align: center;
@@ -820,9 +820,9 @@ body.furigana-off rt {
     display: none;
 }
 
-/* ==========================================================================
+/* ===
    Lesson page
-   ========================================================================== */
+   === */
 .lesson-page {
     padding-bottom: 24px;
 }
@@ -983,7 +983,7 @@ body.furigana-off rt {
     font-style: italic;
 }
 
-/* ---------- Grammar ---------- */
+/* --- Grammar --- */
 .grammar-point {
     border-left: 4px solid var(--accent-red);
     padding-left: 18px;
@@ -1031,7 +1031,7 @@ body.furigana-off rt {
     font-size: 15px;
 }
 
-/* ---------- Example / JP sentence blocks ---------- */
+/* --- Example / JP sentence blocks --- */
 .example-box {
     background: var(--paper-2);
     padding: 14px 16px;
@@ -1060,7 +1060,7 @@ body.furigana-off rt {
     font-size: 14px;
 }
 
-/* ---------- Vocabulary ---------- */
+/* --- Vocabulary --- */
 .vocab-item {
     padding: 16px 18px;
     border: 1px solid var(--border-color);
@@ -1093,7 +1093,7 @@ body.furigana-off rt {
     white-space: pre-line;
 }
 
-/* ---------- Kanji ---------- */
+/* --- Kanji --- */
 .kanji-item {
     padding: 18px;
     border: 1px solid var(--border-color);
@@ -1184,7 +1184,7 @@ body.furigana-off rt {
     color: var(--cat-kanji);
 }
 
-/* ---------- Reading / listening ---------- */
+/* --- Reading / listening --- */
 .passage-title {
     font-family: var(--font-display);
     font-weight: 900;
@@ -1339,7 +1339,7 @@ body.furigana-off rt {
     font-weight: 600;
 }
 
-/* ---------- Quiz ---------- */
+/* --- Quiz --- */
 .quiz-block {
     margin-top: 8px;
 }
@@ -1474,9 +1474,9 @@ body.furigana-off rt {
     letter-spacing: 0.5px;
 }
 
-/* ==========================================================================
+/* ===
    "📖 Xem sách" toolbar button + book-page viewer modal
-   ========================================================================== */
+   === */
 .view-book-btn {
     display: inline-flex;
     align-items: center;
@@ -1542,7 +1542,7 @@ body.furigana-off rt {
 .book-viewer-strip:fullscreen { overflow: auto; max-width: none; background: #2b2925; }
 .book-viewer-strip:fullscreen .book-viewer-page { max-width: 1100px; margin-right: auto; margin-left: auto; }
 
-/* ---------- Empty / loading / error / AI generate ---------- */
+/* --- Empty / loading / error / AI generate --- */
 .dash-empty-state {
     text-align: center;
     padding: 60px 20px;
@@ -1581,9 +1581,9 @@ body.furigana-off rt {
     color: var(--text-muted);
 }
 
-/* ==========================================================================
+/* ===
    Chat UI (tutor.js / voice.js text conversation)
-   ========================================================================== */
+   === */
 .chat-wrap {
     display: flex;
     flex-direction: column;
@@ -1774,9 +1774,9 @@ body.furigana-off rt {
     cursor: not-allowed;
 }
 
-/* ==========================================================================
+/* ===
    Voice trainer
-   ========================================================================== */
+   === */
 .voice-page {
     padding-bottom: 24px;
 }
@@ -2052,9 +2052,9 @@ body.furigana-off rt {
     flex-wrap: wrap;
 }
 
-/* ==========================================================================
+/* ===
    Modal (shared shell reused by study modal AND settings modal)
-   ========================================================================== */
+   === */
 .modal-overlay {
     position: fixed;
     top: 0;
@@ -2227,9 +2227,9 @@ body.furigana-off rt {
 .vq-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px; }
 .vq-feedback .vq-links .learn-link { min-height: 44px; }
 
-/* ==========================================================================
+/* ===
    Mobile specific optimizations
-   ========================================================================== */
+   === */
 @media (max-width: 600px) {
     .container { padding: 0 14px; }
     .masthead { padding: 24px 14px 22px; }
@@ -2255,9 +2255,9 @@ body.furigana-off rt {
     .review-score { font-size: 2rem; }
 }
 
-/* ==========================================================================
+/* ===
    v2 book UI, profile, pet, and accessibility additions
-   ========================================================================== */
+   === */
 .sr-only {
     position: absolute !important;
     width: 1px !important;
@@ -2733,7 +2733,7 @@ body.furigana-off rt {
     .exam-advance-top { padding: 6px 10px; min-height: 36px; font-size: 11px; }
 }
 
-/* --- Whole-lesson writing sheet ---------------------------------------- */
+/* --- Whole-lesson writing sheet --- */
 .kanji-section-actions { margin-bottom: 16px; }
 
 /* Writing wants the whole screen: the sheet is a grid of squares you draw
@@ -2840,7 +2840,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 }
 .kanji-hanviet[hidden] { display: none; }
 
-/* --- "Ôn lại": AI practice written from the lesson's own material -------- */
+/* --- "Ôn lại": AI practice written from the lesson's own material --- */
 .lesson-revision { margin-top: 28px; }
 .lesson-revision-head {
     display: flex;
@@ -2860,7 +2860,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 }
 .lesson-revision[hidden] { display: none; }
 
-/* --- Question classification badges ------------------------------------ */
+/* --- Question classification badges --- */
 .quiz-q-header {
     display: flex;
     flex-wrap: wrap;
@@ -2881,7 +2881,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     line-height: 1.4;
 }
 
-/* --- Lesson illustrations --------------------------------------------- */
+/* --- Lesson illustrations --- */
 .lesson-image-figure {
     margin: 0;
     max-width: 320px;
@@ -2906,9 +2906,9 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     cursor: zoom-out;
 }
 
-/* ==========================================================================
+/* ===
    Leaderboard + auth pill (Supabase-backed)
-   ========================================================================== */
+   === */
 .leaderboard {
     margin-top: 32px;
     padding: 20px;
@@ -3027,7 +3027,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     margin: 0;
 }
 
-/* ---------- Mock exam (js/exam.js) ---------- */
+/* --- Mock exam (js/exam.js) --- */
 .exam-picker-head {
     margin-bottom: 18px;
 }
@@ -3366,9 +3366,9 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     color: var(--danger);
 }
 
-/* ==========================================================================
+/* ===
    Adaptive learning hub
-   ========================================================================== */
+   === */
 .learning-hub {
     margin: 0 0 32px;
     padding: clamp(18px, 3vw, 30px);
@@ -3505,9 +3505,9 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     .bookmark-btn { flex-basis: 40px; width: 40px; }
 }
 
-/* ==========================================================================
+/* ===
    Product coach upgrade — Today mode, lesson outline, pet coach and dialogs
-   ========================================================================== */
+   === */
 body.modal-open { overflow: hidden; }
 
 .today-primary-action {
@@ -4368,7 +4368,7 @@ body.modal-open { overflow: hidden; }
   .lesson-local-nav > button { flex-shrink: 0; }
 }
 
-/* ---------- Printed question types: choose-all, ordering, written ---------- */
+/* --- Printed question types: choose-all, ordering, written --- */
 .quiz-instruction { margin: 0 0 10px; color: var(--text-muted); font: 600 .74rem/1.45 var(--font-sans); }
 .quiz-check { margin-top: 12px; }
 .quiz-check:disabled { opacity: .45; cursor: not-allowed; }
@@ -4427,10 +4427,10 @@ body.modal-open { overflow: hidden; }
   .placement-result li { grid-template-columns: 1fr; gap: 4px; }
   .session-cta-actions { width: 100%; }
 }
-/* ==========================================================================
+/* ===
    VFinal layout: compact masthead, desktop rail, session-first dashboard.
    Kept last so it settles the earlier per-route masthead overrides.
-   ========================================================================== */
+   === */
 .masthead,
 :root[data-route='dashboard'] .masthead {
   display: grid;

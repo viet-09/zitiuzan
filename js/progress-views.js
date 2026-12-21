@@ -59,7 +59,7 @@ export function readinessFrom(input) {
   });
 }
 
-// --- readiness -------------------------------------------------------------------
+// --- readiness ---
 
 function timingText(timing) {
   switch (timing.status) {
@@ -144,7 +144,7 @@ export function renderReadinessCard(result) {
     </section>`;
 }
 
-// --- weekly report -------------------------------------------------------------------
+// --- weekly report ---
 
 function delta(value, unit, { percentPoints = false } = {}) {
   if (value == null) return '';
@@ -306,7 +306,7 @@ export function mountDashboardProgress(container, { now = new Date(), onDismiss 
   });
 }
 
-// --- achievements ------------------------------------------------------------------
+// --- achievements ---
 
 export function achievementsFrom(input) {
   return evaluateAchievements(achievementFacts({

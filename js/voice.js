@@ -61,9 +61,9 @@ let liveConnectedAt = 0;
 // server builds them (gemini-proxy, mode voice.*); this copy only reaches a not-yet-updated server.
 const { opening: OPENING_SCHEMA, turn: TURN_SCHEMA, review: REVIEW_SCHEMA } = VOICE_SCHEMAS;
 
-// ---------------------------------------------------------------------------
+// ---
 // Module state (persists across internal re-renders within the same mount)
-// ---------------------------------------------------------------------------
+// ---
 
 let rootEl = null;
 let mediaRecorder = null;
@@ -101,9 +101,9 @@ const state = {
   fallbackNotice: '',
 };
 
-// ---------------------------------------------------------------------------
+// ---
 // Small helpers
-// ---------------------------------------------------------------------------
+// ---
 
 
 function stripFurigana(text) {
@@ -174,9 +174,9 @@ async function stopLive(reason = 'client-stop') {
   }
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Text-to-speech (ja-JP)
-// ---------------------------------------------------------------------------
+// ---
 
 let cachedVoices = null;
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -208,9 +208,9 @@ function speak(text) {
   }
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Microphone recording helpers
-// ---------------------------------------------------------------------------
+// ---
 
 function pickMimeType() {
   if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
@@ -361,9 +361,9 @@ function applyAudioTurnResult(data) {
   speak(correction ? `${correction}。${replyFurigana}` : replyFurigana);
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Gemini Live transport with automatic record→send fallback
-// ---------------------------------------------------------------------------
+// ---
 
 function mergeCaption(current, incoming) {
   const next = String(incoming || '');
@@ -681,9 +681,9 @@ async function reconnectLive(token) {
   await startLiveConversation({ reconnecting: true });
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Conversation flow
-// ---------------------------------------------------------------------------
+// ---
 
 async function startConversation(topicId) {
   const topic = VOICE_TOPICS.find((t) => t.id === topicId) || VOICE_TOPICS[0];
@@ -843,9 +843,9 @@ function goToTopics() {
   renderView();
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Rendering
-// ---------------------------------------------------------------------------
+// ---
 
 function renderView() {
   if (!rootEl) return;
@@ -1089,9 +1089,9 @@ function renderReviewView() {
   if (backBtn) backBtn.addEventListener('click', goToTopics);
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Public entry point
-// ---------------------------------------------------------------------------
+// ---
 
 export function renderVoice(root) {
   const token = ++mountToken;

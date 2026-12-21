@@ -884,9 +884,9 @@ async function requestDetailedReview(token) {
   }
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Rendering
-// ---------------------------------------------------------------------------
+// ---
 
 /** The unfinished sitting this account left behind, if any, and what can be done with it. */
 function unfinishedSitting() {
@@ -1389,9 +1389,9 @@ function paint() {
   applyAudioState(savedAudio);
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Events
-// ---------------------------------------------------------------------------
+// ---
 
 /** Practice: grade one answered question on the server (exam-check) and show its key. */
 async function checkQuestion(key, token) {

@@ -66,7 +66,7 @@ export function shadowGap(loop) {
   return Math.round(Math.min(GAP_MAX, Math.max(GAP_MIN, loop.b - loop.a)));
 }
 
-// --- DOM ---------------------------------------------------------------------
+// --- DOM ---
 
 const states = new WeakMap();
 let uid = 0;
@@ -372,7 +372,7 @@ export function enhanceAll(root = document) {
   return count;
 }
 
-// --- keyboard ------------------------------------------------------------------
+// --- keyboard ---
 
 const KEY_ROUTES = new Set(['lesson', 'session']);
 

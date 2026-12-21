@@ -71,7 +71,7 @@ export function shouldRemind({ now = new Date(), reminder, permission = 'default
   return !studiedToday;
 }
 
-// --- iCalendar (RFC 5545) ----------------------------------------------------
+// --- iCalendar (RFC 5545) ---
 
 /** TEXT value escaping (RFC 5545 §3.3.11). */
 export function escapeIcsText(value) {

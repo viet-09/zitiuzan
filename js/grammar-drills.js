@@ -11,7 +11,7 @@
 // Also the 3-minute "Ngữ pháp" step of the daily session (mountGrammarStep).
 
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=70';
+import { ensureLessonContent } from './book-content.js?v=71';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -48,7 +48,7 @@ const tagMarkup = (tag) => {
   return `<span class="gq-tag"><span lang="ja">${escapeHtml(label.jp)}</span>${label.vi ? `<small>${escapeHtml(label.vi)}</small>` : ''}</span>`;
 };
 
-// --- loading ---------------------------------------------------------------------------------
+// --- loading ---
 
 let cached = { signature: '', index: null, pairs: null };
 
@@ -65,7 +65,7 @@ export async function loadGrammarIndex() {
   return { index: cached.index, pairs: cached.pairs, status };
 }
 
-// --- shared pieces ---------------------------------------------------------------------------
+// --- shared pieces ---
 
 /** One example of a pattern with the pattern marked, and its English. */
 function exampleMarkup(pattern, { prefer = null } = {}) {
@@ -119,7 +119,7 @@ function comparePartner(item, answer, index, pairs) {
   return partner ? { pattern: partner, reason: pair.reason, shared: pair.shared } : null;
 }
 
-// --- one item ---------------------------------------------------------------------------------
+// --- one item ---
 
 function sentenceWithBlank(item, answer) {
   const blank = answer
@@ -480,7 +480,7 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
   };
 }
 
-// --- the route --------------------------------------------------------------------------------
+// --- the route ---
 
 function resultMarkup(summary, mode) {
   const missed = summary.missed.map((item) => `<li><span class="gq-pattern__label" lang="ja">${renderFurigana(item.pattern.label)}</span> ${meaningLine(item.pattern)}

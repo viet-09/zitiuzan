@@ -18,7 +18,7 @@ import {
 import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor, popoverMarkup } from './transcript-tools.js';
 import { getBookContent, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=70';
+import { ensureLessonContent } from './book-content.js?v=71';
 import { renderFurigana } from './furigana.js';
 import { getCurrentRoute, ROUTE_CHANGED_EVENT } from './router.js';
 import { renderAudioTrack } from './quiz-items.js';
@@ -58,7 +58,7 @@ function scoreTone(score) {
   return 'low';
 }
 
-// --- the diff ------------------------------------------------------------------------
+// --- the diff ---
 
 /** One checked dictation as marked-up text: misheard red, missed underlined, near amber, extras struck. */
 export function diffMarkup(result) {
@@ -89,7 +89,7 @@ function issuesMarkup(issues) {
     ${issues.length > shown.length ? `<li class="lp-issues__more">và ${issues.length - shown.length} chỗ khác</li>` : ''}</ul>`;
 }
 
-// --- dictation -------------------------------------------------------------------------
+// --- dictation ---
 
 /**
  * The dictation view for `lines` of one track. `audio` is the track's player. In a session
@@ -320,7 +320,7 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
   };
 }
 
-// --- transcript --------------------------------------------------------------------------
+// --- transcript ---
 
 export function mountTranscript(host, { audio, lessonId, track, lines, announce = () => {}, onDictate = () => {} }) {
   let mode = 'all';
@@ -481,7 +481,7 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
   };
 }
 
-// --- the panel under a lesson track ----------------------------------------------------
+// --- the panel under a lesson track ---
 
 function bindGlobals() {
   if (globalsBound || typeof window === 'undefined') return;
@@ -683,7 +683,7 @@ export function attachPractice(audio) {
   return panel;
 }
 
-// --- the session step ---------------------------------------------------------------------
+// --- the session step ---
 
 /**
  * The "Nghe chép" step of the daily session: three lines of a listening lesson the learner

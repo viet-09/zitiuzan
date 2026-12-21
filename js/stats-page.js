@@ -44,7 +44,7 @@ export function describeDay(cell) {
   return `${head}: ${parts.length ? parts.join(' · ') : 'chưa học'}${cell.estimated ? ' — ước tính' : ''}`;
 }
 
-// --- heatmap ------------------------------------------------------------------
+// --- heatmap ---
 
 function monthLabels(columns) {
   let previous = '';
@@ -102,7 +102,7 @@ function renderHeatmap(heatmap) {
     </section>`;
 }
 
-// --- mistakes + accuracy -------------------------------------------------------
+// --- mistakes + accuracy ---
 
 function renderMistakes(buckets) {
   const max = Math.max(1, ...buckets.map((bucket) => bucket.wrong));
@@ -188,7 +188,7 @@ function renderWeeklyTable(buckets) {
     </details>`;
 }
 
-// --- forecast -------------------------------------------------------------------
+// --- forecast ---
 
 function forecastLabel(day, index) {
   // Short like its neighbours ("Mai", "T2"): "Hôm nay" was cut to "Hôm …" in a 390px column.
@@ -234,7 +234,7 @@ function renderForecast(forecast, { plan, recall, scheduler }) {
     </section>`;
 }
 
-// --- mock exams (v57) -------------------------------------------------------------
+// --- mock exams (v57) ---
 
 /** The mock exam's estimated scores over attempts and the pass estimate, from the cached history. */
 function renderExamSection(reviews, now) {
@@ -253,7 +253,7 @@ function renderExamSection(reviews, now) {
 }
 
 
-// --- v67 learning diagnostics ---------------------------------------------------
+// --- v67 learning diagnostics ---
 
 /** True retention / repeat errors / session completion, local aggregates with denominators. */
 function renderDiagnostics(reviews, now) {
@@ -303,7 +303,7 @@ function bindDiagnostics(root, reviews, now) {
   });
 }
 
-// --- page ------------------------------------------------------------------------
+// --- page ---
 
 /** Apply data-bar / data-grow values through the CSSOM (the CSP allows no inline style attributes). */
 function applyBars(root) {

@@ -2,7 +2,7 @@
    listening practice bar, the Sổ lỗi sai notebook and its drill. Built only from the
    theme variables in css/styles.css, so the dark theme needs no rules of its own. */
 
-/* --- shared bits ------------------------------------------------------------------ */
+/* --- shared bits --- */
 kbd {
     display: inline-flex; align-items: center; justify-content: center; min-width: 1.7em; height: 1.7em; padding: 0 .4em;
     border: 1px solid var(--border-dark); border-bottom-width: 2px; border-radius: var(--radius);
@@ -37,7 +37,7 @@ kbd {
 .learn-filter[data-cat='reading'] { --cat-color: var(--cat-reading); }
 .learn-filter[data-cat='listening'] { --cat-color: var(--cat-listening); }
 
-/* --- quick search ---------------------------------------------------------------- */
+/* --- quick search --- */
 .masthead-tools { gap: 10px; }
 .learn-search-btn__svg { display: block; width: 1em; height: 1em; }
 .learn-search-btn .settings-btn__icon { display: inline-flex; }
@@ -128,7 +128,7 @@ kbd {
     100% { background-color: transparent; outline-color: transparent; }
 }
 
-/* --- shortcut sheet ---------------------------------------------------------------- */
+/* --- shortcut sheet --- */
 .learn-keys { max-width: 560px; }
 .learn-keys__body { display: grid; gap: 18px; overflow-y: auto; }
 .learn-keys__heading { margin: 0 0 6px; padding-bottom: 6px; border-bottom: 2px solid var(--border-dark); font: 700 .72rem/1.2 var(--font-sans); letter-spacing: .1em; text-transform: uppercase; }
@@ -166,7 +166,7 @@ kbd {
 .learn-toast__link { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--accent-red); font-weight: 700; }
 @media (max-width: 1099px) { .learn-toast { bottom: calc(var(--bottom-nav-height) + 14px + env(safe-area-inset-bottom, 0px)); } }
 
-/* --- listening practice bar ----------------------------------------------------- */
+/* --- listening practice bar --- */
 .lesson-audio-track audio { display: block; width: 100%; }
 .listen-tools { grid-column: 1 / -1; min-width: 0; margin-top: 2px; }
 .listen-tools__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -206,7 +206,7 @@ kbd {
     .listen-btn--loop { margin-left: 0; flex: 1 1 100%; }
 }
 
-/* --- Sổ lỗi sai -------------------------------------------------------------------- */
+/* --- Sổ lỗi sai --- */
 .notebook { width: min(100%, 860px); margin: 0 auto 48px; }
 .notebook__head { padding-bottom: 14px; border-bottom: 3px solid var(--border-dark); }
 .notebook__head .section-heading { margin: 0 0 8px; }
@@ -307,7 +307,7 @@ kbd {
 }
 .session-notebook-link { display: inline-flex; align-items: center; text-decoration: none; }
 
-/* --- v51: streak with rest days, scheduler settings, load note ------------------------- */
+/* --- v51: streak with rest days, scheduler settings, load note --- */
 .streak-note { color: var(--text-muted); font: 600 .72rem/1.3 var(--font-sans); letter-spacing: 0; text-transform: none; }
 .streak-rest { position: relative; display: inline-block; margin-top: 8px; }
 .streak-rest__badge {
@@ -391,11 +391,11 @@ kbd {
     .session-bar__actions { flex-direction: column; align-items: stretch; }
 }
 
-/* ==========================================================================
+/* ===
    v53 · Luyện nghe sâu (js/listening-practice.js, js/shadowing.js)
    Dictation, transcript aids and shadowing under a lesson's track.
    Colours come from the theme tokens only, so both themes hold AA contrast.
-   ========================================================================== */
+   === */
 .lp { margin: 0 0 16px; border: 1px solid var(--border-color); border-left: 3px solid var(--cat-listening); background: var(--bg-card); }
 .lp.is-open { border-color: var(--border-dark); border-left-color: var(--cat-listening); }
 .lp__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 8px 6px 12px; }
@@ -579,11 +579,11 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; fon
 }
 @media (prefers-reduced-motion: reduce) { .lp-rec.is-recording .lp-rec__dot { animation: none; } }
 
-/* ==========================================================================
+/* ===
    v54 · Hán tự: the kanji detail sheet (js/kanji-detail.js), the kanji drills
    (js/kanji-drills.js, #/kanji and the session step) and the writing pad's modes.
    Theme tokens only, so the dark theme needs no rules of its own.
-   ========================================================================== */
+   === */
 
 /* A kanji as a small button: the character, its âm Hán Việt under it. */
 .kq-kanji__btn {
@@ -599,7 +599,7 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; fon
 .kq-kanji__label:empty { display: none; }
 .kq-muted { color: var(--text-muted); }
 
-/* --- detail sheet ------------------------------------------------------------------ */
+/* --- detail sheet --- */
 .kanji-detail { max-width: 720px; }
 .kanji-detail .modal-header h2 { font: 900 clamp(1.2rem, 3.4vw, 1.5rem)/1.25 var(--font-display); }
 .kanji-detail .modal-header h2 span[lang='ja'] { font-family: var(--font-jp); }
@@ -682,7 +682,7 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; fon
     .kd-stat:nth-child(n + 3) { border-top: 1px solid var(--border-color); }
 }
 
-/* --- drills (#/kanji) ----------------------------------------------------------------- */
+/* --- drills (#/kanji) --- */
 .kanji-drills .section-heading { margin-bottom: 8px; }
 .kq-lead { max-width: 640px; margin: 0; color: var(--text-secondary); font: 400 1rem/1.6 var(--font-serif); }
 .kq-due, .kq-focus { margin: 12px 0 0; font: 600 .88rem/1.5 var(--font-sans); }
@@ -759,7 +759,7 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; fon
 .nb-item__kanji .kq-kanji__btn { min-width: 40px; min-height: 40px; }
 .learn-result__detail { color: var(--cat-kanji); font-weight: 800; }
 
-/* --- writing pad: modes ----------------------------------------------------------------- */
+/* --- writing pad: modes --- */
 .kanji-writing-meta { margin: 0; color: var(--cat-kanji); font: 800 .78rem/1.3 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; }
 .kanji-writing-modes { display: inline-flex; flex-wrap: wrap; align-self: flex-start; margin: 0; padding: 0; border: 1px solid var(--border-dark); border-radius: var(--radius); }
 .kanji-writing-mode { position: relative; display: inline-flex; }
@@ -776,10 +776,10 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; fon
     .kd-strokes .kd-stroke-number { transition: none; }
 }
 
-/* ==========================================================================================
+/* ===
    v55 · Ngữ pháp: the grammar drills (js/grammar-drills.js, #/grammar and the session step):
    文の文法1 blanks, 並べ替え ★, 接続 and the "so sánh" card.
-   ========================================================================================== */
+   === */
 .grammar-drills .section-heading { margin-bottom: 8px; }
 .gq-muted { color: var(--text-muted); }
 .gq-lead { max-width: 640px; margin: 0; color: var(--text-secondary); font: 400 1rem/1.6 var(--font-serif); }
@@ -811,7 +811,7 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; fon
 .gq-pair-panel { margin-top: 12px; }
 .gq-pair-panel__actions { margin: 10px 0 0; }
 
-/* --- a round ------------------------------------------------------------------------------ */
+/* --- a round --- */
 .gq-head { margin-bottom: 0; }
 .gq-item { margin-top: 10px; }
 .gq-instruction { margin: 0; color: var(--text-muted); font: 700 .72rem/1.4 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; }
@@ -925,10 +925,10 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
     .gq-mode:hover { transform: none; }
 }
 
-/* ==========================================================================================
+/* ===
    v56 · Từ vựng: pronunciation (js/speech.js, the 🔊 buttons everywhere) and the vocabulary
    drills (js/vocab-drills.js, #/vocab and the session step): nghe, gõ, nghĩa, cách đọc, điền từ.
-   ========================================================================================== */
+   === */
 /* The 🔊 buttons read with the device's Japanese voice; without one (or until the device has
    listed its voices) they are not shown at all, nor the listening drill's links. */
 :root:not([data-ja-voice='yes']) :is(.speak-btn, .speak-only) { display: none !important; }
@@ -955,7 +955,7 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 .learn-search__speak:empty { display: none; }
 .learn-search__speak .speak-btn { margin-left: 0; }
 
-/* --- the hub ---------------------------------------------------------------------------- */
+/* --- the hub --- */
 .vocab-drills .section-heading { margin-bottom: 8px; }
 .vq-muted { color: var(--text-muted); }
 .vq-lead { max-width: 640px; margin: 0; color: var(--text-secondary); font: 400 1rem/1.6 var(--font-serif); }
@@ -989,7 +989,7 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 .vq-missed__links { display: inline-flex; flex-wrap: wrap; gap: 0 14px; }
 .vq-missed ul { margin: 0; padding: 0; list-style: none; }
 
-/* --- a round ------------------------------------------------------------------------------ */
+/* --- a round --- */
 .vq-head { margin-bottom: 0; }
 .vq-item { margin-top: 10px; }
 .vq-instruction { margin: 0; color: var(--text-muted); font: 700 .72rem/1.4 var(--font-sans); letter-spacing: .06em; text-transform: uppercase; }
@@ -1067,9 +1067,9 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
     .speak-btn:active { transform: none; }
 }
 
-/* ===========================================================================
+/* ===
    v57 · Mock exam: modes, practice checks, results that teach, progress chart
-   =========================================================================== */
+   === */
 
 /* Mode choice on the picker. */
 .exam-mode { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
@@ -1266,11 +1266,11 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
     .exam-audio-progress span { transition: none; }
 }
 
-/* ---------------------------------------------------------------------------
+/* ---
    v58 · AI tutor: what it is looking at, preferences, remaining uses, the
    actions under a reply, generated practice (js/tutor.js, js/tutor-context.js,
    js/ai-practice.js) and the "Hỏi gia sư về lỗi này" links elsewhere.
-   --------------------------------------------------------------------------- */
+   --- */
 .tutor-context-chip {
     margin: 0;
     padding: 8px 14px;
@@ -1361,7 +1361,7 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
     .tutor-context-chip summary::after { transition: none; }
 }
 
-/* --- v59: exam readiness, weekly report, achievements -------------------------------- */
+/* --- v59: exam readiness, weekly report, achievements --- */
 /* Level colours: muted for no data, warm for "keep going", green for firm. The level is always
    written out too, so colour never carries meaning alone. */
 [data-level='unknown'] { --level: var(--text-muted); }
@@ -1524,3 +1524,14 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 .nb-cram-controls label { display: grid; gap: 4px; color: var(--text-muted); font: 600 .76rem/1.4 var(--font-sans); flex: 1 1 160px; min-width: 0; }
 .nb-cram-controls select { min-height: 44px; width: 100%; min-width: 0; font: inherit; color: var(--text-primary); background: var(--bg-card); border: 1px solid var(--border-dark); padding: 6px; }
 .nb-cram-controls .complete-modal-btn { min-height: 44px; }
+
+/* v71 confusable contrast card */
+.confusable-card{margin-top:.75rem;padding:.85rem 1rem;border:1px solid var(--border-color);border-radius:14px;text-align:left}
+.confusable-card p{margin:.25rem 0}
+.confusable-title{font-weight:700}
+.confusable-sides{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin:.5rem 0}
+.confusable-side{min-width:0;padding:.6rem .75rem;border-radius:10px;background:var(--paper-2)}
+.confusable-term{font-size:1.25rem;font-weight:700}
+.confusable-term small{font-size:.8rem;font-weight:400}
+.confusable-cue{font-weight:600}
+@media (max-width:560px){.confusable-sides{grid-template-columns:1fr}}

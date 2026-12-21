@@ -52,7 +52,7 @@ const ACTIVITY_PULL_EVERY_MS = 10 * 60_000;
 const KEEPALIVE_ACTIVITY_DAYS = 7;
 const STUDY_MINUTE_OPTIONS = [15, 30, 60, 90];
 
-// --- the merge (mirrors public.study_state_merge) ------------------------------------
+// --- the merge (mirrors public.study_state_merge) ---
 
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const KEY_PATTERN = /^[a-z][A-Za-z0-9]{0,31}$/;
@@ -200,7 +200,7 @@ export function withoutAcknowledged(pending, sent) {
   return next;
 }
 
-// --- what is synced: one adapter per key ---------------------------------------------
+// --- what is synced: one adapter per key ---
 
 const settingsValue = (field, normalize, { defaultValue, ...extra } = {}) => ({
   key: field,
@@ -562,7 +562,7 @@ export function applyDocument(doc, slot, ctx) {
   return changedKeys;
 }
 
-// --- the per-learner record (n2_study_state_v1) --------------------------------------
+// --- the per-learner record (n2_study_state_v1) ---
 
 export function readStudyStateStore(storage = globalThis.localStorage) {
   const value = readStoredJSON(storage, STUDY_STATE_STORAGE_KEY, null);
@@ -614,7 +614,7 @@ function writeStore(storage, store) {
   return false;
 }
 
-// --- the runtime -----------------------------------------------------------------------
+// --- the runtime ---
 
 const runtime = {
   storage: null,
@@ -930,7 +930,7 @@ async function runCycle(userId, { reason = 'sync', force = false } = {}) {
   return getStudySyncStatus();
 }
 
-// --- every device's activity (public.user_activity_days) -----------------------------------
+// --- every device's activity (public.user_activity_days) ---
 
 const daySignature = (entry) => jsonText(normalizeDay(entry));
 
@@ -1309,7 +1309,7 @@ export function resetStudyStateSync({ storage = null, settings = null, adapters 
 /** For tests: the offset to the server clock this tab has learnt. */
 export function serverClockOffset() { return runtime.offset; }
 
-// --- what the settings and profile pages say ---------------------------------------------
+// --- what the settings and profile pages say ---
 
 /**
  * One calm line: "Đã đồng bộ · 2 phút trước", "Còn 3 thay đổi chờ đồng bộ", "Ngoại tuyến · …".

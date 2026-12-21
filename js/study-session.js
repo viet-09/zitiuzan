@@ -170,7 +170,7 @@ export function addVocabStep(plan, { reviews = [], now = new Date(), scheduler =
   return addDueStep(plan, { kind: 'vocab', title: 'Từ vựng', min: VOCAB_STEP_MIN, max: VOCAB_STEP_MAX, due: dueVocabReviews }, { reviews, now, scheduler });
 }
 
-// --- v56: the optional steps, together --------------------------------------------------------
+// --- v56: the optional steps, together ---
 
 /** The 3-minute steps a session may add to its plan, in the order they rotate. */
 export const OPTIONAL_STEP_KINDS = Object.freeze(['vocab', 'kanji', 'grammar', 'dictation']);

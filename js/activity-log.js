@@ -128,7 +128,7 @@ export function pruneLog(log, now = new Date(), retentionDays = ACTIVITY_RETENTI
   return log;
 }
 
-// --- pure updates (each returns the same log, mutated) ----------------------
+// --- pure updates (each returns the same log, mutated) ---
 
 export function applyAnswer(log, { categoryId = '', correct = false, now = new Date() } = {}) {
   const key = dayKey(now);
@@ -167,7 +167,7 @@ export function applySeconds(log, { seconds = 0, now = new Date() } = {}) {
   return log;
 }
 
-// --- storage -----------------------------------------------------------------
+// --- storage ---
 
 export function createActivityLog(storage = globalThis.localStorage, { clock = () => new Date(), notify = defaultNotify } = {}) {
   let uncountedDepth = 0;

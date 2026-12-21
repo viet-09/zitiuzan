@@ -20,7 +20,7 @@ import { readStreakStatus, statusFromServer, writeStreakStatus } from './streak.
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl, sanitizeProfileName } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
-import { ensureLessonContent } from './book-content.js?v=70';
+import { ensureLessonContent } from './book-content.js?v=71';
 import { examHistoryStore, fetchExamHistory } from './exam-history.js';
 import { migrateLegacyStorage, STORAGE_CLEARED_EVENT, STORAGE_OWNER_KEY, writeDurably } from './account-storage.js';
 import { learningState, REVIEW_CAPACITY } from './learning-state.js';
@@ -683,7 +683,7 @@ export async function pullFromCloud(userId) {
   void refreshStreakStatus(userId).catch((error) => console.warn('[sync] streak status:', error?.message || error));
 }
 
-// --- streak status (get_streak_status, 20261219120000_fsrs_streak) -----------------
+// --- streak status (get_streak_status, 20261219120000_fsrs_streak) ---
 
 const goalKey = (goal) => (goal ? `${goal.unit}:${goal.value}` : '');
 // Set when the database has no daily-goal columns, so the app stops sending them this session.

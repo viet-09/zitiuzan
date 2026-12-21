@@ -75,7 +75,7 @@ export function normalizeTutorReply(text) {
     (token, base, reading, closed) => closed && reading ? token : base);
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // v57 prompts, kept only for a server that has not been updated yet.
 // Since v58 gemini-proxy builds every prompt itself from a mode and structured
 // context (supabase/functions/_shared/tutor-modes.js) and ignores these. Until
@@ -84,7 +84,7 @@ export function normalizeTutorReply(text) {
 // server recognises exactly these strings from a v57 client by their SHA-256
 // (supabase/functions/_shared/legacy-prompts.js; tests/tutor-modes.test.mjs
 // keeps the two in step): do not reword them.
-// ---------------------------------------------------------------------------
+// ---
 
 /** The v57 tutor persona suffix appended to TUTOR_SYSTEM_PROMPT by buildTutorSystemPrompt. */
 export const LEGACY_TUTOR_SUFFIX = '\nGiữ nguyên chính tả và cách ghi từ trong đề. Chỉ thêm furigana cho từ mới, theo cả từ như {禁止|きんし}. Nếu không chắc cách đọc, chỉ viết từ gốc. Không xuất dấu ngoặc dang dở.';

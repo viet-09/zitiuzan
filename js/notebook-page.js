@@ -7,7 +7,7 @@
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=70';
+import { ensureLessonContent } from './book-content.js?v=71';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -15,7 +15,7 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=70';
+import { recordPetMemory } from './pet.js?v=71';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { focusFromReview, mistakeFromEntry, openTutorSheet } from './tutor-context.js';
@@ -27,6 +27,10 @@ import { escapeHtml } from './html.js';
 import { clinicLessonOnlyCount, clinicPlanItems, clinicStore, visibleClinicCandidates } from './leech-clinic.js';
 import { diagnosticsStore } from './learning-diagnostics.js';
 import { cramPool, lessonWeek, pickCramItems, requeueCramMistake } from './cram.js';
+import { confusableEvidence, loadConfusablePairs, matchConfusablePair, personalPairs, renderConfusableCard } from './confusable-pairs.js';
+
+let curatedPairs = [];
+loadConfusablePairs().then((pairs) => { curatedPairs = pairs; });
 
 export const SKILLS = Object.freeze([
   ['kanji', 'Hán tự'], ['vocabulary', 'Từ vựng'], ['grammar', 'Ngữ pháp'], ['reading', 'Đọc hiểu'], ['listening', 'Nghe hiểu'],
@@ -243,6 +247,7 @@ function listMarkup(view) {
       </div>
       ${clinicCardMarkup(entries)}
       ${cramCardMarkup(entries)}
+      ${personalPairsMarkup()}
       <div class="notebook__filters">
         <fieldset class="nb-segment">
           <legend class="sr-only">Trạng thái</legend>
@@ -262,7 +267,15 @@ function listMarkup(view) {
     </section>`;
 }
 
-// --- drill ---------------------------------------------------------------------------
+function personalPairsMarkup() {
+  const personal = personalPairs(curatedPairs, confusableEvidence.read()).slice(0, 3);
+  if (!personal.length) return '';
+  return `<section class="notebook-clinic" aria-labelledby="nb-pairs-title"><h2 class="subheading" id="nb-pairs-title">Cặp dễ nhầm của bạn</h2>
+    <p class="notebook__hint">Chỉ hiện khi bạn đã nhầm cùng một cặp ít nhất hai lần trên máy này; bằng chứng chưa đồng bộ giữa các máy.</p>
+    ${personal.map(({ pair, count }) => renderConfusableCard(pair, { count })).join('')}</section>`;
+}
+
+// --- drill ---
 
 function drillQuestion(entry) {
   const { review } = entry;
@@ -287,7 +300,9 @@ function verdictMarkup(answer) {
     evidence: answer.evidence,
     knowledge: answer.knowledge,
   });
-  return `<div class="quiz-explain nb-verdict is-wrong" role="status"><p>Chưa đúng${answer.correctAnswer ? `. Đáp án: <strong lang="ja">${escapeHtml(plain(answer.correctAnswer))}</strong>` : ''}${answer.requeued ? (answer.cram ? ' — câu này sẽ quay lại cuối phiên.' : ' — câu này sẽ được hỏi lại sau vài câu.') : '.'}</p>${explanation}</div>`;
+  const hit = answer.kind === 'card' ? null : matchConfusablePair(curatedPairs, answer);
+  const card = hit ? renderConfusableCard(hit.pair, { count: confusableEvidence.read().pairs[hit.pair.id]?.n || 0 }) : '';
+  return `<div class="quiz-explain nb-verdict is-wrong" role="status"><p>Chưa đúng${answer.correctAnswer ? `. Đáp án: <strong lang="ja">${escapeHtml(plain(answer.correctAnswer))}</strong>` : ''}${answer.requeued ? (answer.cram ? ' — câu này sẽ quay lại cuối phiên.' : ' — câu này sẽ được hỏi lại sau vài câu.') : '.'}</p>${explanation}${card}</div>`;
 }
 
 export function renderNotebook(root, param = '') {
@@ -728,6 +743,7 @@ export function renderNotebook(root, param = '') {
   root.addEventListener('keydown', onKeyDown);
   window.addEventListener(NOTEBOOK_CHANGED_EVENT, onNotebookChanged);
   paint();
+  loadConfusablePairs().then(() => { if (!disposed && !drill) paint(); });
   if (param === 'cram') root.querySelector('#nb-cram-title')?.focus({ preventScroll: false });
   if ((param === 'drill' && startDrill()) || (param === 'clinic' && startClinic())) {
     paint();

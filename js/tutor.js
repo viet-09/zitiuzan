@@ -220,9 +220,9 @@ function refreshWeakness() {
   if (!weaknessProfile.total && lessonId) weaknessProfile = buildWeaknessProfile(reviews, { limit: 5 });
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Shell (rendered once per renderTutor call)
-// ---------------------------------------------------------------------------
+// ---
 
 /** "Gia sư đang xem: …" — what the next request carries, each part removable. */
 function contextChipMarkup() {
@@ -448,9 +448,9 @@ function bindShellEvents() {
   }
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Message flow
-// ---------------------------------------------------------------------------
+// ---
 
 /** What "Giải thích thêm" sends as the learner's turn. */
 export const EXPLAIN_MORE = 'Giải thích thêm';
@@ -628,9 +628,9 @@ function setFormDisabled(disabled) {
   if (!disabled && input) input.focus();
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Rendering
-// ---------------------------------------------------------------------------
+// ---
 
 function paintMessages({ keepScroll = false } = {}) {
   const container = rootEl && rootEl.querySelector('#tutor-messages');
@@ -760,9 +760,9 @@ function scrollToBottom() {
   if (container) container.scrollTop = container.scrollHeight;
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Helpers
-// ---------------------------------------------------------------------------
+// ---
 
 
 /** Strip {base|reading} furigana markup down to the base text for TTS. */
