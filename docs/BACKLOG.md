@@ -47,7 +47,8 @@
 | v66 | Chất lượng nội dung và tìm kiếm | Đo tỉ lệ lỗi gloss/cách đọc, sửa theo tần suất, xếp hạng tìm kiếm tiếng Việt/Nhật chính xác hơn | Đã code, chờ CI: `docs/V66_SPEC.md` |
 | v67 | Kiểm chứng thực địa (phần làm được) + đo lường tối thiểu | Ma trận thiết bị thật trung thực chưa test; chẩn đoán local true retention/lỗi lặp/hoàn thành phiên + export ẩn danh; vá TTS muộn, bàn phím ảo, tải nền optional shell | Đã code local, chưa push/deploy: `docs/V67_SPEC.md`, `docs/DEVICE_VERIFICATION.md` |
 | v68 | Leech clinic | Phiên ngắn sửa mục cứng đầu có lý do, explanation v61, giữ lịch/hạ nhịp/tạm gác gợi ý có hạn, pet gợi ý sau ôn đến hạn | Đã code local, chưa push/deploy: `docs/V68_SPEC.md` |
-| Sau v68 | Cram → authored explanations → confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
+| v69 | Cram tách SRS | Luyện thêm 5/10 câu từ mục cứng đầu/sổ lỗi/kỹ năng/bài/tuần, không ghi FSRS/notebook/activity | Đã code local, chưa push/deploy: `docs/V69_SPEC.md` |
+| Sau v69 | Authored explanations → confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
 
 ## Chi tiết backlog
 
@@ -199,6 +200,21 @@
 - Test đỏ trước: module `js/leech-clinic.js` chưa tồn tại. Sau code: `npm run check` pass 1.228 test / 1.174 pass / 54 skipped; syntax 185/185; validate data + version v68 pass; e2e fake backend `leech-clinic-v68` 4/4 (360/390/768/1440: lý do, explanation, tạm gác, hỏi lại một lần, bỏ tạm gác, không tràn ngang, nút ≥44px).
 - Chưa kiểm chứng: hiệu quả thật trên người học/thiết bị thật; kế hoạch clinic chưa đồng bộ hai máy.
 - Rollback: revert commit v68; mất kế hoạch clinic local, dữ liệu học không đổi.
+
+### v69 — Cram tách SRS (luyện thêm không đổi lịch)
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V69_SPEC.md`.
+- Thay đổi: thẻ cram trong Sổ lỗi sai + route `#/mistakes/cram`; nguồn mục cứng đầu/sổ lỗi đang sửa/kỹ năng/bài học/tuần (suy từ `lessonId`), 5 hoặc 10 câu, thứ tự xác định sai-nhiều-trước, câu sai quay lại cuối phiên đúng một lần, explanation v61 sau câu sai; bàn phím 1–9/Enter cho vòng luyện sổ lỗi (hint cũ đã hứa nhưng handler chỉ chạy ở bài học), nút/option ≥44px.
+- Hợp đồng cứng: nhánh cram không gọi `recordReview` — không FSRS/due date/notebook/activity/streak/pet/readiness; chỉ chẩn đoán v67 local đếm phiên cram + tổng câu đúng/tổng (không lưu key), nói rõ trên UI. Thoát giữa chừng không mất dữ liệu học. Không nguồn câu đánh dấu khi thi (flag chỉ trong snapshot phiên thi).
+- Test đỏ trước: module `js/cram.js` chưa tồn tại. Sau code: e2e fake backend `cram-v69` 4/4 (360/390/768/1440: snapshot reviews/notebook/activity không đổi sau câu sai và khi thoát giữa chừng, chỉ diagnostics aggregate đổi; bàn phím desktop; không tràn ngang). `npm run check` cuối cụm pass 1.231 test / 1.177 pass / 54 skipped, syntax 186/186, validate data + version v69 pass (một lần chạy trước đó fail 1 test timing `study-state-sync-v53` 4,25 ms so với ngân sách 4 ms dưới tải, chạy lại riêng và toàn bộ đều pass); coverage pass: toàn bộ line 66,22%, branch 83,28%, function 65,50%; `cram.js` line 100%, `learning-diagnostics.js` 96,30%, `leech-clinic.js` 89,09%.
+- Rollback: revert commit v69; dữ liệu học không đổi.
+
+### v67–v69 — Nhật ký bằng chứng (branch `codex/v67-v76-upgrades`, chưa push/deploy)
+
+- Commit local: v67 `b9f5e7a`, v68 `418ca25`, v69 (commit chứa mục này). Không push/PR/merge/deploy, không sửa `.github/workflows`, không migration/Edge Function, không truy cập dữ liệu production.
+- Kiểm thử: check sau từng bản (v67 1.223/1.169/54, v68 1.228/1.174/54, v69 1.231/1.177/54; baseline 1.214/1.160/54); e2e fake backend mới 12/12 (v67/v68/v69 × 360/390/768/1440); coverage cuối cụm ở mục v69. Screenshot stats v67 390px đã xem trực tiếp; screenshot clinic/cram không chụp được trong môi trường này (spec chụp tạm fail), bù bằng assertion e2e viewport/overflow/touch target.
+- Chưa kiểm chứng: thiết bị thật và production như mục v67; hiệu quả clinic/cram trên người học thật; kế hoạch clinic chưa đồng bộ hai máy; chẩn đoán local mẫu nhỏ.
+- Rủi ro v70+: authored explanations đọc/nghe vẫn cần dữ liệu câu sai thật (chưa truy vấn production); confusable pairs cần lịch sử lựa chọn sai đủ dày; v72 không hiệu chỉnh FSRS/readiness khi mẫu chẩn đoán còn nhỏ; shadowing cần kiểm chứng micro thiết bị thật; sentence mining/import-export là quyết định dữ liệu riêng. Ngân sách shell đã lấy lại headroom nhờ `lessons.json` compact + hợp nhất `escapeHtml`, nhưng vẫn phải giữ kỷ luật không nới ngân sách.
 
 ### v61–v66 — Nhật ký bằng chứng (branch `codex/v61-answer-explanations`, chưa merge/deploy)
 
