@@ -200,10 +200,34 @@ test('reading the records is parsed once per change, so a long transcript paints
   JSON.parse = (...args) => { parsed += 1; return realParse(...args); };
   try {
     const store = createDictationStore(storage, { notify: () => {} });
-    const started = performance.now();
-    for (let i = 0; i < 80; i += 1) trackSummary(store.read(), 'l5', 'cd/5');
+    // The first read pays the one-off parse + deep-freeze; the paint path this
+    // guards is the steady state after it. A single wall-clock batch on a shared
+    // CI runner mostly measures scheduler contention (89 ms observed for work
+    // that takes ~0.3 ms idle), so time several batches and judge the best one
+    // against the same 60 ms budget: a regression that re-parsed or rescanned
+    // the records on every read would slow every batch, best included.
+    const batch = () => {
+      const started = performance.now();
+      let best = 0;
+      for (let i = 0; i < 80; i += 1) best += trackSummary(store.read(), 'l5', 'cd/5').best;
+      assert.equal(best, 80 * 70);
+      return performance.now() - started;
+    };
+    batch(); // warm-up: the one-off parse happens here
+    const fastest = Math.min(...Array.from({ length: 7 }, batch));
     assert.equal(parsed, 1, 'parsed once for 80 reads');
-    assert.ok(performance.now() - started < 60, `80 summaries took ${Math.round(performance.now() - started)} ms`);
+    assert.ok(fastest < 60, `80 summaries took ${fastest.toFixed(1)} ms (best of 7 batches)`);
+    // Relative lock, machine-speed independent: summarising from the parsed
+    // records must stay far cheaper than re-parsing the stored payload per read.
+    const raw = values.get(DICTATION_STORAGE_KEY);
+    const reparse = () => {
+      const started = performance.now();
+      for (let i = 0; i < 80; i += 1) realParse(raw);
+      return performance.now() - started;
+    };
+    const reparseFastest = Math.min(reparse(), reparse(), reparse());
+    assert.ok(fastest < reparseFastest / 4,
+      `80 summaries ${fastest.toFixed(1)} ms vs 80 re-parses ${reparseFastest.toFixed(1)} ms`);
     assert.equal(store.read(), store.read(), 'the same object while nothing changed');
     store.record({ lessonId: 'l5', track: 'cd/5', line: '0.0', score: 95 });
     assert.equal(trackSummary(store.read(), 'l5', 'cd/5').lines['0.0'][0], 95, 'a change is read again');
