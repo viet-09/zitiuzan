@@ -128,3 +128,15 @@
 - E2E/trực quan: thêm `tests/e2e/answer-explanation-v61.spec.mjs` cho 360/390/768/1440px. Chưa chạy local vì tải Chromium bị timeout; phải chờ CI.
 - Hiệu năng: không thêm request/AI tự động; module mới nằm trong APP_SHELL; ngân sách hiện hành vẫn được test toàn bộ kiểm tra.
 - Rollback: revert commit v61; dữ liệu cũ vẫn đọc được vì trường giải thích là optional.
+
+### v62 — Nhẹ và ổn định hơn trên điện thoại
+
+- Trạng thái: Đã code; chờ CI/e2e và kiểm tra trực quan trên trình duyệt.
+- Spec: `docs/V62_SPEC.md`.
+- Thay đổi: precache hai tầng (123 mục cốt lõi cài ngay; 11 mục mở rộng tải nền khi mạng phù hợp hoặc runtime-cache khi mở); focus tìm kiếm không tải corpus, truy vấn từ 2 ký tự mới nâng cấp chỉ mục; ngân sách gzip; Cài đặt nói rõ trạng thái ngoại tuyến.
+- Số liệu: shell đầy đủ trước đây 2.875.066 byte / gzip 1.047.443; tầng cốt lõi 2.383.607 byte / gzip 818.464, trì hoãn 492.956 byte / gzip 229.449 (khoảng 17% chưa nén, 22% gzip).
+- Test đỏ trước: 4/4 test `phone-light-v62` fail đúng lý do (focus tải corpus, chưa có CORE/OPTIONAL_SHELL, chưa có tải nền/copy ngoại tuyến).
+- Kiểm thử sau code: unit 1168 tests, 1114 pass, 54 skipped, 0 fail; syntax 179/179; validate data pass; version v62; coverage pass, tổng line 64.83%, branch 83.13%, function 63.90%.
+- E2E/trực quan: thêm spec focus tìm kiếm; chưa chạy local vì Chromium chưa tải được, chờ CI.
+- Chưa kiểm chứng: OAuth iOS standalone và hành vi tiết kiệm dữ liệu trên thiết bị thật.
+- Rollback: revert commit v62; không migration/dữ liệu mới.

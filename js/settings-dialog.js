@@ -233,6 +233,10 @@ export function openAppSettings() {
         ${schedulerMarkup(normalizeScheduler(getSettings().scheduler))}
         ${syncStatusMarkup()}
         ${speechMarkup()}
+        <section class="settings-group" aria-labelledby="app-settings-offline">
+          <h3 class="settings-group__title" id="app-settings-offline"><span lang="ja">オフライン</span> · Học ngoại tuyến</h3>
+          <p class="settings-group__hint">Phần học cốt lõi đã sẵn sàng ngoại tuyến sau lần vào mạng đầu tiên. Thi thử, gia sư và luyện nói sẽ tải khi mạng tốt hoặc khi bạn mở lần đầu, để không tốn dữ liệu di động.</p>
+        </section>
         ${isPreview() ? '' : `
         <section class="settings-group" aria-labelledby="app-settings-start">
           <h3 class="settings-group__title" id="app-settings-start"><span lang="ja">はじめに</span> · Bắt đầu</h3>

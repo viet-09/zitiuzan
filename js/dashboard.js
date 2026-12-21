@@ -13,7 +13,7 @@ import {
 } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=61';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=62';
 import { toggleLessonCompletion } from './completion.js';
 import {
   buildDailyPlan,
@@ -32,7 +32,7 @@ import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
 import { currentUser } from './supabase.js';
 import { pushProfile } from './sync.js';
-import { ensureAllBookContent } from './book-content.js?v=61';
+import { ensureAllBookContent } from './book-content.js?v=62';
 import { buildStudySession, sessionStore } from './study-session.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
 import { renderOnboarding } from './onboarding.js';
@@ -494,9 +494,9 @@ export function findLessons(index, query, limit = 12) {
 function bindLessonSearch(data, scope) {
   // Title-only index first: the lesson bodies are fetched per category on
   // demand (js/book-content.js), and waiting for all 2.3 MB before the search
-  // field works would defeat the point of not loading it at boot. Typing
-  // matches titles immediately; opening the field upgrades the index to full
-  // body text in the background.
+  // field works would defeat the point of not loading it at boot. Focus alone
+  // downloads nothing; a real query matches titles immediately and upgrades
+  // the index to full body text in the background.
   let searchIndex = buildSearchIndex(data, getBookContent);
   let fullIndexPending = false;
   const results = scope.querySelector('[data-learning-results]');
@@ -507,8 +507,7 @@ function bindLessonSearch(data, scope) {
   searchInput.addEventListener('blur', () => {
     queueMicrotask(() => { if (searchInput.isConnected) dashboardState.searchFocused = false; });
   });
-  searchInput.addEventListener('focus', () => {
-    dashboardState.searchFocused = true;
+  const upgradeSearchIndex = () => {
     if (fullIndexPending) return;
     fullIndexPending = true;
     void ensureAllBookContent().then(() => {
@@ -517,6 +516,9 @@ function bindLessonSearch(data, scope) {
       const query = searchInput.value.trim();
       if (query) searchInput.dispatchEvent(new Event('input'));
     });
+  };
+  searchInput.addEventListener('focus', () => {
+    dashboardState.searchFocused = true;
   });
   searchInput.addEventListener('input', (event) => {
     dashboardState.searchQuery = event.target.value;
@@ -525,6 +527,7 @@ function bindLessonSearch(data, scope) {
       results.innerHTML = '';
       return;
     }
+    if (query.length >= 2) upgradeSearchIndex();
     const matches = findLessons(searchIndex, query, 12);
     results.innerHTML = matches.length
       ? `<p class="search-result-count">${matches.length} kết quả gần nhất</p><div class="search-result-grid">${matches.map((item) => lessonButton({ ...item, type: 'search' }, 'Mở')).join('')}</div>`

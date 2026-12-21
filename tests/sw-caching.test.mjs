@@ -78,8 +78,8 @@ function loadWorker() {
     },
   };
   vm.createContext(sandbox);
-  vm.runInContext(`${source}\n;self.__shell = APP_SHELL; self.__imageLimit = IMAGE_CACHE_LIMIT;`, sandbox);
-  return { listeners, caches: sandbox.caches, shell: sandbox.self.__shell, imageLimit: sandbox.self.__imageLimit };
+  vm.runInContext(`${source}\n;self.__shell = APP_SHELL; self.__core = CORE_SHELL; self.__optional = OPTIONAL_SHELL; self.__imageLimit = IMAGE_CACHE_LIMIT;`, sandbox);
+  return { listeners, caches: sandbox.caches, shell: sandbox.self.__shell, core: sandbox.self.__core, optional: sandbox.self.__optional, imageLimit: sandbox.self.__imageLimit };
 }
 
 /** Fires a fetch event; resolves once the response and every waitUntil promise have settled. */
@@ -106,12 +106,18 @@ async function lifecycle(listeners, type) {
   await Promise.all(waits);
 }
 
-test('install precaches the app shell into the versioned cache', async () => {
-  const { listeners, caches, shell } = loadWorker();
+test('install precaches the core shell; optional routes cache on request', async () => {
+  const { listeners, caches, shell, core, optional } = loadWorker();
   await lifecycle(listeners, 'install');
   const cache = caches.stores.get(VERSION);
-  assert.equal(cache.entries.size, shell.length);
+  assert.equal(cache.entries.size, core.length);
+  assert.ok(core.length < shell.length);
   assert.ok(await cache.match('./data/lessons.json'));
+  const waits = [];
+  listeners.message({ data: { type: 'CACHE_OPTIONAL_SHELL' }, waitUntil: (promise) => waits.push(promise) });
+  await Promise.all(waits);
+  assert.equal(cache.entries.size, shell.length);
+  assert.ok(optional.length > 0);
 });
 
 test('a version bump drops old app shells but keeps the image and data caches', async () => {
