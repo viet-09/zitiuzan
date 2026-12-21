@@ -5,7 +5,7 @@
 // model after the learner has answered. Nothing here fetches: a category that
 // is not loaded simply yields null and the caller shows the honest fallback.
 import { explainBookQuestion } from './answer-explanation-producer.js';
-import { findLesson, getBookContent, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
+import { findLesson, getAuthoredExplanation, getBookContent, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
 
 const plain = (value) => String(value ?? '').replace(/\{([^{}|]+)\|[^{}]+}/g, '$1').replace(/\s+/g, ' ').trim();
 const sameText = (a, b) => plain(a) === plain(b);
@@ -24,6 +24,7 @@ export function createExplanationDeriver({
   findLesson: findLessonAlias,
   getLessons: getLessonsAlias,
   getKanjiWordVietnamese: getKanjiWordAlias,
+  getAuthored = getAuthoredExplanation,
 } = {}) {
   find = find || findLessonAlias || findLesson;
   if (getLessonsAlias) lessons = getLessonsAlias;
@@ -52,6 +53,7 @@ export function createExplanationDeriver({
         weekContents: weekContents(lessonId),
         getVietnamese: (index, id = lessonId) => getVietnamese(id, index) || '',
         getKanjiWordVietnamese: (index, id = lessonId) => getKanjiWord(id, index) || '',
+        authoredExplanation: Number.isInteger(questionIndex) ? getAuthored(lessonId, questionIndex) || '' : '',
       });
     } catch {
       return null;
@@ -101,6 +103,6 @@ export function withDerivedExplanation(record = {}, model = null) {
 
 /** Record plus any re-derived model (accepts key or reviewKey); never fetches. */
 export function explainedRecord(record = {}) {
-  if (record.explanation && record.knowledge) return record;
+  if (record.explanation && (record.knowledge || record.evidence)) return record;
   return withDerivedExplanation(record, deriveExplanationForReview({ ...record, key: record.key || record.reviewKey || '' }));
 }

@@ -48,7 +48,8 @@
 | v67 | Kiểm chứng thực địa (phần làm được) + đo lường tối thiểu | Ma trận thiết bị thật trung thực chưa test; chẩn đoán local true retention/lỗi lặp/hoàn thành phiên + export ẩn danh; vá TTS muộn, bàn phím ảo, tải nền optional shell | Đã code local, chưa push/deploy: `docs/V67_SPEC.md`, `docs/DEVICE_VERIFICATION.md` |
 | v68 | Leech clinic | Phiên ngắn sửa mục cứng đầu có lý do, explanation v61, giữ lịch/hạ nhịp/tạm gác gợi ý có hạn, pet gợi ý sau ôn đến hạn | Đã code local, chưa push/deploy: `docs/V68_SPEC.md` |
 | v69 | Cram tách SRS | Luyện thêm 5/10 câu từ mục cứng đầu/sổ lỗi/kỹ năng/bài/tuần, không ghi FSRS/notebook/activity | Đã code local, chưa push/deploy: `docs/V69_SPEC.md` |
-| Sau v69 | Authored explanations → confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
+| v70 | Authored explanations đọc/nghe | Giải thích tiếng Việt có kiểm chứng chéo cho câu chỉ có locator, qua enrichment optional | Đã code local, chưa push/deploy: `docs/V70_SPEC.md` |
+| Sau v70 | Confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
 
 ## Chi tiết backlog
 
@@ -208,6 +209,16 @@
 - Hợp đồng cứng: nhánh cram không gọi `recordReview` — không FSRS/due date/notebook/activity/streak/pet/readiness; chỉ chẩn đoán v67 local đếm phiên cram + tổng câu đúng/tổng (không lưu key), nói rõ trên UI. Thoát giữa chừng không mất dữ liệu học. Không nguồn câu đánh dấu khi thi (flag chỉ trong snapshot phiên thi).
 - Test đỏ trước: module `js/cram.js` chưa tồn tại. Sau code: e2e fake backend `cram-v69` 4/4 (360/390/768/1440: snapshot reviews/notebook/activity không đổi sau câu sai và khi thoát giữa chừng, chỉ diagnostics aggregate đổi; bàn phím desktop; không tràn ngang). `npm run check` cuối cụm pass 1.231 test / 1.177 pass / 54 skipped, syntax 186/186, validate data + version v69 pass (một lần chạy trước đó fail 1 test timing `study-state-sync-v53` 4,25 ms so với ngân sách 4 ms dưới tải, chạy lại riêng và toàn bộ đều pass); coverage pass: toàn bộ line 66,22%, branch 83,28%, function 65,50%; `cram.js` line 100%, `learning-diagnostics.js` 96,30%, `leech-clinic.js` 89,09%.
 - Rollback: revert commit v69; dữ liệu học không đổi.
+
+### v70 — Authored explanations đọc hiểu / nghe hiểu
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V70_SPEC.md`.
+- Giới hạn nói thẳng: **không có dữ liệu câu sai production**, nên không xếp theo tần suất sai thật. Ưu tiên thay thế: câu chỉ có locator/none trước, trải đều tuần/bài, chỉ câu có căn cứ xác định trong đoạn văn/lời thoại; không chắc thì giữ locator v61.
+- Thay đổi: `data/book/reading.explanations.json` + `listening.explanations.json` (enrichment optional qua manifest/`book-content.js`, không sửa book data gốc, không đổi prompt/options/đáp án/identity); producer nhận `authoredExplanation`, nguồn `authored` thắng derived/locator và kèm evidence để đối chiếu, `question.explanation` trong sách vẫn thắng enrichment, câu unverified không bao giờ được giải thích; audit đếm `authoredExplanations` theo kỹ năng, validate kiểm tra căn mảng/markup/unverified.
+- Độ phủ: đọc 58/138 (42%), nghe 107/155 (69%), toàn bộ nâng cấp từ locator (trước: đọc 41 anchor/97 locator, nghe 8 anchor/142 locator/5 none). Nội dung soạn offline, kiểm chứng chéo từng câu với đoạn văn/lời thoại + đáp án; câu luyện tập không có đáp án in (`answerIndex -1`) và câu phụ thuộc hội thoại trang trái không có trong dữ liệu đều bị bỏ qua, không đoán.
+- Ngân sách không nới: dữ liệu authored nằm ngoài app shell (runtime cache như dữ liệu sách); code mới bù byte bằng nén comment đầu `answer-explanation-producer.js`.
+- Test đỏ trước: `tests/authored-explanations-v70.test.mjs` fail vì store chưa có authored API. Sau code: xem nhật ký cụm v70–v72.
+- Rollback: revert commit v70; mất giải thích authored, anchor/locator v61 còn nguyên, dữ liệu học không đổi.
 
 ### v67–v69 — Nhật ký bằng chứng (branch `codex/v67-v76-upgrades`, chưa push/deploy)
 

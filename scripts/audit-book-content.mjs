@@ -30,7 +30,12 @@ const issues = [];
 for (const category of categories) {
   const book = read(category);
   const images = read(category + '.images');
-  const totals = { category, lessons: 0, questions: 0, bookKey: 0, typed: 0, unverified: 0, aiReference: 0, numericOnly: 0, duplicateOptions: 0, dayMismatch: 0, missingAudioTracks: 0, missingImages: 0, recallCards: 0, malformedFurigana: 0, englishGlossCjk: 0, vietnameseGlossIssues: 0 };
+  const totals = { category, lessons: 0, questions: 0, bookKey: 0, typed: 0, unverified: 0, aiReference: 0, numericOnly: 0, duplicateOptions: 0, dayMismatch: 0, missingAudioTracks: 0, missingImages: 0, recallCards: 0, authoredExplanations: 0, malformedFurigana: 0, englishGlossCjk: 0, vietnameseGlossIssues: 0 };
+  // v70: authored explanations live in optional enrichment, counted per skill.
+  try {
+    const authored = read(category + '.explanations');
+    totals.authoredExplanations = Object.values(authored).flat().filter((entry) => typeof entry === 'string' && entry.trim()).length;
+  } catch { /* no enrichment file for this category */ }
   for (const [lessonId, lesson] of Object.entries(book)) {
     totals.lessons++;
     const day = /([0-9]+)日目/.exec(lesson.title || '');

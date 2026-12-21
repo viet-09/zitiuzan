@@ -113,6 +113,7 @@ export function resetBookContent() {
   _imagesById.clear();
   _vietnameseById.clear();
   _kanjiWordViById.clear();
+  _authoredById.clear();
 }
 
 // ---------------------------------------------------------------------------
@@ -124,6 +125,7 @@ const _classificationById = new Map();
 const _imagesById = new Map();
 const _vietnameseById = new Map();
 const _kanjiWordViById = new Map();
+const _authoredById = new Map(); // v70 authored reading/listening explanations
 
 export function setQuestionClassification(lessonId, entries) {
   if (typeof lessonId !== 'string' || !lessonId) return;
@@ -178,6 +180,15 @@ export function getKanjiWordVietnamese(lessonId, index) {
   const list = _kanjiWordViById.get(String(lessonId || ''));
   const value = Array.isArray(list) ? list[index] : null;
   return typeof value === 'string' && value ? value : null;
+}
+
+/** v70: entries aligned to the lesson's questions; null where none authored. */
+export function setAuthoredExplanations(lessonId, entries) {
+  if (typeof lessonId === 'string' && lessonId && Array.isArray(entries)) _authoredById.set(lessonId, entries);
+}
+export function getAuthoredExplanation(lessonId, index) {
+  const value = _authoredById.get(String(lessonId || ''))?.[index];
+  return typeof value === 'string' && value.trim() ? value : null;
 }
 
 /**

@@ -20,6 +20,7 @@ import {
   setLessonImages,
   setVietnameseExplanations,
   setKanjiWordVietnamese,
+  setAuthoredExplanations,
   resetBookContent,
 } from './store.js';
 
@@ -100,6 +101,8 @@ function applyEnrichment(suffix, data) {
     for (const [lessonId, list] of Object.entries(data)) {
       if (Array.isArray(list)) setKanjiWordVietnamese(lessonId, list);
     }
+  } else if (suffix === 'explanations.json') {
+    for (const [lessonId, list] of Object.entries(data)) setAuthoredExplanations(lessonId, list);
   }
 }
 

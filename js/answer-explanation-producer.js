@@ -1,26 +1,14 @@
-// js/answer-explanation-producer.js — finds, for one book question, the explanation
-// the book itself already contains: an authored note, the knowledge item the correct
-// answer belongs to, an evidence line, or a plainly-labelled locator. It is pure and
-// deterministic (no network, no AI, no learning state) and it would rather return
-// null than guess: a strong match must be unique, must touch the correct answer, and
-// a locator never carries a gloss or a highlight, because it is not proof.
-//
-// explainBookQuestion({ categoryId, lessonId, questionIndex, question, content,
-// weekContents, getVietnamese, getKanjiWordVietnamese, block})
-// -> null
-// | { source: 'authored'|'derived'|'locator',
-// tier: 'authored'|'exact'|'stem'|'anchor'|'locator',
-// explanation?, knowledge?: { id, type, title, reading, meaningVi, connection},
-// evidence?: { text, highlight, lang: 'ja', kind: 'anchor'|'locator'}}
-//
-// Glosses may ride along as `content.vietnamese` / `content.kanjiWordVietnamese`
-// arrays, as `vietnamese` / `kanjiWordVietnamese` on a weekContents entry, or through
-// `getVietnamese(index, lessonId)` / `getKanjiWordVietnamese(index, lessonId)`
-// (the store's (lessonId, index) order is also accepted). Indexes are the book's own:
-// kanji cards, flattened kanji words, flattened vocabulary words, grammar patterns.
-// Day-7 questions may draw on `weekContents` ([{ lessonId, content, vietnamese?,
-// kanjiWordVietnamese?}]); a normal lesson is only ever explained from itself.
-// Unverified answer keys are never explained.
+// js/answer-explanation-producer.js — for one book question, the explanation the
+// book already contains: authored note, knowledge item, evidence line, or a
+// plainly-labelled locator. Pure/deterministic (no network/AI/state); returns
+// null rather than guess: a strong match must be unique and touch the correct
+// answer, and a locator never carries a gloss/highlight (it is not proof).
+// explainBookQuestion({categoryId, lessonId, questionIndex, question, content,
+// weekContents, getVietnamese, getKanjiWordVietnamese, block, authoredExplanation})
+// -> null | {source, tier, explanation?, knowledge?, evidence?} (v61/v70 contract).
+// Glosses ride as content/weekContents arrays or getVietnamese(index, lessonId)
+// (store order accepted); indexes are the book's own. Day-7 may use weekContents;
+// unverified keys are never explained.
 import { listeningBlocks, readingBlocks } from './book-layout.js';
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -930,13 +918,16 @@ export function explainBookQuestion(input = {}) {
       ? list(content?.practice)[questionIndex] || list(content?.questions)[questionIndex]
       : null);
   if (!question || !categoryId || question.answerSource === 'unverified') return null;
-  const authored = text(question.explanation).trim();
-  if (authored) return { source: 'authored', tier: 'authored', explanation: authored };
+  const authored = text(question.explanation).trim() || text(input.authoredExplanation).trim();
   const shape = questionShape(question);
-  if (!shape) return null;
   if (categoryId === 'reading' || categoryId === 'listening') {
-    return explainEvidence(categoryId, lessonId, content, question, questionIndex, block, shape);
+    const found = shape ? explainEvidence(categoryId, lessonId, content, question, questionIndex, block, shape) : null;
+    // v70: authored reasoning first, the passage/transcript evidence stays below it.
+    if (authored) return { source: 'authored', tier: 'authored', explanation: authored, ...(found?.evidence ? { evidence: found.evidence } : {}) };
+    return found;
   }
+  if (authored) return { source: 'authored', tier: 'authored', explanation: authored };
+  if (!shape) return null;
   const items = buildExplanationIndex({
     categoryId,
     lessonId,
