@@ -152,6 +152,9 @@ export function recordReviewResult(previous, input) {
     options,
     correctIndex,
     selectedAnswer: String(input.selectedAnswer ?? prior.selectedAnswer ?? ''),
+    explanation: String(input.explanation || prior.explanation || '').slice(0, 1200),
+    evidence: input.evidence && typeof input.evidence === 'object' ? input.evidence : prior.evidence,
+    knowledge: input.knowledge && typeof input.knowledge === 'object' ? input.knowledge : prior.knowledge,
     source: String(input.source === 'mini-test' && prior.source ? prior.source : input.source || prior.source || 'lesson'),
     attempts,
     correctAttempts,
@@ -381,7 +384,7 @@ export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId =
       if (isPracticeForm(review)) {
         return {
           reviewKey: String(review.key), lessonId: String(review.lessonId || ''), categoryId: String(review.categoryId || ''),
-          prompt: String(review.prompt || ''), correctAnswer: String(review.correctAnswer || ''), lastResult, isForm: true,
+          prompt: String(review.prompt || ''), correctAnswer: String(review.correctAnswer || ''), ...(review.explanation ? { explanation: String(review.explanation) } : {}), ...(review.evidence ? { evidence: review.evidence } : {}), ...(review.knowledge ? { knowledge: review.knowledge } : {}), lastResult, isForm: true,
         };
       }
       const options = Array.isArray(review.options)
@@ -400,6 +403,7 @@ export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId =
         options,
         correctIndex,
         correctAnswer: String(review.correctAnswer || options[correctIndex] || ''),
+        ...(review.explanation ? { explanation: String(review.explanation) } : {}), ...(review.evidence ? { evidence: review.evidence } : {}), ...(review.knowledge ? { knowledge: review.knowledge } : {}),
         lastResult,
       };
     })

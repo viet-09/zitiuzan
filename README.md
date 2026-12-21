@@ -11,7 +11,7 @@ Kỹ thuật: HTML/CSS/JavaScript ES modules thuần, **không có bước build
 - Trang **Hôm nay**: một nút chính "Bắt đầu phiên học", thẻ "Học tiếp" mở đúng chỗ đang học dở, kế hoạch đếm ngược tới ngày thi JLPT, mục tiêu hằng ngày, thẻ mức sẵn sàng thi và tóm tắt tuần trước.
 - **Phiên học hằng ngày** theo thời lượng chọn (15/30/60/90 phút): bài mới, mục đến hạn ôn và các bước ngắn (Từ vựng, Hán tự, Ngữ pháp, Nghe chép) chọn theo nhu cầu; không bao giờ dài hơn thời lượng đã chọn.
 - **Ôn tập FSRS-5**: lịch ôn theo độ nhớ của từng mục, tỉ lệ nhớ mục tiêu 80–95%, giới hạn mục ôn / bài mới mỗi ngày, tồn đọng được chia đều.
-- **Sổ lỗi sai**: gom mọi câu sai (bài học, phiên học, thẻ nhớ, thi thử), "Luyện đến khi thuộc", đánh dấu câu khó.
+- **Sổ lỗi sai**: gom mọi câu sai (bài học, phiên học, thẻ nhớ, thi thử), "Luyện đến khi thuộc", đánh dấu câu khó. Câu sai hiện giải thích sẵn/bằng chứng nếu dữ liệu có; chưa có thì báo rõ và mời hỏi gia sư, AI không tự chạy.
 - **Tra cứu nhanh** (Ctrl/⌘+K): Hán tự, từ vựng, mẫu ngữ pháp; gõ kanji, kana, romaji, âm Hán Việt hoặc nghĩa tiếng Việt.
 
 **Luyện từng kỹ năng**
