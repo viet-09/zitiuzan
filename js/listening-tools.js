@@ -155,7 +155,7 @@ function cancelWait(audio) {
   state.countdown = 0;
 }
 
-function setRate(audio, rate, { remember = true } = {}) {
+export function setRate(audio, rate, { remember = true } = {}) {
   const value = normalizeRate(rate);
   audio.defaultPlaybackRate = value;
   audio.playbackRate = value;

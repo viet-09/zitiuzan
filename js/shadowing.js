@@ -411,6 +411,7 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
 
   host.innerHTML = `
     <div class="lp-sh" data-lp-view="shadow">
+      <div data-lp-sh-session></div>
       <p class="lp-sh__lead">Chọn một câu (hoặc đặt A–B bằng nút <span aria-hidden="true">⟲</span>), nghe bản gốc, rồi ghi âm và nói theo đúng nhịp, ngữ điệu.</p>
       <div class="lp-sh__seg">
         <p class="lp-sh__segtext" data-lp-seg></p>
@@ -641,10 +642,14 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
     if (event.target.matches('[data-lp-sh-along]')) playAlong = event.target.checked;
     if (event.target.matches('[data-lp-sh-line]')) {
       const line = lines.find((entry) => entry.id === event.target.value);
-      const bounds = line ? estimateBounds(line, audio.duration, { timing: trackTiming(track) }) : null;
-      if (line && !bounds) announce('Chưa biết độ dài track: bấm phát một lần rồi chọn lại.');
-      setLoop(audio, bounds);
+      if (line && !pickLine(line)) announce('Chưa biết độ dài track: bấm phát một lần rồi chọn lại.');
+      if (!line) setLoop(audio, null);
     }
+  };
+  const pickLine = (line) => {
+    const bounds = line ? estimateBounds(line, audio.duration, { timing: trackTiming(track) }) : null;
+    if (bounds) setLoop(audio, bounds);
+    return bounds;
   };
   const onLoop = () => { void refresh(); };
   host.addEventListener('click', onClick);
@@ -662,11 +667,16 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
   paintRecorder();
   paintSegment();
   void refresh();
+  let session = null;
+  if (lines.length) import('./shadowing-session.js').then((m) => {
+    if (!destroyed) session = m.mountShadowingSession($('[data-lp-sh-session]'), { audio, track, lines, announce, pickLine });
+  }).catch(() => {});
 
   return {
     recorder,
     destroy() {
       destroyed = true;
+      session?.destroy();
       clearInterval(tick);
       unsubscribe();
       recorder.cancel();

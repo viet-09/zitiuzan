@@ -239,6 +239,15 @@
 - Thống kê → Chẩn đoán học tập → “Hiệu chỉnh lịch ôn”: chưa đạt thì nói chưa đủ dữ liệu + từng tiêu chí còn thiếu; true retention mô tả với mẫu số + khoảng tin cậy Wilson 95% (khoảng hẹn n<20 không vẽ khoảng tin cậy), đối chiếu mục tiêu 90% chỉ mô tả, không khuyến nghị, không hứa điểm. Không khóa lưu trữ mới, không ghi dữ liệu.
 - Test đỏ trước: `js/calibration.js` chưa tồn tại. Rollback: revert commit v72, số v67 và lịch ôn nguyên vẹn.
 
+### v73 — Phiên shadowing ngắn có cấu trúc
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V73_SPEC.md`.
+- Thay đổi: `js/shadowing-session.js` (optional shell) — phiên tối đa 5 câu transcript liên tiếp từ câu chưa “Theo kịp”, lời thoại ẩn mặc định rồi hiện/ẩn, nghe một lần/lặp đoạn/tốc độ 0,75–1,25 đồng bộ thanh nghe, câu trước/tiếp; đoạn A–B đặt luôn cho bộ ghi âm sẵn có (ghi khi bấm, nghe lại/so sánh, xóa, không upload, fallback micro/MediaRecorder giữ nguyên). Audio là track hiện tại, gồm bản cache offline v65; không tự tải, không audio thi.
+- Phản hồi trung thực: tự đánh giá “Còn khó / Gần được / Theo kịp” sau khi nghe lại, **không chấm tự động/nhận dạng giọng nói/AI** vì chưa chứng minh độ tin cậy thiết bị thật. `n2_shadowing_session_v1` local account-scoped (phiên dở tiếp tục đúng câu, giới hạn 120 track, xóa được), chưa đồng bộ PC↔điện thoại; không chạm FSRS/notebook/readiness.
+- Ngân sách không nới: module ngoài core; bù byte bằng chuẩn hóa thụt lề CSS 4→2 (−6.548 byte, không đổi nội dung). Core 2.442.403/2.450.000, toàn shell 2.947.860/2.950.000.
+- Test đỏ trước: module chưa tồn tại. Sau code: check 1.250 test/1.196 pass/54 skipped (một lần treo flaky `exam-session` 0% CPU như v70, chạy riêng và lại toàn bộ đều xanh); e2e fake backend `shadowing-session-v73` 4/4 (360/390/768/1440: ẩn/hiện lời thoại, tốc độ, tự đánh giá, reload tiếp tục, không tràn, nút ≥44px).
+- Chưa kiểm chứng: micro/Safari standalone thiết bị thật; đoạn câu là ước lượng theo timings sẵn có. Rollback: revert v73, shadowing cũ và bản ghi nguyên vẹn.
+
 ### v70–v72 — Nhật ký bằng chứng cụm
 
 - Commit local trên `codex/v67-v76-upgrades`: v70 `d59befd`, v71 `ab54475`, v72 (commit này). Chưa push/PR/merge/deploy; không sửa workflows, không migration/Edge Function, không nới ngân sách, không xóa test.
