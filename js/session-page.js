@@ -2,7 +2,7 @@
 // plus the bar a lesson shows while it is a step of today's session.
 import { getBookContent, getLessons, getProgressMap, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=60';
+import { ensureLessonContent } from './book-content.js?v=66';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { addResult, buildStudySession, dueLeftToday, dueTomorrow, sessionStore, withOptionalSteps } from './study-session.js';
@@ -14,6 +14,8 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { activityLog } from './activity-log.js';
 import { addDictationStep, dictationStore } from './dictation.js';
+import { renderAnswerExplanation } from './answer-explanation.js';
+import { explainedRecord } from './explanation-derive.js';
 
 export const CATEGORY_NAME = { kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' };
 const LESSON_GUIDE = {
@@ -156,15 +158,16 @@ function choiceMarkup(item, selected) {
   }).join('');
 }
 
-function questionMarkup(item, selected, { label, position }) {
+function questionMarkup(rawItem, selected, { label, position }) {
   const answered = selected >= 0;
+  const item = answered && selected !== rawItem.correctIndex ? explainedRecord(rawItem) : rawItem;
   const verdict = selected === item.correctIndex ? 'Chính xác — lịch ôn được giãn ra.' : `Chưa đúng. Đáp án in trong sách: ${escapeHtml(plain(item.correctAnswer))}`;
   return `
     <p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · ${escapeHtml(label)} · ${position}</p>
     <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
       <div class="quiz-q-text" lang="ja">${renderFurigana(item.prompt)}</div>
       <div class="quiz-options">${choiceMarkup(item, selected)}</div>
-      ${answered ? `<div class="quiz-explain" role="status">${verdict}</div>` : ''}
+      ${answered ? `<div class="quiz-explain" role="status"><p class="quiz-verdict">${verdict}</p>${renderAnswerExplanation({ isCorrect: selected === item.correctIndex, correctAnswer: item.correctAnswer, chosenAnswer: item.options?.[selected], explanation: item.explanation, evidence: item.evidence, knowledge: item.knowledge })}</div>` : ''}
     </article>
     ${answered ? '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>' : '<p class="review-hint">Chọn một đáp án.<span class="key-hint"> Phím 1–9 để chọn, Enter để tiếp tục.</span></p>'}`;
 }
@@ -174,7 +177,8 @@ function questionMarkup(item, selected, { label, position }) {
  * own content. `selected` is 1 or 0 once graded, 2 when answered without a printed key to grade
  * against; `loadFailed` when the lesson would not load.
  */
-function formMarkup(item, selected, { label, position, loadFailed }) {
+function formMarkup(rawItem, selected, { label, position, loadFailed }) {
+  const item = selected === 0 ? explainedRecord(rawItem) : rawItem;
   const eyebrow = `<p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · ${escapeHtml(label)} · ${position}</p>`;
   const skip = '<button type="button" class="study-btn" data-session-skip>Bỏ qua câu này</button>';
   if (selected >= 0) {
@@ -182,7 +186,7 @@ function formMarkup(item, selected, { label, position, loadFailed }) {
     return `${eyebrow}
       <article class="review-question quiz-question is-answered">
         <div class="quiz-q-text" lang="ja">${renderFurigana(firstLine(item.prompt))}</div>
-        <div class="quiz-explain" role="status">${['Chưa đúng', 'Chính xác', 'Đã xem đáp án'][selected] || 'Đã trả lời'} — đáp án in trong sách: <span lang="ja">${escapeHtml(plain(item.correctAnswer))}</span></div>
+        <div class="quiz-explain" role="status"><p class="quiz-verdict">${['Chưa đúng', 'Chính xác', 'Đã xem đáp án'][selected] || 'Đã trả lời'} — đáp án in trong sách: <span lang="ja">${escapeHtml(plain(item.correctAnswer))}</span></p>${renderAnswerExplanation({ isCorrect: selected === 0 ? false : selected === 1 ? true : null, correctAnswer: item.correctAnswer, explanation: item.explanation, evidence: item.evidence, knowledge: item.knowledge })}</div>
       </article>${NEXT_BUTTON}`;
   }
   if (loadFailed) {
@@ -444,7 +448,7 @@ export function renderStudySession(root) {
       // 'mini-test' keeps the record's own source, so a re-answer stays retention evidence.
       learningState.recordReview({
         key: item.reviewKey, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.prompt,
-        options: item.options, correctIndex: item.correctIndex, correctAnswer: item.correctAnswer,
+        options: item.options, correctIndex: item.correctIndex, correctAnswer: item.correctAnswer, explanation: item.explanation, evidence: item.evidence, knowledge: item.knowledge,
         selectedAnswer: item.options[selected] || '', correct, source: 'mini-test', now: new Date(),
       });
       sessionStore.update({ selected, results: addResult(session.results, { kind: 'question', correct, prompt: item.prompt, correctAnswer: item.correctAnswer, lessonId: item.lessonId }) });

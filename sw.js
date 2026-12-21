@@ -1,23 +1,24 @@
-const CACHE_NAME = 'n2-journal-v60';
+const CACHE_NAME = 'n2-journal-v66';
 // Runtime caches that outlive a version bump. Page scans and pet skins never change
 // under the same URL, and lesson data is always fetched network-first, so neither has
 // to be thrown away (and downloaded again) each time the app shell changes.
 const IMAGE_CACHE = 'n2-images';
 const DATA_CACHE = 'n2-data';
+const AUDIO_CACHE = 'n2-audio-v1';
 // ~400 images is about 20 MB of WebP page strips: a few lessons' worth of book pages.
 const IMAGE_CACHE_LIMIT = 400;
 // Exists once a page that can show the "Có bản cập nhật" prompt (js/app-health.js)
 // has run. Until then an update cannot be offered, so it activates at once as before.
 const UPDATE_UI_CACHE = 'n2-update-ui';
 // Everything else this app ever cached is dropped when a new version activates.
-const KEPT_CACHES = new Set([IMAGE_CACHE, DATA_CACHE, UPDATE_UI_CACHE]);
+const KEPT_CACHES = new Set([IMAGE_CACHE, DATA_CACHE, UPDATE_UI_CACHE, AUDIO_CACHE]);
 
 // Everything the app needs to start offline after one visit: the page, the styles, the
 // boot script and the whole module graph of js/app.js — the routes it imports on first
 // visit (js/route-loader.js) and the pet companion it imports on mount included.
 // The URLs must match the import specifiers exactly, ?v= included, or the cache misses.
 // tests/sw-caching.test.mjs recomputes the graph and fails if a module is missing here.
-const APP_SHELL = [
+const CORE_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
@@ -27,15 +28,19 @@ const APP_SHELL = [
   './icons/apple-touch-icon.png',
   './icons/app-icon-maskable-192.png',
   './icons/app-icon-maskable-512.png',
-  './css/styles.css?v=60',
-  './css/ux.css?v=60',
-  './css/learning.css?v=60',
-  './js/boot.js?v=60',
-  './js/app.js?v=60',
+  './css/styles.css?v=66',
+  './css/ux.css?v=66',
+  './css/learning.css?v=66',
+  './js/boot.js?v=66',
+  './js/app.js?v=66',
   './js/account-storage.js',
+  './js/answer-explanation.js',
+  './js/answer-explanation-producer.js',
+  './js/explanation-derive.js',
   './js/audio-source.js',
+  './js/audio-cache.js',
   './js/auth.js',
-  './js/book-content.js?v=60',
+  './js/book-content.js?v=66',
   './js/book-layout.js',
   './js/book-viewer.js',
   './js/completion-service.js',
@@ -46,34 +51,30 @@ const APP_SHELL = [
   './js/exam-chart.js',
   './js/exam-content.js',
   './js/exam-history.js',
-  './js/exam-results.js',
   './js/exam-review-items.js',
   './js/exam-score.js',
   './js/exam-session.js',
-  './js/exam.js',
   './js/fsrs.js',
   './js/furigana.js',
   './js/gemini.js',
   './js/kanji-hanviet.js',
   './js/kanji-readings.js',
   './js/kanji-sheet-store.js',
-  './js/kanji-sheet.js?v=60',
+  './js/kanji-sheet.js?v=66',
   './js/kanji-stroke-match.js',
-  './js/kanji-writing.js?v=60',
+  './js/kanji-writing.js?v=66',
   './js/knowledge-items.js',
-  './js/leaderboard.js',
   './js/learning-engine.js',
   './js/learning-state.js',
   './js/lesson-audio.js',
   './js/lesson-review.js',
   './js/lesson.js',
-  './js/live.js',
   './js/modal-dialog.js',
-  './js/pet.js?v=60',
-  './js/pet-art.js?v=60',
-  './js/pet-companion.js?v=60',
-  './js/pet-companion-state.js?v=60',
-  './js/pet-motion.js?v=60',
+  './js/pet.js?v=66',
+  './js/pet-art.js?v=66',
+  './js/pet-companion.js?v=66',
+  './js/pet-companion-state.js?v=66',
+  './js/pet-motion.js?v=66',
   './js/placement.js',
   './js/profile-avatar.js',
   './js/profile-page.js',
@@ -93,8 +94,6 @@ const APP_SHELL = [
   './js/supabase.js',
   './js/sync.js',
   './js/tutor-prompt.js',
-  './js/tutor.js',
-  './js/tutor-context.js',
   './js/ai-practice.js',
   './js/activity-log.js',
   './js/local-days.js',
@@ -111,7 +110,7 @@ const APP_SHELL = [
   './js/achievements.js',
   './js/achievement-watch.js',
   './js/progress-views.js',
-  './js/viewport-fit.js?v=60',
+  './js/viewport-fit.js?v=66',
   './js/preview-mode.js',
   './js/auth-gate.js',
   './js/route-loader.js',
@@ -120,7 +119,6 @@ const APP_SHELL = [
   './js/onboarding.js',
   './js/resume.js',
   './js/study-state-sync.js',
-  './js/voice.js',
   './js/app-health.js',
   './css/app-health.css',
   './js/learning-features.js',
@@ -138,24 +136,35 @@ const APP_SHELL = [
   './js/kanji-study.js',
   './js/kanji-data.js',
   './js/kanji-detail.js',
-  './js/kanji-drills.js',
   './js/grammar-due.js',
   './js/grammar-meta.js',
   './js/grammar-study.js',
-  './js/grammar-drills.js',
   './js/vocab-due.js',
   './js/vocab-study.js',
-  './js/vocab-drills.js',
   './js/speech.js',
   './vendor/supabase.js',
   './assets/pets/fox-motion-atlas.webp',
-  './assets/pets/rabbit-motion-atlas.webp',
-  // The cosmetic skin atlases are deliberately NOT precached: a learner typically equips
-  // one, so precaching them all made the very first load download megabytes of unused
-  // art over mobile data — and any single failed asset aborts `cache.addAll`, which fails
-  // the whole service worker install. They go to IMAGE_CACHE the first time one is shown.
   './data/lessons.json',
 ];
+
+// Optional routes are part of the full shell, but they do not block install or
+// spend mobile data up front. The page asks for them when the network is suitable;
+// opening one directly still runtime-caches it through the fetch handler below.
+const OPTIONAL_SHELL = [
+  './js/exam-results.js',
+  './js/exam.js',
+  './js/leaderboard.js',
+  './js/live.js',
+  './js/tutor.js',
+  './js/tutor-context.js',
+  './js/voice.js',
+  './js/kanji-drills.js',
+  './js/grammar-drills.js',
+  './js/vocab-drills.js',
+  './assets/pets/rabbit-motion-atlas.webp',
+];
+
+const APP_SHELL = [...CORE_SHELL, ...OPTIONAL_SHELL];
 
 // A new version installs in the background and then waits: the page offers
 // "Có bản cập nhật · Tải lại" and only the learner's click (a SKIP_WAITING
@@ -165,7 +174,7 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(CORE_SHELL))
       .then(() => caches.has(UPDATE_UI_CACHE))
       .then((pagesCanPrompt) => { if (!pagesCanPrompt) return self.skipWaiting(); })
   );
@@ -173,6 +182,11 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data && event.data.type === 'CACHE_OPTIONAL_SHELL') {
+    event.waitUntil?.(caches.open(CACHE_NAME).then((cache) => Promise.allSettled(
+      OPTIONAL_SHELL.map((url) => (cache.add ? cache.add(url) : fetch(url).then((response) => response.ok && cache.put(url, response)))),
+    )).catch(() => {}));
+  }
 });
 
 /** Old app-shell versions and any retired cache go; the image LRU and lesson data stay. */

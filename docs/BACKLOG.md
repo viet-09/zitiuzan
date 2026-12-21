@@ -1,0 +1,198 @@
+# Backlog nâng cấp — N2 Study Journal
+
+> Mục đích: lưu quyết định, phạm vi và bằng chứng kiểm thử của từng phiên bản để không nâng cấp cảm tính và không làm thụt lùi sản phẩm.
+
+## Định hướng đã chốt
+
+- Đối tượng ưu tiên hàng đầu: **người học đã đăng nhập và đang học**, dùng cả PC lẫn điện thoại.
+- Không đầu tư quá nhiều vào trải nghiệm người mới/chế độ xem thử ở giai đoạn này.
+- Bản quyền nội dung và khóa API không phải ưu tiên hiện tại; không đưa vào backlog chủ động nếu chưa có yêu cầu mới.
+- Ưu tiên nâng cấp trải nghiệm học và chức năng thật: hiểu bài sâu hơn, ôn đúng hơn, ít ma sát hơn, chạy nhẹ và ổn định hơn trên PC/điện thoại.
+- Tuân thủ quy tắc hiện hành của dự án. Thứ tự thẩm quyền: mã nguồn + test tự động, `docs/EXTRACT_SPEC.md`, `docs/DESIGN_TYPO.md`, `docs/OPERATIONS.md`; đồng thời giữ tinh thần `.impeccable.md` và `docs/COPY_GLOSSARY.md`.
+
+## Quy trình bắt buộc cho mọi phiên bản
+
+1. **Spec trước:** viết spec chi tiết gồm mục tiêu, người dùng, phạm vi, ngoài phạm vi, luồng PC/điện thoại, dữ liệu, trạng thái lỗi, khả năng tiếp cận, hiệu năng, tương thích ngược và tiêu chí nghiệm thu.
+2. **Test trước:** viết hoặc cập nhật test để khóa hành vi mong muốn và hành vi cũ không được mất. Test mới phải chứng minh được lỗi/thiếu sót trước khi code tính năng, trừ trường hợp refactor thuần túy đã có test bao phủ tương đương.
+3. **Code sau:** thay đổi nhỏ nhất đáp ứng spec; không đổi logic, `id`, `data-*` hoặc hợp đồng dữ liệu ngoài phạm vi đã ghi.
+4. **Kiểm thử toàn diện sau thay đổi:** tối thiểu `npm run check`, `npm run test:coverage`, `npm run test:e2e`; nếu chạm schema/Edge Function thì chạy thêm DB test trên Postgres thật và kiểm tra thứ tự deploy/rollback trong `docs/OPERATIONS.md`.
+5. **Kiểm tra trực quan PC + điện thoại:** tối thiểu 360px, 390px, 768px và 1440px; sáng/tối; bàn phím; cảm ứng; màn hình thấp; khi bàn phím ảo mở nếu luồng có nhập liệu.
+6. **Không downgrade:** không chấp nhận bản phát hành làm giảm bất kỳ mục nào sau đây nếu chưa có quyết định rõ ràng của chủ dự án:
+   - tính năng hoặc dữ liệu học tập hiện có;
+   - độ đúng của đáp án, lịch FSRS, sổ lỗi, điểm thi thử hoặc đồng bộ đa thiết bị;
+   - khả năng offline, resume phiên học/thi, chuyển tài khoản an toàn;
+   - ngân sách JS/CSS/app shell hiện hành hoặc độ trễ tương tác;
+   - accessibility: focus, screen reader, touch target tối thiểu 44px, reduced motion, không tràn ngang;
+   - tương thích dữ liệu cũ, service worker/cache và khả năng rollback.
+7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
+8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
+
+## Baseline hiện tại — v60
+
+- 233 bài thuộc 5 kỹ năng; phiên học hằng ngày, FSRS, sổ lỗi sai, thi thử, gia sư AI/voice, thống kê, hồ sơ/pet, bảng xếp hạng.
+- PWA, offline app shell, đồng bộ theo tài khoản, resume bài thi và hàng đợi offline theo chủ sở hữu.
+- Vanilla HTML/CSS/JavaScript ES modules, không build app chính; Vercel + Supabase Postgres/Edge Functions.
+- Test đơn vị/schema/security/content, Playwright e2e với backend giả, axe và overflow sweep, ngân sách chất lượng JS/CSS/app shell.
+- Điểm cần cải thiện cho người đang học: giải thích sau câu sai còn mỏng; tải đầu/precache trên điện thoại còn nặng; dashboard/pet chưa luôn đưa ra một bước tiếp theo duy nhất; một số luồng bài dài/thi thử còn ma sát trên màn hình nhỏ; tìm kiếm có thể tải nhiều dữ liệu và xếp hạng chưa đủ chính xác.
+
+## Lộ trình phiên bản đề xuất
+
+| Phiên bản | Chủ đề | Giá trị cho người đang học | Trạng thái |
+|---|---|---|---|
+| v61 | Giải thích tức thì sau câu sai | Hiểu vì sao đúng/sai ngay trong phiên học, ôn tập và bài học; nối thẳng tới sổ lỗi/gia sư | Đã code + đã vá producer/tích hợp, chờ CI: `docs/V61_SPEC.md` |
+| v62 | Nhẹ và ổn định hơn trên điện thoại | Giảm precache/tải đầu, tìm kiếm không tải toàn bộ corpus khi mới focus, kiểm chứng PWA trên thiết bị thật | Đã code, chờ CI: `docs/V62_SPEC.md` |
+| v63 | Một bước học tiếp theo | Dashboard “Today mode”, pet coach theo learning engine, bài dài có mục lục/tiến độ cục bộ | Đã code, chờ CI: `docs/V63_SPEC.md` |
+| v64 | Thi thử ít ma sát hơn | Đánh dấu câu, điều hướng phần/câu trên điện thoại, furigana mặc định phù hợp chế độ thi, xem lại lỗi rõ hơn | Đã code, chờ CI: `docs/V64_SPEC.md` |
+| v65 | Nghe và phát âm bền hơn | TTS dự phòng có cache/quota, gói audio offline theo bài khi người học chủ động tải | Đã code, chờ CI: `docs/V65_SPEC.md` |
+| v66 | Chất lượng nội dung và tìm kiếm | Đo tỉ lệ lỗi gloss/cách đọc, sửa theo tần suất, xếp hạng tìm kiếm tiếng Việt/Nhật chính xác hơn | Đã code, chờ CI: `docs/V66_SPEC.md` |
+| Sau v66 | Kiểm chứng thực địa → leech clinic → cram → authored explanations → confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
+
+## Chi tiết backlog
+
+### v61 — Giải thích tức thì sau câu sai
+
+- Lớp giải thích dùng chung cho phiên học, ôn tập, luyện trong bài và xem lại thi thử ở chế độ luyện.
+- Ưu tiên giải thích có sẵn/từ dữ liệu bài; AI chỉ chạy khi người học chủ động bấm, không tự tiêu quota.
+- Đọc hiểu/nghe hiểu phải chỉ ra bằng chứng trong đoạn/lời thoại khi dữ liệu cho phép.
+- Giữ nguyên cách chấm, FSRS, sổ lỗi, tốc độ chuyển câu và khả năng dùng bàn phím/cảm ứng.
+- Spec: `docs/V61_SPEC.md` (đã duyệt ngày 2026-12-21).
+
+### v62 — Nhẹ và ổn định hơn trên điện thoại
+
+- Tách core shell khỏi route ít dùng; exam/tutor/voice/live không nhất thiết precache ngay lần đầu.
+- Không tải toàn bộ nội dung sách chỉ vì người học focus ô tìm kiếm.
+- Đặt ngân sách theo kích thước nén và đo LCP/INP/CLS trên Android tầm trung/iPhone.
+- Kiểm chứng cài PWA, đăng nhập Google trong iOS standalone, offline, audio/microphone, bàn phím ảo và lưu trữ trên thiết bị thật.
+- Không giảm khả năng offline của các luồng học cốt lõi đã có.
+
+### v63 — Một bước học tiếp theo
+
+- Dashboard mặc định tập trung vào một CTA chính và tối đa ba việc hôm nay; toàn bộ giáo trình là lớp thứ hai.
+- Pet mở panel coach: trạng thái hôm nay, nhiệm vụ tốt nhất, lý do và một CTA; không guilt/FOMO, không che CTA/bottom nav.
+- Bài dài có mục lục/tiến độ cục bộ và CTA hỏi gia sư ngay tại câu sai.
+- Giữ nguyên khả năng xem toàn bộ giáo trình và mọi đường vào hiện có.
+
+### v64 — Thi thử ít ma sát hơn
+
+- Đánh dấu câu cần xem lại, điều hướng câu/phần rõ trên điện thoại và PC.
+- Furigana mặc định tắt trong Thi thật nếu spec xác nhận không làm giảm khả năng tiếp cận; người học vẫn đổi được theo quy tắc đã chốt.
+- Sau khi nộp, lọc câu sai/đã đánh dấu và đi thẳng tới ôn lại/gia sư.
+- Không thay đổi luật chấm, thời gian, sitting sạch hoặc tính toàn vẹn của Thi thật nếu chưa có spec riêng.
+
+### v65 — Nghe và phát âm bền hơn
+
+- Khi máy không có giọng tiếng Nhật, có phương án phát âm dự phòng có cache và giới hạn chi phí/quota.
+- Cho phép tải audio của bài/đề để nghe offline một cách chủ động, hiển thị dung lượng và trạng thái.
+- Không tự tải lượng lớn dữ liệu qua mạng di động.
+
+### v66 — Chất lượng nội dung và tìm kiếm
+
+- Tạo báo cáo tỉ lệ lỗi gloss/cách đọc/furigana trên mẫu đại diện; sửa theo mức ảnh hưởng tới việc học.
+- Tìm kiếm dùng token/ranh giới từ và ngưỡng liên quan rõ ràng; không trả “kết quả gần nhất” gây hiểu nhầm.
+- Bổ sung test quét markup thô, ngôn ngữ và copy chuẩn theo glossary.
+
+## Mẫu ghi chép cho mỗi phiên bản
+
+```md
+## vNN — Tên phiên bản
+
+- Trạng thái: Spec / Test / Đang code / Kiểm thử / Đã phát hành / Đã rollback
+- Spec: docs/VNN_SPEC.md
+- Mục tiêu:
+- Ngoài phạm vi:
+- Thay đổi người học nhìn thấy:
+- Thay đổi dữ liệu/backend:
+- Test viết trước:
+- Lệnh kiểm thử và kết quả:
+- Kiểm tra PC/điện thoại:
+- Ngân sách hiệu năng trước/sau:
+- Tương thích ngược/rollback:
+- Chưa kiểm chứng/rủi ro còn lại:
+- Commit/PR/deploy:
+```
+
+## Nhật ký phiên bản
+
+### v60 — Baseline trước backlog này
+
+- Trạng thái: Đã phát hành theo repo hiện tại.
+- Ghi chú: backlog này không viết lại lịch sử v60; chỉ dùng v60 làm baseline không được downgrade.
+
+### v61 — Giải thích tức thì sau câu sai
+
+- Trạng thái: Đã code; chờ CI/e2e và kiểm tra trực quan trên trình duyệt.
+- Spec: `docs/V61_SPEC.md`; tham khảo thị trường: `docs/MARKET_REFERENCES.md`.
+- Thay đổi: module thuần `js/answer-explanation.js`; dùng chung ở phiên học, ôn tập, luyện trong bài và xem lại thi thử; ưu tiên giải thích có sẵn, rồi kiến thức/bằng chứng, cuối cùng fallback trung thực. AI không tự chạy; không đổi FSRS/điểm/readiness/luật Thi thật.
+- Test đỏ trước: `node --test tests/answer-explanation-v61.test.mjs` fail `ERR_MODULE_NOT_FOUND` vì chưa có `js/answer-explanation.js`.
+- Kiểm thử sau code: unit toàn bộ với `--test-concurrency=2`: 1164 tests, 1110 pass, 54 skipped, 0 fail; syntax 179/179; validate data pass (233 bài, 1974 câu); version v61 đồng bộ; coverage toàn bộ pass, `answer-explanation.js` line 100%, branch 93.48%, function 100%; coverage tổng line 64.85%, branch 83.13%, function 63.93%.
+- E2E/trực quan: thêm `tests/e2e/answer-explanation-v61.spec.mjs` cho 360/390/768/1440px. Chưa chạy local vì tải Chromium bị timeout; phải chờ CI.
+- Hiệu năng: không thêm request/AI tự động; module mới nằm trong APP_SHELL; ngân sách hiện hành vẫn được test toàn bộ kiểm tra.
+- Rollback: revert commit v61; dữ liệu cũ vẫn đọc được vì trường giải thích là optional.
+
+### v62 — Nhẹ và ổn định hơn trên điện thoại
+
+- Trạng thái: Đã code; chờ CI/e2e và kiểm tra trực quan trên trình duyệt.
+- Spec: `docs/V62_SPEC.md`.
+- Thay đổi: precache hai tầng (123 mục cốt lõi cài ngay; 11 mục mở rộng tải nền khi mạng phù hợp hoặc runtime-cache khi mở); focus tìm kiếm không tải corpus, truy vấn từ 2 ký tự mới nâng cấp chỉ mục; ngân sách gzip; Cài đặt nói rõ trạng thái ngoại tuyến.
+- Số liệu: shell đầy đủ trước đây 2.875.066 byte / gzip 1.047.443; tầng cốt lõi 2.383.607 byte / gzip 818.464, trì hoãn 492.956 byte / gzip 229.449 (khoảng 17% chưa nén, 22% gzip).
+- Test đỏ trước: 4/4 test `phone-light-v62` fail đúng lý do (focus tải corpus, chưa có CORE/OPTIONAL_SHELL, chưa có tải nền/copy ngoại tuyến).
+- Kiểm thử sau code: unit 1168 tests, 1114 pass, 54 skipped, 0 fail; syntax 179/179; validate data pass; version v62; coverage pass, tổng line 64.83%, branch 83.13%, function 63.90%.
+- E2E/trực quan: thêm spec focus tìm kiếm; chưa chạy local vì Chromium chưa tải được, chờ CI.
+- Chưa kiểm chứng: OAuth iOS standalone và hành vi tiết kiệm dữ liệu trên thiết bị thật.
+- Rollback: revert commit v62; không migration/dữ liệu mới.
+
+### v63 — Một bước học tiếp theo, nói rõ vì sao
+
+- Trạng thái: Đã code; chờ CI/e2e và kiểm tra trực quan.
+- Thay đổi: `buildTodayGuidance` tổng hợp đến hạn/lỗi lặp lại/kỹ năng yếu/dự báo; dashboard luôn hiện “Vì sao bước này?” và dự báo hôm nay/ngày mai/7 ngày; pet dùng cùng lý do; mục lục bài có `aria-current`, tiến độ còn lại và nút chạm 44px.
+- Test đỏ trước: guidance/dashboard/pet/lesson nav chưa tồn tại.
+- Kiểm thử sau code: unit 1172 tests, 1118 pass, 54 skipped, 0 fail; syntax 179/179; validate data pass; version v63; coverage line 64.85%, branch 83.14%, function 63.93%.
+- E2E/trực quan: thêm spec 360/390/768/1440px và lesson nav; chờ CI.
+- Rollback: revert commit v63; không đổi session/FSRS/dữ liệu.
+
+### v64 — Thi thử ít ma sát
+
+- Trạng thái: Đã code; chờ CI/e2e và kiểm tra trực quan.
+- Thay đổi: flag từng câu lưu snapshot theo tài khoản/khôi phục reload; navigator phân biệt chưa làm/đã làm/đã đánh dấu + nhảy câu cần xem; cảnh báo trước nộp/chuyển phần gồm câu chưa làm và đã đánh dấu; Thi thật ẩn furigana không đổi cài đặt; kết quả lọc sai/đánh dấu/sai+đánh dấu.
+- Test đỏ trước: 4/4 fail đúng lý do.
+- Kiểm thử sau code: unit 1176 tests, 1122 pass, 54 skipped, 0 fail; syntax 179/179; validate data pass; version v64; coverage line 64.80%, branch 83.16%, function 63.93%.
+- E2E/trực quan: thêm spec flag/navigator 360/390/768/1440px; chờ CI.
+- Rollback: revert v64; flag local optional, không đổi chấm/sitting.
+
+### v65 — Nghe và phát âm bền hơn
+
+- Trạng thái: Đã code; chờ CI/e2e và kiểm tra trực quan/thiết bị thật.
+- Thay đổi: tải audio bài nghe theo cú bấm vào Cache Storage `n2-audio-v1`, hiện dung lượng/trạng thái, xóa được, phát bản cache; ghi rõ Audio CD của sách; Cài đặt có kiểm tra lại giọng tiếng Nhật; không TTS trả phí, không tải audio thi.
+- Test đỏ trước: module `audio-cache` chưa tồn tại.
+- Kiểm thử sau code: unit 1179 tests, 1125 pass, 54 skipped, 0 fail; syntax 180/180; validate data pass; version v65; coverage tổng line 64.84%, branch 83.10%, function 63.97%; `audio-cache.js` line 87.30%.
+- E2E/trực quan: thêm spec panel tải audio; chờ CI.
+- Chưa kiểm chứng: CORS/quota/eviction iOS/Android thật, dung lượng file production.
+- Rollback: revert v65; cache audio tách khỏi dữ liệu học.
+
+### v66 — Chất lượng nội dung và tìm kiếm
+
+- Trạng thái: Đã code; chờ CI/e2e và kiểm tra trực quan.
+- Thay đổi: tìm giáo trình chấm theo biên từ (nguyên từ > đầu từ > chứa trong từ), từ Latin ngắn không khớp giữa từ khác; copy “kết quả phù hợp nhất”; tra cứu nhanh hiện mục đến hạn/từng sai trong bài; audit nội dung đếm furigana hỏng, gloss Anh còn CJK, gloss Việt trống/chưa dịch.
+- Số liệu audit sau sửa: furigana hỏng 0 ở cả 5 kỹ năng; gloss Việt trống/chưa dịch 0; tùy chọn trùng 0; gloss Anh còn CJK còn 3 ở Hán tự (đồng nghĩa tiếng Nhật trong ngoặc, hợp lệ). Đã sửa 7 gloss Anh rõ ràng (tên địa danh/người/thuyền, tham chiếu mục, “to be fired”, hai nghĩa ngữ pháp).
+- Test đỏ trước: 4/4 fail đúng lý do.
+- Kiểm thử sau code: unit 1183 tests, 1129 pass, 54 skipped, 0 fail; syntax 180/180; validate data pass; version v66; coverage line 64.90%, branch 83.03%, function 64.02%.
+- E2E/trực quan: thêm spec copy tìm kiếm; chờ CI.
+- Rollback: revert v66; không đổi đáp án/card identity/dữ liệu học.
+
+### v61–v66 — Nhật ký bằng chứng (branch `codex/v61-answer-explanations`, chưa merge/deploy)
+
+- Commit: v61 `7505af6`, v62 `0dba7a7`, v63 `b71a8fd`, v64 `2ed1ed4`, v65 `d725abf`, v66 `38bf1ed`, cộng một commit vá v61 producer/tích hợp trên cùng branch (xem PR).
+- v61 vá: producer xác định từ dữ liệu sách + deriver theo `lessonId:qN` (không migration), nối Sổ lỗi và exam practice check, sync merge cứu trường giải thích local khi danh tính câu khớp. Độ phủ: mạnh 1.185/1.814 câu gradable (65,3%), locator 471, fallback 158, unverified 160 — chi tiết trong `docs/V61_SPEC.md` §11.
+- Kiểm thử local sau vá: `npm run check` pass (1.214 test, 1.160 pass, 54 skipped, syntax 182/182, validate data và version v66 pass); `npm run test:coverage` pass (toàn bộ line 65,82%, branch 83,28%, function 64,89%; producer line 100%).
+- E2E local: subset v61–v66 16/16 pass. Chạy toàn bộ e2e local với 2 worker gặp crash Chromium/ENOSPC của môi trường và một số kỳ vọng cũ bị v61–v66 đổi có chủ đích; các lỗi xác định đã sửa và chạy lại từng test pass. CI trên PR là cổng e2e toàn bộ quyết định.
+- Trực quan: screenshot 360/390/768/1440px × sáng/tối cho luồng v61–v66, không tràn ngang; Chromium headless Linux không đại diện Safari/iOS hay Chrome Android.
+- Chưa kiểm chứng: thiết bị thật (iOS OAuth standalone, CORS/quota/eviction audio, bàn phím ảo, screen reader), độ phủ `explanation/referenceNote` trong `exam_content` production, Edge Function `exam-check` sau deploy, Core Web Vitals thực địa, đồng bộ hai thiết bị thật. Kế hoạch xử lý: v67 trong `docs/AFTER_V66.md`.
+- Trạng thái: branch/PR chờ duyệt; **chưa merge, chưa deploy, chưa phát hành**. Khi merge cần deploy Edge Function `exam-check` theo `docs/OPERATIONS.md` để exam practice nhận explanation; client cũ vẫn chạy với server cũ (chỉ thiếu explanation ở practice check).
+
+### CI của PR #1 — chẩn đoán và sửa (2026-12-21)
+
+- PR: https://github.com/viet-09/zitiuzan/pull/1 (branch `codex/v61-answer-explanations`, chưa merge/deploy).
+- Hai lỗi riêng biệt: (1) run PR `50756461837`/job `156625161416` fail sau ~2 phút ở giai đoạn `npm run check` — test timing `tests/dictation.test.mjs` đo một batch wall-clock duy nhất gồm cả parse+deep-freeze lần đầu, ngân sách 60 ms; trên máy bận batch đầu đo 89–114 ms trong khi steady-state ~0,3 ms, tức đo tranh chấp scheduler chứ không đo hiệu năng. (2) run branch `50756104606`/job `156623988701` bị cancelled ở đúng `timeout-minutes: 20` — 383 e2e test (98 test trong `a11y-sweep`) chạy serial 1 worker trên CI không kịp trong 20 phút cùng check/coverage/cài Chromium.
+- Sửa: test timing warm-up parse một lần, lấy batch nhanh nhất trong 7 batch 80 summary so với **cùng ngân sách 60 ms**, giữ nguyên assert parse đúng 1 lần và thêm khóa tương đối (80 summary phải rẻ hơn 1/4 chi phí parse lại payload 80 lần) — regression parse/quét lại mỗi lần đọc vẫn fail. E2E: `fullyParallel: true`, CI 2 worker (mỗi test cách ly theo browser context, không spec nào dùng `beforeAll`/serial chia sẻ trạng thái); `timeout-minutes` nên tăng 20 → 30 chỉ để chặn job treo (test fail vẫn fail ngay), nhưng GitHub App của Muse chưa có quyền Workflows nên push `.github/workflows/ci.yml` bị 403 — thay đổi này còn ở commit local, chờ chủ repo cấp quyền hoặc sửa tay.
+- Kiểm thử local: timing test pass 5/5 dưới tải CPU đầy 4 tiến trình; `npm run check` pass (1.214 test, 1.160 pass, 54 skipped); `npm run test:coverage` pass (line 65,82%, branch 83,28%, function 64,89%); e2e toàn bộ chế độ CI 2 worker trên VM giới hạn CPU: 382 passed, 1 flaky (`progress-v59` achievements, pass ở retry #2; chạy riêng spec 11/11 pass), 23 phút local — CI runner 4 vCPU nhanh hơn VM này.
+- Kết quả CI sau khi push commit `29e527e` (3 file, không gồm ci.yml): cả hai run verify đều **success** trong giới hạn 20 phút hiện tại — run `50767058661`/job `156660279213` xong sau ~16 phút, run `50767046136`/job `156660234618` sau ~19,5 phút; Vercel Preview Comments success. Run thứ hai sát giới hạn nên việc tăng timeout lên 30 phút vẫn cần thiết để tránh cancelled oan khi có retry.

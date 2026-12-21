@@ -60,16 +60,33 @@ export function buildSearchIndex(data, getContent = () => null) {
   });
 }
 
+/** Token-aware term score: exact token > token prefix > substring; short Latin terms never match mid-word. */
+export function searchTermScore(text, term) {
+  const haystack = String(text || '');
+  const needle = String(term || '');
+  if (!haystack || !needle) return 0;
+  const tokens = haystack.split(' ').filter(Boolean);
+  if (tokens.includes(needle)) return 4;
+  if (tokens.some((token) => token.startsWith(needle))) return 3;
+  if (/^[a-z0-9]+$/.test(needle) && needle.length <= 2) return 0;
+  return haystack.includes(needle) ? 1 : 0;
+}
+
+export function searchTermMatches(text, term) {
+  return searchTermScore(text, term) > 0;
+}
+
 export function searchCurriculum(index, query, limit = 30) {
   const normalized = normalizeSearchText(query);
   if (!normalized) return [];
   const terms = normalized.split(' ').filter(Boolean);
   return (index || [])
     .map((item) => {
-      const matches = terms.filter((term) => item.searchText.includes(term)).length;
       const titleText = normalizeSearchText(`${item.title} ${item.titleEn}`);
-      const titleMatches = terms.filter((term) => titleText.includes(term)).length;
-      return { item, score: matches + titleMatches * 2 };
+      const score = terms.reduce((sum, term) => sum
+        + searchTermScore(item.searchText, term)
+        + searchTermScore(titleText, term) * 2, 0);
+      return { item, score };
     })
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || a.item.lessonId.localeCompare(b.item.lessonId))
@@ -111,6 +128,29 @@ function legacySchedule(prior, correct, now) {
  * as `fsrs` and re-derived from the legacy fields whenever it does not belong to the
  * record's latest answer (an older app version or the old scheduler wrote it last).
  */
+function normalizeEvidence(value) {
+  if (!value || typeof value !== 'object' || !String(value.text || '').trim()) return undefined;
+  return {
+    text: String(value.text).slice(0, 1600),
+    highlight: String(value.highlight || '').slice(0, 240),
+    lang: value.lang === 'en' ? 'en' : 'ja',
+    kind: value.kind === 'locator' ? 'locator' : 'anchor',
+  };
+}
+
+function normalizeKnowledge(value) {
+  if (!value || typeof value !== 'object') return undefined;
+  const knowledge = {
+    ...(value.id ? { id: String(value.id).slice(0, 120) } : {}),
+    ...(value.type ? { type: String(value.type).slice(0, 32) } : {}),
+    title: String(value.title || '').slice(0, 240),
+    reading: String(value.reading || '').slice(0, 240),
+    meaningVi: String(value.meaningVi || value.meaning || '').slice(0, 600),
+    connection: String(value.connection || '').slice(0, 600),
+  };
+  return knowledge.title || knowledge.meaningVi || knowledge.connection ? knowledge : undefined;
+}
+
 export function recordReviewResult(previous, input) {
   const now = input.now instanceof Date ? input.now : new Date(input.now || Date.now());
   const prior = input.source === 'lesson-book' && previous?.source !== 'lesson-book' ? {} : previous || {};
@@ -152,6 +192,9 @@ export function recordReviewResult(previous, input) {
     options,
     correctIndex,
     selectedAnswer: String(input.selectedAnswer ?? prior.selectedAnswer ?? ''),
+    explanation: String(input.explanation || prior.explanation || '').slice(0, 1200),
+    evidence: normalizeEvidence(input.evidence) || normalizeEvidence(prior.evidence),
+    knowledge: normalizeKnowledge(input.knowledge) || normalizeKnowledge(prior.knowledge),
     source: String(input.source === 'mini-test' && prior.source ? prior.source : input.source || prior.source || 'lesson'),
     attempts,
     correctAttempts,
@@ -381,7 +424,7 @@ export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId =
       if (isPracticeForm(review)) {
         return {
           reviewKey: String(review.key), lessonId: String(review.lessonId || ''), categoryId: String(review.categoryId || ''),
-          prompt: String(review.prompt || ''), correctAnswer: String(review.correctAnswer || ''), lastResult, isForm: true,
+          prompt: String(review.prompt || ''), correctAnswer: String(review.correctAnswer || ''), ...(review.explanation ? { explanation: String(review.explanation) } : {}), ...(review.evidence ? { evidence: review.evidence } : {}), ...(review.knowledge ? { knowledge: review.knowledge } : {}), lastResult, isForm: true,
         };
       }
       const options = Array.isArray(review.options)
@@ -400,6 +443,7 @@ export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId =
         options,
         correctIndex,
         correctAnswer: String(review.correctAnswer || options[correctIndex] || ''),
+        ...(review.explanation ? { explanation: String(review.explanation) } : {}), ...(review.evidence ? { evidence: review.evidence } : {}), ...(review.knowledge ? { knowledge: review.knowledge } : {}),
         lastResult,
       };
     })
@@ -482,6 +526,38 @@ export function buildNextBestAction({ plan = [], weaknessProfile = {}, miniTest 
     reason: 'Bạn có thể nghỉ ngơi hoặc làm một đề thi thử khi thấy sẵn sàng.',
     label: 'Mở thi thử',
     route: '#/exam',
+  };
+}
+
+/** One calm explanation for today's next step, from evidence the engine already has. */
+export function buildTodayGuidance({ dueCount = 0, repeatedMistakes = 0, weakestCategory = '', forecast = [] } = {}) {
+  const clean = (value) => Math.max(0, Math.floor(Number(value) || 0));
+  const due = clean(dueCount);
+  const repeated = clean(repeatedMistakes);
+  const counts = (Array.isArray(forecast) ? forecast : []).map((day) => clean(day?.count));
+  const tomorrow = counts[1] || 0;
+  const week = counts.slice(0, 7).reduce((sum, count) => sum + count, 0);
+  const labels = { kanji: 'hán tự', vocabulary: 'từ vựng', grammar: 'ngữ pháp', reading: 'đọc hiểu', listening: 'nghe hiểu' };
+  const weakest = labels[weakestCategory] || '';
+  const parts = [];
+  if (due) parts.push(`${due} mục đến hạn`);
+  if (repeated) parts.push(`${repeated} lỗi lặp lại`);
+  if (weakest && (due || repeated)) parts.push(`yếu nhất ở ${weakest}`);
+  const priority = due || repeated ? 'review' : 'new-lesson';
+  return {
+    priority,
+    dueCount: due,
+    repeatedMistakes: repeated,
+    weakestCategory: weakestCategory || '',
+    tomorrow,
+    week,
+    reason: parts.length ? `Ưu tiên ôn vì có ${parts.join(', ')}.` : 'Không có mục ôn đang chờ, nên bước tiếp theo là bài mới trong lộ trình.',
+    forecastText: `Hôm nay ${counts[0] || due} mục · Ngày mai ${tomorrow} mục · 7 ngày tới ${week} mục.`,
+    advice: tomorrow >= 25
+      ? 'Ngày mai khá nhiều mục ôn; hãy ôn phần đến hạn trước khi thêm bài mới.'
+      : priority === 'review'
+        ? 'Ôn phần đến hạn trước, rồi học bài mới nếu còn thời gian.'
+        : 'Tải ôn đang nhẹ, bạn có thể học bài mới.',
   };
 }
 

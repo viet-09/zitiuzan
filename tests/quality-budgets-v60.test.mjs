@@ -59,11 +59,11 @@ function lazyChunks() {
   return [...new Map(chunks).entries()];
 }
 
-test('v60 budget: every lazily loaded route stays off the first screen and is precached under its import URL', () => {
+test('v60 budget: every lazily loaded route stays off the first screen and is listed in the full shell under its import URL', () => {
   const chunks = lazyChunks();
   assert.ok(chunks.length >= 12, `found ${chunks.length} lazy route chunks`);
   const worker = read('sw.js');
-  const shell = new Set([...worker.slice(worker.indexOf('const APP_SHELL'), worker.indexOf('];', worker.indexOf('const APP_SHELL'))).matchAll(/'([^']+)'/g)].map((match) => match[1]));
+  const shell = new Set([...worker.matchAll(/'\.\/(?:js|css|vendor|assets|data)\/[^']+'/g)].map((match) => match[0].slice(1, -1)));
   for (const [specifier, file] of chunks) {
     assert.ok(!staticGraph.has(file), `${file} is a lazy route but the first screen imports it statically`);
     assert.ok(shell.has(`./js/${specifier.replace(/^\.\//, '')}`), `${specifier} (a route chunk) is not in sw.js APP_SHELL`);

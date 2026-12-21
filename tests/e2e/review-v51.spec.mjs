@@ -134,7 +134,7 @@ test.describe('mock exam: handing in, and two tabs', () => {
     const top = page.locator('.exam-advance-top');
     await expect(top).toHaveClass(/study-btn/);
     await top.click();
-    await expect(top).toContainText('Còn 12 câu chưa làm · bấm lần nữa để nộp phần này');
+    await expect(top).toContainText('Còn 12 câu chưa làm · 0 câu đã đánh dấu · bấm lần nữa để nộp phần này');
     await expect(top).toBeFocused();
     await expect(page.locator('.exam-timer-phase')).toContainText('言語知識');
     // Answering in between asks again next time.

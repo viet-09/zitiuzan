@@ -4,7 +4,7 @@
 
 import { getSettings, setSettings } from './store.js';
 import { buildNextBestAction, isRetentionEvidence } from './learning-engine.js';
-import { renderPetArt } from './pet-art.js?v=60';
+import { renderPetArt } from './pet-art.js?v=66';
 import { renderFurigana } from './furigana.js';
 
 export const PET_UPDATED_EVENT = 'n2:pet-updated';
@@ -113,7 +113,7 @@ const CATEGORY_LABELS = Object.freeze({
 });
 
 /** Turn the learning engine snapshot into one emotionally supportive quest. */
-export function buildPetCoachState({ dailyPlan = [], weaknessProfile = {}, miniTest = [], readiness = {}, reviews = [] } = {}) {
+export function buildPetCoachState({ dailyPlan = [], weaknessProfile = {}, miniTest = [], readiness = {}, reviews = [], guidance = null } = {}) {
   const evolution = getPetEvolution(reviews);
   const due = Math.max(0, Number(weaknessProfile?.due) || 0);
   const weakest = weaknessProfile?.top?.[0]?.categoryId || readiness?.weakestCategory || '';
@@ -129,7 +129,7 @@ export function buildPetCoachState({ dailyPlan = [], weaknessProfile = {}, miniT
       evolution,
       quest: {
         title: due ? 'Ưu tiên ôn đúng hạn' : 'Củng cố điểm yếu',
-        reason: `${count} mục ${skill} đang đến hạn.`,
+        reason: guidance?.reason || `${count} mục ${skill} đang đến hạn.`,
         label: 'Ôn 3 phút',
         route: '#/review',
       },
@@ -370,7 +370,7 @@ export function mountPet(target, options = {}) {
       </aside>`;
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
-    afterFirstScreen().then(() => import('./pet-companion.js?v=60')).then(({ mountPetCompanion }) => {
+    afterFirstScreen().then(() => import('./pet-companion.js?v=66')).then(({ mountPetCompanion }) => {
       if (destroyed || loadToken !== companionLoadToken || !companionHost?.isConnected) return;
       petCompanionController = mountPetCompanion(companionHost, {
         mount,

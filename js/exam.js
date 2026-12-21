@@ -13,6 +13,7 @@
 // Either way the answer key stays on the server until grading (exam-fetch strips it).
 
 import { renderFurigana } from './furigana.js';
+import { renderAnswerExplanation } from './answer-explanation.js';
 import { validateExam } from './exam-content.js';
 import { getClient, currentUser, SESSION_EXPIRED_MESSAGE } from './supabase.js';
 import { EXAM_GRADED_EVENT, examHistoryStore, fetchExamAttempt, fetchExamHistory } from './exam-history.js';
@@ -77,6 +78,8 @@ const initialExamState = () => ({
   phaseDeadline: 0,
   activeSectionId: '',
   answers: new Map(), // `${section}:${part}:${number}` -> selectedIndex
+  flags: new Set(), // question keys marked for review; local only, never graded
+  resultFilter: 'wrong',
   submitting: false,
   submitError: '',
   // The last submission failed (offline, rate limit): the answers are kept,
@@ -198,6 +201,7 @@ function sittingSnapshot(extra = {}) {
     phaseDeadline: state.phaseDeadline,
     activeSectionId: state.activeSectionId,
     answers: state.answers,
+    flags: state.flags,
     audioPartIndex: state.audioPartIndex,
     submitPending: state.submitPending,
     mode: state.mode,
@@ -260,6 +264,8 @@ function resetForNewExam(mode = 'real') {
   state.phaseDeadline = Date.now() + PHASES[0].durationMs;
   state.activeSectionId = '';
   state.answers = new Map();
+  state.flags = new Set();
+  state.resultFilter = 'wrong';
   state.review = null;
   state.submitError = '';
   state.submitPending = false;
@@ -331,6 +337,7 @@ async function restoreFromSession(snapshot, token) {
     state.sittingId = extra.sittingId;
     state.phaseIndex = Math.min(PHASES.length - 1, Math.max(0, Number(snapshot.phaseIndex) || 0));
     state.answers = answersFromSnapshot(snapshot);
+    state.flags = new Set(Array.isArray(snapshot.flags) ? snapshot.flags : []);
     state.checks = extra.checks;
     state.checking = new Set();
     state.checkErrors = new Map();
@@ -1006,9 +1013,16 @@ function practiceCheckHtml(key, selected, options) {
   const check = state.checks.get(key);
   if (check) {
     const right = options[check.i];
-    return `<p class="exam-check-result" data-check="${check.c ? 'right' : 'wrong'}" role="status">${check.c
+    const explanation = check.c ? '' : renderAnswerExplanation({
+      isCorrect: false,
+      correctAnswer: right || '',
+      chosenAnswer: options[selected] || '',
+      explanation: check.e || '',
+      whyChosenWrong: check.n ? `Ghi chú: ${check.n}` : '',
+    });
+    return `<div class="exam-check-result" data-check="${check.c ? 'right' : 'wrong'}" role="status"><p>${check.c
       ? '✓ Đúng.'
-      : `✗ Chưa đúng — đáp án đúng là (${check.i + 1})${right ? ` <span lang="ja">${renderFurigana(right)}</span>` : ''}.`}</p>`;
+      : `✗ Chưa đúng — đáp án đúng là (${check.i + 1})${right ? ` <span lang="ja">${renderFurigana(right)}</span>` : ''}.`}</p>${explanation}</div>`;
   }
   const error = state.checkErrors.get(key);
   if (selected < 0) return '';
@@ -1018,6 +1032,12 @@ function practiceCheckHtml(key, selected, options) {
       <button type="button" class="study-btn exam-check__btn" data-action="exam-check" data-key="${esc(key)}"${busy ? ' disabled' : ''}>${busy ? 'Đang chấm…' : 'Xem đáp án'}</button>
       ${error ? `<span class="exam-check-error" role="status">${esc(error)}</span>` : ''}
     </div>`;
+}
+
+function flagButton(key) {
+  if (state.view !== 'taking') return '';
+  const flagged = state.flags.has(key);
+  return `<button type="button" class="exam-flag-btn${flagged ? ' is-flagged' : ''}" data-action="exam-flag" data-key="${esc(key)}" aria-pressed="${flagged}">${flagged ? '⚑ Đã đánh dấu' : '⚐ Đánh dấu để xem lại'}</button>`;
 }
 
 function renderQuestionCard(section, part, question, { reveal = false } = {}) {
@@ -1052,6 +1072,7 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
       <div class="quiz-question exam-audio-question${shown ? ' is-answered' : ''}" data-key="${esc(key)}">
         <div class="quiz-q-text exam-audio-q" id="${esc(audioLabelId(key))}">Câu ${esc(question.number)}</div>
         <div class="exam-audio-choices" role="group" aria-labelledby="${esc(audioLabelId(key))}">${buttonsHtml}</div>
+        ${flagButton(key)}
         ${practiceCheckHtml(key, selected, options)}
       </div>`;
   }
@@ -1065,6 +1086,7 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
       <div class="quiz-q-text" lang="ja">(${esc(question.number)}) ${renderFurigana(question.prompt)}</div>
       <div class="quiz-options">${optionsHtml}</div>
       ${explainHtml}
+      ${flagButton(key)}
       ${practiceCheckHtml(key, selected, options)}
     </div>`;
 }
@@ -1140,14 +1162,17 @@ function renderTracker(visibleSections) {
   const cells = buildTrackerEntries(visibleSections).map(({ sectionId, part, number, label }) => {
     const key = qKey(sectionId, part, number);
     const answered = questionAnswered(sectionId, part, number);
+    const flagged = state.flags.has(key);
     // The title always spells the position out in full, prefix or not.
-    const title = `${part} · Câu ${number}${answered ? ' — đã làm' : ' — chưa làm'}`;
-    return `<button type="button" class="exam-tracker-cell${answered ? ' is-answered' : ''}" data-action="exam-jump" data-key="${esc(key)}" title="${esc(title)}">${esc(label)}</button>`;
+    const title = `${part} · Câu ${number}${answered ? ' — đã làm' : ' — chưa làm'}${flagged ? ' — đã đánh dấu' : ''}`;
+    return `<button type="button" class="exam-tracker-cell${answered ? ' is-answered' : ''}${flagged ? ' is-flagged' : ''}" data-action="exam-jump" data-key="${esc(key)}" title="${esc(title)}" aria-label="${esc(title)}">${flagged ? '⚑' : ''}${esc(label)}</button>`;
   }).join('');
 
   return `
     <aside class="exam-tracker" aria-label="Theo dõi câu đã làm">
       <h3 class="exam-tracker-title">Theo dõi</h3>
+      <p class="exam-tracker-summary">${buildTrackerEntries(visibleSections).filter(({sectionId, part, number}) => !questionAnswered(sectionId, part, number)).length} câu chưa làm · ${buildTrackerEntries(visibleSections).filter(({sectionId, part, number}) => state.flags.has(qKey(sectionId, part, number))).length} câu đã đánh dấu</p>
+      <button type="button" class="study-btn exam-tracker-attention" data-action="exam-jump-attention">Tới câu cần xem lại</button>
       <div class="exam-tracker-grid">${cells}</div>
     </aside>`;
 }
@@ -1231,9 +1256,10 @@ function renderTaking() {
     ? sections.reduce((sum, s) => sum + sectionProgress(s).total - sectionProgress(s).done, 0)
     : Math.max(0, totalQuestions - totalAnswered);
   const unanswered = practice && !isLastPhase ? 0 : openInSitting;
-  const armed = state.advanceArmed && unanswered > 0 && !state.submitting && !state.submitPending;
+  const flagged = visibleSections.reduce((sum, section) => sum + section.parts.reduce((partSum, part) => partSum + part.questions.filter((q) => state.flags.has(qKey(section.id, part.part, q.number))).length, 0), 0);
+  const armed = state.advanceArmed && (unanswered > 0 || flagged > 0) && !state.submitting && !state.submitPending;
   const advanceLabel = state.submitting ? 'Đang chấm bài…'
-    : armed ? `Còn ${unanswered} câu chưa làm · bấm lần nữa để ${isLastPhase ? 'nộp bài' : 'nộp phần này'}`
+    : armed ? `Còn ${unanswered} câu chưa làm · ${flagged} câu đã đánh dấu · bấm lần nữa để ${isLastPhase ? 'nộp bài' : 'nộp phần này'}`
       : isLastPhase ? 'Nộp bài & xem kết quả' : practice ? 'Sang phần Nghe →' : 'Nộp phần này → chuyển sang Nghe';
   // A part handed in cannot be reopened: while questions are open the top button is quiet,
   // and the first press only asks to press again.
@@ -1257,7 +1283,7 @@ function renderTaking() {
         ${!practice && !state.paused && phase.id === 'listening' && state.audioInterrupted ? AUDIO_RESUME_TOP : ''}
         <span class="lesson-meta">${totalAnswered}/${totalQuestions} câu</span>
         ${practiceTools}
-        ${state.paused ? '' : advanceButton('exam-advance-top', unanswered > 0)}
+        ${state.paused ? '' : advanceButton('exam-advance-top', unanswered > 0 || flagged > 0)}
       </header>
       <p class="exam-overtime-note" data-exam-overtime role="status"${overtime ? '' : ' hidden'}>${overtime ? 'Hết thời gian gợi ý của phần này. Chế độ luyện cho phép làm tiếp; đồng hồ đếm phần quá giờ.' : ''}</p>
       ${practice && state.checksUnavailable ? `<p class="exam-check-unavailable" role="status">${esc(state.checksUnavailable)}</p>` : ''}
@@ -1284,6 +1310,8 @@ function renderResultsView() {
     meta: state.resultMeta || { level: state.level, sitting: state.sitting, mode: state.mode },
     history: state.history,
     reviews: learningState.getReviews(),
+    flaggedKeys: [...state.flags],
+    resultFilter: state.resultFilter,
     ui: {
       explainLoading: state.explainLoading,
       explainError: state.explainError,
@@ -1386,7 +1414,7 @@ async function checkQuestion(key, token) {
     if (check?.gradable === false) {
       state.checkErrors.set(key, 'Câu này chưa có đáp án để chấm.');
     } else if (check && Number.isInteger(check.correct_index) && state.answers.get(key) === selectedIndex) {
-      state.checks.set(key, { c: check.is_correct === true, i: check.correct_index });
+      state.checks.set(key, { c: check.is_correct === true, i: check.correct_index, ...(check.is_correct !== true && typeof check.explanation === 'string' ? { e: check.explanation.slice(0, 1200) } : {}), ...(check.is_correct !== true && typeof check.reference_note === 'string' ? { n: check.reference_note.slice(0, 600) } : {}) });
       persistSession();
     }
   } catch (err) {
@@ -1458,6 +1486,30 @@ function onRootClick(event) {
   if (tab) {
     state.activeSectionId = tab.getAttribute('data-id') || '';
     paint();
+    return;
+  }
+  const flag = event.target.closest('[data-action="exam-flag"]');
+  if (flag) {
+    const key = flag.getAttribute('data-key') || '';
+    if (key) {
+      if (state.flags.has(key)) state.flags.delete(key); else state.flags.add(key);
+      state.advanceArmed = false;
+      paint();
+      persistSession();
+      rootEl?.querySelector(`[data-action="exam-flag"][data-key="${key}"]`)?.focus({ preventScroll: true });
+    }
+    return;
+  }
+  const resultFilter = event.target.closest('[data-result-filter]');
+  if (resultFilter) {
+    state.resultFilter = resultFilter.getAttribute('data-result-filter') || 'wrong';
+    paint();
+    return;
+  }
+  if (event.target.closest('[data-action="exam-jump-attention"]')) {
+    const cell = [...(rootEl?.querySelectorAll('.exam-tracker-cell') || [])]
+      .find((item) => item.classList.contains('is-flagged') || !item.classList.contains('is-answered'));
+    cell?.click();
     return;
   }
   const jump = event.target.closest('[data-action="exam-jump"]');
@@ -1569,7 +1621,8 @@ function onRootClick(event) {
     const lastPhase = state.phaseIndex >= PHASES.length - 1;
     const visible = (state.content?.sections || []).filter((section) => (practice && lastPhase) || PHASES[state.phaseIndex].sectionIds.includes(section.id));
     const unanswered = practice && !lastPhase ? 0 : visible.reduce((sum, section) => { const { total, done } = sectionProgress(section); return sum + total - done; }, 0);
-    if (unanswered > 0 && !state.advanceArmed && !state.submitting && !state.submitPending) {
+    const flagged = visible.reduce((sum, section) => sum + section.parts.reduce((partSum, part) => partSum + part.questions.filter((q) => state.flags.has(qKey(section.id, part.part, q.number))).length, 0), 0);
+    if ((unanswered > 0 || flagged > 0) && !state.advanceArmed && !state.submitting && !state.submitPending) {
       state.advanceArmed = true;
       const top = advance.classList.contains('exam-advance-top');
       paint();

@@ -336,7 +336,7 @@ test.describe('results', () => {
     await takeToResults(page, 'real');
     const total = await page.locator('.exam-verdict__score strong').textContent();
     await page.locator('[data-action="exam-view-detail"]').click();
-    await expect(page.locator('.exam-review-explain').first()).toContainText('Giải thích');
+    await expect(page.locator('.answer-explanation').first()).toContainText('Giải thích');
     await expect(page.locator('.exam-weakness-tags')).toContainText('Đọc kanji');
     await expect(page.locator('.exam-verdict__score strong')).toHaveText(total);
     await expect(page.locator('[data-action="exam-view-detail"]')).toHaveCount(0);

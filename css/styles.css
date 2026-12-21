@@ -1452,6 +1452,16 @@ body.furigana-off rt {
     display: none;
 }
 
+.quiz-verdict { margin: 0; }
+.answer-explanation { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); }
+.answer-explanation__label { margin: 0 0 4px; font: 700 .68rem/1.3 var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-red); }
+.answer-explanation__chosen, .answer-explanation__why, .answer-explanation__why-wrong { margin: 4px 0; }
+.answer-explanation__evidence { margin: 8px 0 0; padding: 8px 10px; border-left: 2px solid var(--border-dark); background: var(--bg-card); }
+.answer-explanation__evidence mark { background: var(--accent-red-bg); color: inherit; padding: 0 2px; }
+.answer-explanation__locator { margin-top: 8px; }
+.answer-explanation__locator > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.answer-explanation__locator .answer-explanation__evidence { max-height: 16rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .quiz-section { margin-top: 18px; }
 .quiz-section + .quiz-section { margin-top: 28px; }
 .quiz-section-title {
@@ -2192,7 +2202,7 @@ body.furigana-off rt {
 }
 
 @media (max-width: 600px) {
-    .tutor-modal-body .chat-wrap { height: min(82vh, 640px); }
+    .tutor-modal-body .chat-wrap { height: min(88dvh, 720px); }
 }
 
 /* v59 · The tutor sheet on a phone: its header, toolbar and preferences took about 40% of
@@ -3618,7 +3628,7 @@ body.modal-open { overflow: hidden; }
     letter-spacing: .06em;
 }
 .lesson-local-nav a,
-.lesson-local-nav button { min-height: 36px; display: inline-flex; align-items: center; padding: 7px 10px; border: 0; background: transparent; color: var(--text-primary); text-decoration: none; cursor: pointer; }
+.lesson-local-nav button { min-height: 44px; display: inline-flex; align-items: center; padding: 7px 10px; border: 0; background: transparent; color: var(--text-primary); text-decoration: none; cursor: pointer; }
 .lesson-local-nav a:hover,
 .lesson-local-nav button:hover { color: var(--accent-red); }
 .lesson-local-progress { display: grid; grid-template-columns: auto 72px; align-items: center; gap: 8px; margin-left: auto; white-space: nowrap; }
@@ -3924,7 +3934,7 @@ body.modal-open { overflow: hidden; }
     .modal-overlay { padding: 0; align-items: flex-end; }
     .modal-card {
         width: 100vw; max-width: none; margin: 0;
-        max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px));
+        max-height: calc(100dvh - 72px - env(safe-area-inset-top, 0px));
         border-width: 2px 0 0; border-radius: 12px 12px 0 0;
         padding-bottom: env(safe-area-inset-bottom, 0px);
     }
@@ -5242,3 +5252,25 @@ body.modal-open { overflow: hidden; }
 .achievements__more > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--text-secondary); font: 700 .85rem/1.3 var(--font-sans); }
 .achievements__more > summary:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
 .achievements__more[open] > summary { margin-bottom: 6px; }
+
+.today-guidance { margin-top: 12px; color: var(--text-muted); font-size: .9rem; line-height: 1.55; }
+.today-guidance strong { color: var(--text-primary); }
+.today-forecast { margin-top: 4px; color: var(--text-muted); font: 600 .78rem/1.5 var(--font-sans); }
+.lesson-local-nav button[aria-current="true"] { color: var(--accent-red); box-shadow: inset 0 -2px 0 var(--accent-red); }
+
+.exam-page[data-exam-mode="real"] rt { display: none; }
+.exam-flag-btn { min-height: 44px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius); background: transparent; color: var(--text-muted); font: 700 .78rem/1.2 var(--font-sans); cursor: pointer; }
+.exam-flag-btn.is-flagged { color: var(--accent-red); border-color: var(--accent-red); background: var(--accent-red-bg); }
+.exam-tracker-cell.is-flagged { outline: 2px solid var(--accent-red); outline-offset: -2px; color: var(--accent-red); font-weight: 800; }
+.exam-tracker-summary { margin: 6px 0; color: var(--text-muted); font: 600 .75rem/1.45 var(--font-sans); }
+.exam-tracker-attention { min-height: 44px; margin-bottom: 8px; }
+.exam-result-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
+.exam-result-filters .study-btn { min-height: 44px; }
+.exam-result-filters .study-btn.is-active { border-color: var(--accent-red); color: var(--accent-red); background: var(--accent-red-bg); }
+
+/* v61-v66 phone regressions: long vocabulary/example text wraps inside its card. */
+@media (max-width: 600px) {
+    .content-section, .vocab-item { min-width: 0; overflow-wrap: anywhere; }
+    .explain-word-btn { max-width: 100%; overflow-wrap: anywhere; word-break: break-all; }
+    .vocab-item .explain-word-btn { font-size: .96em; }
+}

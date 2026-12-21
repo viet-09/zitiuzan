@@ -265,3 +265,18 @@ test('v60: a real sitting keeps its server-issued id across a reload; practice a
   assert.equal(practiceFromSnapshot({ ...real, sittingId: '<b>' }).sittingId, '');
   assert.equal(cleanSittingId(42), '');
 });
+
+test('v61 patch: practice check explanation survives resume, capped and practice-only', async () => {
+  const { practiceFromSnapshot } = await import('../js/exam-session.js');
+  setExamSessionOwner('user-a');
+  const snapshot = toSessionSnapshot({
+    level: 'N2', sitting: '2024-07', mode: 'practice', phaseRemaining: [1000, 1000],
+    answers: new Map([['reading:問題10:6', 0]]),
+    checks: new Map([['reading:問題10:6', { c: false, i: 1, e: 'Vì đáp án đúng.', n: 'Ghi chú' }]]),
+  });
+  assert.deepEqual(snapshot.checks, [['reading:問題10:6', { c: false, i: 1, e: 'Vì đáp án đúng.', n: 'Ghi chú' }]]);
+  assert.equal(practiceFromSnapshot(snapshot).checks.get('reading:問題10:6').e, 'Vì đáp án đúng.');
+  const real = toSessionSnapshot({ level: 'N2', sitting: '2024-07', answers: new Map([['q', 0]]), checks: new Map([['q', { c: false, i: 1, e: 'leak' }]]) });
+  assert.equal('checks' in real, false);
+  setExamSessionOwner('');
+});

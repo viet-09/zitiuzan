@@ -132,6 +132,22 @@ export function createErrorGate({ interval = ERROR_TOAST_INTERVAL_MS, max = ERRO
  * The update decision, apart from the DOM: a waiting worker is offered unless
  * an exam is on screen, in which case it is offered once the exam is not.
  */
+/** Whether the optional shell may download in the background on this connection. */
+export function shouldCacheOptionalShell({ online = true, connection = null } = {}) {
+  if (!online || connection?.saveData) return false;
+  return !['slow-2g', '2g'].includes(connection?.effectiveType || '');
+}
+
+/** Ask the active worker to cache exam/tutor/voice once the app is idle. */
+export function scheduleOptionalShell(win = globalThis.window) {
+  const sw = win?.navigator?.serviceWorker;
+  if (!sw || !shouldCacheOptionalShell({ online: win.navigator?.onLine !== false, connection: win.navigator?.connection })) return false;
+  const send = () => sw.controller?.postMessage({ type: 'CACHE_OPTIONAL_SHELL' });
+  if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(send, { timeout: 10_000 });
+  else win.setTimeout(send, 5_000);
+  return true;
+}
+
 export function createUpdateController({ isBusy = () => false, show = () => {}, hide = () => {} } = {}) {
   let waiting = null;
   let visible = false;

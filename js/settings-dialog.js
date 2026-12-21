@@ -50,6 +50,7 @@ function speechMarkup() {
           <summary class="settings-group__title"><span lang="ja">発音</span> · Phát âm <span class="settings-summary__hint" data-settings-speech-summary>${speechSummaryText(speech.status, speech.voice())}</span></summary>
           <p class="settings-group__hint" data-settings-speech>${speechStatusText(speech.status)}</p>
           <button type="button" class="study-btn speak-btn speak-btn--text" data-speak="日本語の勉強、一緒にがんばりましょう。" aria-label="Nghe thử giọng đọc (${SPEAK_LABEL_NOTE})"><span aria-hidden="true">🔊</span> Nghe thử</button>
+          <button type="button" class="study-btn" data-settings-speech-refresh>Kiểm tra lại giọng tiếng Nhật</button>
         </details>`;
 }
 
@@ -233,6 +234,10 @@ export function openAppSettings() {
         ${schedulerMarkup(normalizeScheduler(getSettings().scheduler))}
         ${syncStatusMarkup()}
         ${speechMarkup()}
+        <section class="settings-group" aria-labelledby="app-settings-offline">
+          <h3 class="settings-group__title" id="app-settings-offline"><span lang="ja">オフライン</span> · Học ngoại tuyến</h3>
+          <p class="settings-group__hint">Phần học cốt lõi đã sẵn sàng ngoại tuyến sau lần vào mạng đầu tiên. Thi thử, gia sư và luyện nói sẽ tải khi mạng tốt hoặc khi bạn mở lần đầu, để không tốn dữ liệu di động.</p>
+        </section>
         ${isPreview() ? '' : `
         <section class="settings-group" aria-labelledby="app-settings-start">
           <h3 class="settings-group__title" id="app-settings-start"><span lang="ja">はじめに</span> · Bắt đầu</h3>
@@ -299,6 +304,9 @@ export function openAppSettings() {
     trigger,
     initialFocus: overlay.querySelector('[data-theme-choice]:checked'),
     onEscape: () => closeAppSettings(),
+  });
+  overlay.querySelector('[data-settings-speech-refresh]')?.addEventListener('click', () => {
+    getSpeech().refresh({ final: true });
   });
   const stopVoice = getSpeech().onChange((status, voice) => {
     const line = overlay.querySelector('[data-settings-speech]');

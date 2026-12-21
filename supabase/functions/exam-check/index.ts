@@ -129,13 +129,20 @@ Deno.serve(async (req) => {
     await serviceClient.rpc('mark_exam_sittings_checked', { p_user_id: user.id, p_level: level, p_sitting: sitting });
   } catch { /* v59 database */ }
 
+  const isCorrect = selectedIndex === answerIndex;
   return jsonResponse({
     check: {
       question_id: questionId,
       gradable: true,
-      is_correct: selectedIndex === answerIndex,
+      is_correct: isCorrect,
       correct_index: answerIndex,
       remaining: Math.max(0, EXAM_CHECKS_PER_DAY - used),
+      // v61: authored explanation is revealed only after an answered wrong
+      // practice check; sanitizeExamContent still strips it before answering.
+      ...(!isCorrect && typeof question.explanation === 'string' && question.explanation.trim()
+        ? { explanation: question.explanation.slice(0, 1200) } : {}),
+      ...(!isCorrect && typeof question.referenceNote === 'string' && question.referenceNote.trim()
+        ? { reference_note: question.referenceNote.slice(0, 600) } : {}),
     },
   });
 });

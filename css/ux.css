@@ -700,8 +700,11 @@ a.study-btn { text-decoration: none; }
    row of 36px cells, so the questions start right under the timer.
    ========================================================================== */
 @media (max-width: 600px) {
-    .exam-tracker { max-width: none; padding: 8px 8px 6px; }
-    .exam-tracker-title { margin-bottom: 6px; }
+    .exam-tracker { max-width: none; padding: 8px 8px 6px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; }
+    .exam-tracker-title { display: none; }
+    .exam-tracker-summary { margin: 2px 0 0; }
+    .exam-tracker-attention { grid-column: 2; grid-row: 1; margin: 0; padding-inline: 10px; }
+    .exam-tracker-grid { grid-column: 1 / -1; margin-top: 6px; }
     .exam-tracker-grid {
         grid-template-columns: none;
         grid-auto-flow: column;

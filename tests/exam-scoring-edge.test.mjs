@@ -202,3 +202,17 @@ test('exam-review-explain returns an estimate for an attempt stored before v57',
   assert.equal(data.mode, 'real');
   assert.deepEqual(data.section_ms, {});
 });
+
+test('v61 patch: exam-check returns authored explanation only for an answered wrong question', async () => {
+  const withExplanation = JSON.parse(JSON.stringify(content));
+  withExplanation.sections[1].parts[0].questions[0].explanation = 'Vì đoạn văn nói đáp án đúng.';
+  withExplanation.sections[1].parts[0].questions[0].referenceNote = 'Chú ý phủ định.';
+  const client = fakeClient({ rows: { exam_content: { content: withExplanation } }, rpc: checksLeft(() => 3) });
+  const handle = loadEdgeFunction('exam-check', { createClient: () => client });
+  const wrong = await (await handle(post({ level: 'N2', sitting: '2024-07', section: 'reading', part: '問題10', number: 6, selectedIndex: 0 }))).json();
+  assert.equal(wrong.check.explanation, 'Vì đoạn văn nói đáp án đúng.');
+  assert.equal(wrong.check.reference_note, 'Chú ý phủ định.');
+  const right = await (await handle(post({ level: 'N2', sitting: '2024-07', section: 'reading', part: '問題10', number: 6, selectedIndex: 1 }))).json();
+  assert.equal('explanation' in right.check, false);
+  assert.equal('reference_note' in right.check, false);
+});

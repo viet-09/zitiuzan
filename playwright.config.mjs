@@ -2,7 +2,14 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests/e2e',
-  fullyParallel: false,
+  // 383 tests, 98 of them in a11y-sweep alone: run serially on one CI worker the
+  // suite outlived the job's 20-minute timeout (run 50756104606, cancelled).
+  // Every test is isolated per browser context (tests/e2e/support/test.mjs) and
+  // no spec shares state through beforeAll/serial mode, so tests may run in
+  // parallel within a file too; two workers fit the 4-vCPU runner without
+  // starving the dev server or the browser.
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : undefined,
   // A browser that dies mid-run on CI gets the test a fresh one. A test that fails every
   // time still fails, and a retried pass is listed as flaky.
   retries: process.env.CI ? 2 : 0,
