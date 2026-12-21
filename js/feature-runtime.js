@@ -13,6 +13,7 @@ import { activityLog, ACTIVITY_CHANGED_EVENT } from './activity-log.js';
 import { goalLabel, goalProgress, normalizeReminder, shouldRemind } from './daily-goal.js';
 import { dayKey } from './local-days.js';
 import { onBeforeAccountClear } from './account-storage.js';
+import { diagnosticsStore } from './learning-diagnostics.js';
 
 export const GOAL_REACHED_EVENT = 'n2:goal-reached';
 /** Routes where time on the page is study time. */
@@ -145,7 +146,11 @@ export function installStudyFeatures() {
   }
   window.addEventListener(REVIEW_RECORDED_EVENT, (event) => {
     const review = event.detail?.review;
-    if (review) activityLog.recordAnswer({ categoryId: review.categoryId, correct: review.lastResult === 'correct' });
+    if (review) {
+      activityLog.recordAnswer({ categoryId: review.categoryId, correct: review.lastResult === 'correct' });
+      // v67: aggregate-only local measurement (true retention, repeat errors).
+      diagnosticsStore.recordAnswer({ previous: event.detail?.previous || null, review });
+    }
   });
   window.addEventListener(ACTIVITY_CHANGED_EVENT, () => { celebrateIfMet(); });
   window.addEventListener(ROUTE_CHANGED_EVENT, () => { tick(); markInput(); });

@@ -11,7 +11,7 @@
 // Also the 3-minute "Ngữ pháp" step of the daily session (mountGrammarStep).
 
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=66';
+import { ensureLessonContent } from './book-content.js?v=67';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -20,6 +20,7 @@ import {
   GRAMMAR_MODES, GRAMMAR_ROUND_SIZE, MODE_JLPT, MODE_LABEL, TAG_LABEL, buildGrammarIndex, buildRound, checkOrder,
   clozeBlanks, comparePairs, dueGrammarReviews, pickPool, plain, reviewInput, reviewsByKey, summarizeRound,
 } from './grammar-study.js';
+import { escapeHtml } from './html.js';
 
 const MODE_INFO = Object.freeze({
   cloze: { glyph: '文', text: 'Câu ví dụ của sách bỏ trống một chỗ: chọn mẫu ngữ pháp đúng giữa các mẫu dễ nhầm.' },
@@ -27,9 +28,6 @@ const MODE_INFO = Object.freeze({
   connect: { glyph: '接', text: 'Trước mẫu ngữ pháp là thể nào: Vる, Vた, Vます, Nの…' },
 });
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-}
 
 /** The book's grammar notation: furigana, struck-out parts (A<s>い</s>), "}" as an arrow. */
 function notation(value) {

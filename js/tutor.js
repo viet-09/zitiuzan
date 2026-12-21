@@ -36,6 +36,7 @@ import {
   PRACTICE_ROUNDS, buildRequestContext, contextParts, contextSummary, readStoredContext, readTutorPrefs, validatePracticeItems, withoutPart, writeTutorPrefs,
 } from './tutor-context.js';
 import { aiPracticeStore } from './ai-practice.js';
+import { escapeHtml } from './html.js';
 
 // How many new chat turns (user+model) pass between background memory refreshes.
 const MEMORY_REFRESH_EVERY = 6;
@@ -763,14 +764,6 @@ function scrollToBottom() {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 /** Strip {base|reading} furigana markup down to the base text for TTS. */
 function stripFuriganaMarkup(text) {

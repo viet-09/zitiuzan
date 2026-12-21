@@ -11,8 +11,8 @@ import { renderFurigana } from './furigana.js';
 import { toHiragana } from './search-index.js';
 import { listeningMarkKey } from './mistake-notebook.js';
 import { lineHash } from './dictation.js';
+import { escapeHtml } from './html.js';
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const TOKENS = /\{([^{}|]+)\|([^{}|]+)\}|([\u30A1-\u30FAー・]{2,})|《([^《》]+)》/gu;
 
 /** A line as words and text: [{ type: 'word', surface, reading } | { type: 'text', text }]. */

@@ -143,11 +143,6 @@ export function getResume() {
   return normalizeResume(getSettings().resume);
 }
 
-export function clearResume() {
-  setSettings({ resume: null });
-  announceStudyStateChange({ key: 'resume' });
-}
-
 // --- tracking ------------------------------------------------------------------
 
 function currentLessonId() {

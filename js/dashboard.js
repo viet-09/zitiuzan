@@ -13,7 +13,7 @@ import {
 } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=66';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=67';
 import { toggleLessonCompletion } from './completion.js';
 import {
   buildDailyPlan,
@@ -34,7 +34,7 @@ import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
 import { currentUser } from './supabase.js';
 import { pushProfile } from './sync.js';
-import { ensureAllBookContent } from './book-content.js?v=66';
+import { ensureAllBookContent } from './book-content.js?v=67';
 import { buildStudySession, sessionStore } from './study-session.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
 import { renderOnboarding } from './onboarding.js';
@@ -46,6 +46,7 @@ import { streakStatMarkup } from './streak.js';
 import { isPreview } from './preview-mode.js';
 import { installAchievementWatch } from './achievement-watch.js';
 import { plannedForecast } from './review-load.js';
+import { escapeHtml } from './html.js';
 
 installResumeTracking();
 // v59: achievements are checked after study, in a module loaded only then.
@@ -71,11 +72,6 @@ const dashboardState = {
   searchFocused: false,
 };
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[ch]));
-}
 function weekKey(categoryId, weekNumber) {
   return `${categoryId}:${weekNumber}`;
 }

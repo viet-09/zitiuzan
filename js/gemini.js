@@ -181,11 +181,6 @@ function noteProtocol(body, { failure = false } = {}) {
 }
 
 /** Test hook. */
-export function resetAiProtocol() {
-  serverProtocol = 'unknown';
-  try { globalThis.localStorage?.removeItem(PROTOCOL_KEY); } catch { /* ignore */ }
-}
-
 // ── Remaining AI uses today ─────────────────────────────────────────────────
 
 /** Dispatched on window with { detail: { used, limit, remaining } } whenever the server reports it. */

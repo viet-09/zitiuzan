@@ -14,6 +14,7 @@ import { STORAGE_OWNER_KEY } from './account-storage.js';
 import { isPreview } from './preview-mode.js';
 import { formatClock, getLoop, playSegmentOnce, setLoop, LOOP_CHANGED_EVENT } from './listening-tools.js';
 import { estimateBounds, trackTiming } from './dictation.js';
+import { escapeHtml } from './html.js';
 
 export const MAX_TAKES = 3;
 export const MAX_RECORD_MS = 30_000;
@@ -21,7 +22,6 @@ export const TAKES_DB_NAME = 'n2-shadowing-v1';
 const TAKES_STORE = 'takes';
 const MIME_CANDIDATES = Object.freeze(['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg']);
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 // --- what this browser can do -------------------------------------------------------
 

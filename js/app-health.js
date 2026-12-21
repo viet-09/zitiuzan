@@ -397,5 +397,8 @@ export function installAppHealth({ win = globalThis.window, doc = globalThis.doc
   installErrorBoundary(win, doc);
   installQuotaWarning(win, doc);
   try { installed.update = installUpdatePrompt(win, doc); } catch { /* no update prompt */ }
+  // v67: actually ask for the optional shell (exam/tutor/voice) in the
+  // background; scheduleOptionalShell existed but was never wired up.
+  try { scheduleOptionalShell(win); } catch { /* optional routes runtime-cache on visit */ }
   return installed.update;
 }

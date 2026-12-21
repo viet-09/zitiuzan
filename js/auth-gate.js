@@ -10,6 +10,7 @@
 
 import { signInWithGoogle } from './supabase.js';
 import { forgetPreviewChoice, isPreview, PREVIEW_CHANGED_EVENT } from './preview-mode.js';
+import { escapeHtml } from './html.js';
 
 /** Per-route copy for the preview placeholder pages. */
 export const ACCOUNT_ROUTES = Object.freeze({
@@ -30,11 +31,6 @@ const BENEFITS = [
   'Gia sư AI, luyện nói và thi thử JLPT',
 ];
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[ch]));
-}
 
 /** Leave preview for Google. The tab forgets preview first, so a cancelled sign-in shows the gate again. */
 export async function startGoogleSignIn({ button = null, status = null } = {}) {

@@ -45,7 +45,8 @@
 | v64 | Thi thử ít ma sát hơn | Đánh dấu câu, điều hướng phần/câu trên điện thoại, furigana mặc định phù hợp chế độ thi, xem lại lỗi rõ hơn | Đã code, chờ CI: `docs/V64_SPEC.md` |
 | v65 | Nghe và phát âm bền hơn | TTS dự phòng có cache/quota, gói audio offline theo bài khi người học chủ động tải | Đã code, chờ CI: `docs/V65_SPEC.md` |
 | v66 | Chất lượng nội dung và tìm kiếm | Đo tỉ lệ lỗi gloss/cách đọc, sửa theo tần suất, xếp hạng tìm kiếm tiếng Việt/Nhật chính xác hơn | Đã code, chờ CI: `docs/V66_SPEC.md` |
-| Sau v66 | Kiểm chứng thực địa → leech clinic → cram → authored explanations → confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
+| v67 | Kiểm chứng thực địa (phần làm được) + đo lường tối thiểu | Ma trận thiết bị thật trung thực chưa test; chẩn đoán local true retention/lỗi lặp/hoàn thành phiên + export ẩn danh; vá TTS muộn, bàn phím ảo, tải nền optional shell | Đã code local, chưa push/deploy: `docs/V67_SPEC.md`, `docs/DEVICE_VERIFICATION.md` |
+| Sau v67 | Leech clinic → cram → authored explanations → confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
 
 ## Chi tiết backlog
 
@@ -178,6 +179,16 @@
 - Kiểm thử sau code: unit 1183 tests, 1129 pass, 54 skipped, 0 fail; syntax 180/180; validate data pass; version v66; coverage line 64.90%, branch 83.03%, function 64.02%.
 - E2E/trực quan: thêm spec copy tìm kiếm; chờ CI.
 - Rollback: revert v66; không đổi đáp án/card identity/dữ liệu học.
+
+### v67 — Kiểm chứng thực địa (phần làm được) và đo lường tối thiểu
+
+- Trạng thái: đã code + commit local trên `codex/v67-v76-upgrades`; chưa push/PR/merge/deploy. Spec `docs/V67_SPEC.md`, ma trận `docs/DEVICE_VERIFICATION.md`.
+- Thay đổi: ma trận 5 nền tảng × 12 kịch bản, mọi ô ghi **Chưa test thiết bị thật** (không bịa số thực địa/production); chẩn đoán local/tổng hợp `n2_learning_diagnostics_v1` (account-scoped, không gửi server, không analytics): true retention theo khoảng đã hẹn + kỹ năng, lỗi lặp lại, hoàn thành phiên, ảnh chụp sổ lỗi; hiện ở Thống kê kèm định nghĩa/mẫu số và export JSON ẩn danh. Lịch sử cũ không suy ra được nên số đo chỉ tích lũy từ v67.
+- Vá tương thích có test: TTS kiểm tra giọng lại ở 10 giây; chat đo theo `visualViewport` khi bàn phím ảo mở; nối `scheduleOptionalShell` (trước đây không ai gọi) để thi thử/gia sư/luyện nói tải nền khi mạng tốt, tôn trọng save-data.
+- Ngân sách không nới: hợp nhất `escapeHtml` vào `js/html.js`, xóa CSS/hàm chết đã xác minh, `data/lessons.json` compact từ generator (54.621 → 27.744 byte, nội dung không đổi).
+- Test đỏ trước: `tests/learning-diagnostics-v67.test.mjs` fail vì module chưa tồn tại. Sau code: unit toàn bộ 1.223 test / 1.169 pass / 54 skipped / 0 fail; syntax 184/184; validate data pass; version v67; e2e fake backend `learning-diagnostics-v67` 4/4 (360/390/768/1440, export tải được, không tràn ngang, nút ≥44px).
+- Chưa kiểm chứng: thiết bị thật (iOS OAuth standalone, audio CORS/quota/eviction, micro, bàn phím ảo thật, resume sau OS kill, hai thiết bị), Core Web Vitals thực địa, truy vấn production độ phủ explanation/phân bố câu sai. Mẫu chẩn đoán ban đầu nhỏ, chưa đủ cho hiệu chỉnh v72.
+- Rollback: revert commit v67; mất số đo local đã tích lũy, dữ liệu học/FSRS/notebook không đổi.
 
 ### v61–v66 — Nhật ký bằng chứng (branch `codex/v61-answer-explanations`, chưa merge/deploy)
 

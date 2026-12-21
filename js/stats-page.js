@@ -17,16 +17,14 @@ import { examHistoryStore } from './exam-history.js';
 import { renderExamProgress } from './exam-chart.js';
 import { renderLikelihood } from './exam-results.js';
 import { progressInputs, readinessFrom, renderReadinessSection, renderWeeklySection, shareReport, weeklyFrom } from './progress-views.js';
+import { buildDiagnosticsExport, diagnosticsStore, summarizeDiagnostics } from './learning-diagnostics.js';
+import { buildNotebook, notebookStore, summarizeNotebook } from './mistake-notebook.js';
+import { escapeHtml } from './html.js';
 
 const SKILL_NAME = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu', other: 'Khác' });
 const SKILL_ABBR = Object.freeze({ kanji: 'HT', vocabulary: 'TV', grammar: 'NP', reading: 'ĐH', listening: 'NH', other: 'Khác' });
 const LEVEL_TEXT = ['Chưa học', 'Học ít', 'Học vừa', 'Học khá nhiều', 'Học nhiều'];
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[ch]));
-}
 
 export function formatDuration(minutes) {
   const total = Math.max(0, Math.round(minutes));
@@ -254,6 +252,57 @@ function renderExamSection(reviews, now) {
     </section>`;
 }
 
+
+// --- v67 learning diagnostics ---------------------------------------------------
+
+/** True retention / repeat errors / session completion, local aggregates with denominators. */
+function renderDiagnostics(reviews, now) {
+  const summary = summarizeDiagnostics(diagnosticsStore.read());
+  const notebook = summarizeNotebook(buildNotebook(reviews, notebookStore.read(), now));
+  const pct = (value) => (value == null ? 'chưa đủ dữ liệu' : `${value}%`);
+  const bucketRows = summary.retention.buckets.filter((bucket) => bucket.n)
+    .map((bucket) => `<li><span>Khoảng hẹn ${escapeHtml(bucket.label)}</span><strong>${bucket.correct}/${bucket.n} đúng (${pct(bucket.rate)})</strong></li>`).join('');
+  const skillRows = Object.entries(summary.retention.bySkill).filter(([, row]) => row.n)
+    .map(([skill, row]) => `<li><span>${escapeHtml(SKILL_NAME[skill] || skill)}</span><strong>${row.correct}/${row.n} đúng (${pct(row.rate)})</strong></li>`).join('');
+  const sessionText = [['study', 'Phiên học'], ['clinic', 'Phiên sửa mục cứng đầu'], ['cram', 'Luyện thêm (cram)']]
+    .filter(([kind]) => summary.sessions[kind].started)
+    .map(([kind, label]) => `${label}: hoàn thành ${summary.sessions[kind].completed}/${summary.sessions[kind].started} (${pct(summary.sessions[kind].rate)})`).join(' · ');
+  return `
+    <section class="stats-section stats-diagnostics" aria-labelledby="stats-diagnostics-title">
+      <header class="stats-section__head">
+        <h2 id="stats-diagnostics-title">Chẩn đoán học tập <span class="stats-section__sub">chỉ trên máy này</span></h2>
+        <p class="stats-section__summary">Số đo tổng hợp từ ${escapeHtml(shortDate(summary.sinceDay))} (từ bản v67), lưu chỉ trên máy này và không gửi đi đâu. Lịch sử cũ không suy ra được các số này nên mẫu số bắt đầu từ 0 — đừng kết luận khi mẫu còn nhỏ.</p>
+      </header>
+      <ul class="diagnostics-list">
+        <li><span>Nhớ thật khi đến hạn (true retention)</span><strong>${summary.retention.n ? `${summary.retention.correct}/${summary.retention.n} đúng (${pct(summary.retention.rate)})` : 'chưa có lượt ôn chín nào'}</strong></li>
+        ${bucketRows}${skillRows}
+        <li><span>Lỗi lặp lại</span><strong>${summary.repeatErrors.wrong ? `${summary.repeatErrors.repeat}/${summary.repeatErrors.wrong} câu sai là mục từng sai trước (${pct(summary.repeatErrors.rate)})` : 'chưa có câu sai nào trên mục đã học'}</strong></li>
+        <li><span>Sổ lỗi sai hiện tại</span><strong>${notebook.active} đang sửa · ${notebook.learned} đã thuộc · ${notebook.leeches} câu khó</strong></li>
+        ${sessionText ? `<li><span>Hoàn thành phiên</span><strong>${escapeHtml(sessionText)}</strong></li>` : ''}
+        ${summary.cram.answered ? `<li><span>Luyện thêm (cram, không đổi lịch ôn)</span><strong>${summary.cram.correct}/${summary.cram.answered} đúng (${pct(summary.cram.rate)})</strong></li>` : ''}
+      </ul>
+      <p class="stats-section__summary">“Nhớ thật” chỉ tính lượt ôn đã hẹn từ 1 ngày trở lên và trả lời vào/sau ngày đến hạn; luyện lại trong ngày không tính. Mục tiêu nhớ trong Cài đặt để đối chiếu, không phải lời hứa điểm thi.</p>
+      <button type="button" class="study-btn diagnostics-export" data-diagnostics-export>Tải chẩn đoán ẩn danh (JSON)</button>
+      <p class="stats-section__summary" role="status" aria-live="polite" data-diagnostics-status></p>
+    </section>`;
+}
+
+function bindDiagnostics(root, reviews, now) {
+  root.querySelector('[data-diagnostics-export]')?.addEventListener('click', () => {
+    const notebook = summarizeNotebook(buildNotebook(reviews, notebookStore.read(), now));
+    const data = buildDiagnosticsExport({ diagnostics: diagnosticsStore.read(), notebook, now: new Date() });
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'zitiuzan-learning-diagnostics.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const status = root.querySelector('[data-diagnostics-status]');
+    if (status) status.textContent = 'Đã tải file chẩn đoán ẩn danh: chỉ số tổng hợp, không có câu hỏi, tài khoản hay thiết bị.';
+  });
+}
+
 // --- page ------------------------------------------------------------------------
 
 /** Apply data-bar / data-grow values through the CSSOM (the CSP allows no inline style attributes). */
@@ -371,11 +420,13 @@ function paintStats(root) {
       ${renderWeeklyTable(buckets)}
       ${renderForecast(forecast, { plan, recall, scheduler })}
       ${renderExamSection(reviews, now)}
+      ${renderDiagnostics(reviews, now)}
       <p class="stats-note">Số liệu ghi ${escapeHtml(scope.where)} từ ${escapeHtml(longDate(log.since))}${estimated ? '. Những ngày trước đó (đánh dấu * hoặc ô viền chấm) được ước tính từ lần trả lời gần nhất của từng câu, nên có thể thiếu' : ''}. Mỗi ngày tính theo giờ của thiết bị nơi bạn học. Thời gian học chỉ tính khi trang bài học, ôn tập, thi thử hoặc gia sư đang mở và bạn đang thao tác.</p>
     </article>`;
   applyBars(root);
   bindHeatmap(root, heatmap.columns.flatMap((column) => column.cells));
   bindWeekly(root, progress, streakView);
+  bindDiagnostics(root, reviews, now);
 }
 
 /** Week navigation redraws the report alone, keeping the focus on the button pressed. */

@@ -1,12 +1,8 @@
+import { escapeHtml } from './html.js';
 // Pure helpers for the continuous book reader. The viewer keeps every source
 // image separate for lazy decoding, but presents them inside one semantic strip
 // so the lesson reads as a single long page without seams or page chrome.
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[character]));
-}
 
 function localBookSource(value) {
   const source = String(value || '').trim().replace(/\\/g, '/');

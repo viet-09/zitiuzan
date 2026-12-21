@@ -43,7 +43,7 @@ test('chat surfaces are sized from the measured space under the masthead', () =>
   assert.doesNotMatch(css, /\.chat-wrap \{[\s\S]*?height: calc\(100vh - 220px\)/);
 
   assert.match(fit, /--app-viewport-height/);
-  assert.match(fit, /window\.innerHeight - top - readBottomNavHeight/);
+  assert.match(fit, /appViewportHeight\(\{ innerHeight: window\.innerHeight, visualHeight: window\.visualViewport\?\.height, top, navHeight: readBottomNavHeight\(root\) \}\)/);
   // requestAnimationFrame never fires in a background tab, where the first
   // render often happens — the measure has to be synchronous.
   assert.doesNotMatch(fit, /window\.requestAnimationFrame\(/);

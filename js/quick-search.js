@@ -8,7 +8,7 @@
 // service worker once fetched); reading and listening are never needed here.
 
 import { findLesson, getBookContent, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=66';
+import { ensureLessonContent } from './book-content.js?v=67';
 import { hanVietOf, loadHanViet, formatHanViet } from './kanji-hanviet.js';
 import { formatKanjiReading, splitKanjiReadings } from './kanji-readings.js';
 import { renderFurigana } from './furigana.js';
@@ -19,6 +19,7 @@ import { readLearningPrefs, updateLearningPrefs } from './learning-prefs.js';
 import { speakButton, spokenWord } from './speech.js';
 import { learningState } from './learning-state.js';
 import { dueCutoff } from './learning-engine.js';
+import { escapeHtml } from './html.js';
 
 const CATEGORIES = Object.freeze([
   { id: 'kanji', label: 'Hán tự' },
@@ -36,9 +37,6 @@ let failedCategories = [];
 let loading = null;
 let open = null;
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-}
 
 /** First lesson of each category, whose load brings in the whole category file. */
 function categoryLeads() {

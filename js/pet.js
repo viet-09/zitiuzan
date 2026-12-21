@@ -4,8 +4,9 @@
 
 import { getSettings, setSettings } from './store.js';
 import { buildNextBestAction, isRetentionEvidence } from './learning-engine.js';
-import { renderPetArt } from './pet-art.js?v=66';
+import { renderPetArt } from './pet-art.js?v=67';
 import { renderFurigana } from './furigana.js';
+import { escapeHtml } from './html.js';
 
 export const PET_UPDATED_EVENT = 'n2:pet-updated';
 export const PET_COMPLETION_EVENT = 'n2:lesson-complete';
@@ -34,15 +35,6 @@ export const PET_SKINS = Object.freeze([
 const DEFAULT_PET = Object.freeze({ petType: 'fox', petSkin: 'classic' });
 let petSequence = 0;
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  }[character]));
-}
 
 function lookup(items, id) {
   return items.find((item) => item.id === id) || items[0];
@@ -370,7 +362,7 @@ export function mountPet(target, options = {}) {
       </aside>`;
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
-    afterFirstScreen().then(() => import('./pet-companion.js?v=66')).then(({ mountPetCompanion }) => {
+    afterFirstScreen().then(() => import('./pet-companion.js?v=67')).then(({ mountPetCompanion }) => {
       if (destroyed || loadToken !== companionLoadToken || !companionHost?.isConnected) return;
       petCompanionController = mountPetCompanion(companionHost, {
         mount,

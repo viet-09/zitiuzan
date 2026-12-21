@@ -16,6 +16,7 @@ import { requireAccount } from './auth-gate.js';
 import { isPreview } from './preview-mode.js';
 import { learningState } from './learning-state.js';
 import { buildNotebook, notebookStore, summarizeNotebook } from './mistake-notebook.js';
+import { escapeHtml } from './html.js';
 
 const SKILL_SHORT = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' });
 const STATUS = Object.freeze({
@@ -33,11 +34,6 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 const number1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[ch]));
-}
 
 /** "1,3 bài/ngày", or per week when it is under one a day. */
 export function paceText(perDay) {

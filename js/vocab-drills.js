@@ -12,7 +12,7 @@
 // Also the 3-minute "Từ vựng" step of the daily session (mountVocabStep).
 
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=66';
+import { ensureLessonContent } from './book-content.js?v=67';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -24,6 +24,7 @@ import {
 } from './vocab-study.js';
 import { kanaPreview } from './kanji-study.js';
 import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
+import { escapeHtml } from './html.js';
 
 // v59: a wrong answer can be taken to the tutor (as in the kanji and grammar drills), which
 // opens over the drill in "gợi ý thay vì đáp án" mode.
@@ -37,9 +38,6 @@ const MODE_INFO = Object.freeze({
   cloze: { glyph: '文', text: 'Câu luyện tập của sách bỏ trống một chỗ: chọn từ hợp ngữ cảnh.' },
 });
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-}
 
 function lessonPlace(lessonId) {
   const found = findLesson(lessonId);

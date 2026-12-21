@@ -39,6 +39,7 @@ import {
   getExamSessionOwner,
   onExamSessionOwnerChange,
 } from './exam-session.js';
+import { escapeHtml as esc } from './html.js';
 
 /** The mode the learner last chose, for the next sitting (this device only). */
 export const EXAM_MODE_STORAGE_KEY = 'n2_exam_mode_v1';
@@ -150,11 +151,6 @@ export function resetExamAccount() {
   clearExamSession();
 }
 
-function esc(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[ch]));
-}
 
 function qKey(section, part, number) {
   return `${section}:${part}:${number}`;

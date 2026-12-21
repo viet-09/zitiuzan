@@ -18,6 +18,7 @@ import {
 } from './kanji-study.js';
 import { loadConfusables, loadKanjiIndex } from './kanji-data.js';
 import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
+import { escapeHtml } from './html.js';
 
 // v58: a wrong answer can be taken to the tutor, which opens in "gợi ý thay vì đáp án" mode.
 installTutorLinks();
@@ -53,9 +54,6 @@ const MODE_INFO = Object.freeze({
   meaning: { glyph: '意', text: 'Biết nghĩa, chọn đúng từ trong 4 từ.' },
 });
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-}
 
 function lessonPlace(lessonId) {
   const found = findLesson(lessonId);

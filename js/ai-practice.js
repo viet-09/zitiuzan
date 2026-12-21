@@ -8,11 +8,11 @@
 // count as the book's own questions.
 
 import { renderFurigana } from './furigana.js';
+import { escapeHtml } from './html.js';
 
 export const AI_PRACTICE_STORAGE_KEY = 'n2_ai_practice_v1';
 export const AI_PRACTICE_MAX = 60;
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 function read(storage) {
   try {

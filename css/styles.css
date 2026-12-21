@@ -2452,29 +2452,6 @@ body.furigana-off rt {
     cursor: pointer;
 }
 
-.tutor-context-banner {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--border-color);
-    background: var(--accent-red-bg);
-    font-size: 0.9rem;
-}
-.tutor-context-banner span { flex: 1; }
-.tutor-context-banner button { width: 44px; height: 44px; border: 0; background: transparent; cursor: pointer; }
-
-.tutor-weakness-banner {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--border-color);
-    background: var(--paper-2);
-    font: 600 .72rem/1.4 var(--font-sans);
-}
-
 .lesson-title-en::before,
 .book-meaning::before,
 .vocab-meaning::before,
@@ -2486,8 +2463,6 @@ body.furigana-off rt {
     font: 700 .58rem/1 var(--font-sans);
     letter-spacing: .06em;
 }
-.tutor-weakness-banner strong { color: var(--accent-red); text-transform: uppercase; letter-spacing: .06em; }
-.tutor-weakness-banner span { color: var(--text-muted); text-align: right; }
 
 /* Top-right account avatar — persistent across every page, like a Google
    account icon; opens the dedicated #/profile page. */
@@ -2551,18 +2526,6 @@ body.furigana-off rt {
 
 /* Profile */
 .masthead-tools { align-items: center; gap: 10px; flex-wrap: wrap; }
-.profile-mount { display: inline-flex; }
-.profile-button {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    padding: 5px 12px 5px 6px;
-    border: 1px solid var(--border-dark);
-    border-radius: 999px;
-    background: var(--bg-card);
-    cursor: pointer;
-}
 .profile-avatar {
     width: 34px;
     height: 34px;
@@ -2589,8 +2552,6 @@ body.furigana-off rt {
 .profile-preset--fox { background-image: url('../assets/pets/fox-motion-atlas.webp'); }
 .profile-avatar--rabbit .profile-avatar__pet,
 .profile-preset--rabbit { background-image: url('../assets/pets/rabbit-motion-atlas.webp'); }
-.profile-button__copy { display: grid; text-align: left; line-height: 1.15; }
-.profile-button__label,
 .profile-modal__eyebrow {
     font-family: var(--font-sans);
     font-size: 11px;
@@ -2598,7 +2559,6 @@ body.furigana-off rt {
     letter-spacing: 0.1em;
     color: var(--text-muted);
 }
-.profile-button__name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-sans); font-weight: 700; font-size: 13px; }
 .profile-form { display: contents; }
 .profile-modal__help { margin-bottom: 18px; color: var(--text-muted); }
 .profile-field { display: grid; gap: 6px; }
@@ -2758,7 +2718,6 @@ body.furigana-off rt {
 
 @media (max-width: 600px) {
     .masthead-tools { justify-content: flex-start; }
-    .profile-button__label { display: none; }
     .profile-presets { grid-template-columns: 1fr; }
     .lesson-footer-actions { align-items: stretch; }
     .lesson-footer-actions > button { width: 100%; justify-content: center; }
@@ -3217,13 +3176,6 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     line-height: 1.55;
 }
 
-.exam-review-rule {
-    margin-top: 8px;
-    font-size: 13px;
-    color: var(--accent-green);
-    font-weight: 600;
-}
-
 .exam-tab-count {
     font-variant-numeric: tabular-nums;
     opacity: 0.75;
@@ -3455,12 +3407,6 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     text-transform: uppercase;
 }
 
-.readiness-score {
-    min-width: 100px;
-    text-align: right;
-}
-.readiness-score strong { display: block; font: 900 2rem/1 var(--font-display); }
-.readiness-score span { color: var(--text-muted); font: 600 .68rem/1.2 var(--font-sans); text-transform: uppercase; }
 .daily-plan { flex: 1 1 58%; display: grid; gap: 8px; }
 .readiness-card { flex: 1 1 36%; padding: 14px; border: 1px solid var(--border-color); background: var(--bg-card); }
 .readiness-row { display: grid; grid-template-columns: 76px 1fr 36px; gap: 8px; margin: 8px 0; font: 600 .7rem/1 var(--font-sans); }
@@ -3509,7 +3455,6 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     font: 500 .88rem/1 var(--font-sans);
 }
 .curriculum-search > span[aria-hidden] { position: absolute; right: 14px; top: 10px; font-size: 1.4rem; }
-.learning-tool-count,
 .search-result-count { color: var(--text-muted); font: 600 .7rem/1.4 var(--font-sans); }
 .learning-search-results:not(:empty) { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border-dark); }
 .search-result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
@@ -3541,14 +3486,6 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 .review-hint { color: var(--text-muted); font: 600 .72rem/1.4 var(--font-sans); }
 @media (hover: none) { .key-hint { display: none; } }
 .mistake-book { margin: 28px 0; padding-top: 14px; border-top: 3px solid var(--border-dark); }
-.mistake-book details { border-bottom: 1px solid var(--border-color); }
-.mistake-book summary { padding: 12px 0; font: 700 .85rem/1.4 var(--font-sans); cursor: pointer; }
-.mistake-book ul { margin: 0; padding: 0; list-style: none; }
-.mistake-book li { padding: 14px 0; border-top: 1px solid var(--border-color); overflow-wrap: anywhere; }
-.mistake-book li p { margin: 0 0 6px; }
-.mistake-prompt { max-height: 12em; overflow-y: auto; white-space: pre-line; }
-.mistake-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; color: var(--text-muted); font: 500 .8rem/1.5 var(--font-sans); }
-.mistake-book > .study-btn { margin-top: 16px; }
 .review-session--empty { padding: clamp(24px, 7vw, 64px) 0; }
 .review-result { padding-top: clamp(18px, 5vw, 44px); }
 .review-result__readiness { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px 20px; margin: 28px 0; padding: 18px 0; border-top: 2px solid var(--border-dark); border-bottom: 1px solid var(--border-dark); }
@@ -3566,8 +3503,6 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
     .search-result-grid { grid-template-columns: 1fr; }
     .lesson-item { gap: 6px; }
     .bookmark-btn { flex-basis: 40px; width: 40px; }
-    .tutor-weakness-banner { align-items: flex-start; flex-direction: column; gap: 4px; }
-    .tutor-weakness-banner span { text-align: left; }
 }
 
 /* ==========================================================================
@@ -4537,15 +4472,12 @@ body.modal-open { overflow: hidden; }
 .session-preview li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .session-preview li strong { white-space: nowrap; }
 .session-cta > div:first-child { flex: 1 1 auto; min-width: 0; }
-/* Inline captions inherited the 18px body line box, so two short lines sat 30px apart. */
-.readiness-score span { display: block; margin-top: 4px; }
 .hub-columns { display: grid; gap: 22px; align-items: start; margin-bottom: 18px; }
 .hub-main { min-width: 0; }
 .hub-columns .session-cta { margin-bottom: 14px; }
 .hub-columns .study-preferences { margin-bottom: 4px; }
 .hub-columns .readiness-card { padding: 16px 18px; }
 .hub-columns .mastery-strip { margin: 14px 0 0; }
-.hub-onboarding { margin: 0 0 14px; padding: 12px 14px; border-left: 3px solid var(--accent-red); background: var(--accent-red-bg); font-size: .95rem; line-height: 1.55; }
 .plan-alternatives > summary { min-height: 44px; display: flex; align-items: center; color: var(--text-muted); font: 700 .76rem/1 var(--font-sans); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; }
 .plan-alternatives .daily-plan { margin-top: 6px; }
 @media (min-width: 900px) {
@@ -4621,8 +4553,7 @@ body.modal-open { overflow: hidden; }
   .chat-toolbar { flex-wrap: nowrap; gap: 6px; padding: 8px; }
   .chat-toolbar > * { flex: 1 1 0; min-width: 0; padding: 6px 8px; font-size: 11px; letter-spacing: .02em; line-height: 1.2; text-align: center; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
   /* The corner avatar already opens the profile, where the same edit dialog lives. */
-  .masthead-tools .profile-mount { display: none; }
-  .masthead-tools .settings-btn { width: 44px; padding: 0; justify-content: center; }
+  .masthead-tools   .masthead-tools .settings-btn { width: 44px; padding: 0; justify-content: center; }
   .masthead-tools .settings-btn .settings-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .masthead-tools .settings-btn__icon { font-size: 18px; }
 }
@@ -4650,13 +4581,6 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 720px) {
     .session-cta-actions .learning-guidance { max-width: none; }
     .learning-hub-head { flex-wrap: wrap; gap: 10px; }
-    .learning-hub-head .readiness-score {
-        width: 100%; display: flex; align-items: center; flex-wrap: wrap;
-        gap: 4px 8px; text-align: left;
-    }
-    .learning-hub-head .readiness-score span { margin: 0; }
-    .learning-hub-head .readiness-score strong { font-size: 1.35rem; }
-    .learning-hub-head .readiness-score span:last-child { margin-left: auto; }
     .session-preview li span { white-space: normal; overflow-wrap: anywhere; }
 }
 .plan-alternatives > summary, .learning-loop-details > summary {

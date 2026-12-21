@@ -83,10 +83,6 @@ export function createExplanationDeriver({
 const deriver = createExplanationDeriver();
 
 /** Model for a book question the learner has just answered, or null. */
-export function deriveExplanationForQuestion(args) {
-  return deriver.forQuestion(args);
-}
-
 /** Model re-derived for a stored review (any device), or null when not resident. */
 export function deriveExplanationForReview(review) {
   return deriver.forReview(review);

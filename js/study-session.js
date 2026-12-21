@@ -7,6 +7,7 @@ import { RECENT_MISTAKE_DAYS, newLessonAllowance, planReviewLoad, visibleReviews
 import { dueKanjiWordReviews } from './kanji-study.js';
 import { dueGrammarReviews } from './grammar-due.js';
 import { dueVocabReviews } from './vocab-due.js';
+import { diagnosticsStore } from './learning-diagnostics.js';
 
 export const SESSION_STORAGE_KEY = 'n2_study_session_v1';
 const WARMUP_SIZE = 3;
@@ -350,6 +351,7 @@ export function createSessionStore(storage = globalThis.localStorage) {
       return session && session.day === localDay(now) && !session.finishedAt ? session : null;
     },
     start(plan, now = new Date()) {
+      diagnosticsStore.recordSession({ kind: 'study', phase: 'started' });
       return write({ ...plan, stepIndex: 0, itemIndex: 0, results: emptyResults(), startedAt: new Date(now).toISOString() });
     },
     update(patch) {
@@ -358,6 +360,7 @@ export function createSessionStore(storage = globalThis.localStorage) {
     },
     finish(now = new Date()) {
       const session = read();
+      if (session && !session.finishedAt) diagnosticsStore.recordSession({ kind: 'study', phase: 'completed' });
       return session ? write({ ...session, finishedAt: new Date(now).toISOString() }) : null;
     },
     last() { return read(); },

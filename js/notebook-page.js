@@ -7,7 +7,7 @@
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=66';
+import { ensureLessonContent } from './book-content.js?v=67';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -15,7 +15,7 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=66';
+import { recordPetMemory } from './pet.js?v=67';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { focusFromReview, mistakeFromEntry, openTutorSheet } from './tutor-context.js';
@@ -23,6 +23,7 @@ import { aiPracticeSection, handleAiPracticeClick } from './ai-practice.js';
 import {
   CLEAR_AFTER, LEECH_LAPSES, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook,
 } from './mistake-notebook.js';
+import { escapeHtml } from './html.js';
 
 export const SKILLS = Object.freeze([
   ['kanji', 'Hán tự'], ['vocabulary', 'Từ vựng'], ['grammar', 'Ngữ pháp'], ['reading', 'Đọc hiểu'], ['listening', 'Nghe hiểu'],
@@ -31,7 +32,6 @@ const SKILL_NAME = Object.fromEntries(SKILLS);
 const ROUND_SIZE = 10;
 const PAGE_SIZE = 40;
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const plain = (text) => String(text ?? '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
 const firstLine = (text) => String(text ?? '').split('\n')[0];
 

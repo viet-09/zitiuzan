@@ -18,7 +18,7 @@ import {
 import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor, popoverMarkup } from './transcript-tools.js';
 import { getBookContent, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=66';
+import { ensureLessonContent } from './book-content.js?v=67';
 import { renderFurigana } from './furigana.js';
 import { getCurrentRoute, ROUTE_CHANGED_EVENT } from './router.js';
 import { renderAudioTrack } from './quiz-items.js';
@@ -27,8 +27,8 @@ import { setLoop } from './listening-tools.js';
 import { openQuickSearch } from './learning-features.js';
 import { lessonAudioUrl } from './audio-source.js';
 import { audioCacheStatus, cachedAudioObjectUrl, deleteCachedAudio, downloadAudio, formatAudioBytes } from './audio-cache.js';
+import { escapeHtml } from './html.js';
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const MODES = Object.freeze([
   ['dictation', '✎', 'Nghe chép'],
   ['transcript', '文', 'Lời thoại'],

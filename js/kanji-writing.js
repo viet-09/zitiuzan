@@ -1,6 +1,7 @@
 import { activateModalDialog } from './modal-dialog.js';
 import { STROKE_CREDIT, STROKE_FEEDBACK, matchStroke, resamplePolyline } from './kanji-stroke-match.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
+import { escapeHtml } from './html.js';
 
 /**
  * How much of the model the pad shows (v54): trace over the whole faint character, follow
@@ -38,11 +39,6 @@ export function writingGrade({ wrote = false, misses = 0, hints = 0 } = {}) {
 let activePad = null;
 let strokeDataPromise = null;
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[character]));
-}
 
 /**
  * KanjiVG stroke outlines for the whole curriculum, fetched once per session.

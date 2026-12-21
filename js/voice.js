@@ -14,6 +14,7 @@ import { createLiveSession, getLiveSupport } from './live.js';
 import { LEGACY_VOICE_REVIEW_SYSTEM as REVIEW_SYSTEM, VOICE_SCHEMAS, legacyVoiceSystem } from './tutor-prompt.js';
 import { getClient, SESSION_EXPIRED_MESSAGE, storedSessionUser } from './supabase.js';
 import { isPreview } from './preview-mode.js';
+import { escapeHtml as esc } from './html.js';
 
 /** Mint a short-lived Gemini Live access token via the mint-live-token Edge
  *  Function — the real GEMINI_API_KEY never reaches this file. Throws if
@@ -104,14 +105,6 @@ const state = {
 // Small helpers
 // ---------------------------------------------------------------------------
 
-function esc(str) {
-  return String(str == null ? '' : str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 function stripFurigana(text) {
   return String(text == null ? '' : text).replace(/\{([^|{}]*)\|([^{}]*)\}/g, '$1');

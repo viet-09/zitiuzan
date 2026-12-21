@@ -1502,3 +1502,9 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 
 .lp-audio-cache { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; color: var(--text-muted); font: 600 .8rem/1.5 var(--font-sans); }
 .lp-audio-cache .study-btn { min-height: 44px; }
+
+/* v67: learning diagnostics on the stats page. */
+.diagnostics-list { margin: 0; padding: 0; list-style: none; }
+.diagnostics-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--border-color); font: 500 .92rem/1.5 var(--font-sans); }
+.diagnostics-list strong { font-variant-numeric: tabular-nums; text-align: right; }
+.diagnostics-export { min-height: 44px; margin-top: 14px; }

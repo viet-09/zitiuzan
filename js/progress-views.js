@@ -20,10 +20,8 @@ import { REPORT_SKILLS, buildWeeklyReport, comparisonLabel, minutesText, shareTe
 import {
   ACHIEVEMENTS, achievementFacts, createProgressMarks, evaluateAchievements, newlyEarned, toastText,
 } from './achievements.js';
+import { escapeHtml as esc } from './html.js';
 
-const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-}[ch]));
 
 export const progressMarks = createProgressMarks();
 
