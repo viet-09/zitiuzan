@@ -13,6 +13,8 @@ import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, reviewEntry } from './quiz-items.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
+import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
+import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
 import { recordPetMemory } from './pet.js?v=66';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
@@ -91,6 +93,8 @@ function itemMarkup(entry) {
       <p>Câu này đã sai ${entry.wrongTimes} lần. Lặp lại thêm ít hiệu quả — hãy đọc lại phần giải thích trong bài, tự đặt một câu ví dụ của riêng bạn, hoặc hỏi gia sư.</p>
       <button type="button" class="learn-link" data-nb-tutor="${escapeHtml(entry.key)}">Hỏi gia sư về lỗi này</button>
     </div>` : '';
+  const listModel = isExamLessonId(entry.lessonId) || isCard ? null : deriveExplanationForReview(review);
+  const explanation = isExamLessonId(entry.lessonId) || isCard ? '' : renderReviewExplanation(listModel?.source === 'locator' ? review : withDerivedExplanation(review, listModel), { chosenAnswer: '' });
   const learned = entry.learned ? `
     <p class="nb-item__learned"><span>Đã thuộc${entry.learnedAt && dayKey(new Date(entry.learnedAt)) ? ` ngày ${shortDate(dayKey(new Date(entry.learnedAt)))}` : ''}</span>
       <button type="button" class="learn-link" data-nb-restore="${escapeHtml(entry.key)}">Đưa lại vào sổ</button></p>` : '';
@@ -99,6 +103,7 @@ function itemMarkup(entry) {
       <p class="nb-item__prompt" lang="ja">${renderFurigana(firstLine(review.prompt) || '—')}</p>
       <p class="nb-item__answer">${isCard ? 'Mặt sau' : 'Đáp án'}: <strong lang="ja">${renderFurigana(firstLine(review.correctAnswer))}</strong></p>
       ${chosen ? `<p class="nb-item__answer">${chosen}</p>` : ''}
+      ${explanation}
       ${kanjiLinks(entry)}
       <div class="nb-item__meta">
         ${entry.learned ? '' : streakDots(entry.streak)}
@@ -215,7 +220,15 @@ function verdictMarkup(answer) {
   if (answer.correct && after?.learned) return `<div class="quiz-explain nb-verdict is-learned" role="status"><strong>Đã thuộc!</strong> Đúng ${CLEAR_AFTER} lần liên tiếp — câu này chuyển sang “Đã thuộc”.</div>`;
   if (answer.correct) return `<div class="quiz-explain nb-verdict" role="status">Chính xác — đúng ${after?.streak ?? 1}/${CLEAR_AFTER} lần liên tiếp.</div>`;
   if (answer.ungraded) return `<div class="quiz-explain nb-verdict" role="status">Câu này chưa có đáp án in trong sách để chấm, nên không tính vào sổ.</div>`;
-  return `<div class="quiz-explain nb-verdict is-wrong" role="status">Chưa đúng${answer.correctAnswer ? `. Đáp án: <strong lang="ja">${escapeHtml(plain(answer.correctAnswer))}</strong>` : ''}${answer.requeued ? ' — câu này sẽ được hỏi lại sau vài câu.' : '.'}</div>`;
+  const explanation = answer.kind === 'form' ? '' : renderAnswerExplanation({
+    isCorrect: false,
+    correctAnswer: answer.correctAnswer,
+    chosenAnswer: answer.kind === 'card' ? '' : answer.selectedAnswer,
+    explanation: answer.explanation,
+    evidence: answer.evidence,
+    knowledge: answer.knowledge,
+  });
+  return `<div class="quiz-explain nb-verdict is-wrong" role="status"><p>Chưa đúng${answer.correctAnswer ? `. Đáp án: <strong lang="ja">${escapeHtml(plain(answer.correctAnswer))}</strong>` : ''}${answer.requeued ? ' — câu này sẽ được hỏi lại sau vài câu.' : '.'}</p>${explanation}</div>`;
 }
 
 export function renderNotebook(root, param = '') {
@@ -240,6 +253,7 @@ export function renderNotebook(root, param = '') {
       learningState.recordReview({
         key: item.key, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.review.prompt,
         correctAnswer: item.review.correctAnswer, correct, source: 'flashcard', selectedAnswer,
+        explanation: entry?.explanation ?? item.review.explanation, evidence: entry?.evidence ?? item.review.evidence, knowledge: entry?.knowledge ?? item.review.knowledge,
       });
     } else {
       // 'mini-test' keeps the record's own source, so the answer stays retention evidence.
@@ -247,6 +261,7 @@ export function renderNotebook(root, param = '') {
         key: item.key, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.review.prompt,
         options: entry?.options ?? item.options, correctIndex: entry ? entry.correctIndex : item.correctIndex,
         correctAnswer: entry?.correctAnswer ?? item.review.correctAnswer, selectedAnswer, correct, source: 'mini-test', now: new Date(),
+        explanation: entry?.explanation ?? item.review.explanation, evidence: entry?.evidence ?? item.review.evidence, knowledge: entry?.knowledge ?? item.review.knowledge,
       });
     }
     const state = after(item.key);
@@ -260,7 +275,17 @@ export function renderNotebook(root, param = '') {
       requeued = next !== drill.queue;
       drill.queue = next;
     }
-    drill.answer = { correct, after: state, correctAnswer: entry?.correctAnswer ?? item.review.correctAnswer, requeued };
+    drill.answer = {
+      correct, after: state, correctAnswer: entry?.correctAnswer ?? item.review.correctAnswer, requeued,
+      selectedAnswer, kind: item.drill,
+      explanation: entry?.explanation ?? item.review.explanation,
+      evidence: entry?.evidence ?? item.review.evidence,
+      knowledge: entry?.knowledge ?? item.review.knowledge,
+    };
+    if (!correct && item.drill !== 'card') {
+      const explained = explainedRecord({ ...item.review, ...drill.answer, key: item.key || item.review.key });
+      drill.answer = { ...drill.answer, explanation: explained.explanation, evidence: explained.evidence, knowledge: explained.knowledge };
+    }
   };
 
   const loadForm = (item) => {

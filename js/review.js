@@ -16,6 +16,7 @@ import { dueKanjiWordReviews } from './kanji-study.js';
 import { dueGrammarReviews } from './grammar-due.js';
 import { dueVocabReviews } from './vocab-due.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
+import { explainedRecord } from './explanation-derive.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -146,8 +147,9 @@ export function renderReview(root) {
   };
 
   const paintQuestion = () => {
-    const question = questions[index];
     const answered = selectedIndex >= 0;
+    const rawQuestion = questions[index];
+    const question = answered && selectedIndex !== rawQuestion.correctIndex ? explainedRecord(rawQuestion) : rawQuestion;
     const options = question.options.map((option, optionIndex) => {
       const classes = ['quiz-option'];
       if (answered && optionIndex === question.correctIndex) classes.push('is-correct');

@@ -98,18 +98,35 @@ function reviewedAt(review) {
  * both sides hold the same answer, what only this device keeps (the FSRS card on a
  * database without the v51 columns, the previous due date) is kept.
  */
+const sameQuestion = (a, b) => text(a?.prompt) === text(b?.prompt)
+  && text(a?.correctAnswer, 1000) === text(b?.correctAnswer, 1000)
+  && Number(a?.correctIndex) === Number(b?.correctIndex)
+  && JSON.stringify(options(a?.options)) === JSON.stringify(options(b?.options));
+
+function rescueLocalExplanation(winner, loser) {
+  if (!sameQuestion(winner, loser)) return winner;
+  const next = { ...winner };
+  if (!next.explanation && loser.explanation) next.explanation = text(loser.explanation, 1200);
+  if (!next.evidence && loser.evidence && typeof loser.evidence === 'object') next.evidence = loser.evidence;
+  if (!next.knowledge && loser.knowledge && typeof loser.knowledge === 'object') next.knowledge = loser.knowledge;
+  return next;
+}
+
 export function mergeReviewCollections(localReviews, remoteReviews) {
   const merged = new Map();
   for (const review of [...(Array.isArray(localReviews) ? localReviews : []), ...(Array.isArray(remoteReviews) ? remoteReviews : [])]) {
     const key = text(review?.key, 240);
     if (!key) continue;
     const current = merged.get(key);
-    if (!current || reviewedAt(review) > reviewedAt(current)) merged.set(key, { ...review, key });
+    if (!current) merged.set(key, { ...review, key });
+    else if (reviewedAt(review) > reviewedAt(current)) merged.set(key, rescueLocalExplanation({ ...review, key }, current));
     else if (reviewedAt(review) === reviewedAt(current)) {
-      const next = { ...review, key };
+      const next = rescueLocalExplanation({ ...review, key }, current);
       if (!next.fsrs && current.fsrs) next.fsrs = current.fsrs;
       if (!next.prevDueAt && current.prevDueAt) next.prevDueAt = current.prevDueAt;
       merged.set(key, next);
+    } else {
+      merged.set(key, rescueLocalExplanation(current, { ...review, key }));
     }
   }
   return [...merged.values()].sort((a, b) => reviewedAt(b) - reviewedAt(a) || a.key.localeCompare(b.key));

@@ -13,6 +13,7 @@
 // Either way the answer key stays on the server until grading (exam-fetch strips it).
 
 import { renderFurigana } from './furigana.js';
+import { renderAnswerExplanation } from './answer-explanation.js';
 import { validateExam } from './exam-content.js';
 import { getClient, currentUser, SESSION_EXPIRED_MESSAGE } from './supabase.js';
 import { EXAM_GRADED_EVENT, examHistoryStore, fetchExamAttempt, fetchExamHistory } from './exam-history.js';
@@ -1012,9 +1013,16 @@ function practiceCheckHtml(key, selected, options) {
   const check = state.checks.get(key);
   if (check) {
     const right = options[check.i];
-    return `<p class="exam-check-result" data-check="${check.c ? 'right' : 'wrong'}" role="status">${check.c
+    const explanation = check.c ? '' : renderAnswerExplanation({
+      isCorrect: false,
+      correctAnswer: right || '',
+      chosenAnswer: options[selected] || '',
+      explanation: check.e || '',
+      whyChosenWrong: check.n ? `Ghi chú: ${check.n}` : '',
+    });
+    return `<div class="exam-check-result" data-check="${check.c ? 'right' : 'wrong'}" role="status"><p>${check.c
       ? '✓ Đúng.'
-      : `✗ Chưa đúng — đáp án đúng là (${check.i + 1})${right ? ` <span lang="ja">${renderFurigana(right)}</span>` : ''}.`}</p>`;
+      : `✗ Chưa đúng — đáp án đúng là (${check.i + 1})${right ? ` <span lang="ja">${renderFurigana(right)}</span>` : ''}.`}</p>${explanation}</div>`;
   }
   const error = state.checkErrors.get(key);
   if (selected < 0) return '';
@@ -1406,7 +1414,7 @@ async function checkQuestion(key, token) {
     if (check?.gradable === false) {
       state.checkErrors.set(key, 'Câu này chưa có đáp án để chấm.');
     } else if (check && Number.isInteger(check.correct_index) && state.answers.get(key) === selectedIndex) {
-      state.checks.set(key, { c: check.is_correct === true, i: check.correct_index });
+      state.checks.set(key, { c: check.is_correct === true, i: check.correct_index, ...(check.is_correct !== true && typeof check.explanation === 'string' ? { e: check.explanation.slice(0, 1200) } : {}), ...(check.is_correct !== true && typeof check.reference_note === 'string' ? { n: check.reference_note.slice(0, 600) } : {}) });
       persistSession();
     }
   } catch (err) {

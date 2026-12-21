@@ -39,13 +39,13 @@
 
 | Phiên bản | Chủ đề | Giá trị cho người đang học | Trạng thái |
 |---|---|---|---|
-| v61 | Giải thích tức thì sau câu sai | Hiểu vì sao đúng/sai ngay trong phiên học, ôn tập và bài học; nối thẳng tới sổ lỗi/gia sư | Đã code, chờ CI/e2e: `docs/V61_SPEC.md` |
-| v62 | Nhẹ và ổn định hơn trên điện thoại | Giảm precache/tải đầu, tìm kiếm không tải toàn bộ corpus khi mới focus, kiểm chứng PWA trên thiết bị thật | Chưa spec |
-| v63 | Một bước học tiếp theo | Dashboard “Today mode”, pet coach theo learning engine, bài dài có mục lục/tiến độ cục bộ | Chưa spec |
-| v64 | Thi thử ít ma sát hơn | Đánh dấu câu, điều hướng phần/câu trên điện thoại, furigana mặc định phù hợp chế độ thi, xem lại lỗi rõ hơn | Chưa spec |
-| v65 | Nghe và phát âm bền hơn | TTS dự phòng có cache/quota, gói audio offline theo bài khi người học chủ động tải | Chưa spec |
-| v66 | Chất lượng nội dung và tìm kiếm | Đo tỉ lệ lỗi gloss/cách đọc, sửa theo tần suất, xếp hạng tìm kiếm tiếng Việt/Nhật chính xác hơn | Chưa spec |
-| Sau v66 | Hiệu chỉnh readiness và luyện nói | Dùng dữ liệu học thật để hiệu chỉnh mức sẵn sàng; chấm shadowing/speaking nếu chứng minh được giá trị | Ý tưởng |
+| v61 | Giải thích tức thì sau câu sai | Hiểu vì sao đúng/sai ngay trong phiên học, ôn tập và bài học; nối thẳng tới sổ lỗi/gia sư | Đã code + đã vá producer/tích hợp, chờ CI: `docs/V61_SPEC.md` |
+| v62 | Nhẹ và ổn định hơn trên điện thoại | Giảm precache/tải đầu, tìm kiếm không tải toàn bộ corpus khi mới focus, kiểm chứng PWA trên thiết bị thật | Đã code, chờ CI: `docs/V62_SPEC.md` |
+| v63 | Một bước học tiếp theo | Dashboard “Today mode”, pet coach theo learning engine, bài dài có mục lục/tiến độ cục bộ | Đã code, chờ CI: `docs/V63_SPEC.md` |
+| v64 | Thi thử ít ma sát hơn | Đánh dấu câu, điều hướng phần/câu trên điện thoại, furigana mặc định phù hợp chế độ thi, xem lại lỗi rõ hơn | Đã code, chờ CI: `docs/V64_SPEC.md` |
+| v65 | Nghe và phát âm bền hơn | TTS dự phòng có cache/quota, gói audio offline theo bài khi người học chủ động tải | Đã code, chờ CI: `docs/V65_SPEC.md` |
+| v66 | Chất lượng nội dung và tìm kiếm | Đo tỉ lệ lỗi gloss/cách đọc, sửa theo tần suất, xếp hạng tìm kiếm tiếng Việt/Nhật chính xác hơn | Đã code, chờ CI: `docs/V66_SPEC.md` |
+| Sau v66 | Kiểm chứng thực địa → leech clinic → cram → authored explanations → confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
 
 ## Chi tiết backlog
 
@@ -178,3 +178,13 @@
 - Kiểm thử sau code: unit 1183 tests, 1129 pass, 54 skipped, 0 fail; syntax 180/180; validate data pass; version v66; coverage line 64.90%, branch 83.03%, function 64.02%.
 - E2E/trực quan: thêm spec copy tìm kiếm; chờ CI.
 - Rollback: revert v66; không đổi đáp án/card identity/dữ liệu học.
+
+### v61–v66 — Nhật ký bằng chứng (branch `codex/v61-answer-explanations`, chưa merge/deploy)
+
+- Commit: v61 `7505af6`, v62 `0dba7a7`, v63 `b71a8fd`, v64 `2ed1ed4`, v65 `d725abf`, v66 `38bf1ed`, cộng một commit vá v61 producer/tích hợp trên cùng branch (xem PR).
+- v61 vá: producer xác định từ dữ liệu sách + deriver theo `lessonId:qN` (không migration), nối Sổ lỗi và exam practice check, sync merge cứu trường giải thích local khi danh tính câu khớp. Độ phủ: mạnh 1.185/1.814 câu gradable (65,3%), locator 471, fallback 158, unverified 160 — chi tiết trong `docs/V61_SPEC.md` §11.
+- Kiểm thử local sau vá: `npm run check` pass (1.214 test, 1.160 pass, 54 skipped, syntax 182/182, validate data và version v66 pass); `npm run test:coverage` pass (toàn bộ line 65,82%, branch 83,28%, function 64,89%; producer line 100%).
+- E2E local: subset v61–v66 16/16 pass. Chạy toàn bộ e2e local với 2 worker gặp crash Chromium/ENOSPC của môi trường và một số kỳ vọng cũ bị v61–v66 đổi có chủ đích; các lỗi xác định đã sửa và chạy lại từng test pass. CI trên PR là cổng e2e toàn bộ quyết định.
+- Trực quan: screenshot 360/390/768/1440px × sáng/tối cho luồng v61–v66, không tràn ngang; Chromium headless Linux không đại diện Safari/iOS hay Chrome Android.
+- Chưa kiểm chứng: thiết bị thật (iOS OAuth standalone, CORS/quota/eviction audio, bàn phím ảo, screen reader), độ phủ `explanation/referenceNote` trong `exam_content` production, Edge Function `exam-check` sau deploy, Core Web Vitals thực địa, đồng bộ hai thiết bị thật. Kế hoạch xử lý: v67 trong `docs/AFTER_V66.md`.
+- Trạng thái: branch/PR chờ duyệt; **chưa merge, chưa deploy, chưa phát hành**. Khi merge cần deploy Edge Function `exam-check` theo `docs/OPERATIONS.md` để exam practice nhận explanation; client cũ vẫn chạy với server cũ (chỉ thiếu explanation ở practice check).

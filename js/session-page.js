@@ -15,6 +15,7 @@ import { hydrateLessonAudio } from './lesson-audio.js';
 import { activityLog } from './activity-log.js';
 import { addDictationStep, dictationStore } from './dictation.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
+import { explainedRecord } from './explanation-derive.js';
 
 export const CATEGORY_NAME = { kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' };
 const LESSON_GUIDE = {
@@ -157,8 +158,9 @@ function choiceMarkup(item, selected) {
   }).join('');
 }
 
-function questionMarkup(item, selected, { label, position }) {
+function questionMarkup(rawItem, selected, { label, position }) {
   const answered = selected >= 0;
+  const item = answered && selected !== rawItem.correctIndex ? explainedRecord(rawItem) : rawItem;
   const verdict = selected === item.correctIndex ? 'Chính xác — lịch ôn được giãn ra.' : `Chưa đúng. Đáp án in trong sách: ${escapeHtml(plain(item.correctAnswer))}`;
   return `
     <p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · ${escapeHtml(label)} · ${position}</p>
@@ -175,7 +177,8 @@ function questionMarkup(item, selected, { label, position }) {
  * own content. `selected` is 1 or 0 once graded, 2 when answered without a printed key to grade
  * against; `loadFailed` when the lesson would not load.
  */
-function formMarkup(item, selected, { label, position, loadFailed }) {
+function formMarkup(rawItem, selected, { label, position, loadFailed }) {
+  const item = selected === 0 ? explainedRecord(rawItem) : rawItem;
   const eyebrow = `<p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · ${escapeHtml(label)} · ${position}</p>`;
   const skip = '<button type="button" class="study-btn" data-session-skip>Bỏ qua câu này</button>';
   if (selected >= 0) {

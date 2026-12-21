@@ -5,6 +5,7 @@
 import { renderFurigana } from './furigana.js';
 import { pagePointer } from './book-layout.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
+import { deriveExplanationForReview } from './explanation-derive.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -317,7 +318,7 @@ export function renderQuizItem(question, { reviewKey = '', header = '', category
   let provenance = answerProvenance(question);
   let body = '';
   let extraClass = '';
-  const data = { kind, reviewKey, answerSource: provenance, reviewPrompt: prompt, reviewOptions: JSON.stringify(options), correctIdx: -1, explanation: question?.explanation ? String(question.explanation) : undefined };
+  const data = { kind, reviewKey, categoryId, answerSource: provenance, reviewPrompt: prompt, reviewOptions: JSON.stringify(options), correctIdx: -1, explanation: question?.explanation ? String(question.explanation) : undefined };
 
   if (kind === 'multi') {
     body = renderMultiBody(options);
@@ -369,6 +370,19 @@ const numbersOf = (value) => String(value || '').split(',').filter((part) => par
 const optionText = (container, index) => JSON.parse(container.dataset.reviewOptions || '[]')[index] || '';
 const plain = (text) => String(text).replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
 
+function derivedModel(container) {
+  if (container.dataset.answerSource === 'unverified') return null;
+  let options = [];
+  try { options = JSON.parse(container.dataset.reviewOptions || '[]'); } catch { options = []; }
+  return deriveExplanationForReview({
+    key: container.dataset.reviewKey || '',
+    categoryId: container.dataset.categoryId || '',
+    prompt: container.dataset.reviewPrompt || '',
+    options,
+    correctIndex: Number(container.dataset.correctIdx),
+  });
+}
+
 function finish(container, message, detail = {}) {
   container.classList.add('is-answered');
   container.querySelectorAll('button[data-action]').forEach((button) => {
@@ -377,13 +391,14 @@ function finish(container, message, detail = {}) {
   const status = container.querySelector('.quiz-explain');
   if (status) {
     status.hidden = false;
+    const model = detail.isCorrect === false ? derivedModel(container) : null;
     const explanation = renderAnswerExplanation({
       isCorrect: detail.isCorrect,
       correctAnswer: detail.correctAnswer,
       chosenAnswer: detail.chosenAnswer,
-      explanation: container.dataset.explanation || container.dataset.revisionNote || '',
-      evidence: detail.evidence,
-      knowledge: detail.knowledge,
+      explanation: container.dataset.explanation || container.dataset.revisionNote || model?.explanation || '',
+      evidence: detail.evidence || model?.evidence,
+      knowledge: detail.knowledge || model?.knowledge,
     });
     status.innerHTML = `<p class="quiz-verdict">${escapeHtml(message)}</p>${explanation}`;
   }
@@ -533,7 +548,8 @@ export function reviewEntry({ container, kind, selected, correctIndex = -1, isCo
     written: () => [data.answerText, isCorrect ? 'Tự chấm: đúng' : 'Tự chấm: chưa đúng'],
   };
   const [correctAnswer, selectedAnswer] = answers[kind]();
-  return { prompt: data.reviewPrompt || 'Câu hỏi ôn tập', options, correctIndex, correctAnswer, selectedAnswer, correct: isCorrect === true, explanation: data.explanation || data.revisionNote || '' };
+  const model = isCorrect === false ? derivedModel(container) : null;
+  return { prompt: data.reviewPrompt || 'Câu hỏi ôn tập', options, correctIndex, correctAnswer, selectedAnswer, correct: isCorrect === true, explanation: data.explanation || data.revisionNote || model?.explanation || '', ...(model?.evidence ? { evidence: model.evidence } : {}), ...(model?.knowledge ? { knowledge: model.knowledge } : {}) };
 }
 
 export const QUIZ_ACTIONS = new Set(['quiz-option', 'quiz-toggle', 'quiz-check', 'order-place', 'order-unplace', 'quiz-reveal', 'quiz-self']);

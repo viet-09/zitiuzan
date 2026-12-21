@@ -29,15 +29,15 @@ export function buildAnswerExplanation(input = {}) {
   const authored = clean(input.explanation || input.note || input.remediationRule);
   const knowledge = input.knowledge && typeof input.knowledge === 'object' ? input.knowledge : null;
   const evidence = input.evidence && typeof input.evidence === 'object' && clean(input.evidence.text)
-    ? { text: clean(input.evidence.text), highlight: clean(input.evidence.highlight), lang: input.evidence.lang === 'en' ? 'en' : 'ja' }
+    ? { text: clean(input.evidence.text).slice(0, 1600), highlight: clean(input.evidence.highlight).slice(0, 240), lang: input.evidence.lang === 'en' ? 'en' : 'ja', kind: input.evidence.kind === 'locator' ? 'locator' : 'anchor' }
     : null;
-  const derived = derivedText(knowledge, evidence);
-  const source = authored ? 'authored' : derived ? 'derived' : 'none';
+  const derived = derivedText(knowledge, evidence?.kind === 'anchor' ? evidence : null);
+  const source = authored ? 'authored' : derived ? 'derived' : evidence?.kind === 'locator' ? 'locator' : 'none';
   return {
     source,
     correctAnswer: clean(input.correctAnswer),
     chosenAnswer: clean(input.chosenAnswer),
-    whyCorrect: authored || derived || 'Chưa có giải thích sẵn cho câu này.',
+    whyCorrect: authored || derived || (source === 'locator' ? 'Chưa có giải thích sẵn cho câu này. Nguồn trong bài ở dưới để bạn đối chiếu — đây không phải lời giải thích.' : 'Chưa có giải thích sẵn cho câu này.'),
     whyChosenWrong: clean(input.whyChosenWrong),
     evidence,
     knowledge,
@@ -46,13 +46,16 @@ export function buildAnswerExplanation(input = {}) {
 
 function evidenceHtml(evidence) {
   if (!evidence) return '';
-  const { text, highlight, lang } = evidence;
+  const { text, highlight, lang, kind } = evidence;
   let body = renderFurigana(text);
   if (highlight) {
     const renderedHighlight = renderFurigana(highlight);
     if (body.includes(renderedHighlight)) body = body.replace(renderedHighlight, `<mark>${renderedHighlight}</mark>`);
   }
-  return `<blockquote class="answer-explanation__evidence" lang="${lang}">${body}</blockquote>`;
+  const quote = `<blockquote class="answer-explanation__evidence" lang="${lang}">${body}</blockquote>`;
+  return kind === 'locator'
+    ? `<details class="answer-explanation__locator"><summary>Nguồn trong bài để đối chiếu</summary>${quote}</details>`
+    : quote;
 }
 
 /** Markup for the explanation only; callers keep their existing verdict and CTA. */
@@ -70,4 +73,18 @@ export function renderAnswerExplanation(input = {}) {
     ${wrong}
     ${evidenceHtml(model.evidence)}
   </div>`;
+}
+
+
+/** Notebook/list rendering: only a real authored/derived/locator explanation, never fallback spam. */
+export function renderReviewExplanation(review = {}, { chosenAnswer = review?.selectedAnswer } = {}) {
+  const input = {
+    isCorrect: false,
+    correctAnswer: review?.correctAnswer,
+    chosenAnswer,
+    explanation: review?.explanation,
+    evidence: review?.evidence,
+    knowledge: review?.knowledge,
+  };
+  return buildAnswerExplanation(input)?.source === 'none' ? '' : renderAnswerExplanation(input);
 }

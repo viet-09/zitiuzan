@@ -35,6 +35,8 @@ const CORE_SHELL = [
   './js/app.js?v=66',
   './js/account-storage.js',
   './js/answer-explanation.js',
+  './js/answer-explanation-producer.js',
+  './js/explanation-derive.js',
   './js/audio-source.js',
   './js/audio-cache.js',
   './js/auth.js',

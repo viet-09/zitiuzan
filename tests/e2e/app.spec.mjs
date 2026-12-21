@@ -341,7 +341,7 @@ test('pixel desktop companion roams, reacts, drags and keeps its learning quest'
   const panel = page.getByRole('region', { name: 'Nhiệm vụ của bạn đồng hành' });
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Ôn 3 phút' })).toBeVisible();
-  await expect(panel).toContainText('mục ngữ pháp');
+  await expect(panel).toContainText('yếu nhất ở ngữ pháp');
   await expect(petWidget).toHaveAttribute('data-reaction', '', { timeout: 3_000 });
   const sizeBeforeScroll = await petCompanion.boundingBox();
   await page.evaluate(() => window.scrollTo(0, 500));

@@ -128,6 +128,29 @@ function legacySchedule(prior, correct, now) {
  * as `fsrs` and re-derived from the legacy fields whenever it does not belong to the
  * record's latest answer (an older app version or the old scheduler wrote it last).
  */
+function normalizeEvidence(value) {
+  if (!value || typeof value !== 'object' || !String(value.text || '').trim()) return undefined;
+  return {
+    text: String(value.text).slice(0, 1600),
+    highlight: String(value.highlight || '').slice(0, 240),
+    lang: value.lang === 'en' ? 'en' : 'ja',
+    kind: value.kind === 'locator' ? 'locator' : 'anchor',
+  };
+}
+
+function normalizeKnowledge(value) {
+  if (!value || typeof value !== 'object') return undefined;
+  const knowledge = {
+    ...(value.id ? { id: String(value.id).slice(0, 120) } : {}),
+    ...(value.type ? { type: String(value.type).slice(0, 32) } : {}),
+    title: String(value.title || '').slice(0, 240),
+    reading: String(value.reading || '').slice(0, 240),
+    meaningVi: String(value.meaningVi || value.meaning || '').slice(0, 600),
+    connection: String(value.connection || '').slice(0, 600),
+  };
+  return knowledge.title || knowledge.meaningVi || knowledge.connection ? knowledge : undefined;
+}
+
 export function recordReviewResult(previous, input) {
   const now = input.now instanceof Date ? input.now : new Date(input.now || Date.now());
   const prior = input.source === 'lesson-book' && previous?.source !== 'lesson-book' ? {} : previous || {};
@@ -170,8 +193,8 @@ export function recordReviewResult(previous, input) {
     correctIndex,
     selectedAnswer: String(input.selectedAnswer ?? prior.selectedAnswer ?? ''),
     explanation: String(input.explanation || prior.explanation || '').slice(0, 1200),
-    evidence: input.evidence && typeof input.evidence === 'object' ? input.evidence : prior.evidence,
-    knowledge: input.knowledge && typeof input.knowledge === 'object' ? input.knowledge : prior.knowledge,
+    evidence: normalizeEvidence(input.evidence) || normalizeEvidence(prior.evidence),
+    knowledge: normalizeKnowledge(input.knowledge) || normalizeKnowledge(prior.knowledge),
     source: String(input.source === 'mini-test' && prior.source ? prior.source : input.source || prior.source || 'lesson'),
     attempts,
     correctAttempts,

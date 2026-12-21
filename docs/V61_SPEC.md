@@ -1,6 +1,6 @@
 # Spec v61 — Giải thích tức thì sau câu sai
 
-> Trạng thái: **Spec đã duyệt ngày 2026-12-21 — đã code; chờ CI/e2e và kiểm tra trực quan.**
+> Trạng thái: **Spec đã duyệt ngày 2026-12-21 — bản vá producer/tích hợp đang thực hiện theo spec → test → code; chưa merge/deploy.**
 
 ## 1. Mục tiêu
 
@@ -199,3 +199,39 @@ Bản v61 chỉ được phát hành khi tất cả điều kiện sau đạt:
 3. Giải thích AI sau khi người học bấm có cần lưu lại vào sổ lỗi để lần sau xem offline không, hay giữ như luồng gia sư hiện tại?
 
 Quyết định áp dụng cho v61: ưu tiên bao phủ phiên học/ôn tập trước; trả lời đúng giữ nguyên; AI không lưu thêm dữ liệu cá nhân trong v61.
+
+
+## 11. Bản vá sau audit độc lập (trước merge)
+
+Audit sau v66 xác nhận lớp hiển thị đã có nhưng producer và hai bề mặt còn thiếu. Bản vá này là một commit sửa riêng trên cùng branch, không đổi phạm vi sản phẩm đã duyệt:
+
+1. **Producer xác định từ dữ liệu sách** (`js/answer-explanation-producer.js`, module thuần):
+   - Chỉ dùng nội dung bài/tuần và gloss tiếng Việt đã resident; không fetch thêm category, không AI, không ghi state.
+   - Thứ tự: authored → exact unique → stem/context unique → evidence anchor → locator nguồn (đọc/nghe) → fallback trung thực.
+   - Ambiguous, cùng title khác gloss, kana ngắn khớp substring, cụm ví dụ thiếu ngữ cảnh, hậu tố ngữ pháp generic và câu `unverified` phải fallback hoặc bỏ gloss; không đoán.
+   - Bài ôn cuối tuần (d7) được dùng pool cả tuần cùng kỹ năng; bài thường chỉ dùng pool trong bài.
+   - Reading/listening chỉ gọi là bằng chứng khi có anchor duy nhất trong một dòng ngắn; còn lại là locator “Nguồn trong bài để đối chiếu”, thu gọn và không khẳng định đó là căn cứ.
+   - Độ phủ phải đo trên 1.974 câu sách và ghi authored/derived mạnh/locator/fallback theo kỹ năng trong backlog. Mẫu số gradable loại 160 câu grammar `unverified` không bao giờ bị chấm sai.
+2. **Suy ra lại thay migration:** giải thích câu sách được suy ra lại từ `lessonId:qN` + nội dung bài khi hiển thị/ghi nhận. Không thêm cột Supabase. Merge sync phải cứu `explanation/evidence/knowledge` local khi bản remote thắng nhưng thiếu các trường này và danh tính câu còn khớp; whitelist sync giữ nguyên. `evidence/knowledge` lưu local phải được normalize/cap để không phình record.
+3. **Sổ lỗi:** danh sách và drill choice/card dùng cùng lớp giải thích; chỉ hiện khi có authored/derived/locator thật, không spam fallback cho mọi item. Form drill đã hiện trong câu hỏi thì không nhân đôi. Listening-mark và thẻ thi thử đã nhúng giải thích vào mặt sau không render trùng.
+4. **Exam practice check:** `exam-check` chỉ trả `explanation/referenceNote` khi người học đã trả lời, đang ở chế độ Luyện qua luồng check hiện hữu và trả lời sai. Không đưa explanation vào `sanitizeExamContent`, không trả cho câu đúng/trống/ungradable, không đổi quota/sitting marking. Client lưu explanation trong snapshot practice có cap và render bằng lớp dùng chung; Thi thật không gọi check và không hiện giải thích sớm.
+5. **Không lộ trước khi trả lời:** producer model không serialize vào DOM trước khi chấm. Dữ liệu authored hiện hữu trong `data-explanation` không được nhân rộng sang derived/evidence.
+6. **Cổng nghiệm thu bổ sung:** test producer/coverage dữ liệu thật, notebook list/drill, exam practice/real secrecy, sync merge/whitelist, snapshot resume; toàn bộ unit/coverage/e2e/CI và trực quan 360/390/768/1440px sáng/tối phải pass trước khi coi v61–v66 hoàn tất.
+
+### Kết quả đo độ phủ producer (2026-12-21, dữ liệu thật 1.974 câu)
+
+| Kỹ năng | Tổng | Authored | Exact | Stem | Anchor | Mạnh | Locator | Fallback | Unverified |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hán tự | 574 | 0 | 452 | 72 | 0 | 524 | 15 | 35 | 0 |
+| Từ vựng | 581 | 0 | 223 | 96 | 0 | 319 | 194 | 68 | 0 |
+| Ngữ pháp | 526 | 11 | 260 | 22 | 0 | 293 | 23 | 50 | 160 |
+| Đọc hiểu | 138 | 0 | 0 | 0 | 41 | 41 | 97 | 0 | 0 |
+| Nghe hiểu | 155 | 0 | 0 | 0 | 8 | 8 | 142 | 5 | 0 |
+| **Tổng** | **1.974** | **11** | **935** | **190** | **49** | **1.185** | **471** | **158** | **160** |
+
+- Mẫu số gradable = 1.814 (loại 160 câu grammar `unverified` không bao giờ bị chấm sai).
+- Giải thích mạnh (authored + exact + stem + anchor) = 1.185/1.814 = **65,3%** câu gradable.
+- Mạnh + locator nguồn = 1.656/1.814 = **91,3%**; fallback trung thực = 158/1.814 = 8,7%.
+- Locator không phải giải thích “vì sao”: UI ghi “Nguồn trong bài để đối chiếu”, thu gọn, không highlight, không gloss.
+- Đây là độ phủ khớp xác định, chưa phải audit ngữ nghĩa toàn bộ; guard chống khớp sai được khóa bằng test producer. Authored explanations cho đọc/nghe theo tần suất sai thật là việc sau v66 (v70 trong `docs/AFTER_V66.md`).
+- Ngân sách app shell đầy đủ tăng 2,90 → 2,95 MB có ghi lý do trong test (producer + deriver ~43 KB, chỉ route lười, phải giải thích offline); ngân sách core shell, gzip và JS màn hình đầu giữ nguyên và vẫn pass.

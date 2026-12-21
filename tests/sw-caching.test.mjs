@@ -267,9 +267,11 @@ test('the app shell stays small: no book data, page scans or cosmetic skins', ()
   // offline too; 2.8 MB since v58, whose tutor context, practice questions and their
   // styles (~30 KB uncompressed) must open offline too; 2.9 MB since v59, whose exam
   // readiness, weekly report and achievements (models, views and styles: ~85 KB
-  // uncompressed, none of it on the first screen) must open offline too. Still no data,
-  // scans or skins.
-  assert.ok(bytes < 2_900_000, `app shell is ${bytes} bytes`);
+  // uncompressed, none of it on the first screen) must open offline too; 2.95 MB since
+  // the v61 explanation producer and its deriver (~43 KB uncompressed, lazy routes only,
+  // core and gzip budgets in tests/phone-light-v62.test.mjs unchanged) must explain a
+  // wrong answer offline too. Still no data, scans or skins.
+  assert.ok(bytes < 2_950_000, `app shell is ${bytes} bytes`);
   for (const url of shell) assert.doesNotMatch(url, /data\/book\/|assets\/pets\/skins\/|\.png$(?<!icons\/[\w-]+\.png)/);
 });
 

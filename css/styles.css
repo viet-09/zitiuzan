@@ -1458,6 +1458,9 @@ body.furigana-off rt {
 .answer-explanation__chosen, .answer-explanation__why, .answer-explanation__why-wrong { margin: 4px 0; }
 .answer-explanation__evidence { margin: 8px 0 0; padding: 8px 10px; border-left: 2px solid var(--border-dark); background: var(--bg-card); }
 .answer-explanation__evidence mark { background: var(--accent-red-bg); color: inherit; padding: 0 2px; }
+.answer-explanation__locator { margin-top: 8px; }
+.answer-explanation__locator > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.answer-explanation__locator .answer-explanation__evidence { max-height: 16rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .quiz-section { margin-top: 18px; }
 .quiz-section + .quiz-section { margin-top: 28px; }
@@ -2199,7 +2202,7 @@ body.furigana-off rt {
 }
 
 @media (max-width: 600px) {
-    .tutor-modal-body .chat-wrap { height: min(82vh, 640px); }
+    .tutor-modal-body .chat-wrap { height: min(88dvh, 720px); }
 }
 
 /* v59 · The tutor sheet on a phone: its header, toolbar and preferences took about 40% of
@@ -3931,7 +3934,7 @@ body.modal-open { overflow: hidden; }
     .modal-overlay { padding: 0; align-items: flex-end; }
     .modal-card {
         width: 100vw; max-width: none; margin: 0;
-        max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px));
+        max-height: calc(100dvh - 72px - env(safe-area-inset-top, 0px));
         border-width: 2px 0 0; border-radius: 12px 12px 0 0;
         padding-bottom: env(safe-area-inset-bottom, 0px);
     }
@@ -5264,3 +5267,10 @@ body.modal-open { overflow: hidden; }
 .exam-result-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
 .exam-result-filters .study-btn { min-height: 44px; }
 .exam-result-filters .study-btn.is-active { border-color: var(--accent-red); color: var(--accent-red); background: var(--accent-red-bg); }
+
+/* v61-v66 phone regressions: long vocabulary/example text wraps inside its card. */
+@media (max-width: 600px) {
+    .content-section, .vocab-item { min-width: 0; overflow-wrap: anywhere; }
+    .explain-word-btn { max-width: 100%; overflow-wrap: anywhere; word-break: break-all; }
+    .vocab-item .explain-word-btn { font-size: .96em; }
+}

@@ -67,3 +67,28 @@ test('v61: session, review, lesson quiz and exam review share the explanation la
   assert.doesNotMatch(read('js/session-page.js'), /askText|gemini-proxy/, 'session explanation must not auto-call AI');
   assert.doesNotMatch(read('js/review.js'), /askText|gemini-proxy/, 'review explanation must not auto-call AI');
 });
+
+test('v61 patch: locator is labelled as source text, not proof', () => {
+  const html = renderAnswerExplanation({
+    isCorrect: false,
+    correctAnswer: 'A',
+    chosenAnswer: 'B',
+    evidence: { text: '会話の本文です。', lang: 'ja', kind: 'locator' },
+  });
+  assert.match(html, /data-explanation-source="locator"/);
+  assert.match(html, /Nguồn trong bài để đối chiếu/);
+  assert.doesNotMatch(html, /Căn cứ nằm trong đoạn/);
+  assert.match(html, /<details/);
+});
+
+test('v61 patch: notebook and exam practice share the explanation layer without fallback spam', async () => {
+  const { renderReviewExplanation } = await import('../js/answer-explanation.js');
+  assert.equal(renderReviewExplanation({ correctAnswer: 'A', selectedAnswer: 'B' }), '');
+  assert.match(renderReviewExplanation({ correctAnswer: 'A', selectedAnswer: 'B', explanation: 'Vì A.' }), /Vì A/);
+  for (const file of ['js/notebook-page.js', 'js/exam.js']) {
+    assert.match(read(file), /answer-explanation\.js/, `${file} imports shared explanation layer`);
+    assert.match(read(file), /renderAnswerExplanation|renderReviewExplanation/, `${file} renders shared explanation layer`);
+  }
+  assert.match(read('js/notebook-page.js'), /explanation: entry\?\.explanation/);
+  assert.match(read('js/exam.js'), /check\.e/);
+});
