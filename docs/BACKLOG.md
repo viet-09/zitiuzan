@@ -50,7 +50,8 @@
 | v69 | Cram tách SRS | Luyện thêm 5/10 câu từ mục cứng đầu/sổ lỗi/kỹ năng/bài/tuần, không ghi FSRS/notebook/activity | Đã code local, chưa push/deploy: `docs/V69_SPEC.md` |
 | v70 | Authored explanations đọc/nghe | Giải thích tiếng Việt có kiểm chứng chéo cho câu chỉ có locator, qua enrichment optional | Đã code local, chưa push/deploy: `docs/V70_SPEC.md` |
 | v71 | Confusable pairs | Thẻ tương phản duyệt tay + bằng chứng cá nhân lặp lại local | Đã code local, chưa push/deploy: `docs/V71_SPEC.md` |
-| Sau v71 | Hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
+| v72 | Cổng hiệu chỉnh readiness/SRS | Cổng dữ liệu cứng + calibration mô tả, không đổi FSRS/readiness | Đã code local, chưa push/deploy: `docs/V72_SPEC.md` |
+| Sau v72 | Shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code | Kế hoạch: `docs/AFTER_V66.md` |
 
 ## Chi tiết backlog
 
@@ -230,6 +231,22 @@
 - Ngân sách không nới: dữ liệu cặp ngoài shell (optional fetch + runtime cache, thêm vào allowlist `.vercelignore`); code mới bù bằng rút gọn dải trang trí `====`/`----` trong comment CSS/JS (~15,9 KB, giữ nguyên chữ).
 - Test đỏ trước: module `js/confusable-pairs.js` chưa tồn tại. Sau code: xem nhật ký cụm v70–v72.
 - Rollback: revert commit v71; mất thẻ + bằng chứng local, FSRS/notebook không đổi.
+
+### v72 — Cổng hiệu chỉnh readiness/SRS (không đổi thuật toán)
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V72_SPEC.md`.
+- **Cổng dữ liệu cứng chưa đạt** (diagnostics v67 mới, local, mẫu nhỏ) nên FSRS/readiness/`passLikelihood` không đổi một hằng số. Cổng khóa bằng test: ≥300 lượt ôn chín, ≥60 lượt khoảng dài 15+ ngày, ≥45 ngày đo, ≥3 lần Thi thật sạch (`mode:'real'`, đủ ba phần, 180 ngày). Kể cả khi đạt, app vẫn không tự đổi lịch — hiệu chỉnh cần bản riêng có rà soát.
+- Thống kê → Chẩn đoán học tập → “Hiệu chỉnh lịch ôn”: chưa đạt thì nói chưa đủ dữ liệu + từng tiêu chí còn thiếu; true retention mô tả với mẫu số + khoảng tin cậy Wilson 95% (khoảng hẹn n<20 không vẽ khoảng tin cậy), đối chiếu mục tiêu 90% chỉ mô tả, không khuyến nghị, không hứa điểm. Không khóa lưu trữ mới, không ghi dữ liệu.
+- Test đỏ trước: `js/calibration.js` chưa tồn tại. Rollback: revert commit v72, số v67 và lịch ôn nguyên vẹn.
+
+### v70–v72 — Nhật ký bằng chứng cụm
+
+- Commit local trên `codex/v67-v76-upgrades`: v70 `d59befd`, v71 `ab54475`, v72 (commit này). Chưa push/PR/merge/deploy; không sửa workflows, không migration/Edge Function, không nới ngân sách, không xóa test.
+- Check sau từng bản: v70 1236 test/1182 pass/54 skipped; v71 1241/1187/54; v72 1246/1192/54 — validate data 0 cảnh báo (233 bài, 1974 câu), version đồng bộ. Một lần check v70 treo do test con exam-session 0% CPU dưới tải song song; chạy riêng xanh, chạy lại check xanh — ghi nhận flaky, không phải hồi quy.
+- Coverage cuối cụm: line 66,34 / branch 83,25 / function 65,73 (trước cụm 66,22/83,28/65,50; branch −0,03).
+- E2E fake backend: v70/v71/v72 mỗi bản 4/4 ở 360/390/768/1440; chạy gộp liên quan v67+v69+v70+v71+v72 + chụp màn hình = 21/21. Screenshot 390/1440 đã xem (thẻ cặp dễ nhầm, khối hiệu chỉnh), lưu ngoài repo.
+- Ngân sách: core shell lúc bắt đầu chỉ còn ~830 byte. Dữ liệu authored/cặp để ngoài shell (runtime cache); code bù bằng nén comment đầu producer và rút gọn dải trang trí `====`/`----` trong comment (~15,9 KB, giữ nguyên chữ; `js/exam-score.js` hoàn nguyên vì phải giống hệt bản Edge Function). Budget tests xanh, không hạ chuẩn.
+- Chưa kiểm chứng / rủi ro v73+: thiết bị thật và production (chưa deploy); authored soạn offline chưa có người học thật rà soát, không theo tần suất sai thật; bằng chứng cặp dễ nhầm + diagnostics chỉ một máy, chưa đồng bộ PC↔điện thoại; cổng v72 sẽ còn lâu mới đạt với một người học; shadowing v73 cần micro/trình duyệt thật; ngân sách shell vẫn cực chặt cho các bản sau.
 
 ### v67–v69 — Nhật ký bằng chứng (branch `codex/v67-v76-upgrades`, chưa push/deploy)
 

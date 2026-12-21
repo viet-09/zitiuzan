@@ -18,6 +18,7 @@ import { renderExamProgress } from './exam-chart.js';
 import { renderLikelihood } from './exam-results.js';
 import { progressInputs, readinessFrom, renderReadinessSection, renderWeeklySection, shareReport, weeklyFrom } from './progress-views.js';
 import { buildDiagnosticsExport, diagnosticsStore, summarizeDiagnostics } from './learning-diagnostics.js';
+import { calibrationReport } from './calibration.js';
 import { buildNotebook, notebookStore, summarizeNotebook } from './mistake-notebook.js';
 import { escapeHtml } from './html.js';
 
@@ -257,7 +258,19 @@ function renderExamSection(reviews, now) {
 
 /** True retention / repeat errors / session completion, local aggregates with denominators. */
 function renderDiagnostics(reviews, now) {
-  const summary = summarizeDiagnostics(diagnosticsStore.read());
+  const diagnostics = diagnosticsStore.read();
+  const summary = summarizeDiagnostics(diagnostics);
+  const cal = calibrationReport({ diagnostics, examHistory: examHistoryStore.get(), now });
+  const calRows = cal.gate.criteria.map((c) => `<li><span>${escapeHtml(c.label)}</span><strong>${c.have}/${c.need} — ${c.met ? 'đạt' : `còn thiếu ${c.need - c.have}`}</strong></li>`).join('');
+  const calibration = `
+      <h3 class="subheading">Hiệu chỉnh lịch ôn</h3>
+      <p class="stats-section__summary">${cal.gate.met
+        ? 'Dữ liệu trên máy này đã đạt cổng cứng để mô tả độ khớp của lịch ôn. Lịch ôn và mức sẵn sàng vẫn không tự thay đổi: hiệu chỉnh thuật toán cần một bản riêng có rà soát bằng chứng.'
+        : 'Chưa đủ dữ liệu để hiệu chỉnh. Lịch ôn FSRS và mức sẵn sàng giữ nguyên — hiệu chỉnh trên mẫu nhỏ dễ làm lịch tệ đi hơn là tốt lên. Cổng cứng cần đủ cả bốn:'}</p>
+      <ul class="diagnostics-list">${calRows}
+        ${cal.retention.n ? `<li><span>Nhớ thật (mô tả)</span><strong>${cal.retention.correct}/${cal.retention.n} đúng (${cal.retention.rate}%, khoảng tin cậy 95%: ${cal.retention.ci.low}–${cal.retention.ci.high}%)</strong></li>` : ''}
+      </ul>
+      ${cal.retention.n ? `<p class="stats-section__summary">Mục tiêu nhớ mặc định ${cal.targetPct}% ${cal.ciContainsTarget ? 'nằm trong' : 'nằm ngoài'} khoảng tin cậy trên. Đây là đối chiếu mô tả với mẫu số hiện có, không phải khuyến nghị đổi cài đặt và không hứa điểm thi.</p>` : ''}`;
   const notebook = summarizeNotebook(buildNotebook(reviews, notebookStore.read(), now));
   const pct = (value) => (value == null ? 'chưa đủ dữ liệu' : `${value}%`);
   const bucketRows = summary.retention.buckets.filter((bucket) => bucket.n)
@@ -282,6 +295,7 @@ function renderDiagnostics(reviews, now) {
         ${summary.cram.answered ? `<li><span>Luyện thêm (cram, không đổi lịch ôn)</span><strong>${summary.cram.correct}/${summary.cram.answered} đúng (${pct(summary.cram.rate)})</strong></li>` : ''}
       </ul>
       <p class="stats-section__summary">“Nhớ thật” chỉ tính lượt ôn đã hẹn từ 1 ngày trở lên và trả lời vào/sau ngày đến hạn; luyện lại trong ngày không tính. Mục tiêu nhớ trong Cài đặt để đối chiếu, không phải lời hứa điểm thi.</p>
+      ${calibration}
       <button type="button" class="study-btn diagnostics-export" data-diagnostics-export>Tải chẩn đoán ẩn danh (JSON)</button>
       <p class="stats-section__summary" role="status" aria-live="polite" data-diagnostics-status></p>
     </section>`;
