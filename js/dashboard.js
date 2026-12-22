@@ -307,7 +307,8 @@ function renderLearningHub(data) {
   });
   const stepLabel = (step) => (step.kind === 'lesson'
     ? `<strong>${escapeHtml(CATEGORY_SHORT[findLesson(step.lessonId)?.category?.id] || step.title)}</strong><span lang="ja">${renderFurigana(findLesson(step.lessonId)?.lesson?.title || '')}</span>`
-    : `<strong>${escapeHtml(step.title)}</strong><span>${step.items.length} ${step.kind === 'cards' ? 'thẻ' : 'câu'}</span>`);
+    // The drill steps (Từ vựng, Hán tự, Ngữ pháp, Nghe chép) have no items of their own.
+    : `<strong>${escapeHtml(step.title)}</strong>${step.items ? `<span>${step.items.length} ${step.kind === 'cards' ? 'thẻ' : 'câu'}</span>` : ''}`);
 
   const measured = readiness.measuredCategories > 0;
   const unmeasured = Object.keys(readiness.byCategory)
