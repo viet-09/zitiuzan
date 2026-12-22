@@ -289,6 +289,19 @@
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v83 — Nhịp làm bài theo từng 問題
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V83_SPEC.md`. Web và Edge Function `exam-review` (đã deploy); không đổi cấu trúc cơ sở dữ liệu.
+- **Kết quả thi thử** có thêm thời gian mỗi câu ở từng 問題 phần viết, so với nhịp nên giữ, và một câu cho biết chỗ mất thêm nhiều thời gian nhất. Dạng chậm có link luyện, dù làm đúng nhiều. Chỉ đo ở Thi thật.
+- Cách đo: thời gian phần thi chạy kể từ lần chọn đáp án trước thuộc về 問題 của câu vừa chọn. Không cần biến trạng thái mới, tải lại trang không mất số.
+- Lưu trong cột `section_ms` sẵn có (tối đa 512 byte): khoá ngắn `m1`…`m14`, bản ghi dài nhất vẫn vừa (có test, gồm một test với Postgres thật).
+- **Sửa kèm (lỗi nặng, có từ 2026-12-19):** trang Hôm nay không mở được khi đang học dở một phiên có bước Từ vựng, Hán tự, Ngữ pháp hoặc Nghe chép, vì danh sách bước đọc `step.items` mà bốn bước này không có. Test: `tests/e2e/today-session.spec.mjs`.
+- Gọn hơn: bảng nhịp và `cleanSectionMs` mỗi thứ còn một bản.
+- `npm run check` 1.335 test, 1.273 đạt, 0 lỗi, 62 bỏ qua (test CSDL, chạy trong CI); version v83. `npm run test:e2e` 477/477 đạt; sau khi sửa trang Hôm nay chạy lại 66 test liên quan, đều đạt. Core 2.362.950/2.450.000 (gzip 821.272/900.000), toàn shell 2.877.759/2.950.000.
+- Đã xem ảnh trang kết quả ở 360/390/768/1440 px, sáng và tối.
+- Chưa kiểm chứng: một bài thi thật đủ 105 phút của người học; nhịp gợi ý là nhịp làm việc của app (tổng 87/105 phút), không phải số của JLPT.
+- Rollback: revert commit v83, `node scripts/bump-version.mjs`, deploy lại `exam-review`. Lượt thi đã lưu không cần sửa.
+
 ### v82 — Báo câu sai ngay tại câu hỏi, và biết khi có trả lời
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V82_SPEC.md`. Chỉ đổi web; `npm run feedback` dùng như cũ.
