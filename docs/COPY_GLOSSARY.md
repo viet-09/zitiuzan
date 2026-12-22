@@ -14,7 +14,7 @@ Các nhãn dưới đây là nguồn chuẩn để tránh cùng một hành đ�
 | Mở nội dung sách gốc | Xem trang sách |
 | Mở lớp giáo trình thứ hai | Xem toàn bộ giáo trình |
 | Làm riêng một 問題 của đề thật | Luyện theo dạng (mỗi lượt là một "bộ") |
-| Lỗi hoặc ý kiến người học gửi | Góp ý (kết quả: Đã nhận / Đã sửa / Không sửa) |
+| Lỗi hoặc ý kiến người học gửi | Góp ý (kết quả: Đã nhận / Đã sửa / Không sửa); ở từng câu: "Báo câu này" |
 
 Quy tắc ngôn ngữ:
 

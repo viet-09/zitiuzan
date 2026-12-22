@@ -63,6 +63,7 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_import_backup_v1',
   // v79: feedback typed but not sent yet (js/notices.js).
   'n2_feedback_draft_v1',
+  'n2_feedback_waiting_v1',
   // v80: the sets done in Luyện theo dạng (js/exam-drill.js).
   'n2_exam_drill_v1',
 ]);

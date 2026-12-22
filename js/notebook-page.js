@@ -7,7 +7,7 @@
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=81';
+import { ensureLessonContent } from './book-content.js?v=82';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -15,7 +15,7 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=81';
+import { recordPetMemory } from './pet.js?v=82';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { isRecallCard } from './learning-engine.js';
@@ -138,7 +138,7 @@ function groupsMarkup(entries, limit) {
         <header class="nb-lesson__head">
           <div>
             <p class="nb-lesson__place">${escapeHtml(SKILL_NAME[findLesson(lessonId)?.category?.id] || (isExamLessonId(lessonId) ? 'Thi thử' : ''))}${place ? ` · ${escapeHtml(place)}` : ''} · ${total} câu</p>
-            <h2 class="nb-lesson__title" id="nb-lesson-${escapeHtml(lessonId)}" lang="ja">${renderFurigana(title)}</h2>
+            <h2 class="nb-lesson__title" id="nb-lesson-${escapeHtml(lessonId)}"${isExamLessonId(lessonId) ? '' : ' lang="ja"'}>${renderFurigana(title)}</h2>
           </div>
           <div class="nb-lesson__actions">
             ${drillable ? `<button type="button" class="study-btn" data-nb-drill-lesson="${escapeHtml(lessonId)}">Luyện bài này</button>` : ''}
@@ -291,7 +291,7 @@ function drillQuestion(entry) {
   return { ...entry, options, correctIndex };
 }
 
-function verdictMarkup(answer) {
+function verdictMarkup(answer, questionId) {
   if (!answer) return '';
   const after = answer.after;
   if (answer.correct && answer.cram) return `<div class="quiz-explain nb-verdict" role="status">Chính xác. Phiên cram không đổi lịch ôn hay sổ lỗi.</div>`;
@@ -305,6 +305,7 @@ function verdictMarkup(answer) {
     explanation: answer.explanation,
     evidence: answer.evidence,
     knowledge: answer.knowledge,
+    questionId,
   });
   const hit = answer.kind === 'card' ? null : matchConfusablePair(curatedPairs, answer);
   const card = hit ? renderConfusableCard(hit.pair, { count: confusableEvidence.read().pairs[hit.pair.id]?.n || 0 }) : '';
@@ -447,7 +448,7 @@ export function renderNotebook(root, param = '') {
           <p class="recall-prompt" lang="ja">${renderFurigana(item.review.prompt)}</p>
           ${drill.revealed || answered ? `<div class="recall-answer">${renderFurigana(item.review.correctAnswer)}</div>` : ''}
         </article>
-        ${answered ? verdictMarkup(drill.answer) + clinicActionsMarkup(item) : `<div class="recall-actions">${drill.revealed
+        ${answered ? verdictMarkup(drill.answer, item.key) + clinicActionsMarkup(item) : `<div class="recall-actions">${drill.revealed
           ? '<button type="button" class="study-btn" data-session-card="wrong" data-nb-card="0">Chưa nhớ</button><button type="button" class="complete-modal-btn" data-session-card="right" data-nb-card="1">Đã nhớ</button>'
           : '<button type="button" class="complete-modal-btn" data-nb-reveal>Hiện đáp án</button>'}</div>`}`;
     } else if (item.drill === 'form') {
@@ -475,7 +476,7 @@ export function renderNotebook(root, param = '') {
           <div class="quiz-q-text" lang="ja">${renderFurigana(item.review.prompt)}</div>
           <div class="quiz-options">${options}</div>
         </article>
-        ${verdictMarkup(drill.answer)}${clinicActionsMarkup(item)}`;
+        ${verdictMarkup(drill.answer, item.key)}${clinicActionsMarkup(item)}`;
     }
     return `
       <section class="review-session notebook-drill">

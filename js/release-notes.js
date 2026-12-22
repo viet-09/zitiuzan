@@ -6,7 +6,11 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
-  { v: 81, date: '2026-12-23', notes: [
+  { v: 82, date: '2026-12-23', notes: [
+    'Thấy câu nào sai đề hoặc sai đáp án thì bấm "Báo câu này" ngay dưới lời giải.',
+    'Chuông có chấm khi góp ý của bạn được trả lời.',
+  ] },
+  { v: 81, date: '2026-12-22', notes: [
     'Câu sai trong đề thi quay lại với đủ bốn lựa chọn như trong đề, không còn phải tự chấm.',
   ] },
   { v: 80, date: '2026-12-22', notes: [
@@ -47,10 +51,14 @@ export function markReleasesSeen(storage = globalThis.localStorage) {
   try { storage.setItem(RELEASE_SEEN_KEY, String(RELEASES[0].v)); } catch { /* storage blocked: hasUnseenRelease says no */ }
 }
 
-/** Shows or puts out the dot, in the button's name too. */
-export function paintBell(bell = document.getElementById('btn-notices')) {
+/** How many of the learner's messages still waited for an answer when this device last showed them (js/notices.js). */
+export const FEEDBACK_WAITING_KEY = 'n2_feedback_waiting_v1';
+
+/** Shows or puts out the dot, and says in the button's name what is behind it. */
+export function paintBell({ replied = false } = {}) {
+  const bell = document.getElementById('btn-notices');
   if (!bell) return;
-  const unseen = hasUnseenRelease();
-  bell.toggleAttribute('data-unseen', unseen);
-  bell.setAttribute('aria-label', unseen ? 'Thông báo và góp ý, có bản mới' : 'Thông báo và góp ý');
+  const news = [hasUnseenRelease() && 'có bản mới', replied && 'có trả lời mới'].filter(Boolean);
+  bell.toggleAttribute('data-unseen', news.length > 0);
+  bell.setAttribute('aria-label', ['Thông báo và góp ý', ...news].join(', '));
 }

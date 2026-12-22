@@ -395,6 +395,7 @@ function finish(container, message, detail = {}) {
       explanation: container.dataset.explanation || container.dataset.revisionNote || model?.explanation || '',
       evidence: detail.evidence || model?.evidence,
       knowledge: detail.knowledge || model?.knowledge,
+      questionId: container.dataset.reviewKey,
     });
     status.innerHTML = `<p class="quiz-verdict">${escapeHtml(message)}</p>${explanation}`;
   }

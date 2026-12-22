@@ -239,7 +239,6 @@
 .account-required__benefits li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font: 500 .9rem/1.45 var(--font-sans); }
 .account-required__benefits li::before { content: '✓'; color: var(--accent-red); font-weight: 900; }
 .account-required__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
-.account-required__actions .study-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .account-required__note { margin-top: 14px; color: var(--text-muted); font: 500 .78rem/1.5 var(--font-sans); }
 @media (max-width: 600px) {
   .account-required { padding: 22px 16px 18px; margin-top: 0; }
@@ -365,7 +364,6 @@
 .route-error { max-width: 560px; margin: 24px auto; padding: 26px 24px; border: 1px solid var(--border-dark); border-top: 3px solid var(--accent-red); background: var(--bg-card); }
 .route-error__title { font: 900 1.9rem/1.1 var(--font-display); margin: 4px 0 10px; }
 .route-error__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.route-error__actions .study-btn { display: inline-flex; align-items: center; text-decoration: none; }
 
 /* --- First-run card --- */
 .onboarding {
@@ -476,7 +474,8 @@
 .resume-card__btn:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 3px; }
 .complete-modal-btn:hover,
 .complete-toggle-btn:not(.is-done):hover { color: var(--bg-card); }
-a.study-btn { text-decoration: none; }
+/* A link drawn as a button has its label in the middle, like a button. */
+a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 
 /* The heading the router focuses after a route change is a landmark, not a control. */
 [data-route-heading]:focus, #learning-hub-title:focus { outline: none; }

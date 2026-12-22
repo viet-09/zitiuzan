@@ -2,18 +2,18 @@
 // Loads lesson data, wires the header/nav controls, and starts the hash router.
 
 import { setLessons, setTutorContext } from './store.js';
-import { mountPet } from './pet.js?v=81';
+import { mountPet } from './pet.js?v=82';
 import { ifStillHere, initRouter, navigate } from './router.js';
 import { initFuriganaToggle } from './furigana.js';
 import { openAppSettings as openSettings } from './settings-dialog.js';
 import { renderDashboard, renderCurriculum } from './dashboard.js';
 import { lazyRoute } from './route-loader.js';
-import { ensureLessonContent } from './book-content.js?v=81';
+import { ensureLessonContent } from './book-content.js?v=82';
 import { accountRoute, mountPreviewBar } from './auth-gate.js';
 import { clearExamSession, isSessionResumable, readExamSession, setExamSessionOwner } from './exam-session.js';
 import { installStudyFeatures } from './feature-runtime.js';
 import { installAppHealth } from './app-health.js';
-import { paintBell } from './release-notes.js';
+import { FEEDBACK_WAITING_KEY, paintBell } from './release-notes.js';
 import { installLearningFeatures } from './learning-features.js';
 import {
     markProfilePromptSeen,
@@ -30,7 +30,7 @@ import { currentStreakView, installStreakRefresh } from './streak-view.js';
 import { STREAK_UPDATED_EVENT } from './streak.js';
 import { REVIEW_RECORDED_EVENT, learningState } from './learning-state.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
-import { mountAppViewportFit } from './viewport-fit.js?v=81';
+import { mountAppViewportFit } from './viewport-fit.js?v=82';
 import { installStudyStateSync, redrawIfIdle } from './study-state-sync.js';
 
 // Routes past the first screen load their code on first visit (js/route-loader.js);
@@ -109,12 +109,14 @@ function wireSettingsButton() {
     });
 }
 
-function wireNoticesButton() {
-    const btn = document.getElementById('btn-notices');
-    if (!btn) return;
-    paintBell(btn);
-    btn.addEventListener('click', () => {
-        import('./notices.js').then(ifStillHere(({ openNotices }) => openNotices({ trigger: btn })))
+/** The masthead bell, and "Báo câu này" under an explanation (js/answer-explanation.js). */
+function wireNotices() {
+    paintBell();
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest?.('#btn-notices, [data-report]');
+        if (!trigger) return;
+        const report = trigger.dataset.report ? `Câu ${trigger.dataset.report}: đề hoặc đáp án có vẻ sai.` : '';
+        import('./notices.js').then(ifStillHere(({ openNotices }) => openNotices({ trigger, report })))
             .catch((error) => console.warn('[notices] could not open:', error?.message || error));
     });
 }
@@ -219,7 +221,7 @@ async function bootstrap() {
     setCurrentDate();
     initFuriganaToggle();
     wireSettingsButton();
-    wireNoticesButton();
+    wireNotices();
     wireBottomNav();
     wireAccountButton();
     wirePetWidget();
@@ -252,6 +254,9 @@ async function bootstrap() {
             if (switched || (location.hash === '#/exam' && isSessionResumable(readExamSession())
                 && document.querySelector('.exam-picker-head'))) navigate(location.hash || '#/');
             markProfilePromptSeen();
+            if (Number(localStorage.getItem(FEEDBACK_WAITING_KEY)) > 0) {
+                import('./notices.js').then(({ checkReplies }) => checkReplies(), () => { /* offline: asked at the next start */ });
+            }
         } else {
             setExamSessionOwner('');
             // Preview resumed at boot needs no gate (openSignInGate would show the save nudge).

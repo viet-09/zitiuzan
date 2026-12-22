@@ -3,6 +3,7 @@
 // deterministic knowledge/evidence summary, then an explicit fallback. It never
 // calls AI, changes grading, or writes learning state.
 import { renderFurigana } from './furigana.js';
+import { escapeHtml } from './html.js';
 
 const clean = (value) => String(value ?? '').trim();
 const plain = (value) => clean(value).replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1');
@@ -58,6 +59,10 @@ function evidenceHtml(evidence) {
     : quote;
 }
 
+/** Opens the feedback form (js/notices.js) with this question's id in it: a review key, "k1d2:q3" or "exam:N2-…". */
+export const reportLinkMarkup = (questionId) => (questionId
+  ? `<button type="button" class="learn-link" data-report="${escapeHtml(questionId)}">Báo câu này</button>` : '');
+
 /** Markup for the explanation only; callers keep their existing verdict and CTA. */
 export function renderAnswerExplanation(input = {}) {
   const model = buildAnswerExplanation(input);
@@ -72,6 +77,7 @@ export function renderAnswerExplanation(input = {}) {
     <p class="answer-explanation__why">${renderFurigana(model.whyCorrect)}</p>
     ${wrong}
     ${evidenceHtml(model.evidence)}
+    ${reportLinkMarkup(input.questionId)}
   </div>`;
 }
 

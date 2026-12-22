@@ -11,7 +11,7 @@ import { showSignInPrompt } from './auth-gate.js';
 import { escapeHtml } from './html.js';
 import { dayKey, shortDate } from './local-days.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { RELEASES, markReleasesSeen, paintBell } from './release-notes.js';
+import { FEEDBACK_WAITING_KEY, RELEASES, markReleasesSeen, paintBell } from './release-notes.js';
 import { getClient, storedSessionUser } from './supabase.js';
 
 const STATUS_LABELS = { new: 'Đã nhận', fixed: 'Đã sửa', wontfix: 'Không sửa' };
@@ -80,15 +80,32 @@ const itemMarkup = ({ message, status, reply, created_at: sentAt }) => `
     <p class="feedback-item__answer"><strong>${STATUS_LABELS[status] || STATUS_LABELS.new}</strong> · gửi ngày ${shortDate(dayKey(new Date(sentAt)))}${reply ? ` · ${escapeHtml(reply)}` : ''}</p>
   </li>`;
 
-/** The learner's own messages and their answers; the section stays away when there are none to read. */
-async function showMine(overlay) {
+async function readMine() {
+  const client = await getClient();
+  const { data, error } = await client.from('app_feedback').select('id, message, status, reply, created_at').order('id', { ascending: false }).limit(10);
+  if (error) throw error;
+  return data;
+}
+
+const countWaiting = (rows) => rows.filter(({ status }) => status === 'new').length;
+
+/** Lights the bell when a message that was waiting has been answered. js/app.js asks once, as the app starts. */
+export async function checkReplies() {
   try {
-    const client = await getClient();
-    const { data, error } = await client.from('app_feedback').select('id, message, status, reply, created_at').order('id', { ascending: false }).limit(10);
-    if (error) throw error;
-    if (!data.length) return;
-    const section = overlay.querySelector('[data-feedback-mine]');
-    section.querySelector('ul').innerHTML = data.map(itemMarkup).join('');
+    if (countWaiting(await readMine()) < Number(localStorage.getItem(FEEDBACK_WAITING_KEY))) paintBell({ replied: true });
+  } catch (error) {
+    console.warn('[feedback] could not look for answers:', error?.message || error);
+  }
+}
+
+/** The learner's own messages and their answers; the section stays away when there are none to read. */
+async function showMine() {
+  try {
+    const rows = await readMine();
+    localStorage.setItem(FEEDBACK_WAITING_KEY, String(countWaiting(rows)));
+    const section = active?.overlay.querySelector('[data-feedback-mine]');
+    if (!section || !rows.length) return;
+    section.querySelector('ul').innerHTML = rows.map(itemMarkup).join('');
     section.hidden = false;
   } catch (error) {
     console.warn('[feedback] could not read the answers:', error?.message || error);
@@ -135,9 +152,8 @@ async function sendMessage(box, error) {
   }
   keepDraft('');
   setStatus('Đã gửi, cảm ơn bạn! Trả lời sẽ hiện ở mục "Góp ý của bạn".');
-  if (!active) return;
-  active.overlay.querySelector('textarea').value = '';
-  void showMine(active.overlay);
+  if (active) active.overlay.querySelector('textarea').value = '';
+  void showMine();
 }
 
 function closeNotices({ restoreFocus = true } = {}) {
@@ -148,7 +164,7 @@ function closeNotices({ restoreFocus = true } = {}) {
   overlay.remove();
 }
 
-/** Open "Thông báo". With `report` (from the error toast) the form is ready to send and has the focus. */
+/** Open "Thông báo". With `report` (the error toast, "Báo câu này") the form is ready to send and has the focus. */
 export function openNotices({ trigger = null, report = '' } = {}) {
   if (active) return;
   const signedIn = Boolean(storedSessionUser());
@@ -187,9 +203,10 @@ export function openNotices({ trigger = null, report = '' } = {}) {
   const box = overlay.querySelector('textarea');
   active = { overlay, dialog: activateModalDialog(overlay, { trigger, initialFocus: report ? box : null, onEscape: () => closeNotices() }) };
   if (signedIn) {
-    box.value = readDraft() || report;
+    const draft = readDraft();
+    box.value = draft.includes(report) ? draft : `${draft}\n${report}`.trim();
     setStatus('');
-    void showMine(overlay);
+    void showMine();
   }
   markReleasesSeen();
   paintBell();

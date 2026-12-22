@@ -25,7 +25,7 @@ import { attemptEstimate, estimateFromScore, isEstimate, mondaiType } from './ex
 import { invokeExamFn, optionButtons, partBodyHtml, verdictHtml } from './exam-question.js';
 import { renderResults, renderLikelihood } from './exam-results.js';
 import { renderExamProgress } from './exam-chart.js';
-import { buildExamReviewItems } from './exam-review-items.js';
+import { buildExamReviewItems, examReviewKey } from './exam-review-items.js';
 import {
   cleanSittingId,
   toSessionSnapshot,
@@ -1012,6 +1012,7 @@ function practiceCheckHtml(key, selected, options) {
       chosenAnswer: options[selected] || '',
       explanation: check.e || '',
       whyChosenWrong: check.n ? `Ghi chú: ${check.n}` : '',
+      questionId: examReviewKey(state.level, state.sitting, key),
     });
     return verdictHtml({ isCorrect: check.c, correctIndex: check.i, options, extra: explanation });
   }

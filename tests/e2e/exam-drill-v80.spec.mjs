@@ -74,6 +74,7 @@ test('from the exam page to a set: marked at once, recorded once, then the next 
   await expect(option(page, 2, 0)).toHaveClass(/is-correct/);
   await expect(option(page, 2, 1)).toBeDisabled();
   await expect(page.locator('.quiz-question').nth(1).getByRole('button', { name: /Hỏi gia sư/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Báo câu này' })).toHaveAttribute('data-report', 'exam:N2-2012-12:vocab_grammar:問題1:2');
   await expect(page.locator('[data-drill-end]')).toBeEmpty();
   await option(page, 3, 0).click();
   await expect(page.locator('[data-drill-end]')).toContainText('Hết bộ · đúng 2/3 câu');

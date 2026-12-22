@@ -213,7 +213,6 @@ kbd {
 .notebook__lead { max-width: 640px; margin: 0; color: var(--text-secondary); font: 400 1.02rem/1.6 var(--font-serif); }
 .notebook--empty { padding: clamp(24px, 7vw, 64px) 0; }
 .notebook--empty .notebook__lead { margin-bottom: 8px; }
-.notebook--empty .review-result__actions a { display: inline-flex; align-items: center; text-decoration: none; }
 .notebook__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-bottom: 1px solid var(--border-dark); }
 .notebook__stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 8px; padding: 16px 16px 14px 0; }
 .notebook__stats > div + div { padding-left: 16px; border-left: 1px solid var(--border-color); }
@@ -245,6 +244,7 @@ kbd {
 .nb-lesson__place { margin: 0 0 4px; color: var(--text-muted); font: 700 .66rem/1.2 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; }
 .nb-lesson__title { margin: 0; font: 900 clamp(1.15rem, 3vw, 1.45rem)/1.25 var(--font-jp); }
 .nb-lesson__title rt { font-size: .48em; }
+.nb-lesson__title:not([lang]) { font-family: var(--font-display); }
 .nb-lesson__actions { display: flex; gap: 6px; }
 .nb-list { margin: 0; padding: 0; list-style: none; }
 .nb-item { padding: 14px 0 14px 14px; border-bottom: 1px solid var(--border-color); border-left: 3px solid transparent; overflow-wrap: anywhere; }
@@ -285,9 +285,8 @@ kbd {
 .notebook-card__counts { margin: 6px 0 12px; color: var(--text-muted); font: 500 .85rem/1.5 var(--font-sans); }
 .notebook-card__counts strong { color: var(--text-primary); font: 900 1.25rem/1 var(--font-display); }
 .notebook-card__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.notebook-card__actions a { display: inline-flex; align-items: center; text-decoration: none; }
 .plan-band__links { display: flex; flex-wrap: wrap; gap: 8px; }
-.plan-band__links .study-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.plan-band__links .study-btn { gap: 6px; }
 .plan-band__count {
   display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; padding: 0 .35em; border-radius: 999px;
   background: var(--accent-red); color: var(--on-accent); font: 700 .7rem/1 var(--font-sans); letter-spacing: 0;
@@ -1361,6 +1360,7 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 .gq-tutor,
 .kq-tutor { margin: 8px 0 0; }
 .tutor-link { min-height: 44px; }
+.tutor-link + .learn-link { margin-left: 14px; }
 @media (prefers-reduced-motion: reduce) {
   .tutor-context-chip summary::after { transition: none; }
 }

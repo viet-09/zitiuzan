@@ -73,7 +73,7 @@ test('a tap during sign-in opens it: the address turning from nothing into #/ is
 test('feedback is sent with what helps to find the fault, and shows up in the list', async ({ page }) => {
   const table = await open(page, 'account', '/#/lesson/k1d1');
   await bell(page).click();
-  await expect(dialog(page).getByText('Góp ý của bạn')).toBeHidden(); // nothing sent yet
+  await expect(dialog(page).locator('#notices-mine')).toBeHidden(); // nothing sent yet
   // Nothing written: nothing goes out.
   await send(page).click();
   await box(page).fill('   ');

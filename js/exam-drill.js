@@ -10,6 +10,7 @@ import { buildExamReviewItems, examReviewKey } from './exam-review-items.js';
 import { EXAM_DRILL_STORAGE_KEY, readExamDrills } from './study-state-sync.js';
 import { STORAGE_CLEARED_EVENT, announceStudyStateChange } from './account-storage.js';
 import { focusFromExamRow, installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
+import { reportLinkMarkup } from './answer-explanation.js';
 import { readExamSession } from './exam-session.js';
 import { learningState } from './learning-state.js';
 import { activityLog } from './activity-log.js';
@@ -103,7 +104,7 @@ function questionCard(question) {
   else if (check) {
     foot = verdictHtml({
       isCorrect: check.is_correct, correctIndex: check.correct_index, options: question.options,
-      extra: check.is_correct ? '' : tutorLinkMarkup({ focus: focusFromExamRow(rowOf(question, answer), question, `Đề ${set.sitting} ${set.part.part} · câu ${question.number}`), origin: 'exam' }),
+      extra: check.is_correct ? '' : tutorLinkMarkup({ focus: focusFromExamRow(rowOf(question, answer), question, `Đề ${set.sitting} ${set.part.part} · câu ${question.number}`), origin: 'exam' }) + reportLinkMarkup(examReviewKey(LEVEL, set.sitting, key)),
     });
   }
   return `

@@ -34,7 +34,7 @@ Kỹ thuật: HTML/CSS/JavaScript ES modules thuần, **không có bước build
 - Tiến độ, lịch ôn, Sổ lỗi sai, cài đặt, thời gian học và kết quả nghe chép đồng bộ theo tài khoản giữa các máy; mất mạng vẫn học được và tự đồng bộ khi có mạng.
 - Kế hoạch, thống kê, mục tiêu ngày, mức sẵn sàng và báo cáo tuần tính theo **ngày lịch của máy** (học lúc 23:00 Chủ Nhật ở Việt Nam vẫn thuộc tuần đó); riêng chuỗi ngày học do máy chủ tính theo giờ Tokyo.
 - Lần đầu dùng có 3 bước làm quen (ngày thi, số phút mỗi ngày, kiểm tra đầu vào). Chế độ "Xem thử" không lưu gì.
-- **Chuông thông báo** ở đầu trang: bản mới có gì (chấm đỏ khi chưa xem), form gửi lỗi hoặc góp ý, và kết quả từng góp ý (Đã nhận / Đã sửa / Không sửa, kèm câu trả lời). Người vận hành đọc và trả lời bằng `npm run feedback`.
+- **Chuông thông báo** ở đầu trang: bản mới có gì, form gửi lỗi hoặc góp ý, và kết quả từng góp ý (Đã nhận / Đã sửa / Không sửa, kèm câu trả lời). Chấm đỏ khi có bản mới hoặc có trả lời mới. Dưới lời giải của mỗi câu làm sai có "Báo câu này": mở form với mã câu ghi sẵn. Người vận hành đọc và trả lời bằng `npm run feedback`.
 
 Các đợt thay đổi phía máy chủ theo từng bản: `docs/OPERATIONS.md`.
 

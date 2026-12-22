@@ -11,7 +11,7 @@ import {
   parseQuestionId, passLikelihood, rowAnswered, weakMondai,
 } from './exam-score.js';
 import { renderExamProgress } from './exam-chart.js';
-import { findExamQuestion } from './exam-review-items.js';
+import { examReviewKey, findExamQuestion } from './exam-review-items.js';
 import { isRetentionEvidence } from './learning-engine.js';
 import { recallNow } from './fsrs.js';
 import { focusFromExamRow, installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
@@ -160,7 +160,7 @@ function wrongItem(row, content, flagged = false) {
       ${options ? `${options}<p class="exam-answer-legend">✓ đáp án đúng · ✗ bạn chọn</p>` : `
       <div class="correction-original">Bạn chọn: <span lang="ja">${esc(row.user_answer)}</span></div>
       ${row.correct_answer ? `<div class="correction-fixed">Đáp án đúng: <span lang="ja">${esc(row.correct_answer)}</span></div>` : ''}`}
-      ${renderAnswerExplanation({ isCorrect: false, correctAnswer: row.correct_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '' })}
+      ${renderAnswerExplanation({ isCorrect: false, correctAnswer: row.correct_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '' })}
       <p class="exam-review-tutor">${tutorLinkMarkup({ focus: focusFromExamRow(row, found?.question || null, where), origin: 'exam' })}</p>
     </article>`;
 }

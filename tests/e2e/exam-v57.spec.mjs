@@ -326,6 +326,7 @@ test.describe('results', () => {
     await expect(wrong.first()).toContainText('新しい規則を覚える');
     await expect(wrong.first().locator('li.is-correct')).toContainText('きそく');
     await expect(wrong.first().locator('li.is-incorrect')).toContainText('ぎそく');
+    await expect(wrong.first().getByRole('button', { name: 'Báo câu này' })).toHaveAttribute('data-report', /^exam:N2-\d{4}-\d\d:vocab_grammar:問題1:\d+$/);
     // Blanks: listed, never with a key.
     const blank = page.locator('.exam-blank');
     await blank.locator('summary').click();
