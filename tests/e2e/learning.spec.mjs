@@ -332,7 +332,7 @@ test('preview: the study tools work for the visit and keep nothing', async ({ pa
   const wrongIndex = await first.evaluate((el) => (Number(el.dataset.correctIdx) === 0 ? 1 : 0));
   await first.locator('.quiz-option').nth(wrongIndex).click();
   await page.keyboard.press('Control+k');
-  await page.getByRole('combobox').fill('kissaten');
+  await page.locator('[data-learn-search-input]').fill('kissaten');
   await expect(page.locator('.learn-result').first()).toContainText('喫茶店');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/lesson\/k1d2$/);
@@ -390,7 +390,7 @@ test.describe('offline', () => {
     await page.evaluate(() => { location.hash = '#/mistakes'; });
     await expect(page.locator('.nb-item')).toHaveCount(1);
     await page.keyboard.press('Control+k');
-    await page.getByRole('combobox').fill('kinshi');
+    await page.locator('[data-learn-search-input]').fill('kinshi');
     await expect(page.locator('.learn-result').first()).toContainText('禁止');
     await page.keyboard.press('Escape');
 
@@ -406,7 +406,7 @@ test.describe('offline', () => {
       await page.keyboard.press('Enter');
       await page.locator('[data-nb-exit]').click();
       await page.keyboard.press('Control+k');
-      await page.getByRole('combobox').fill('喫茶');
+      await page.locator('[data-learn-search-input]').fill('喫茶');
       await expect(page.locator('.learn-result').first()).toContainText('喫茶店');
       await expect(page.locator('[data-learn-search-status]')).not.toContainText('Chưa tải được');
       await page.keyboard.press('Escape');
