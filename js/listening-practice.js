@@ -6,7 +6,7 @@
 //     marks what was misheard, left out or added. Records stay per account on this device
 //     (js/dictation.js). A line can be revealed first, but then the attempt is not counted.
 //   · Lời thoại: the transcript, all at once or line by line, every word tappable for its
-//     reading and a look-up (js/transcript-tools.js), each line with "Nghe khó" → Sổ lỗi sai.
+//     reading and what the book says (js/word-lookup.js), each line with "Nghe khó" → Sổ lỗi sai.
 //   · Nhại theo (shadowing): record and compare, on this device only (js/shadowing.js, loaded
 //     when first opened).
 // It also runs the optional 3-minute "Nghe chép" step of the daily session.
@@ -17,9 +17,10 @@ import {
 } from './dictation.js';
 import { minedMessage, minedStore } from './mined-store.js';
 import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
-import { lineMarkup, markKeyFor, popoverMarkup } from './transcript-tools.js';
+import { lineMarkup, markKeyFor } from './transcript-tools.js';
+import { wordPopover } from './word-lookup.js';
 import { getBookContent, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=86';
+import { ensureLessonContent } from './book-content.js?v=87';
 import { renderFurigana } from './furigana.js';
 import { getCurrentRoute, ROUTE_CHANGED_EVENT } from './router.js';
 import { renderAudioTrack } from './quiz-items.js';
@@ -388,11 +389,11 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
     const same = popover?.trigger === button;
     closePopover({ restore: false });
     if (same) return;
-    const wrap = document.createElement('div');
-    wrap.innerHTML = popoverMarkup({
-      word: button.dataset.lpWord, reading: button.dataset.lpReading, explain: getCurrentRoute().name === 'lesson', id: `${name}-pop`,
+    const { text } = lines.find((line) => line.id === button.closest('[data-lp-line-id]').dataset.lpLineId);
+    const element = wordPopover({
+      markup: text, position: [...button.closest('.lp-line__text').querySelectorAll('ruby')].indexOf(button.querySelector('ruby')),
+      word: button.dataset.lpWord, reading: button.dataset.lpReading, sentence: text, explain: getCurrentRoute().name === 'lesson', id: `${name}-pop`,
     });
-    const element = wrap.firstElementChild;
     button.closest('.lp-line__body').append(element);
     button.setAttribute('aria-expanded', 'true');
     popover = { element, trigger: button };
@@ -411,11 +412,6 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
       const trigger = popover?.trigger;
       closePopover({ restore: false });
       void openQuickSearch({ trigger, query: lookup.dataset.lpLookup });
-      return undefined;
-    }
-    // The lesson page opens its own word popup for this one; this popover steps aside.
-    if (target.closest('[data-lp-pop] [data-action="explain-word"]')) {
-      queueMicrotask(() => closePopover({ restore: false }));
       return undefined;
     }
     if (popover && !target.closest('[data-lp-pop]')) closePopover({ restore: false });
@@ -445,11 +441,11 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
       const lineId = mine.dataset.lpMine || popover?.trigger?.closest('[data-lp-line-id]')?.dataset.lpLineId;
       const line = lines.find((entry) => entry.id === lineId);
       if (!line) return undefined;
-      const word = mine.hasAttribute('data-lp-mine-word') ? popover?.trigger : null;
+      const word = mine.hasAttribute('data-lp-mine-word') ? mine.dataset : null;
       const bounds = estimateBounds(line, audio?.duration, { timing: trackTiming(track) });
       const { status } = minedStore.add({
-        kind: word ? 'word' : 'sentence', text: line.text, word: word?.dataset.lpWord || '',
-        reading: word?.dataset.lpReading || '', lessonId, categoryId: 'listening', track,
+        kind: word ? 'word' : 'sentence', text: line.text, word: word?.word, reading: word?.reading, meaning: word?.meaning,
+        lessonId, categoryId: 'listening', track,
         lineId: line.id, bounds: bounds ? [bounds.a, bounds.b] : null,
       });
       announce(minedMessage(status));

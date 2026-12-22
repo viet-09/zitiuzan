@@ -6,6 +6,11 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 87, date: '2026-12-23', notes: [
+    'Trong bài học, chạm một từ có Hán tự để xem ngay cách đọc và nghĩa trong sách, không cần AI. Lưu được từ kèm cả câu chứa nó.',
+    'Chạm chỗ khác trong câu vẫn dịch cả câu, giờ kèm danh sách từ trong câu mà sách có dạy.',
+    'Lời thoại bài nghe cũng hiện nghĩa khi chạm vào từ.',
+  ] },
   { v: 86, date: '2026-12-23', notes: [
     'Cả Sổ lỗi sai theo tài khoản sang máy khác, không còn chỉ 400 câu mới nhất.',
     'Số mục ôn mỗi ngày tính chung cho mọi máy: ôn trên điện thoại rồi thì máy tính chỉ giao phần còn lại.',

@@ -35,13 +35,13 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=86';
-import { openKanjiSheet } from './kanji-sheet.js?v=86';
-import { announceLessonCompleted } from './pet.js?v=86';
+import { openKanjiWritingPad } from './kanji-writing.js?v=87';
+import { openKanjiSheet } from './kanji-sheet.js?v=87';
+import { announceLessonCompleted } from './pet.js?v=87';
 import { currentStreakView } from './streak-view.js';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=86';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=87';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 import { speakButton, spokenWord, stopSpeech } from './speech.js';
 import { escapeHtml } from './html.js';
@@ -82,7 +82,7 @@ function wordButton(word, reading = '', label = null) {
 // `mark` may decorate the rendered text (never the attributes around it).
 function renderJapaneseLine(text, className = 'jp-sentence', { tts = true, mark = (html) => html } = {}) {
   const ttsMarkup = tts ? ttsButton(text) : '';
-  return `<div class="${className}" lang="ja"><button type="button" class="jp-text explain-word-btn" data-action="explain-sentence" data-jp="${escapeHtml(text || '')}" aria-label="Dịch câu này sang tiếng Việt">${mark(renderFurigana(text || ''))}</button>${ttsMarkup}</div>`;
+  return `<div class="${className}" lang="ja"><button type="button" class="jp-text explain-word-btn" data-action="explain-sentence" data-jp="${escapeHtml(text || '')}" aria-describedby="jp-line-help">${mark(renderFurigana(text || ''))}</button>${ttsMarkup}</div>`;
 }
 
 function answerIndex(question) {
@@ -573,6 +573,7 @@ function pageHtml(found, lessonId, content) {
         <button type="button" data-action="ask-tutor">Gia sư</button>
         <span class="lesson-local-progress"><strong data-lesson-progress-text>0/0 câu</strong><progress max="1" value="0" data-lesson-progress aria-label="Tiến độ câu luyện tập"></progress></span>
       </nav>
+      <p class="${category?.id === 'reading' ? 'readiness-evidence' : 'sr-only'}" id="jp-line-help">Chạm một từ có Hán tự để xem cách đọc và nghĩa. Chạm chỗ khác trong câu để dịch cả câu.</p>
       <div class="lesson-body" id="lesson-content">${renderBookContent(category?.id, content, lessonId)}</div>
       <section class="lesson-recall" data-lesson-recall id="lesson-recall" hidden></section>
       <section class="quiz-block lesson-revision" id="lesson-revision" data-lesson-revision aria-labelledby="lesson-revision-heading">
@@ -755,6 +756,7 @@ export function renderLesson(root, id) {
   let bookViewerDialog = null;
   let writingPad = null;
   let kanjiSheet = null;
+  let wordPanel = null; // js/word-lookup.js
   let recallQueue = [];
   let recallIndex = 0;
   let recallRevealed = false;
@@ -934,8 +936,8 @@ export function renderLesson(root, id) {
     if (!word) return;
     const found = findLesson(id);
     const lessonTitle = plainJapanese(getBookContent(id)?.title || found?.lesson?.title || '');
-    const context = button.closest('.kanji-item, .vocab-item, .example-box, .quiz-question, .transcript-line')
-      ?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 320) || '';
+    const context = (plainJapanese(button.dataset.context) || button.closest('.kanji-item, .vocab-item, .example-box, .quiz-question, .transcript-line')
+      ?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 320);
     return showExplanationPopup({
       trigger: button,
       titleHtml: `${escapeHtml(word)}${reading ? `（${escapeHtml(reading)}）` : ''}`,
@@ -956,7 +958,7 @@ export function renderLesson(root, id) {
     if (!jp) return;
     const found = findLesson(id);
     const lessonTitle = plainJapanese(getBookContent(id)?.title || found?.lesson?.title || '');
-    return showExplanationPopup({
+    void showExplanationPopup({
       trigger: button,
       titleHtml: 'Dịch sang tiếng Việt',
       cacheKey: `${id}|sentence|${jp}`,
@@ -967,6 +969,20 @@ export function renderLesson(root, id) {
         user: `Người học vừa bấm vào câu tiếng Nhật sau trong bài "${lessonTitle}": "${jp}". Hãy dịch câu này sang tiếng Việt, và nếu có điểm ngữ pháp hoặc từ vựng đáng chú ý thì giải thích thật ngắn gọn.`,
       }),
     });
+    void addWordsTo(popup, button.dataset.jp);
+  };
+
+  // What the book says about the words of the sentence: at once, offline too, and by keyboard,
+  // which cannot reach a single word of a line.
+  const addWordsTo = async (dialog, markup) => {
+    try {
+      const { entriesIn, entryMeaning } = await import('./word-lookup.js');
+      const entries = await entriesIn(markup);
+      if (!entries.length) return;
+      dialog.querySelector('.word-popup').insertAdjacentHTML('beforeend', `
+        <h3 class="word-popup-words">Từ trong câu có trong sách</h3>
+        <ul class="nb-clinic-list">${entries.map((entry) => `<li><span lang="ja">${escapeHtml(entry.jp)}（${escapeHtml(entry.reading)}）</span> ${escapeHtml(entryMeaning(entry))}</li>`).join('')}</ul>`);
+    } catch { /* the book's data did not load: the translation stands by itself */ }
   };
 
   const onClick = async (event) => {
@@ -976,6 +992,8 @@ export function renderLesson(root, id) {
       else image.requestFullscreen?.();
       return;
     }
+    // The tap that leaves an open word panel only closes it: it asks for no translation.
+    const left = !event.target.closest('[data-lp-pop]') && wordPanel?.close();
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const action = button.dataset.action;
@@ -1044,7 +1062,15 @@ export function renderLesson(root, id) {
         char: button.dataset.word || '', trigger: button, onExplain: () => openExplanation(button),
       })));
     }
-    else if (action === 'explain-sentence') openSentenceExplanation(button);
+    else if (action === 'explain-sentence') {
+      const word = event.target.closest('ruby');
+      if (!word && !left) openSentenceExplanation(button);
+      else if (word && !(left && wordPanel.ruby === word)) {
+        const { openWordPanel } = await import('./word-lookup.js');
+        wordPanel?.close(); // a second tap while the module was loading
+        if (word.isConnected) wordPanel = openWordPanel(word, { lessonId: id, categoryId: findLesson(id)?.category?.id });
+      }
+    }
     else if (action === 'practice-kanji') {
       writingPad?.close?.();
       writingPad = openKanjiWritingPad({ character: button.dataset.kanji || '', trigger: button });

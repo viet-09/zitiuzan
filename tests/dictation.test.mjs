@@ -9,7 +9,8 @@ const {
   DICTATION_CAPACITY, DICTATION_STORAGE_KEY, SESSION_LINES, addDictationStep, cleanLine, createDictationStore, dictationLines, doneListeningLessons,
   emptyRecords, estimateBounds, findTrackBlock, lineHash, normalizeRecords, pickSessionLines, recordAttempt, splitSentences, trackSummary,
 } = await import('../js/dictation.js');
-const { lineMarkup, markKeyFor, popoverMarkup, wordRuns } = await import('../js/transcript-tools.js');
+const { lineMarkup, markKeyFor, wordRuns } = await import('../js/transcript-tools.js');
+const { popoverMarkup } = await import('../js/word-lookup.js');
 const { USER_SCOPED_STORAGE_KEYS } = await import('../js/account-storage.js');
 const { parseListeningMarkKey } = await import('../js/mistake-notebook.js');
 const { listeningBlocks } = await import('../js/book-layout.js');

@@ -531,6 +531,16 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; fon
 .lp-pop__reading { grid-column: 1; margin: 0; color: var(--text-secondary); font: 500 .95rem/1.3 var(--font-jp); }
 .lp-pop__close { grid-column: 2; grid-row: 1 / span 2; width: 40px; height: 40px; border: 1px solid var(--border-color); border-radius: 50%; background: none; color: var(--text-primary); font-size: 1.2rem; cursor: pointer; }
 .lp-pop__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.lp-pop__meaning { margin: 0; font: 600 1rem/1.5 var(--font-sans); }
+.lp-pop__hanviet { margin: 4px 0 0; color: var(--text-secondary); font: 500 .86rem/1.6 var(--font-sans); }
+/* v87: over a word tapped in a line of the lesson page, or under it near the top (js/word-lookup.js). */
+.lesson-page { position: relative; }
+.lp-pop--over { position: absolute; z-index: 10; margin: 0; box-shadow: 0 8px 24px rgba(20, 18, 16, .2); }
+.lp-pop--over.is-above { transform: translateY(-100%); }
+.jp-text ruby:hover { background: var(--tint-warm); }
+.jp-text ruby.is-looked-up { color: var(--accent-red); }
+.lesson-page > .readiness-evidence { margin-bottom: 14px; }
+.word-popup-words { margin: 18px 0 6px; font: 700 .86rem/1.4 var(--font-sans); }
 
 /* Nhại theo */
 .lp-sh__lead { margin: 0; color: var(--text-secondary); font: 500 .82rem/1.55 var(--font-sans); }

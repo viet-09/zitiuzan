@@ -289,6 +289,17 @@
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v87 — Chạm một từ trong câu để tra ngay
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V87_SPEC.md`. Chỉ đổi web.
+- **Trong bài học:** chạm một từ có Hán tự thì khung nhỏ ngay trên từ cho biết dạng từ điển, cách đọc, nghĩa trong sách và âm Hán Việt, không gọi AI (`js/word-lookup.js`). Trong khung lưu được từ kèm câu, hoặc nhờ AI giải thích từ và dịch câu. Từ sách không dạy thì nói rõ là không có.
+- Chạm chỗ khác trong câu vẫn dịch cả câu; bản dịch kèm danh sách từ trong câu mà sách có dạy. Bàn phím và trình đọc màn hình dùng đường này, và giờ nghe được chính câu tiếng Nhật thay vì nhãn "Dịch câu này".
+- **Lời thoại bài nghe** dùng chung phần tra nên bấm từ cũng thấy nghĩa.
+- Đo trên dữ liệu sách: 5.533 từ có Hán tự trong 42 bài đọc, 28% có mục riêng (kể cả khi đã chia); câu ví dụ ngữ pháp 31%. Đã đọc hết 318 cặp mà dạng trong câu khác dạng từ điển và sửa các cặp ghép nhầm (繰り返す không phải 返す, 刺される là 刺す).
+- `npm run check` 1.376 test, 1.306 đạt, 0 lỗi, 70 bỏ qua (test CSDL, chạy trong CI); version v87. `npm run test:e2e` 489/489 đạt. Core 2.399.420/2.450.000 (gzip 837.197/900.000), toàn shell 2.909.113/2.950.000.
+- Đã xem ảnh khung tra từ, bản dịch, lời thoại và đầu trang ở 360/390/768/1440 px, sáng và tối.
+- Chưa kiểm chứng: chạm trên điện thoại thật và VoiceOver/TalkBack thật (VoiceOver chạm vào giữa câu nên có thể mở khung của từ ở giữa; trong khung có nút dịch câu).
+- Rollback: revert commit v87 rồi `node scripts/bump-version.mjs`; không đụng dữ liệu.
 ### v86 — Sổ lỗi sai đi trọn theo tài khoản, và các điểm nhỏ còn lại từ lần audit
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V86_SPEC.md`. Đổi web, cơ sở dữ liệu (`20261223120000_notebook_items.sql`) và hai Edge Function (`exam-review`, `exam-review-explain`).

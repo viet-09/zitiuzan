@@ -1,11 +1,10 @@
 // js/transcript-tools.js — reading aids for a listening transcript (the "Lời thoại" view of
 // js/listening-practice.js):
 //   · every word printed with furigana, and every katakana word, is a button: tapping it
-//     shows its reading, a look-up in the book (the quick search) and, on a lesson page,
-//     the existing AI word explanation (js/lesson.js "explain-word");
+//     opens the word popover of js/word-lookup.js;
 //   · the furigana follow the app's own toggle (body.furigana-off), like the rest of the page;
 //   · "Câu này nghe khó" files a line in Sổ lỗi sai as a listening item (js/mistake-notebook.js).
-// Pure string helpers plus one small popover; no state of its own.
+// Pure string helpers; no state of its own.
 
 import { renderFurigana } from './furigana.js';
 import { toHiragana } from './search-index.js';
@@ -53,25 +52,4 @@ export function lineMarkup(markup) {
 /** The Sổ lỗi sai key of one dictation line (js/dictation.js) of a track. */
 export function markKeyFor(lessonId, track, line) {
   return listeningMarkKey({ lessonId, track, line: line.id, hash: lineHash(line.text) });
-}
-
-/**
- * The word popover's markup. `explain` adds the lesson page's AI explanation button (it
- * carries the lesson's own data-action, so js/lesson.js opens its word popup).
- */
-export function popoverMarkup({ word, reading, explain = false, id = 'lp-pop' }) {
-  const showReading = reading && reading !== toHiragana(word);
-  return `
-    <div class="lp-pop" role="dialog" aria-labelledby="${id}-word" id="${id}" data-lp-pop>
-      <div class="lp-pop__head">
-        <p class="lp-pop__word" id="${id}-word" lang="ja">${escapeHtml(word)}</p>
-        ${showReading ? `<p class="lp-pop__reading" lang="ja">${escapeHtml(reading)}</p>` : ''}
-        <button type="button" class="lp-pop__close" data-lp-pop-close aria-label="Đóng"><span aria-hidden="true">×</span></button>
-      </div>
-      <div class="lp-pop__actions">
-        <button type="button" class="study-btn" data-lp-lookup="${escapeHtml(word)}">Tra trong sách</button>
-        <button type="button" class="study-btn" data-lp-mine-word>Lưu từ này</button>
-        ${explain ? `<button type="button" class="study-btn" data-action="explain-word" data-word="${escapeHtml(word)}" data-reading="${escapeHtml(showReading ? reading : '')}">Giải thích (AI)</button>` : ''}
-      </div>
-    </div>`;
 }

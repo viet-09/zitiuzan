@@ -14,12 +14,13 @@ Kỹ thuật: HTML/CSS/JavaScript ES modules thuần, **không có bước build
 - **Sổ lỗi sai**: gom mọi câu sai (bài học, phiên học, thẻ nhớ, thi thử), "Luyện đến khi thuộc", đánh dấu câu khó. Câu sai hiện giải thích sẵn/bằng chứng nếu dữ liệu có; chưa có thì báo rõ và mời hỏi gia sư, AI không tự chạy.
 - **Câu đã lưu**: "Lưu câu" trong bài đọc và lời thoại bài nghe giữ lại câu kèm ngữ cảnh; ôn trong Sổ lỗi sai theo lịch riêng, không đổi lịch ôn giáo trình.
 - **Tra cứu nhanh** (Ctrl/⌘+K): Hán tự, từ vựng, mẫu ngữ pháp; gõ kanji, kana, romaji, âm Hán Việt hoặc nghĩa tiếng Việt.
+- **Tra từ trong câu**: chạm một từ có Hán tự trong câu tiếng Nhật của bài học để xem dạng từ điển, cách đọc, nghĩa trong sách và âm Hán Việt, không gọi AI. Chạm chỗ khác trong câu thì AI dịch cả câu.
 
 **Luyện từng kỹ năng**
 - **Hán tự** (`#/kanji`): thẻ chi tiết cho 683 chữ (thứ tự nét có hoạt hình, âm Hán Việt, On/Kun, mọi từ trong sách dùng chữ đó), chữ dễ nhầm, gõ/chọn cách đọc, chọn chữ cho từ theo vòng 10 câu, bảng luyện viết 3 chế độ.
 - **Ngữ pháp** (`#/grammar`): 並べ替え ★, điền chỗ trống, cách nối (接続), thẻ so sánh các mẫu dễ nhầm.
 - **Từ vựng** (`#/vocab`): nghe → nghĩa, nghĩa → gõ từ (kana, romaji hay kanji), từ → nghĩa, chọn cách đọc kiểu 問題1, điền từ vào câu.
-- **Nghe** (dưới mỗi bài nghe): Nghe chép chấm kiểu tiếng Nhật (kana/kanji, số, ー), lời thoại có tra từ, nhại theo (shadowing) — bản thu chỉ nằm trên máy.
+- **Nghe** (dưới mỗi bài nghe): Nghe chép chấm kiểu tiếng Nhật (kana/kanji, số, ー), lời thoại chạm từ để xem nghĩa, nhại theo (shadowing) — bản thu chỉ nằm trên máy.
 
 **Thi thử và tiến bộ**
 - **Thi thử** (`#/exam`): chế độ Thi thật (giờ như đề thật, nghe một lần) và Luyện (dừng, nghe lại, xem đáp án từng câu). Điểm ước tính kiểu JLPT (0–60 mỗi phần, tổng 180, đỗ khi ≥ 90 và không phần nào dưới 19) do máy chủ tính; kết quả theo từng dạng 問題 (ở Thi thật có cả thời gian mỗi câu so với nhịp nên giữ), "Ôn lại các câu sai", biểu đồ điểm và dự đoán đỗ thận trọng.
