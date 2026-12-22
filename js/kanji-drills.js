@@ -9,7 +9,7 @@
 
 import { getProgressMap, findLesson } from './store.js';
 import { learningState } from './learning-state.js';
-import { navigate } from './router.js';
+import { ifStillHere, navigate } from './router.js';
 import { formatHanViet } from './kanji-hanviet.js';
 import { splitKanjiReadings } from './kanji-readings.js';
 import {
@@ -241,7 +241,7 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
   const onClick = (event) => {
     const kanji = event.target.closest('[data-kq-kanji]');
     if (kanji) {
-      void import('./kanji-detail.js').then((module) => module.openKanjiDetail({ char: kanji.dataset.kqKanji, trigger: kanji }));
+      void import('./kanji-detail.js').then(ifStillHere((module) => module.openKanjiDetail({ char: kanji.dataset.kqKanji, trigger: kanji })));
       return;
     }
     if (event.target.closest('[data-kq-exit]')) {
@@ -461,7 +461,7 @@ export function renderKanjiDrills(root, mode = '', focusParam = '') {
     const target = event.target;
     const kanji = target.closest('[data-kq-kanji]');
     if (kanji) {
-      void import('./kanji-detail.js').then((module) => module.openKanjiDetail({ char: kanji.dataset.kqKanji, trigger: kanji }));
+      void import('./kanji-detail.js').then(ifStillHere((module) => module.openKanjiDetail({ char: kanji.dataset.kqKanji, trigger: kanji })));
       return;
     }
     const startMode = target.closest('[data-kq-mode-start]')?.dataset.kqModeStart;

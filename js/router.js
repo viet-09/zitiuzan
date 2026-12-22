@@ -228,6 +228,15 @@ export function isRouteActive(name, param = null, epoch = null) {
 }
 
 /**
+ * For what a tap opens once its code has loaded: `fn` runs only if the learner is still on the
+ * page they tapped on. Call it in the tap, around what `.then()` gets.
+ */
+export function ifStillHere(fn) {
+  const { hash } = location;
+  return (value) => (location.hash === hash ? fn(value) : null);
+}
+
+/**
  * Navigate to a hash route, e.g. navigate('#/lesson/g1d1').
  * @param {string} hash
  */

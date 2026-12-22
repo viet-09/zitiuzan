@@ -101,6 +101,8 @@ test('tapping "Nói" again while the browser asks for the microphone leaves none
   await page.locator('.voice-topic-btn').first().click();
   await expect(page.locator('.chat-msg.model')).toContainText('返事1です。');
   const record = page.locator('#voice-record-btn');
+  // The companion's place is right over this button: the chat pages do without it.
+  await expect(page.locator('[data-pet-direct-interaction]')).toBeHidden();
   await record.click();
   await record.click();
   await page.evaluate(() => window.allow.forEach((allow) => allow()));

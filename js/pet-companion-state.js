@@ -254,7 +254,8 @@ export const PET_TRAVEL = Object.freeze({
 
 /**
  * Pick the next stroll target anywhere in the travel area, plus the facing and
- * travel time that go with it.
+ * travel time that go with it. `isBlocked(spot)` rules a spot out; with none
+ * free the pet stays where it is.
  */
 export function choosePetWaypoint(position, bounds, options = {}) {
   const random = typeof options.random === 'function' ? options.random : Math.random;
@@ -275,6 +276,7 @@ export function choosePetWaypoint(position, bounds, options = {}) {
     const angle = baseAngle + (attempt * Math.PI * 2) / attempts;
     const x = Math.min(bounds.maxX, Math.max(bounds.minX, from.x + Math.cos(angle) * reach));
     const y = Math.min(bounds.maxY, Math.max(bounds.minY, from.y + Math.sin(angle) * reach * PET_TRAVEL.verticalRatio));
+    if (options.isBlocked?.({ x, y })) continue;
     const distance = Math.hypot(x - from.x, y - from.y);
     if (distance > best.distance) best = { x, y, distance };
     if (best.distance >= PET_TRAVEL.minDistance * 0.6) break;

@@ -14,7 +14,7 @@
 //     and Enter checks it or moves on to the next one.
 
 import { REVIEW_RECORDED_EVENT } from './learning-state.js';
-import { ROUTE_CHANGED_EVENT } from './router.js';
+import { ROUTE_CHANGED_EVENT, ifStillHere } from './router.js';
 import { notebookStore } from './mistake-notebook.js';
 
 let installed = false;
@@ -277,7 +277,7 @@ export function installLearningFeatures() {
     const kanji = event.target.closest?.('[data-kanji-detail]');
     if (kanji) {
       event.preventDefault();
-      void import('./kanji-detail.js').then((module) => module.openKanjiDetail({ char: kanji.dataset.kanjiDetail, trigger: kanji }))
+      void import('./kanji-detail.js').then(ifStillHere((module) => module.openKanjiDetail({ char: kanji.dataset.kanjiDetail, trigger: kanji })))
         .catch((error) => console.warn('[kanji] could not open:', error?.message || error));
     }
   });

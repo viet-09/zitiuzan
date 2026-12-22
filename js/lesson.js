@@ -10,7 +10,7 @@ import {
   isDone,
   getLessons,
 } from './store.js';
-import { navigate, getCurrentRoute, isRouteActive } from './router.js';
+import { ifStillHere, navigate, getCurrentRoute, isRouteActive } from './router.js';
 import { getLessonReturnRoute } from './dashboard.js';
 import { buildFuriganaMarkup, renderFurigana, setFurigana, getFurigana } from './furigana.js';
 import { askText } from './gemini.js';
@@ -33,13 +33,13 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=77';
-import { openKanjiSheet } from './kanji-sheet.js?v=77';
-import { announceLessonCompleted } from './pet.js?v=77';
+import { openKanjiWritingPad } from './kanji-writing.js?v=78';
+import { openKanjiSheet } from './kanji-sheet.js?v=78';
+import { announceLessonCompleted } from './pet.js?v=78';
 import { currentStreakView } from './streak-view.js';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=77';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=78';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 import { speakButton, spokenWord, stopSpeech } from './speech.js';
 import { escapeHtml } from './html.js';
@@ -1043,9 +1043,9 @@ export function renderLesson(root, id) {
     else if (QUIZ_ACTIONS.has(action)) handleQuiz(action, button, id, findLesson(id)?.category?.id || '');
     else if (action === 'explain-word') openExplanation(button);
     else if (action === 'kanji-detail') {
-      void import('./kanji-detail.js').then((module) => module.openKanjiDetail({
+      void import('./kanji-detail.js').then(ifStillHere((module) => module.openKanjiDetail({
         char: button.dataset.word || '', trigger: button, onExplain: () => openExplanation(button),
-      }));
+      })));
     }
     else if (action === 'explain-sentence') openSentenceExplanation(button);
     else if (action === 'practice-kanji') {

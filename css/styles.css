@@ -4555,13 +4555,14 @@ body.modal-open { overflow: hidden; }
 }
 
 /* Tab-bar layouts (TAB_BAR_LAYOUT in pet-companion.js): the fox peeks from the
-   left edge above the tab bar, so pages keep room to scroll their last lines clear of it.
-   Chat routes pin the composer to that strip and already have the tutor. */
+   left edge above the tab bar, so pages keep room to scroll their last lines clear of it. */
 @media (max-width: 1099px) {
   :root:not([data-route='tutor']):not([data-route='voice']) #app { padding-bottom: 76px; }
-  :root[data-route='tutor'] #pet-widget-mount,
-  :root[data-route='voice'] #pet-widget-mount { display: none; }
 }
+/* Chat routes pin the composer where the fox stands (over "Nói" in a 1280px window) and
+   already have the tutor. */
+:root[data-route='tutor'] #pet-widget-mount,
+:root[data-route='voice'] #pet-widget-mount { display: none; }
 .stats-bar[hidden] { display: none; }
 .profile-page__actions .study-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 

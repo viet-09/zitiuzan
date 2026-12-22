@@ -176,3 +176,15 @@ test('a stroll from a corner still finds somewhere to go', () => {
   assert.ok(waypoint.distance > 0);
   assert.ok(waypoint.x >= bounds.minX && waypoint.y <= bounds.maxY);
 });
+
+test('a stroll goes round a blocked spot, and stays put when every spot is blocked', () => {
+  const bounds = getPetBounds(VIEWPORT, PET, AREA);
+  const start = { x: 400, y: 400 };
+  const random = () => 0.5;
+  const first = choosePetWaypoint(start, bounds, { random });
+  const isBlocked = (spot) => spot.x === first.x && spot.y === first.y;
+  const second = choosePetWaypoint(start, bounds, { random, isBlocked });
+  assert.ok(!isBlocked(second) && second.distance > 0);
+  const { x, y, distance } = choosePetWaypoint(start, bounds, { random, isBlocked: () => true });
+  assert.deepEqual({ x, y, distance }, { ...start, distance: 0 });
+});

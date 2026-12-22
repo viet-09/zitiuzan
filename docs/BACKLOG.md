@@ -286,7 +286,18 @@
 - **Hạ tầng test:** `.gitattributes` giữ LF nên test chạy được trên Windows; file `exam-session` treo từ v70 là do `BroadcastChannel` đóng khi còn `onmessage`, đã sửa; CI có job `database` chạy `tests/*.db.test.mjs` trên Postgres 17 (trước đây luôn bị bỏ qua).
 - Test đỏ trước cho các lỗi có thể dựng lại bằng test. `npm run check` 1.300 test, 1.243 đạt, 57 bỏ qua (test CSDL, nay chạy trong CI: 57/57 trên PostgreSQL 17.12); coverage line 71,27 / branch 83,38 / function 68,69 (v76: 66,18/83,19/66,10); syntax 194/194, validate 0 cảnh báo, version v77. E2E toàn bộ 435/435 (mốc trước khi sửa: 418/423). Core 2.432.247/2.450.000 (gzip 839.363/900.000), toàn shell 2.918.133/2.950.000 (−27.866 byte so với v76).
 - Chưa kiểm chứng: thiết bị thật (Safari iOS, micro thật, bàn phím ảo), cuộc gọi Gemini Live thật, và thẻ đề thi đồng bộ giữa hai máy thật.
-- Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_exam_cards.sql`.
+- **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
+- Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
+
+### v78 — Hai lỗi giao diện mà CI của v77 bắt được
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-22. Chỉ đổi web, không đổi schema hay function.
+- **Tấm chi tiết kanji:** v77 mới sửa được một nửa. Mã của tấm này chỉ tải khi bấm; bấm rồi Back trước khi tải xong thì tấm vẫn mở, đè lên trang vừa quay về và không tự đóng. Máy CI chậm hơn nên đỏ ở `kanji-study.spec.mjs`, máy phát triển thì không. Giờ cả năm nơi mở tấm đi qua `ifStillHere` (`js/router.js`): chỉ mở khi người học còn ở trang đã bấm.
+- **Thú cưng che nút trên màn hình rộng (từ 1100 px):** ở cửa sổ 1280×720, chỗ đứng mặc định của thú đè lên nửa trái nút "Nói", nên bấm "Nói" lại trúng thú. Giờ trang gia sư và luyện nói ẩn thú ở mọi bề rộng (trước đây chỉ dưới 1100 px). Ở các trang khác thú không dạo tới chỗ có nút, liên kết hay ô nhập: mô phỏng sáu trang ở hai cỡ màn hình, 14–35% chỗ dừng đè lên nút trước khi sửa, 0% sau khi sửa.
+- Giới hạn: chỗ đứng lúc mới mở trang là cố định, nên có thể che một góc nút cho tới lần dạo đầu tiên; cuộn trang hoặc kéo thú đi là tránh được.
+- Test đỏ trước cho cả hai lỗi, xanh sau khi sửa. `npm run check` 1.303 test, 1.245 đạt, 0 lỗi, 58 bỏ qua (test CSDL, chạy trong CI); syntax 194/194, validate 0 cảnh báo, version v78. E2E toàn bộ 437 test: 436 đạt, 1 đỏ là `cram-v69` ở 360 px, lỗi của chính test (hai mục mẫu lệch nhau 1 ms nên thứ tự lưu đổi), đã sửa và chạy lại đạt. Core 2.433.370/2.450.000 (gzip 838.751/900.000), toàn shell 2.919.295/2.950.000.
+- Chưa kiểm chứng: thiết bị thật.
+- Rollback: revert commit v78 rồi `node scripts/bump-version.mjs`.
 
 ### v73–v76 — Nhật ký bằng chứng cụm
 

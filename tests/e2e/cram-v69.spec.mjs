@@ -4,6 +4,8 @@ import { setUp } from './support/fixture-account.mjs';
 
 test.use({ serviceWorkers: 'block' });
 const grammar = JSON.parse(readFileSync('data/book/grammar.json', 'utf8'));
+// One time for both: a millisecond apart, the store's newest-first order would swap them.
+const now = Date.now();
 const rows = [0, 1].map((index) => {
   const q = grammar.g1d1.practice[index];
   return {
@@ -12,8 +14,8 @@ const rows = [0, 1].map((index) => {
     correctAnswer: q.options[q.answerIndex],
     selectedAnswer: q.options[(q.answerIndex + 1) % q.options.length],
     attempts: 6, correctAttempts: 2, lapses: 4 - index, intervalDays: 3, lastResult: 'wrong',
-    lastReviewedAt: new Date(Date.now() - 86_400_000).toISOString(),
-    dueAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+    lastReviewedAt: new Date(now - 86_400_000).toISOString(),
+    dueAt: new Date(now + 3 * 86_400_000).toISOString(),
   };
 });
 const learningSnapshot = (page) => page.evaluate(() => Object.fromEntries(

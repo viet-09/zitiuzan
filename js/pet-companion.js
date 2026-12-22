@@ -11,8 +11,8 @@ import {
   getContextualPetAdvice,
   getPetBounds,
   getPetStatePath,
-} from './pet-companion-state.js?v=77';
-import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=77';
+} from './pet-companion-state.js?v=78';
+import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=78';
 
 const POSITION_STORAGE_KEY = 'n2_pet_position_v1';
 const BOTTOM_INSET = 74;
@@ -33,6 +33,9 @@ const LOOP_DURATION = Object.freeze({
   sleep: 9000,
   doze: 12_000,
 });
+
+// What a learner presses. A stroll never ends on one: the pet takes the tap, and asleep it stays.
+const CONTROLS = 'a[href], button, input, select, textarea, summary, label, [role="button"]';
 
 // Poses passed through on the way to a state are held only briefly.
 const LINK_DURATION = 260;
@@ -145,8 +148,17 @@ export function mountPetCompanion(host, options = {}) {
     return Math.max(0, now() - lastInteraction);
   }
 
+  function coversControl({ x, y }) {
+    const { width, height } = petSize();
+    return [...document.querySelectorAll(CONTROLS)].some((el) => {
+      const box = el.getBoundingClientRect();
+      return box.width > 0 && !owner.contains(el)
+        && box.left < x + width && box.right > x && box.top < y + height && box.bottom > y;
+    });
+  }
+
   function roam() {
-    const waypoint = choosePetWaypoint(position, bounds(), { random, facing });
+    const waypoint = choosePetWaypoint(position, bounds(), { random, facing, isBlocked: coversControl });
     setFacing(waypoint.facing);
     position = { x: waypoint.x, y: waypoint.y };
     applyPosition(waypoint.duration);

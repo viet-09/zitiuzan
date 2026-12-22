@@ -8,12 +8,12 @@
 // service worker once fetched); reading and listening are never needed here.
 
 import { findLesson, getBookContent, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=77';
+import { ensureLessonContent } from './book-content.js?v=78';
 import { hanVietOf, loadHanViet, formatHanViet } from './kanji-hanviet.js';
 import { formatKanjiReading, splitKanjiReadings } from './kanji-readings.js';
 import { renderFurigana } from './furigana.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { navigate } from './router.js';
+import { ifStillHere, navigate } from './router.js';
 import { buildItemIndex, searchItems } from './search-index.js';
 import { readLearningPrefs, updateLearningPrefs } from './learning-prefs.js';
 import { speakButton, spokenWord } from './speech.js';
@@ -328,7 +328,7 @@ export function openQuickSearch({ trigger = null, query = '' } = {}) {
     // v54: a kanji opens its detail sheet (readings, words, the learner's own state), which
     // links on to the lesson; focus goes back to what opened the search when it closes.
     if (item.type === 'kanji') {
-      void import('./kanji-detail.js').then((module) => module.openKanjiDetail({ char: item.jp, trigger }))
+      void import('./kanji-detail.js').then(ifStillHere((module) => module.openKanjiDetail({ char: item.jp, trigger })))
         .catch(() => openItem(item));
       return;
     }

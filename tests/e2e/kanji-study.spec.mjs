@@ -333,3 +333,17 @@ test.describe('offline', () => {
     }
   });
 });
+
+test('a kanji tapped just before Back does not open its sheet over the page before', async ({ page }) => {
+  // Its code is still on the way (slow network, busy phone) when the learner leaves.
+  let arrive;
+  const held = new Promise((resolve) => { arrive = resolve; });
+  await page.route('**/js/kanji-detail.js*', async (route) => { await held; await route.continue(); });
+  await open(page, '#/lesson/k1d1');
+  await page.locator('.kanji-item [data-action="kanji-detail"][data-word="禁"]').click();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/k1d1/);
+  arrive();
+  await page.evaluate(() => import('/js/kanji-detail.js').then(() => {}));
+  await expect(page.locator('.kanji-detail')).toHaveCount(0);
+});

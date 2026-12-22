@@ -238,3 +238,39 @@ test('the sign-in gate does not shift while it settles', async ({ page }) => {
   await page.waitForTimeout(1200);
   expect(await page.evaluate(() => window.__shifts)).toBeLessThan(0.01);
 });
+
+test('on a wide screen the companion strolls about the page and never stops on a button', async ({ page }) => {
+  // A fixed walk, three minutes of it in a moment.
+  await page.addInitScript(() => {
+    let seed = 1;
+    Math.random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await setUp(page, 'account');
+  await page.goto('/#/curriculum');
+  await page.locator('[data-companion-ready="true"]').waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    document.querySelector('.streak-pet-mount').style.setProperty('transition', 'none', 'important');
+    return document.fonts.ready.then(() => {});
+  });
+  const look = () => page.evaluate(() => {
+    const pet = document.querySelector('[data-pet-direct-interaction]').getBoundingClientRect();
+    return {
+      at: `${Math.round(pet.x)},${Math.round(pet.y)}`,
+      over: [...document.querySelectorAll('#app a[href], #app button')].filter((el) => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.left < pet.right && box.right > pet.left && box.top < pet.bottom && box.bottom > pet.top;
+      }).map((el) => el.className),
+    };
+  });
+  const home = (await look()).at;
+  const stops = new Map();
+  for (let jump = 0; jump < 40; jump += 1) {
+    await page.clock.fastForward(4500);
+    const { at, over } = await look();
+    if (at !== home) stops.set(at, over);
+  }
+  expect(stops.size).toBeGreaterThan(0);
+  expect([...stops].filter(([, over]) => over.length)).toEqual([]);
+});
