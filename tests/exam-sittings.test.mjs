@@ -183,9 +183,9 @@ function fnBody(sql, name) {
   return sql.slice(start, sql.indexOf('$$;', sql.indexOf('$$', start) + 2));
 }
 
-test('only the v77 exam cards migration comes after it, and it needs the exam scoring one first', () => {
+test('only the v77 migrations come after it, and it needs the exam scoring one first', () => {
   const files = fs.readdirSync(path.join(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  assert.deepEqual(files.slice(files.indexOf(path.basename(MIGRATION)) + 1), ['20261222090000_exam_cards.sql']);
+  assert.deepEqual(files.slice(files.indexOf(path.basename(MIGRATION)) + 1), ['20261222090000_exam_cards.sql', '20261222120000_drop_unused_tables.sql']);
   assert.match(migration, /apply supabase\/migrations\/20261220090000_exam_scoring\.sql before 20261221090000_exam_sittings\.sql/);
 });
 

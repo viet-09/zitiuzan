@@ -13,10 +13,10 @@ drop trigger if exists voice_messages_row_limit on public.voice_messages;
 drop trigger if exists lesson_content_cache_row_limit on public.lesson_content_cache;
 drop trigger if exists kanji_gloss_cache_row_limit on public.kanji_gloss_cache;
 drop function if exists public.limit_rows_per_user();
-alter table public.tutor_messages drop constraint if exists tutor_messages_text_len;
-alter table public.voice_messages drop constraint if exists voice_messages_text_len;
-alter table public.lesson_content_cache drop constraint if exists lesson_content_cache_size;
-alter table public.kanji_gloss_cache drop constraint if exists kanji_gloss_cache_size;
+alter table if exists public.tutor_messages drop constraint if exists tutor_messages_text_len;
+alter table if exists public.voice_messages drop constraint if exists voice_messages_text_len;
+alter table if exists public.lesson_content_cache drop constraint if exists lesson_content_cache_size;
+alter table if exists public.kanji_gloss_cache drop constraint if exists kanji_gloss_cache_size;
 alter table public.learning_reviews drop constraint if exists learning_reviews_options_size;
 
 -- user_profiles constraints

@@ -242,14 +242,18 @@ test('the leaderboard projection exposes only its documented columns', { skip },
 });
 
 test('row caps stop a script from filling a table', { skip }, async () => {
-  await db.query('alter table public.tutor_messages disable trigger tutor_messages_row_limit');
-  await db.query(`insert into public.tutor_messages (user_id, role, text) select '${A}', 'user', 'x' from generate_series(1, 4999)`);
-  await db.query('alter table public.tutor_messages enable trigger tutor_messages_row_limit');
+  const cards = (from, to) => `insert into public.learning_reviews (user_id, review_key, lesson_id, category_id, last_result, last_reviewed_at, due_at)
+    select '${A}', 'cap:' || n, 'k1d1', 'kanji', 'wrong', now(), now() from generate_series(${from}, ${to}) n
+    on conflict (user_id, review_key) do update set due_at = excluded.due_at`;
+  await db.query('alter table public.learning_reviews disable trigger user');
+  await db.query(cards(1, 19999));
+  await db.query('alter table public.learning_reviews enable trigger user');
   await db.query(`insert into public.study_sessions (user_id, lesson_id, closed_at) select '${A}', 'k1d1', now() from generate_series(1, 300)`);
   try {
     await as('authenticated', A, async (q) => {
-      await q(`insert into public.tutor_messages (user_id, role, text) values ('${A}', 'user', 'ok')`);
-      await refused(q(`insert into public.tutor_messages (user_id, role, text) values ('${A}', 'user', 'one too many')`), /row_limit_reached/);
+      await q(cards(20000, 20000));
+      await refused(q(cards(20001, 20001)), /row_limit_reached/);
+      await q(cards(1, 1)); // a card the learner already has is never refused
     });
     await as('authenticated', A, (q) => refused(q(`select public.start_study_session('k1d1')`), /study_session_rate_limited/));
     await as('authenticated', B, async (q) => {
@@ -257,7 +261,7 @@ test('row caps stop a script from filling a table', { skip }, async () => {
       assert.ok(row.id, 'another learner is unaffected');
     });
   } finally {
-    await db.query(`delete from public.tutor_messages where user_id = '${A}'`);
+    await db.query(`delete from public.learning_reviews where user_id = '${A}' and review_key like 'cap:%'`);
     await db.query(`delete from public.study_sessions where user_id = '${A}'`);
   }
 });

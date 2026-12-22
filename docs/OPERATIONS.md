@@ -55,8 +55,9 @@ Một project mới chỉ cần `node scripts/apply-schema.mjs` (đã gồm tấ
 | 7 | `20261220120000_ai_tutor.sql` | v58 | `ai_explanation_cache` + `ai_cache_get` / `ai_cache_put` (chỉ service role) | `AI TUTOR (20261220120000): OK` | `20261220_ai_tutor.sql` |
 | 8 | `20261221090000_exam_sittings.sql` | v60 | `exam_sittings` (RLS bật, không policy) + `start_exam_sitting` / `mark_exam_sittings_checked` / `exam_sitting_verdict` / `close_exam_sitting` (chỉ service role): bài nộp "Thi thật" chỉ được lưu là thi thật khi máy chủ đã ghi lúc bắt đầu và không có lần xem đáp án nào trong lúc thi | `EXAM SITTINGS (20261221090000): OK` | `20261221_exam_sittings.sql` |
 | 9 | `20261222090000_exam_cards.sql` | v77 | `learning_reviews.lesson_id` nhận cả mã đề thi (`exam:…`), nên thẻ của "Ôn lại các câu sai" đồng bộ được; thẻ vừa tạo chưa tính là câu trả lời trong `study_day_tally` | `EXAM CARDS (20261222090000): OK` | `20261222_exam_cards.sql` |
+| 10 | `20261222120000_drop_unused_tables.sql` | v77 | Xoá bốn bảng không ai dùng: `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages`. Một bảng còn dữ liệu thì dừng, không xoá bảng nào | danh sách `tables` không còn bốn tên này | `20261222_drop_unused_tables.sql` (tạo lại bốn bảng trống) |
 
-v54, v55, v56 và v59 không có migration. Migration 8 cần migration 6, migration 9 cần migration 3. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
+v54, v55, v56 và v59 không có migration. Migration 8 cần migration 6, migration 9 cần migration 3. Sau migration 10 không chạy lại riêng migration 2 được nữa (nó đặt giới hạn trên bốn bảng đã xoá); chạy `schema.sql`. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
 
 ### Edge Functions
 
@@ -207,18 +208,19 @@ supabase functions deploy exam-review --project-ref <ref>
 
 - Rollback: `supabase/rollback/20261221_exam_sittings.sql`.
 
-### Đợt v77: sửa lỗi sau audit (`20261222090000_exam_cards.sql`)
+### Đợt v77: sửa lỗi sau audit (`20261222090000_exam_cards.sql`, `20261222120000_drop_unused_tables.sql`)
 
 - Khoá ngoại của `learning_reviews.lesson_id` từng từ chối mọi thẻ `exam:…`, nên thẻ của "Ôn lại các câu sai" chỉ nằm trên máy đã làm bài và mất khi đăng xuất. Giờ cột này được kiểm tra theo dạng mã.
 - `exam-review`: nộp lại cùng `sitting_id` (mất mạng sau khi máy chủ đã chấm) trả về lần chấm đã lưu, không lưu lượt thứ hai.
 - `exam-review-explain`: lời giải của lượt gọi trước được lưu trước khi gọi Gemini lần nữa.
 - `lesson-review-quiz`: đọc sách như gia sư (`_shared/book-source.js`), nên bộ "Ôn lại" được lưu dùng chung dù không đặt secret nào; soạn lại thất bại thì bài chờ 15 phút, không khoá 6 giờ.
 - `_shared/gemini-key-pool.ts`: Google trả 400 cho key sai hoặc hết hạn; giờ coi như 401 và thử key kế tiếp.
+- Bốn bảng (migration 10) và hai kho file `exam-audio`, `lesson-audio` trống, không ai dùng, đã bỏ; `schema.sql` không tạo lại chúng. Supabase không cho xoá kho file bằng SQL: dùng Storage API (`DELETE /storage/v1/bucket/<tên>`, service role), nó từ chối kho còn file.
 
 App v77 chạy được với schema và function cũ (như v76), nên web lên trước hay sau đều được.
 
 ```powershell
-node scripts/apply-schema.mjs      # hoặc chạy riêng supabase/migrations/20261222090000_exam_cards.sql
+node scripts/apply-schema.mjs      # hoặc chạy riêng migration 9 rồi 10
 node scripts/verify-schema.mjs     # phải có dòng: EXAM CARDS (20261222090000): OK
 supabase functions deploy exam-review --project-ref <ref>
 supabase functions deploy exam-review-explain --project-ref <ref>
@@ -227,7 +229,7 @@ supabase functions deploy gemini-proxy --project-ref <ref>
 supabase functions deploy mint-live-token --project-ref <ref>
 ```
 
-- Rollback: `supabase/rollback/20261222_exam_cards.sql`, chạy trước `20261221_exam_sittings.sql`.
+- Rollback, theo thứ tự: `supabase/rollback/20261222_drop_unused_tables.sql`, `20261222_exam_cards.sql`, rồi mới tới `20261221_exam_sittings.sql`. Hai kho file không cần tạo lại.
 
 ## Mục "Ôn lại" trong bài học
 

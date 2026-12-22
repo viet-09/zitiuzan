@@ -90,13 +90,17 @@ test('browser roles lose privileges they never use', () => {
 });
 
 test('row caps and size caps guard every table a browser can insert into', () => {
+  const caps = [['learning_reviews', "'20000', 'review_key'"], ['tutor_messages', "'5000'"], ['voice_messages', "'5000'"], ['lesson_content_cache', "'1000', 'lesson_id'"], ['kanji_gloss_cache', "'5000', 'key'"]];
+  const sizes = ['learning_reviews_options_size', 'tutor_messages_text_len', 'voice_messages_text_len', 'lesson_content_cache_size', 'kanji_gloss_cache_size'];
   for (const [name, sql] of both) {
+    // 20261222120000_drop_unused_tables dropped all but the first.
+    const kept = sql === schema ? 1 : caps.length;
     assert.match(sql, /create or replace function public\.limit_rows_per_user\(\)/, name);
     assert.match(sql, /revoke all on function public\.limit_rows_per_user\(\) from public, anon, authenticated;/, name);
-    for (const [table, cap] of [['learning_reviews', "'20000', 'review_key'"], ['tutor_messages', "'5000'"], ['voice_messages', "'5000'"], ['lesson_content_cache', "'1000', 'lesson_id'"], ['kanji_gloss_cache', "'5000', 'key'"]]) {
+    for (const [table, cap] of caps.slice(0, kept)) {
       assert.match(sql, new RegExp(`drop trigger if exists ${table}_row_limit on public\\.${table};\\s+create trigger ${table}_row_limit\\s+before insert on public\\.${table}\\s+for each row execute function public\\.limit_rows_per_user\\(${cap}\\);`), `${name}: ${table} is capped`);
     }
-    for (const constraint of ['tutor_messages_text_len', 'voice_messages_text_len', 'lesson_content_cache_size', 'kanji_gloss_cache_size', 'learning_reviews_options_size']) {
+    for (const constraint of sizes.slice(0, kept)) {
       assert.match(sql, new RegExp(`add constraint ${constraint}[\\s\\S]*?not valid;`), `${name}: ${constraint} is NOT VALID (legacy rows are not re-checked)`);
     }
     assert.match(sql, /'study_session_rate_limited'/, `${name}: study sessions are rate limited`);

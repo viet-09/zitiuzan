@@ -22,7 +22,7 @@ function fnBody(sql, name) {
 
 test('only the v60 exam sittings and v77 exam cards migrations come after it, and it needs the AI budget one first', () => {
   const files = fs.readdirSync(path.join(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  assert.deepEqual(files.slice(files.indexOf(path.basename(MIGRATION)) + 1), ['20261221090000_exam_sittings.sql', '20261222090000_exam_cards.sql']);
+  assert.deepEqual(files.slice(files.indexOf(path.basename(MIGRATION)) + 1), ['20261221090000_exam_sittings.sql', '20261222090000_exam_cards.sql', '20261222120000_drop_unused_tables.sql']);
   assert.match(migration, /apply supabase\/migrations\/20261218090000_abuse_limits\.sql before 20261220120000_ai_tutor\.sql/);
 });
 

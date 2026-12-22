@@ -300,20 +300,31 @@ create trigger learning_reviews_tally_answers
 
 
 -- ---------------------------------------------------------------------------
--- 3. lesson_content_cache — per-lesson AI explanations (tap-kanji glosses)
+-- 3. Four tables of the first schema that nothing used, dropped while empty.
+-- See supabase/migrations/20261222120000_drop_unused_tables.sql.
 -- ---------------------------------------------------------------------------
-create table if not exists public.lesson_content_cache (
-  user_id    uuid not null references auth.users(id) on delete cascade,
-  lesson_id  text not null,
-  payload    jsonb not null,
-  updated_at timestamptz not null default now(),
-  primary key (user_id, lesson_id)
-);
+do $$
+declare
+  t text;
+  v_has_rows boolean;
+begin
+  foreach t in array array['lesson_content_cache', 'kanji_gloss_cache', 'tutor_messages', 'voice_messages'] loop
+    if to_regclass('public.' || t) is not null then
+      -- The lock comes first: no row can arrive between the check and the drop.
+      execute format('lock table public.%I in access exclusive mode', t);
+      execute format('select exists (select 1 from public.%I)', t) into v_has_rows;
+      if v_has_rows then
+        raise exception 'public.% is not empty: nothing was dropped', t;
+      end if;
+      execute format('drop table public.%I', t);
+    end if;
+  end loop;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- 3b. lesson_review_quiz — AI "Ôn lại" questions, shared by every learner
 -- ---------------------------------------------------------------------------
--- Unlike lesson_content_cache these rows are NOT per user: the questions are a
+-- These rows are NOT per user: the questions are a
 -- property of the lesson, so generating them once and sharing them keeps the
 -- Gemini free tier (a couple of dozen calls a day) from being multiplied by the
 -- number of learners. Clients may read but never write — only the
@@ -382,45 +393,6 @@ $$;
 
 revoke all on function public.claim_lesson_review_refresh(text, integer, boolean) from public, anon, authenticated;
 grant execute on function public.claim_lesson_review_refresh(text, integer, boolean) to service_role;
-
--- ---------------------------------------------------------------------------
--- 4. tutor_messages — chat history with AI tutor
--- ---------------------------------------------------------------------------
-create table if not exists public.tutor_messages (
-  id         bigserial primary key,
-  user_id    uuid not null references auth.users(id) on delete cascade,
-  role       text not null check (role in ('user','model')),
-  text       text not null,
-  created_at timestamptz not null default now()
-);
-create index if not exists tutor_messages_user_created_idx
-  on public.tutor_messages (user_id, created_at);
-
--- ---------------------------------------------------------------------------
--- 5. voice_messages — voice conversation transcripts
--- ---------------------------------------------------------------------------
-create table if not exists public.voice_messages (
-  id         bigserial primary key,
-  user_id    uuid not null references auth.users(id) on delete cascade,
-  topic      text not null,
-  role       text not null check (role in ('user','model')),
-  text       text not null,
-  created_at timestamptz not null default now()
-);
-create index if not exists voice_messages_user_topic_created_idx
-  on public.voice_messages (user_id, topic, created_at);
-
--- ---------------------------------------------------------------------------
--- 6. kanji_gloss_cache — tap-kanji explanation cache
--- ---------------------------------------------------------------------------
-create table if not exists public.kanji_gloss_cache (
-  user_id    uuid not null references auth.users(id) on delete cascade,
-  key        text not null,
-  payload    jsonb not null,
-  updated_at timestamptz not null default now(),
-  primary key (user_id, key)
-);
-
 
 -- ---------------------------------------------------------------------------
 -- 7. record_study_time — legacy client-timed study duration. Superseded by
@@ -954,10 +926,6 @@ drop function if exists public.bump_score(uuid, int);
 alter table public.user_profiles        enable row level security;
 alter table public.learning_progress    enable row level security;
 alter table public.learning_reviews enable row level security;
-alter table public.lesson_content_cache enable row level security;
-alter table public.tutor_messages       enable row level security;
-alter table public.voice_messages       enable row level security;
-alter table public.kanji_gloss_cache    enable row level security;
 
 -- user_profiles: only the row owner can read the raw row. get_leaderboard is
 -- the public projection, and it is what shares display_name and avatar_data
@@ -1075,36 +1043,6 @@ create policy "reviews delete self"
 revoke all on public.learning_reviews from anon;
 grant select, insert, update, delete on public.learning_reviews to authenticated;
 
--- Per-row RLS via FOR ALL on the smaller tables
-drop policy if exists "cache self"   on public.lesson_content_cache;
-drop policy if exists "tutor read"   on public.tutor_messages;
-drop policy if exists "tutor write"  on public.tutor_messages;
-drop policy if exists "tutor delete" on public.tutor_messages;
-drop policy if exists "voice read"   on public.voice_messages;
-drop policy if exists "voice write"  on public.voice_messages;
-drop policy if exists "voice delete" on public.voice_messages;
-drop policy if exists "gloss self"   on public.kanji_gloss_cache;
-
-create policy "cache self"
-  on public.lesson_content_cache for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
-create policy "tutor read"
-  on public.tutor_messages for select using (auth.uid() = user_id);
-create policy "tutor write"
-  on public.tutor_messages for insert with check (auth.uid() = user_id);
-create policy "tutor delete"
-  on public.tutor_messages for delete using (auth.uid() = user_id);
-
-create policy "voice read"
-  on public.voice_messages for select using (auth.uid() = user_id);
-create policy "voice write"
-  on public.voice_messages for insert with check (auth.uid() = user_id);
-create policy "voice delete"
-  on public.voice_messages for delete using (auth.uid() = user_id);
-
-create policy "gloss self"
-  on public.kanji_gloss_cache for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
 -- ---------------------------------------------------------------------------
 -- 11. exam_content — canonical mock-exam questions + answer key, server-side
 -- only. No client SELECT policy at all: the answer key and reference notes
@@ -1123,22 +1061,6 @@ create table if not exists public.exam_content (
 alter table public.exam_content enable row level security;
 -- Intentionally no policies — service-role (Edge Functions, load script)
 -- bypasses RLS entirely; every other role is denied by default.
-
--- Private bucket for exam listening audio (owned source, never public/git —
--- see .gitignore). No storage.objects policy is created: the exam-fetch
--- Edge Function mints short-lived signed URLs with the service-role key,
--- which bypasses bucket privacy the same way it bypasses table RLS.
-insert into storage.buckets (id, name, public)
-values ('exam-audio', 'exam-audio', false)
-on conflict (id) do nothing;
-
--- Private bucket for book listening-lesson CD audio (same rationale as
--- exam-audio above — owned CD-rip source under N2_somatome/, never
--- public/git). The lesson-audio-url Edge Function mints short-lived signed
--- URLs with the service-role key; see js/lesson-audio.js for the client side.
-insert into storage.buckets (id, name, public)
-values ('lesson-audio', 'lesson-audio', false)
-on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------------
 -- 12. exam_attempts — mock JLPT exam history + AI review + retest quiz.
@@ -1347,9 +1269,8 @@ declare
   t text;
 begin
   foreach t in array array[
-    'user_profiles', 'learning_progress', 'learning_reviews', 'lesson_content_cache',
-    'lesson_review_quiz', 'lesson_review_refresh', 'tutor_messages', 'voice_messages',
-    'kanji_gloss_cache', 'study_sessions', 'study_time_guard', 'exam_content',
+    'user_profiles', 'learning_progress', 'learning_reviews', 'lesson_review_quiz',
+    'lesson_review_refresh', 'study_sessions', 'study_time_guard', 'exam_content',
     'exam_attempts', 'ai_call_ledger', 'ai_global_ledger'
   ] loop
     if to_regclass('public.' || t) is not null then
@@ -1406,41 +1327,8 @@ create trigger learning_reviews_row_limit
   before insert on public.learning_reviews
   for each row execute function public.limit_rows_per_user('20000', 'review_key');
 
-drop trigger if exists tutor_messages_row_limit on public.tutor_messages;
-create trigger tutor_messages_row_limit
-  before insert on public.tutor_messages
-  for each row execute function public.limit_rows_per_user('5000');
-
-drop trigger if exists voice_messages_row_limit on public.voice_messages;
-create trigger voice_messages_row_limit
-  before insert on public.voice_messages
-  for each row execute function public.limit_rows_per_user('5000');
-
-drop trigger if exists lesson_content_cache_row_limit on public.lesson_content_cache;
-create trigger lesson_content_cache_row_limit
-  before insert on public.lesson_content_cache
-  for each row execute function public.limit_rows_per_user('1000', 'lesson_id');
-
-drop trigger if exists kanji_gloss_cache_row_limit on public.kanji_gloss_cache;
-create trigger kanji_gloss_cache_row_limit
-  before insert on public.kanji_gloss_cache
-  for each row execute function public.limit_rows_per_user('5000', 'key');
-
--- Size caps. NOT VALID: they hold for every new or changed row without
--- rejecting the migration over a legacy row (these tables are append-only or
--- replaced wholesale, so a legacy row is never re-checked by an update).
-alter table public.tutor_messages drop constraint if exists tutor_messages_text_len;
-alter table public.tutor_messages add constraint tutor_messages_text_len
-  check (char_length(text) <= 32000) not valid;
-alter table public.voice_messages drop constraint if exists voice_messages_text_len;
-alter table public.voice_messages add constraint voice_messages_text_len
-  check (char_length(text) <= 32000 and char_length(topic) <= 200) not valid;
-alter table public.lesson_content_cache drop constraint if exists lesson_content_cache_size;
-alter table public.lesson_content_cache add constraint lesson_content_cache_size
-  check (char_length(lesson_id) <= 64 and octet_length(payload::text) <= 262144) not valid;
-alter table public.kanji_gloss_cache drop constraint if exists kanji_gloss_cache_size;
-alter table public.kanji_gloss_cache add constraint kanji_gloss_cache_size
-  check (char_length(key) <= 400 and octet_length(payload::text) <= 32768) not valid;
+-- Size cap. NOT VALID: it holds for every new or changed row without rejecting
+-- the migration over a legacy row.
 alter table public.learning_reviews drop constraint if exists learning_reviews_options_size;
 alter table public.learning_reviews add constraint learning_reviews_options_size
   check (char_length(options::text) <= 20000) not valid;

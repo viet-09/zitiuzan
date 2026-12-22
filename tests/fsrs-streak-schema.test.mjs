@@ -23,7 +23,7 @@ function fnBody(sql, name) {
 
 test('only the v52 study state, v53 activity, v57 exam scoring, v58 AI tutor, v60 exam sittings and v77 exam cards migrations come after it', () => {
   const files = fs.readdirSync(path.join(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  assert.deepEqual(files.slice(files.indexOf(path.basename(MIGRATION))), [path.basename(MIGRATION), '20261219150000_study_state.sql', '20261219180000_activity_sync.sql', '20261220090000_exam_scoring.sql', '20261220120000_ai_tutor.sql', '20261221090000_exam_sittings.sql', '20261222090000_exam_cards.sql']);
+  assert.deepEqual(files.slice(files.indexOf(path.basename(MIGRATION))), [path.basename(MIGRATION), '20261219150000_study_state.sql', '20261219180000_activity_sync.sql', '20261220090000_exam_scoring.sql', '20261220120000_ai_tutor.sql', '20261221090000_exam_sittings.sql', '20261222090000_exam_cards.sql', '20261222120000_drop_unused_tables.sql']);
 });
 
 test('every statement of the migration is mirrored in schema.sql', () => {
