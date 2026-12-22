@@ -1162,6 +1162,7 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 .exam-weak__go { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--accent-red); font-weight: 900; }
 
 .exam-mondai { margin: 0 0 18px; }
+.exam-mondai > p { margin: 4px 0 10px; }
 .exam-mondai__scroll { overflow-x: auto; }
 .exam-mondai__table { width: 100%; border-collapse: collapse; font: 500 .88rem/1.4 var(--font-sans); }
 .exam-mondai__table th, .exam-mondai__table td { padding: 7px 8px; border-bottom: 1px solid var(--border-color); text-align: left; vertical-align: middle; }

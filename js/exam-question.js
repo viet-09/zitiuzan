@@ -15,6 +15,16 @@ export async function invokeExamFn(name, body) {
   return data;
 }
 
+/** A working pace, in seconds a question: all of 言語知識・読解 takes about 87 of its 105 minutes. */
+export const PACE_SECONDS = Object.freeze({
+  'kanji-reading': 15, orthography: 15, 'word-formation': 15, context: 20, paraphrase: 20, usage: 40,
+  'grammar-form': 30, 'grammar-order': 60, 'text-grammar': 60,
+  'reading-short': 150, 'reading-medium': 140, 'reading-integrated': 240, 'reading-thematic': 200, 'reading-info': 240,
+});
+
+/** "45 giây", "3 phút", "2 phút 30 giây". */
+export const secondsText = (seconds) => (seconds < 60 ? `${seconds} giây` : `${Math.floor(seconds / 60)} phút${seconds % 60 ? ` ${seconds % 60} giây` : ''}`);
+
 /**
  * A question's options as buttons. `shown`: the answer is out, so they are locked and coloured.
  * `audio`: a question answered from the recording has bare numbers instead of printed Japanese.

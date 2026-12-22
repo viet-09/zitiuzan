@@ -6,6 +6,9 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 83, date: '2026-12-23', notes: [
+    'Kết quả thi thử cho biết ở mỗi dạng câu hỏi bạn mất bao lâu một câu, so với nhịp nên giữ, và dạng nào chậm nhất. Chỉ đo ở chế độ Thi thật.',
+  ] },
   { v: 82, date: '2026-12-23', notes: [
     'Thấy câu nào sai đề hoặc sai đáp án thì bấm "Báo câu này" ngay dưới lời giải.',
     'Chuông có chấm khi góp ý của bạn được trả lời.',

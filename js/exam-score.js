@@ -396,11 +396,14 @@ export function passLikelihood(attempts, { recall = null, recallItems = 0, now =
 /** At most this long per section (ms) is believed: a sitting is 155 minutes. */
 export const SECTION_MS_MAX = 4 * 60 * 60 * 1000;
 
-/** Client-reported time per content section, cleaned: whole ms, 0–4 h, known sections only. */
+/** What section_ms holds: the content sections and, v83, 問題1–14 as m1…m14 (the column takes 512 bytes, so short ids). */
+const TIMED_IDS = [...SECTION_ORDER, ...LANGUAGE_MONDAI.map((_, index) => `m${index + 1}`)];
+
+/** Client-reported time per content section and written 問題, cleaned: whole ms, 0–4 h, known ids only. */
 export function cleanSectionMs(value) {
   const out = {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
-  for (const id of SECTION_ORDER) {
+  for (const id of TIMED_IDS) {
     const ms = finite(value[id]);
     if (Number.isFinite(ms) && ms > 0) out[id] = Math.min(SECTION_MS_MAX, Math.round(ms));
   }

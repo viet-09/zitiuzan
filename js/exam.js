@@ -21,7 +21,7 @@ import { EXAM_GRADED_EVENT, examHistoryStore, fetchExamAttempt, fetchExamHistory
 import { examAudioUrls } from './audio-source.js';
 import { learningState } from './learning-state.js';
 import { activityLog } from './activity-log.js';
-import { attemptEstimate, estimateFromScore, isEstimate, mondaiType } from './exam-score.js';
+import { attemptEstimate, estimateFromScore, isEstimate, mondaiType, partNumber } from './exam-score.js';
 import { invokeExamFn, optionButtons, partBodyHtml, verdictHtml } from './exam-question.js';
 import { renderResults, renderLikelihood } from './exam-results.js';
 import { renderExamProgress } from './exam-chart.js';
@@ -112,7 +112,7 @@ const initialExamState = () => ({
   checking: new Set(),      // practice: keys being checked now
   checkErrors: new Map(),   // practice: key -> message
   checksUnavailable: '',    // practice: why answers cannot be shown one by one ('' = they can)
-  sectionMs: {},            // time spent per content section
+  sectionMs: {},            // time spent per content section, and per written 問題 (m1…m14) in real mode
   lastTick: 0,
   audioStarted: false,      // real mode: the one playthrough has begun
   audioInterrupted: false,  // real mode (v58): it stopped and could not play on by itself
@@ -217,6 +217,18 @@ function accrueSectionTime(now = Date.now()) {
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
   const delta = Math.min(5_000, Math.max(0, now - last));
   state.sectionMs[state.activeSectionId] = (state.sectionMs[state.activeSectionId] || 0) + delta;
+}
+
+/** Real mode: the time a written section ran since its last answer belongs to the 問題 answered now. */
+function creditMondai(key) {
+  accrueSectionTime();
+  const [sectionId, part] = key.split(':');
+  const section = state.content?.sections.find((entry) => entry.id === sectionId);
+  if (state.mode === 'practice' || !section || sectionId === 'listening') return;
+  const mondaiId = (label) => `m${partNumber(label)}`;
+  const credited = [...new Set(section.parts.map((entry) => mondaiId(entry.part)))].reduce((sum, id) => sum + (state.sectionMs[id] || 0), 0);
+  const id = mondaiId(part);
+  state.sectionMs[id] = (state.sectionMs[id] || 0) + Math.max(0, (state.sectionMs[sectionId] || 0) - credited);
 }
 
 /** True once the current phase's clock has run out: answers are frozen (real mode only). */
@@ -1565,6 +1577,7 @@ function onRootClick(event) {
     state.checkErrors.delete(key);
     state.advanceArmed = false;
     state.answers.set(key, idx);
+    creditMondai(key);
     paint();
     // Every answer is a resume point.
     persistSession();

@@ -12,7 +12,7 @@
 // Also the 3-minute "Từ vựng" step of the daily session (mountVocabStep).
 
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=82';
+import { ensureLessonContent } from './book-content.js?v=83';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';

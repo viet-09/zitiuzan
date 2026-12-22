@@ -64,7 +64,7 @@ test('exam-review computes the weighted estimate itself and stores it with the m
   const handle = loadEdgeFunction('exam-review', { createClient: () => client });
   const res = await handle(post({
     level: 'N2', sitting: '2024-07', mode: 'practice',
-    section_ms: { vocab_grammar: 1_800_000.4, reading: -5, listening: 'x', extra: 9, __proto__: 1 },
+    section_ms: { vocab_grammar: 1_800_000.4, reading: -5, listening: 'x', m7: 420_000.2, m15: 9, extra: 9, __proto__: 1 },
     // A forged estimate from the browser is ignored.
     estimate: { total: 180, pass: true },
     answers: [
@@ -85,12 +85,12 @@ test('exam-review computes the weighted estimate itself and stores it with the m
   assert.equal(data.estimate.method, 'weighted');
   assert.deepEqual(data.score.bySection.vocab_grammar, { correct: 2, total: 5 }, 'the score itself still counts questions');
   assert.equal(data.mode, 'practice');
-  assert.deepEqual(data.section_ms, { vocab_grammar: 1_800_000 });
+  assert.deepEqual(data.section_ms, { vocab_grammar: 1_800_000, m7: 420_000 });
   // The stored row was built inside the function's own realm: compared as JSON.
   const stored = JSON.parse(JSON.stringify(client.log.insert[0].row));
   assert.deepEqual(stored.estimate, data.estimate);
   assert.equal(stored.mode, 'practice');
-  assert.deepEqual(stored.section_ms, { vocab_grammar: 1_800_000 });
+  assert.deepEqual(stored.section_ms, { vocab_grammar: 1_800_000, m7: 420_000 });
   // No key for a correct or a blank answer, in the response or the stored row.
   for (const rows of [data.detailed_review, stored.detailed_review]) {
     for (const row of rows) {

@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openSchemaDb, refused, skip } from './helpers/schema-db.mjs';
-import { estimateFromScore } from '../js/exam-score.js';
+import { cleanSectionMs, estimateFromScore } from '../js/exam-score.js';
 
 const DB = `exam_scoring_${process.pid}`;
 const A = '00000000-0000-4000-8000-0000000000a7';
@@ -93,6 +93,11 @@ test('the columns refuse a strange mode, a huge estimate and a non-object time r
   try {
     const { rows: [row] } = await insert({ cols: '', vals: '' }).then(() => db().query(`select mode, section_ms, estimate from public.exam_attempts where user_id = '${B}'`));
     assert.deepEqual(row, { mode: 'real', section_ms: {}, estimate: null });
+    // v83: the longest time record a server can send still fits the column.
+    const ids = ['vocab_grammar', 'reading', 'listening', ...Array.from({ length: 14 }, (_, i) => `m${i + 1}`)];
+    const longest = cleanSectionMs(Object.fromEntries(ids.map((id) => [id, 9e9])));
+    assert.equal(Object.keys(longest).length, 17);
+    await insert({ cols: ', section_ms', vals: `, '${JSON.stringify(longest)}'` });
   } finally {
     await db().query('rollback');
   }

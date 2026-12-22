@@ -19,6 +19,7 @@
 // đang làm"), which the tab-scoped live marker below tells apart.
 
 import { writeDurably } from './account-storage.js';
+import { cleanSectionMs } from './exam-score.js';
 
 export const EXAM_SESSION_STORAGE_KEY = 'n2_exam_session_v1';
 /** sessionStorage: which sitting this very tab was taking (refresh = resume). */
@@ -35,22 +36,11 @@ const SITTING_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export function cleanSittingId(value) {
   return typeof value === 'string' && SITTING_ID.test(value) ? value.toLowerCase() : '';
 }
-const SECTION_IDS = ['vocab_grammar', 'reading', 'listening'];
 
 function cleanRemaining(value) {
   if (!Array.isArray(value)) return null;
   const out = value.slice(0, 2).map((ms) => Math.max(0, Math.round(Number(ms) || 0)));
   return out.length === 2 ? out : null;
-}
-
-function cleanSectionMs(value) {
-  const out = {};
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
-  for (const id of SECTION_IDS) {
-    const ms = Number(value[id]);
-    if (Number.isFinite(ms) && ms > 0) out[id] = Math.min(4 * 3_600_000, Math.round(ms));
-  }
-  return out;
 }
 
 /** Practice checks kept with the sitting: [key, { c: right?, i: right option }] — the learner's own, after each check. */

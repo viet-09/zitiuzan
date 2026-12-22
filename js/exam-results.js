@@ -8,8 +8,9 @@
 import { renderFurigana } from './furigana.js';
 import {
   PASS_SECTION, SCORED_SECTIONS, attemptEstimate, estimateFromScore, isEstimate, mondaiBreakdown,
-  parseQuestionId, passLikelihood, rowAnswered, weakMondai,
+  parseQuestionId, partNumber, passLikelihood, rowAnswered, weakMondai,
 } from './exam-score.js';
+import { PACE_SECONDS, secondsText } from './exam-question.js';
 import { renderExamProgress } from './exam-chart.js';
 import { examReviewKey, findExamQuestion } from './exam-review-items.js';
 import { isRetentionEvidence } from './learning-engine.js';
@@ -72,9 +73,11 @@ export function estimateNote(source) {
   return `<p class="exam-estimate-note"><strong>Điểm ước tính.</strong> Mỗi phần được quy đổi theo tỷ lệ điểm đúng ra thang 0–60 (đề có trọng số thì tính theo điểm), tổng 0–180; đạt khi tổng từ 90 và mỗi phần từ 19. JLPT thật dùng điểm quy đổi không công bố, nên điểm thật có thể khác.${source === 'device' ? ' Máy chủ chưa gửi ước tính nên app tính từ kết quả chấm.' : ''} <a href="https://www.jlpt.jp/e/guideline/results.html" target="_blank" rel="noopener noreferrer">Quy tắc chính thức</a>.</p>`;
 }
 
+const timesOf = (review) => (review?.section_ms && typeof review.section_ms === 'object' ? review.section_ms : {});
+
 function sectionCards(review, estimate) {
   const bySection = review?.score?.bySection || {};
-  const times = review?.section_ms && typeof review.section_ms === 'object' ? review.section_ms : {};
+  const times = timesOf(review);
   return SCORED_SECTIONS.map((section) => {
     const entry = estimate?.sections?.[section.id];
     const scaled = Number.isFinite(entry?.scaled) ? entry.scaled : null;
@@ -96,13 +99,30 @@ function sectionCards(review, estimate) {
   }).join('');
 }
 
-function mondaiTable(breakdown) {
+/** Seconds spent on each question answered of a written 問題, against the pace to hold; null when not measured. */
+function mondaiPace(entry, times) {
+  const answered = entry.correct + entry.wrong;
+  const pace = PACE_SECONDS[entry.type.key];
+  const ms = Number(times[`m${partNumber(entry.part)}`]);
+  if (!pace || !answered || !(ms > 0)) return null;
+  const extra = ms - answered * pace * 1000;
+  // Slow: at least a minute lost, and a fifth over the pace.
+  return { part: entry.part, seconds: Math.max(1, Math.round(ms / answered / 1000)), pace, extra, slow: extra >= 60_000 && extra >= answered * pace * 200 };
+}
+
+function mondaiTable(breakdown, times) {
   if (!breakdown.length) return '';
-  const rows = breakdown.map((entry) => {
+  const paces = breakdown.map((entry) => mondaiPace(entry, times));
+  const [slowest] = paces.filter((pace) => pace?.slow).sort((a, b) => b.extra - a.extra);
+  const note = slowest
+    ? `<p>Bạn mất thêm nhiều thời gian nhất ở <span lang="ja">${esc(slowest.part)}</span>: khoảng ${formatMinutes(slowest.extra)} so với nhịp nên giữ.</p>`
+    : paces.some(Boolean) ? '<p>Bạn giữ được nhịp ở các dạng đã làm.</p>' : '';
+  const rows = breakdown.map((entry, index) => {
     const weak = entry.total >= 2 && entry.accuracy < 70;
+    const pace = paces[index];
     return `<tr${weak ? ' class="is-weak"' : ''}>
       <th scope="row"><span lang="ja">${esc(entry.part)}</span><small lang="ja">${esc(SECTION_SHORT_JA[entry.section] || entry.section)}</small></th>
-      <td><span lang="ja">${esc(entry.type.ja)}</span><small>${esc(entry.type.label)}</small>${entry.type.href && weak ? `<a class="learn-link exam-mondai__drill" href="${esc(practiceHref(entry.type))}">Luyện dạng này<span class="sr-only">: ${esc(entry.type.label)}</span></a>` : ''}</td>
+      <td><span lang="ja">${esc(entry.type.ja)}</span><small>${esc(entry.type.label)}</small>${pace ? `<small>${secondsText(pace.seconds)}/câu · nên ${secondsText(pace.pace)}${pace.slow ? ' · <strong>chậm</strong>' : ''}</small>` : ''}${entry.type.href && (weak || pace?.slow) ? `<a class="learn-link exam-mondai__drill" href="${esc(practiceHref(entry.type))}">Luyện dạng này<span class="sr-only">: ${esc(entry.type.label)}</span></a>` : ''}</td>
       <td>${entry.correct}/${entry.total}<span class="exam-mondai__bar" aria-hidden="true"><span data-meter="${entry.accuracy}"></span></span></td>
       <td>${entry.wrong}</td><td>${entry.blank}</td>
     </tr>`;
@@ -110,6 +130,7 @@ function mondaiTable(breakdown) {
   return `
     <section class="exam-mondai" aria-labelledby="exam-mondai-title">
       <h3 class="subheading" id="exam-mondai-title">Theo dạng câu hỏi (<span lang="ja">問題</span>)</h3>
+      ${note}
       <div class="stats-table__scroll exam-mondai__scroll" tabindex="0" role="region" aria-label="Kết quả theo dạng câu hỏi">
         <table class="exam-mondai__table">
           <caption class="sr-only">Số câu đúng, sai và bỏ trống ở từng 問題</caption>
@@ -276,7 +297,7 @@ export function renderResults({ review, content = null, meta, history = [], revi
       </header>
       <section class="exam-sections" aria-label="Điểm ước tính từng phần">${sectionCards(review, estimate)}</section>
       ${weakDrills(breakdown)}
-      ${mondaiTable(breakdown)}
+      ${mondaiTable(breakdown, timesOf(review))}
       <section class="exam-results__actions" aria-label="Việc tiếp theo">
         ${reviewAction}
         ${canExplain ? `<button type="button" class="study-btn" data-action="exam-view-detail"${ui.explainLoading ? ' disabled' : ''}>${ui.explainLoading ? 'Đang tạo nhận xét…' : 'Nhờ AI giải thích câu sai'}</button>` : ''}

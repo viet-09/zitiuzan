@@ -70,7 +70,7 @@ Cả 7 function đều qua `_shared/http.js` (chỉ trả lời trang của app:
 | `gemini-proxy` | Gia sư, giải thích từ/câu, luyện nói (mode trong `_shared/tutor-modes.js`); máy chủ tự dựng prompt từ sách; cache lời giải thích dùng chung; `mode: 'status'` đọc số lượt còn lại | có |
 | `mint-live-token` | Token Gemini Live dùng một lần cho hội thoại giọng nói (`js/live.js`) | có |
 | `exam-fetch` | Phát đề thi thử từ `exam_content` đã bỏ đáp án | không |
-| `exam-review` | Chấm bài nộp theo đáp án trên máy chủ, tính điểm ước tính, lưu `exam_attempts` | không |
+| `exam-review` | Chấm bài nộp theo đáp án trên máy chủ, tính điểm ước tính, lưu `exam_attempts` (từ v83 `section_ms` có thêm `m1`…`m14`: mili giây của 問題1–14 ở Thi thật) | không |
 | `exam-check` | Chế độ Luyện: đáp án của một câu đã chọn (`consume_exam_checks`, 300 lần / ngày Tokyo) | không |
 | `exam-review-explain` | Giải thích chi tiết bài thi đã chấm (chỉ câu sai, khi học viên bấm) | có |
 | `lesson-review-quiz` | Bộ "Ôn lại" dùng chung cho mỗi bài (`lesson_review_quiz`) | có |

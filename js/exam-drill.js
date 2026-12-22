@@ -5,7 +5,7 @@
 // leaves the server: exam-check marks one answered question at a time (300 a learner a day).
 
 import { LANGUAGE_MONDAI, mondaiType } from './exam-score.js';
-import { invokeExamFn, optionButtons, partBodyHtml, verdictHtml } from './exam-question.js';
+import { PACE_SECONDS, invokeExamFn, optionButtons, partBodyHtml, secondsText, verdictHtml } from './exam-question.js';
 import { buildExamReviewItems, examReviewKey } from './exam-review-items.js';
 import { EXAM_DRILL_STORAGE_KEY, readExamDrills } from './study-state-sync.js';
 import { STORAGE_CLEARED_EVENT, announceStudyStateChange } from './account-storage.js';
@@ -27,13 +27,6 @@ const LEVEL = 'N2';
  * keys outside 聴解, and in 2011-12 and 2022-12 two 問題 were merged into one.
  */
 export const HELD_SITTINGS = new Set(['2010-07', '2010-12', '2011-12', '2013-12', '2019-07', '2020-12', '2021-07', '2022-12']);
-
-/** A working pace, in seconds a question: all of 言語知識・読解 takes about 87 of its 105 minutes. */
-const SECONDS = Object.freeze({
-  'kanji-reading': 15, orthography: 15, 'word-formation': 15, context: 20, paraphrase: 20, usage: 40,
-  'grammar-form': 30, 'grammar-order': 60, 'text-grammar': 60,
-  'reading-short': 150, 'reading-medium': 140, 'reading-integrated': 240, 'reading-thematic': 200, 'reading-info': 240,
-});
 
 const GROUPS = [
   { ja: '文字・語彙', label: 'Chữ và từ vựng', types: LANGUAGE_MONDAI.slice(0, 6) },
@@ -68,7 +61,6 @@ const isDone = () => set.part.questions.every((question) => set.answers.get(keyO
 const keyOf = (question) => `${set.section}:${set.part.part}:${question.number}`;
 const pause = () => { if (set?.since) { set.ms += Date.now() - set.since; set.since = 0; } };
 const resume = () => { if (set && page && !set.since && !isDone()) set.since = Date.now(); };
-const clock = (seconds) => (seconds < 60 ? `${seconds} giây` : `${Math.floor(seconds / 60)} phút${seconds % 60 ? ` ${seconds % 60} giây` : ''}`);
 
 async function loadSet(type) {
   sittings ||= ((await invokeExamFn('exam-fetch', {}))?.exams || []).filter((exam) => exam.level === LEVEL).map((exam) => exam.sitting);
@@ -129,7 +121,7 @@ function endMarkup() {
   const graded = [...set.answers.values()].filter((answer) => answer.check.gradable);
   const right = graded.filter((answer) => answer.check.is_correct).length;
   return `<h2 class="subheading">Hết bộ · đúng ${right}/${graded.length} câu</h2>
-    <p>Bạn làm trong ${clock(Math.max(1, Math.round(set.ms / 1000)))}. Nhịp nên giữ khi thi: khoảng ${clock(set.part.questions.length * SECONDS[set.type])}.</p>
+    <p>Bạn làm trong ${secondsText(Math.max(1, Math.round(set.ms / 1000)))}. Nhịp nên giữ khi thi: khoảng ${secondsText(set.part.questions.length * PACE_SECONDS[set.type])}.</p>
     <div class="exam-resume-actions">
       <button type="button" class="complete-modal-btn" data-drill-next>Bộ tiếp theo</button>
       <a class="study-btn" href="${type.href}">Luyện trong sách</a>
@@ -192,7 +184,7 @@ async function choose(question, selected) {
 
 function paintSet(type) {
   if (!page) return;
-  page.querySelector('[data-drill-about]').innerHTML = `Đề ${esc(set.sitting)} · ${set.part.questions.length} câu · nên làm trong ${clock(set.part.questions.length * SECONDS[type.key])}. Chọn đáp án là chấm ngay.`;
+  page.querySelector('[data-drill-about]').innerHTML = `Đề ${esc(set.sitting)} · ${set.part.questions.length} câu · nên làm trong ${secondsText(set.part.questions.length * PACE_SECONDS[type.key])}. Chọn đáp án là chấm ngay.`;
   page.querySelector('[data-drill-body]').innerHTML = `
     ${set.part.instructionJa ? `<p class="exam-part-instruction" lang="ja">${renderFurigana(set.part.instructionJa)}</p>` : ''}
     ${partBodyHtml(set.part, type.key, questionCard)}
