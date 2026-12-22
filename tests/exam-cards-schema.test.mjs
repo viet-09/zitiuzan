@@ -35,13 +35,13 @@ test('every statement is mirrored in schema.sql, and no foreign key is left on t
   assert.doesNotMatch(schema, /lesson_id +text not null references public\.curriculum_lessons\(lesson_id\),\n +category_id +text not null check \(category_id in \([^)]*\)\),\n +prompt/);
 });
 
-test('the allowed form takes every lesson and every published exam, and nothing else', () => {
+test('the allowed form takes every lesson and every JLPT sitting, and nothing else', () => {
   const form = new RegExp(/check \(lesson_id ~ '([^']+)'\)/.exec(migration)[1]);
   const lessons = flattenLessons(JSON.parse(read('data/lessons.json'))).map((row) => row.lesson.id);
   assert.equal(lessons.length, 233);
-  const exams = fs.readdirSync(path.join(root, 'data/exams')).filter((name) => /^n2-.*\.json$/.test(name))
-    .map((name) => examLessonId('N2', name.slice(3, -5)));
-  assert.ok(exams.length >= 9);
+  // The exam files themselves hold answer keys and are not in the repository.
+  const exams = Array.from({ length: 20 }, (_, i) => 2010 + i).flatMap((year) => ['07', '12'].map((month) => examLessonId('N2', `${year}-${month}`)));
+  assert.equal(exams[0], 'exam:N2-2010-07');
   for (const id of [...lessons, ...exams]) assert.match(id, form);
   for (const id of ['', 'exam:', 'x1d1', 'k9d1', 'k1d8', 'k1d1 ', 'exam:N2 2019', `exam:${'a'.repeat(28)}`]) assert.doesNotMatch(id, form);
 });
