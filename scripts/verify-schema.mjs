@@ -302,6 +302,21 @@ function reportExamCards(state) {
   process.exitCode = 1;
 }
 
+// 20261222150000_feedback (v79): learners send a message; only the server answers it.
+const feedbackQuery = `json_build_object(
+    'has_feedback_table', to_regclass('public.app_feedback') is not null,
+    'browser_can_answer_feedback', coalesce(has_column_privilege('authenticated', to_regclass('public.app_feedback'), 'status', 'INSERT, UPDATE'), false)
+      or coalesce(has_table_privilege('anon', to_regclass('public.app_feedback'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+  )`;
+
+function reportFeedback(state) {
+  const ok = state?.has_feedback_table === true && state.browser_can_answer_feedback === false;
+  console.log('FEEDBACK (20261222150000):', ok ? 'OK' : 'PROBLEMS');
+  if (ok) return;
+  console.log('  - apply supabase/migrations/20261222150000_feedback.sql:', JSON.stringify(state));
+  process.exitCode = 1;
+}
+
 function reportAiTutor(state) {
   const problems = aiTutorProblems(state);
   console.log('AI TUTOR (20261220120000):', problems.length ? 'PROBLEMS' : 'OK');
@@ -343,7 +358,8 @@ const verificationQuery = `
     'exam_scoring', ${examScoringQuery},
     'ai_tutor', ${aiTutorQuery},
     'exam_sittings', ${examSittingsQuery},
-    'exam_cards', ${examCardsQuery}
+    'exam_cards', ${examCardsQuery},
+    'feedback', ${feedbackQuery}
   ) as verification;
 `;
 
@@ -367,6 +383,7 @@ if (env.SUPABASE_PAT) {
   reportAiTutor(row?.verification?.ai_tutor);
   reportExamSittings(row?.verification?.exam_sittings);
   reportExamCards(row?.verification?.exam_cards);
+  reportFeedback(row?.verification?.feedback);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -413,5 +430,7 @@ if (env.SUPABASE_PAT) {
   reportExamSittings(examSittings.rows[0].state);
   const examCards = await client.query(`select ${examCardsQuery} as state;`);
   reportExamCards(examCards.rows[0].state);
+  const feedback = await client.query(`select ${feedbackQuery} as state;`);
+  reportFeedback(feedback.rows[0].state);
   await client.end();
 }

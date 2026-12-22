@@ -1834,3 +1834,32 @@ end;
 $$;
 revoke all on function public.close_exam_sitting(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.close_exam_sitting(uuid, uuid) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- 18. Feedback — what learners send from the app's bell dialog.
+-- See supabase/migrations/20261222150000_feedback.sql.
+-- ---------------------------------------------------------------------------
+create table if not exists public.app_feedback (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  message     text not null check (char_length(message) <= 2000 and message ~ '[^[:space:]]'),
+  context     jsonb not null default '{}'::jsonb check (jsonb_typeof(context) = 'object' and char_length(context::text) <= 4000),
+  status      text not null default 'new' check (status in ('new', 'fixed', 'wontfix')),
+  reply       text check (char_length(reply) <= 500),
+  created_at  timestamptz not null default now()
+);
+create index if not exists app_feedback_user_idx on public.app_feedback (user_id, id desc);
+alter table public.app_feedback enable row level security;
+revoke all on public.app_feedback from public, anon, authenticated;
+grant select on public.app_feedback to authenticated;
+grant insert (message, context) on public.app_feedback to authenticated;
+drop policy if exists "feedback read self" on public.app_feedback;
+create policy "feedback read self" on public.app_feedback
+  for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "feedback send self" on public.app_feedback;
+create policy "feedback send self" on public.app_feedback
+  for insert to authenticated with check (auth.uid() = user_id);
+drop trigger if exists app_feedback_row_limit on public.app_feedback;
+create trigger app_feedback_row_limit
+  before insert on public.app_feedback
+  for each row execute function public.limit_rows_per_user('200');
