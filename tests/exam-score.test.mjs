@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   PASS_SECTION, PASS_TOTAL, SECTION_MAX, SCORED_SECTIONS, attemptEstimate, cleanSectionMs, estimateFromScore, isEstimate,
-  likelihoodBand, mondaiBreakdown, mondaiType, normalCdf, numberingEra, parseQuestionId, passLikelihood, passVerdict,
+  likelihoodBand, mondaiBreakdown, mondaiType, normalCdf, parseQuestionId, passLikelihood, passVerdict,
   questionWeight, scaleSection, scaledEstimate, weakMondai,
 } from '../js/exam-score.js';
 
@@ -80,26 +80,19 @@ test('question weights: the question, else its part, else 1', () => {
   for (const bad of [0, -1, 'x', 1000, Number.NaN, null]) assert.equal(questionWeight({ weight: bad }, {}), 1, String(bad));
 });
 
-test('問題 types in the old (with 語形成) and the new numbering, with their drills', () => {
-  const old = { vocab_grammar: ['問題1', '問題3', '問題9'], reading: ['問題10', '問題14'], listening: ['問題1'] };
-  const fresh = { vocab_grammar: ['問題1', '問題8'], reading: ['問題9', '問題13'] };
-  assert.equal(numberingEra(old), 'old');
-  assert.equal(numberingEra(fresh), 'new');
-  assert.equal(mondaiType('vocab_grammar', '問題3', old).key, 'word-formation');
-  assert.equal(mondaiType('vocab_grammar', '問題3', fresh).key, 'context');
-  assert.equal(mondaiType('vocab_grammar', '問題8', old).href, '#/grammar/order');
-  assert.equal(mondaiType('vocab_grammar', '問題7', fresh).href, '#/grammar/order');
-  assert.equal(mondaiType('vocab_grammar', '問題1', old).href, '#/kanji/reading');
-  assert.equal(mondaiType('reading', '問題14', old).key, 'reading-info');
-  assert.equal(mondaiType('reading', '問題13', fresh).key, 'reading-info');
-  assert.equal(mondaiType('reading', '問題9', fresh).key, 'reading-short');
-  assert.equal(mondaiType('listening', '問題4', old).ja, '即時応答');
-  const unknown = mondaiType('listening', '問題9', old);
-  assert.equal(unknown.href, '');
-  assert.equal(unknown.label, '問題9');
+test('every 問題 links to a drill or lesson that exists, and an unknown part gets a plain label', () => {
+  assert.equal(mondaiType('vocab_grammar', '問題3').key, 'word-formation');
+  assert.equal(mondaiType('vocab_grammar', '問題8').href, '#/grammar/order');
+  assert.equal(mondaiType('vocab_grammar', '問題1').href, '#/kanji/reading');
+  assert.equal(mondaiType('reading', '問題14').key, 'reading-info');
+  assert.equal(mondaiType('listening', '問題4').ja, '即時応答');
+  for (const [section, part] of [['listening', '問題9'], ['reading', '問題15'], ['reading', 'phần lạ'], ['other', '問題1']]) {
+    const unknown = mondaiType(section, part);
+    assert.deepEqual([unknown.href, unknown.label], ['', part]);
+  }
   for (const section of ['vocab_grammar', 'reading', 'listening']) {
     for (let n = 1; n <= 14; n += 1) {
-      const type = mondaiType(section, `問題${n}`, old);
+      const type = mondaiType(section, `問題${n}`);
       assert.ok(!type.href || /^#\/(kanji|vocab|grammar|curriculum)\//.test(type.href), type.href);
     }
   }

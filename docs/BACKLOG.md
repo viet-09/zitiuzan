@@ -289,6 +289,17 @@
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v80 — Luyện theo dạng từ đề thật, app nhẹ hơn 85 KB
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-22. Spec: `docs/V80_SPEC.md`. Chỉ đổi web: không đổi schema, không deploy lại function (`_shared/exam-score.js` đổi phần chỉ web dùng, hai bản vẫn giống hệt nhau).
+- **Luyện theo dạng** (`#/exam/drill`, mở từ trang Đề thi và từ kết quả bài thi): chọn một trong 14 dạng 文字・語彙, 文法, 読解, mỗi bộ là đúng một 問題 của một đề thật, chấm ngay từng câu; câu sai vào lịch ôn. Bộ đã làm được nhớ theo tài khoản và đồng bộ. Tám đề không dùng để luyện: sáu đề có đáp án sai đã biết nhưng chưa được phép sửa trên production, hai đề có hai 問題 bị gộp làm một (`HELD_SITTINGS`, `js/exam-drill.js`).
+- **Lỗi thật đã sửa, có từ v57:** thẻ tạo từ câu sai của đề thi khi đến hạn dẫn người học tới "Không tìm thấy bài học" từ Hôm nay và Ôn tập; tên dạng và link luyện sai ở kết quả của bốn đề (2014-07, 2017-12, 2019-07, 2023-12); mục đang mở trên Hôm nay tự đóng khi dữ liệu tài khoản về tới; đoạn văn ngắn nằm xa câu hỏi của nó.
+- **Nhẹ hơn:** thư viện Supabase trong `vendor/` bỏ phần realtime và storage mà app không gọi: 215.837 → 130.478 byte (gzip 57.005 → 33.902). Có test giữ mức này và test đọc bảng bằng đúng bản đã gọn.
+- `npm run check` 1.323 test, 1.261 đạt, 0 lỗi, 62 bỏ qua (test CSDL, chạy trong CI); validate 0 cảnh báo, version v80. E2E toàn bộ 466 test: 466 đạt. Core 2.357.385/2.450.000 (gzip 819.027/900.000), toàn shell 2.868.792/2.950.000.
+- Đã xem ảnh trang chọn dạng, một bộ, bảng kết thúc, trang Đề thi và Ôn tập ở 360/390/768/1440 px, sáng và tối.
+- Chưa kiểm chứng: thiết bị thật; một bộ luyện của tài khoản thật trên production.
+- Rollback: revert hai commit v80 rồi `node scripts/bump-version.mjs`. Bản cũ bỏ qua khoá `n2_exam_drill_v1`.
+
 ### v79 — Chuông báo bản mới và góp ý trong app
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-22, theo yêu cầu của chủ dự án. Spec: `docs/V79_SPEC.md`. Có migration 11 (`app_feedback`, đã áp dụng trên production ngày 2026-12-22); Edge Function không đổi.

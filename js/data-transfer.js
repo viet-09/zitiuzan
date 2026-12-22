@@ -24,6 +24,7 @@ const SECTIONS = Object.freeze([
   ['n2_bookmarks_v1', 'Bài đã đánh dấu', 'array'],
   ['n2_learning_prefs_v1', 'Tùy chọn học', 'object'],
   ['n2_dictation_v1', 'Nghe chép', 'object'],
+  ['n2_exam_drill_v1', 'Luyện theo dạng', 'object'],
   ['n2_learning_diagnostics_v1', 'Chẩn đoán học tập', 'object'],
   ['n2_leech_clinic_v1', 'Phiên sửa mục cứng đầu', 'object'],
   ['n2_confusable_evidence_v1', 'Cặp dễ nhầm', 'object'],

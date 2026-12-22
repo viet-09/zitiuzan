@@ -1,4 +1,5 @@
 import { cardForReview, clampRetention, reviewCard } from './fsrs.js';
+import { isExamLessonId } from './exam-review-items.js';
 
 function stripMarks(value) {
   return String(value ?? '')
@@ -337,6 +338,9 @@ export function reviewRequiresLesson(review) {
   return ['reading', 'listening'].includes(review?.categoryId) || review?.source !== 'lesson-book' || review.correctIndex === -1;
 }
 
+/** A card made from an exam question names the sitting it came from, which is no lesson to open. */
+const opensLesson = (review) => reviewRequiresLesson(review) && !isExamLessonId(review.lessonId);
+
 /**
  * An ordering, choose-all or written book question: it has no single right option, so a
  * review asks it again in its printed form (js/book-layout.js bookQuestion) from its key.
@@ -358,7 +362,7 @@ export function getLegacyReviews(reviews) {
 }
 
 export function getContextReviews(reviews, now = new Date()) {
-  return getDueReviews((reviews || []).filter((review) => isRetentionEvidence(review) && reviewRequiresLesson(review)), now);
+  return getDueReviews((reviews || []).filter((review) => isRetentionEvidence(review) && opensLesson(review)), now);
 }
 
 export function buildWeaknessProfile(reviews, { now = new Date(), limit = 5, lessonId = '' } = {}) {
@@ -462,7 +466,7 @@ export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new
     reviewKey: review.key,
     minutes: Math.min(Math.ceil(budget * 0.4), Math.max(3, due.length * 2)),
     count: due.length,
-    requiresLesson: reviewRequiresLesson(review),
+    requiresLesson: opensLesson(review),
   }));
   const usedLessons = new Set(plan.map((item) => item.lessonId));
   const nextByCategory = new Map();

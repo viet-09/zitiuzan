@@ -318,8 +318,8 @@ test.describe('results', () => {
     await expect(rows).toHaveCount(6);
     await expect(rows.nth(0)).toContainText('漢字読み');
     await expect(rows.nth(0)).toContainText('1/3');
-    await expect(rows.nth(1).locator('a.exam-mondai__drill')).toHaveAttribute('href', '#/grammar/cloze');
-    await expect(page.locator('.exam-weak__link').first()).toHaveAttribute('href', /^#\/(grammar|kanji|vocab|curriculum)\//);
+    await expect(rows.nth(1).locator('a.exam-mondai__drill')).toHaveAttribute('href', '#/exam/drill/grammar-form');
+    await expect(page.locator('.exam-weak__link').first()).toHaveAttribute('href', /^#\/(exam\/drill|curriculum)\//);
     // Wrong answers: the question, the learner's choice and the right one.
     const wrong = page.locator('.exam-review-item');
     await expect(wrong).toHaveCount(3);
@@ -334,7 +334,8 @@ test.describe('results', () => {
     await expect(blank.locator('.is-correct')).toHaveCount(0);
     // The drill link opens the drill.
     await rows.nth(1).locator('a.exam-mondai__drill').click();
-    await expect(page).toHaveURL(/#\/grammar\/cloze$/);
+    await expect(page).toHaveURL(/#\/exam\/drill\/grammar-form$/);
+    await expect(page.locator('[data-route-heading]')).toHaveText('Chọn mẫu ngữ pháp');
   });
 
   test('"Ôn lại các câu sai" files the wrong answers as review cards in Sổ lỗi sai, once', async ({ page }) => {

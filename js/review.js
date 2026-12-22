@@ -11,13 +11,14 @@ import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { captureDashboardState } from './dashboard.js';
 import { CATEGORY_NAME } from './session-page.js';
-import { recordPetMemory } from './pet.js?v=79';
+import { recordPetMemory } from './pet.js?v=80';
 import { dueKanjiWordReviews } from './kanji-due.js';
 import { dueGrammarReviews } from './grammar-due.js';
 import { dueVocabReviews } from './vocab-due.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
 import { explainedRecord } from './explanation-derive.js';
 import { escapeHtml } from './html.js';
+import { isExamLessonId } from './exam-review-items.js';
 
 
 function readiness() {
@@ -75,15 +76,24 @@ function vocabCardMarkup() {
   </section>`;
 }
 
+/** v80: the way into the drills on past exams (js/exam-drill.js). */
+const examCardMarkup = () => `<section class="notebook-card exam-card" aria-labelledby="exam-card-title">
+    <div class="notebook-card__head"><h2 class="subheading" id="exam-card-title"><span lang="ja">模試</span> · Luyện theo dạng đề thi</h2><a class="learn-link" href="#/exam/drill">Mở <span aria-hidden="true">→</span></a></div>
+    <p class="notebook-card__counts">Câu của đề N2 các năm, chia theo từng <span lang="ja">問題</span>: vài phút một bộ, chấm ngay từng câu.</p>
+  </section>`;
+
 export function renderReview(root) {
   const contextLessons = () => [...new Map(getContextReviews(learningState.getReviews()).map((review) => [review.lessonId, review])).values()];
+  const examCards = () => learningState.getDueReviews().filter((review) => isExamLessonId(review.lessonId)).length;
   const contextMarkup = () => {
+    const cards = examCards();
+    const exam = cards ? `<section class="context-review-list"><h2 class="subheading">Câu sai trong đề thi</h2><p>${cards} câu đến hạn ôn.</p><button type="button" class="study-btn" data-review-practice>Luyện đến khi thuộc</button></section>` : '';
     const items = contextLessons();
     const legacy = [...new Map(getLegacyReviews(learningState.getReviews()).map((review) => [review.lessonId, review])).values()];
     const buttons = (rows) => rows.map((item) => `<button type="button" class="study-btn" data-review-lesson="${escapeHtml(item.lessonId)}">${renderFurigana(item.prompt || item.lessonId)}</button>`).join('');
     const due = items.length ? `<section class="context-review-list"><h2 class="subheading">Ôn trong bài gốc</h2><p>Luyện đọc, nghe, sắp xếp câu, chọn nhiều đáp án và ôn thẻ trong bài gốc.</p>${buttons(items)}</section>` : '';
     const archive = legacy.length ? `<details class="context-review-list"><summary>Lịch sử ôn cũ (${legacy.length} bài)</summary><p>Đáp án cũ chưa rõ nguồn. Mở bài gốc để tạo kết quả mới có thể dùng cho lịch ôn.</p>${buttons(legacy)}</details>` : '';
-    return due + archive;
+    return exam + due + archive;
   };
   let questions = buildMiniTest(learningState.getReviews(), { limit: 5, includeRetention: true });
   let initialReadiness = readiness();
@@ -98,10 +108,11 @@ export function renderReview(root) {
     root.innerHTML = `
       <section class="review-session review-session--empty">
         <p class="eyebrow">Mini-test thích ứng</p>
-        <h1 class="section-heading" data-route-heading>${contextLessons().length ? 'Có bài cần ôn lại' : 'Chưa có câu đến hạn ôn'}</h1>
+        <h1 class="section-heading" data-route-heading>${contextLessons().length ? 'Có bài cần ôn lại' : examCards() ? 'Có câu cần ôn lại' : 'Chưa có câu đến hạn ôn'}</h1>
         <p>Hãy làm phần luyện tập trong một bài học. Các câu có đáp án trong dữ liệu bài học sẽ tự động xuất hiện ở đây đúng lịch ôn.</p>
         ${contextMarkup()}
         ${mistakeBookMarkup()}
+        ${examCardMarkup()}
         ${vocabCardMarkup()}
         ${kanjiCardMarkup()}
         ${grammarCardMarkup()}
@@ -136,6 +147,7 @@ export function renderReview(root) {
         </div>
         ${contextMarkup()}
         ${mistakeBookMarkup()}
+        ${examCardMarkup()}
         ${vocabCardMarkup()}
         ${kanjiCardMarkup()}
         ${grammarCardMarkup()}

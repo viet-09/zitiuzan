@@ -22,6 +22,9 @@ import { escapeHtml as esc } from './html.js';
 installTutorLinks();
 
 
+/** Where a type is practised: on past exams, or for 聴解 in the book's lessons. */
+const practiceHref = (type) => (type.href && type.category !== 'listening' ? `#/exam/drill/${type.key}` : type.href);
+
 const SECTION_LABEL_JA = Object.freeze({ vocab_grammar: '文字・語彙・文法', reading: '読解', listening: '聴解' });
 const SECTION_SHORT_JA = Object.freeze({ vocab_grammar: '言語知識', reading: '読解', listening: '聴解' });
 
@@ -99,7 +102,7 @@ function mondaiTable(breakdown) {
     const weak = entry.total >= 2 && entry.accuracy < 70;
     return `<tr${weak ? ' class="is-weak"' : ''}>
       <th scope="row"><span lang="ja">${esc(entry.part)}</span><small lang="ja">${esc(SECTION_SHORT_JA[entry.section] || entry.section)}</small></th>
-      <td><span lang="ja">${esc(entry.type.ja)}</span><small>${esc(entry.type.label)}</small>${entry.type.href && weak ? `<a class="learn-link exam-mondai__drill" href="${esc(entry.type.href)}">Luyện dạng này<span class="sr-only">: ${esc(entry.type.label)}</span></a>` : ''}</td>
+      <td><span lang="ja">${esc(entry.type.ja)}</span><small>${esc(entry.type.label)}</small>${entry.type.href && weak ? `<a class="learn-link exam-mondai__drill" href="${esc(practiceHref(entry.type))}">Luyện dạng này<span class="sr-only">: ${esc(entry.type.label)}</span></a>` : ''}</td>
       <td>${entry.correct}/${entry.total}<span class="exam-mondai__bar" aria-hidden="true"><span data-meter="${entry.accuracy}"></span></span></td>
       <td>${entry.wrong}</td><td>${entry.blank}</td>
     </tr>`;
@@ -124,7 +127,7 @@ function weakDrills(breakdown) {
     <section class="exam-weak" aria-labelledby="exam-weak-title">
       <h3 class="subheading" id="exam-weak-title">Nên luyện tiếp</h3>
       <ul class="exam-weak__list">${weak.map((entry) => `
-        <li><a class="exam-weak__link" href="${esc(entry.type.href)}">
+        <li><a class="exam-weak__link" href="${esc(practiceHref(entry.type))}">
           <span class="exam-weak__type"><span lang="ja">${esc(entry.type.ja)}</span> · ${esc(entry.type.label)}</span>
           <span class="exam-weak__score">đúng ${entry.correct}/${entry.total}</span>
           <span class="exam-weak__go" aria-hidden="true">→</span>

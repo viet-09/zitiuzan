@@ -5,7 +5,7 @@
 //   `#/tutor`          -> routes.tutor(rootEl)
 //   `#/voice`          -> routes.voice(rootEl)
 //   `#/leaderboard`    -> routes.leaderboard(rootEl)
-//   `#/exam`           -> routes.exam(rootEl)
+//   `#/exam[/drill[/<type>]]` -> routes.exam(rootEl, section, type) mock exam; drills by question type
 //   `#/review`         -> routes.review(rootEl)
 //   `#/session`        -> routes.session(rootEl)   guided daily session
 //   `#/placement`      -> routes.placement(rootEl) placement check
@@ -42,7 +42,7 @@ export function parseHash(hash) {
   if (parts[0] === 'tutor') return { name: 'tutor', params: [] };
   if (parts[0] === 'voice') return { name: 'voice', params: [] };
   if (parts[0] === 'leaderboard') return { name: 'leaderboard', params: [] };
-  if (parts[0] === 'exam') return { name: 'exam', params: [] };
+  if (parts[0] === 'exam') return { name: 'exam', params: parts[1] === 'drill' ? ['drill', parts[2] || ''] : [] };
   if (parts[0] === 'profile') return { name: 'profile', params: [] };
   if (parts[0] === 'review') return { name: 'review', params: [] };
   if (parts[0] === 'session') return { name: 'session', params: [] };
@@ -126,6 +126,7 @@ function runCleanup() {
 
 function callRoute(name, params) {
   if (name === 'lesson' && typeof _routes.lesson === 'function') return _routes.lesson(_rootEl, params[0]);
+  if (name === 'exam' && typeof _routes.exam === 'function') return _routes.exam(_rootEl, params[0], params[1]);
   if (name === 'curriculum' && typeof _routes.curriculum === 'function') return _routes.curriculum(_rootEl, params[0]);
   if (name === 'mistakes' && typeof _routes.mistakes === 'function') return _routes.mistakes(_rootEl, params[0]);
   if (name === 'kanji' && typeof _routes.kanji === 'function') return _routes.kanji(_rootEl, params[0], params[1]);
@@ -149,14 +150,21 @@ function focusRouteHeading() {
   });
 }
 
-function settle(result, held) {
+/** The sections the learner has opened in `root`. Call the result once it has been drawn again: they stay open. */
+export function rememberOpenDetails(root) {
+  const opened = [...root.querySelectorAll('details[open]')].map((details) => details.className).filter(Boolean);
+  return () => root.querySelectorAll('details').forEach((details) => { if (opened.includes(details.className)) details.open = true; });
+}
+
+function settle(result, held, reopen) {
   adoptCleanup(result);
   _rootEl.setAttribute('aria-busy', 'false');
   if (!(result && result.preserveScroll)) {
     scrollAppToTop();
     focusRouteHeading();
-  } else if (held) {
-    _rootEl.querySelector(held)?.focus({ preventScroll: true }); // the same page, drawn again in place
+  } else { // the same page, drawn again in place
+    reopen();
+    if (held) _rootEl.querySelector(held)?.focus({ preventScroll: true });
   }
 }
 
@@ -164,6 +172,7 @@ function render() {
   if (!_routes || !_rootEl) return;
   const { name, params } = parseHash(location.hash);
   const held = _rootEl.contains(document.activeElement) ? controlSelector(document.activeElement) : '';
+  const reopen = rememberOpenDetails(_rootEl);
   runCleanup();
   _currentRoute = { name, params: [...params] };
   _renderEpoch += 1;
@@ -192,7 +201,7 @@ function render() {
         if (typeof stale === 'function') { try { stale(); } catch (err) { /* already gone */ } }
         return;
       }
-      settle(resolved, held);
+      settle(resolved, held, reopen);
     }, (err) => {
       console.error('[router] failed to load route:', name, err);
       if (epoch === _renderEpoch) _rootEl.setAttribute('aria-busy', 'false');
@@ -200,7 +209,7 @@ function render() {
     return;
   }
 
-  settle(result, held);
+  settle(result, held, reopen);
 }
 
 /**

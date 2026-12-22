@@ -47,15 +47,6 @@ export function findExamQuestion(content, section, part, number) {
   return null;
 }
 
-/** Part labels per section, for the 問題 numbering (old / new). */
-export function partLabels(content) {
-  const out = {};
-  for (const s of Array.isArray(content?.sections) ? content.sections : []) {
-    out[s.id] = (Array.isArray(s.parts) ? s.parts : []).map((p) => String(p?.part ?? ''));
-  }
-  return out;
-}
-
 /**
  * The cards to record for a graded attempt.
  * @param {{ review: { detailed_review?: Array<Record<string, unknown>> }, content: object, level: string,
@@ -65,7 +56,6 @@ export function partLabels(content) {
 export function buildExamReviewItems({ review, content, level, sitting, existingKeys = new Set(), limit = EXAM_REVIEW_LIMIT }) {
   const skipped = { audio: 0, missing: 0, existing: 0, over: 0 };
   const items = [];
-  const labels = partLabels(content);
   const rows = Array.isArray(review?.detailed_review) ? review.detailed_review : [];
   for (const row of rows) {
     if (!row || row.is_correct || !rowAnswered(row)) continue;
@@ -82,7 +72,7 @@ export function buildExamReviewItems({ review, content, level, sitting, existing
     if (items.length >= limit) { skipped.over += 1; continue; }
     const options = (Array.isArray(question.options) ? question.options : []).map((option) => String(option ?? ''));
     const correctIndex = options.indexOf(correct);
-    const type = mondaiType(id.section, id.part, labels);
+    const type = mondaiType(id.section, id.part);
     const back = [
       correctIndex >= 0 ? `(${correctIndex + 1}) ${correct}` : correct,
       typeof row.explanation === 'string' && row.explanation.trim() ? row.explanation.trim() : '',

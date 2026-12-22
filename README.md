@@ -22,6 +22,7 @@ Kỹ thuật: HTML/CSS/JavaScript ES modules thuần, **không có bước build
 
 **Thi thử và tiến bộ**
 - **Thi thử** (`#/exam`): chế độ Thi thật (giờ như đề thật, nghe một lần) và Luyện (dừng, nghe lại, xem đáp án từng câu). Điểm ước tính kiểu JLPT (0–60 mỗi phần, tổng 180, đỗ khi ≥ 90 và không phần nào dưới 19) do máy chủ tính; kết quả theo từng dạng 問題, "Ôn lại các câu sai", biểu đồ điểm và dự đoán đỗ thận trọng.
+- **Luyện theo dạng** (`#/exam/drill`): 14 dạng câu của 言語知識・読解, mỗi bộ là một 問題 của một đề thật (2–12 câu, vài phút), chấm ngay từng câu. Đề cũ ra trước, để dành đề mới cho thi thử; câu sai thành thẻ ôn.
 - **Thống kê** (`#/stats`): bản đồ ngày học 16 tuần, mức sẵn sàng thi từng kỹ năng (nói rõ "Chưa đủ dữ liệu" khi thiếu), báo cáo tuần Thứ Hai–Chủ Nhật so với cùng số ngày tuần trước.
 - **Hồ sơ** (`#/profile`): tên, ảnh đại diện, thú cưng đồng hành, chuỗi ngày học có "ngày nghỉ", 24 thành tích gắn với việc học thật. **Bảng xếp hạng** (`#/leaderboard`).
 
@@ -42,9 +43,9 @@ Các đợt thay đổi phía máy chủ theo từng bản: `docs/OPERATIONS.md`
 | Thư mục / file | Nội dung |
 |---|---|
 | `index.html`, `sw.js`, `manifest.webmanifest` | Trang duy nhất, service worker (app shell `APP_SHELL`, cache ảnh và dữ liệu), manifest PWA |
-| `js/` | ~116 ES module. `app.js` là điểm vào; `router.js` + `route-loader.js` tải lười từng trang (`lesson.js`, `exam.js`, `tutor.js`, `voice.js`, `review.js`, `session-page.js`, `stats-page.js`, `profile-page.js`, `notebook-page.js`, `kanji-drills.js`, `grammar-drills.js`, `vocab-drills.js`, `leaderboard.js`). Các mô hình thuần (không DOM) có test riêng: `fsrs.js`, `learning-engine.js`, `readiness.js`, `weekly-report.js`, `achievements.js`, `exam-score.js`, `study-plan.js`, `local-days.js`, `jp-compare.js`, `furigana.js`, `kanji-study.js`, `grammar-study.js`, `vocab-study.js`… |
+| `js/` | ~136 ES module. `app.js` là điểm vào; `router.js` + `route-loader.js` tải lười từng trang (`lesson.js`, `exam.js`, `tutor.js`, `voice.js`, `review.js`, `session-page.js`, `stats-page.js`, `profile-page.js`, `notebook-page.js`, `kanji-drills.js`, `grammar-drills.js`, `vocab-drills.js`, `leaderboard.js`). Các mô hình thuần (không DOM) có test riêng: `fsrs.js`, `learning-engine.js`, `readiness.js`, `weekly-report.js`, `achievements.js`, `exam-score.js`, `study-plan.js`, `local-days.js`, `jp-compare.js`, `furigana.js`, `kanji-study.js`, `grammar-study.js`, `vocab-study.js`… |
 | `css/` | `styles.css`, `ux.css`, `learning.css` (nạp từ `index.html`), `app-health.css` (nạp khi cần) |
-| `vendor/supabase.js` | `@supabase/supabase-js` đóng gói bằng `npm run build:vendor` |
+| `vendor/supabase.js` | `@supabase/supabase-js` đóng gói bằng `npm run build:vendor`, bỏ phần realtime và storage vì app không dùng |
 | `data/lessons.json` | Mục lục 233 bài |
 | `data/book/` | Nội dung sách: `{kanji,vocabulary,grammar,reading,listening}.json`, bản dịch `*.vietnamese.json`, `*.images.json` + `images/` (ảnh trang WebP), `listening.timings.json`, `verification/` (bằng chứng đáp án theo trang sách) |
 | `data/` | `jp-readings.json` (từ điển cách đọc lấy từ chính sách), `kanji-strokes.json` (KanjiVG), `kanji-similar.json`, `kanji-hanviet.json`, `ai-eval/` (bộ ca kiểm tra gia sư) |
@@ -100,7 +101,7 @@ npm run test:coverage    # test đơn vị kèm độ phủ
 npm run test:e2e         # Playwright (cổng 4173; trên máy dùng Chrome, CI dùng Chromium)
 ```
 
-- **Test đơn vị**: `node --test tests/*.test.mjs`. Gồm cả các ngân sách chất lượng: JS của màn hình đầu < 1,06 MB, tổng CSS < 370 KB, mọi trang tải lười có trong shell đầy đủ `APP_SHELL` (cốt lõi cài ngay, mở rộng tải nền khi mạng phù hợp), mỗi module chỉ một URL (`tests/quality-budgets-v60.test.mjs`); app shell đầy đủ < 2,95 MB, tầng cốt lõi cài ngay < 2,45 MB và gzip < 900 KB (v62) (`tests/sw-caching.test.mjs`).
+- **Test đơn vị**: `node --test tests/*.test.mjs`. Gồm cả các ngân sách chất lượng: JS của màn hình đầu < 975 KB, tổng CSS < 370 KB, mọi trang tải lười có trong shell đầy đủ `APP_SHELL` (cốt lõi cài ngay, mở rộng tải nền khi mạng phù hợp), mỗi module chỉ một URL (`tests/quality-budgets-v60.test.mjs`); app shell đầy đủ < 2,95 MB, tầng cốt lõi cài ngay < 2,45 MB và gzip < 900 KB (v62) (`tests/sw-caching.test.mjs`).
 - **Test trên Postgres thật** (`tests/*.db.test.mjs`): CI chạy ở job `database`; trên máy thì tự bỏ qua nếu không có biến `SCHEMA_TEST_PG`. Cần một Postgres 14+ trống với quyền superuser; test dựng các vai trò kiểu Supabase, chạy mọi migration theo thứ tự rồi `schema.sql` hai lần:
 
 ```powershell

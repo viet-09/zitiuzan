@@ -11,8 +11,8 @@ import {
   setSettings,
 } from './store.js';
 import { renderFurigana } from './furigana.js';
-import { navigate } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=79';
+import { navigate, rememberOpenDetails } from './router.js';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=80';
 import { toggleLessonCompletion } from './completion.js';
 import {
   buildDailyPlan,
@@ -31,7 +31,7 @@ import {
 import { learningState } from './learning-state.js';
 import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
-import { ensureAllBookContent } from './book-content.js?v=79';
+import { ensureAllBookContent } from './book-content.js?v=80';
 import { buildStudySession, sessionStore } from './study-session.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
 import { renderOnboarding } from './onboarding.js';
@@ -322,6 +322,7 @@ function renderLearningHub(data) {
   const sessionLength = `${Number(settings.studyMinutes) || session.minutes} phút`;
   const focusLabel = CATEGORY_SHORT[focus] || 'Tự động';
 
+  const reopen = rememberOpenDetails(hub);
   hub.innerHTML = `
     <header class="learning-hub-head">
       <div><p class="eyebrow">Lộ trình thích ứng</p><h2 id="learning-hub-title" tabindex="-1">Hôm nay học gì?</h2></div>
@@ -397,6 +398,7 @@ function renderLearningHub(data) {
       <p class="readiness-evidence">Ước tính từ ${readiness.evidence.completedLessons}/${readiness.evidence.totalLessons} bài · ${readiness.evidence.reviewAttempts} lượt trả lời có nguồn · ${readiness.evidence.examAttempts} đề thi thử · ${readiness.measuredCategories}/${Object.keys(readiness.byCategory).length} kỹ năng có dữ liệu. Đây là chỉ báo học tập, không phải điểm JLPT chuẩn hóa. Thời lượng là dự kiến.</p>
     </details>`}
   `;
+  reopen();
   const clinicPlan = clinicStore.read();
   const clinic = {
     count: visibleClinicCandidates(buildNotebook(reviews, notebookStore.read()), clinicPlan).length,

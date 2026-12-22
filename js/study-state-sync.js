@@ -289,6 +289,20 @@ function dictationSyncItems(storage) {
   return items;
 }
 
+/** Luyện theo dạng (js/exam-drill.js): { "type|sitting": { t: when the set was done, v: [right, questions] } }. */
+export const EXAM_DRILL_STORAGE_KEY = 'n2_exam_drill_v1';
+/** Sets that travel: the newest this many, about 11 KB. */
+const EXAM_DRILL_SYNC_LIMIT = 200;
+const isDrillSet = (key, item) => /^[a-z-]+\|\d{4}-\d{2}$/.test(key) && item?.t > 0
+  && Array.isArray(item.v) && item.v.length === 2 && item.v.every((count) => Number.isInteger(count) && count >= 0);
+
+/** The sets done, newest first; anything malformed is left out. */
+export function readExamDrills(storage = globalThis.localStorage) {
+  const stored = readStoredJSON(storage, EXAM_DRILL_STORAGE_KEY, null);
+  return Object.fromEntries(Object.entries(isPlainObject(stored) ? stored : {})
+    .filter(([key, item]) => isDrillSet(key, item)).sort(([, a], [, b]) => b.t - a.t));
+}
+
 export const ADAPTERS = Object.freeze([
   {
     key: 'bookmarks',
@@ -372,6 +386,21 @@ export const ADAPTERS = Object.freeze([
       }
       writeDurably(ctx.storage, DICTATION_SYNC_KEYS.storage, JSON.stringify(records));
       dispatch(DICTATION_SYNC_KEYS.event, { synced: true, keys: changed });
+      return true;
+    },
+  },
+  {
+    key: 'examDrill',
+    kind: 'set',
+    tombstones: false,
+    intrinsicTimes: true,
+    readItems: (ctx) => Object.fromEntries(Object.entries(readExamDrills(ctx.storage)).slice(0, EXAM_DRILL_SYNC_LIMIT)),
+    applyItems: (ctx, items) => {
+      const sets = readExamDrills(ctx.storage);
+      const newer = Object.entries(items).map(([key, item]) => [key, { t: Math.floor(item.t - ctx.offset), v: item.v }])
+        .filter(([key, item]) => isDrillSet(key, item) && !(sets[key]?.t >= item.t));
+      if (!newer.length) return false;
+      writeDurably(ctx.storage, EXAM_DRILL_STORAGE_KEY, JSON.stringify({ ...sets, ...Object.fromEntries(newer) }));
       return true;
     },
   },

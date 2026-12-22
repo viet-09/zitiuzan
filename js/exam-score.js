@@ -149,7 +149,7 @@ export function attemptEstimate(attempt) {
 // 問題 (mondai) types
 // ---------------------------------------------------------------------------
 
-const VOCAB_OLD = [
+const VOCAB = [
   { key: 'kanji-reading', ja: '漢字読み', label: 'Đọc Hán tự', category: 'kanji', href: '#/kanji/reading' },
   { key: 'orthography', ja: '表記', label: 'Cách viết Hán tự', category: 'kanji', href: '#/kanji/confusable' },
   { key: 'word-formation', ja: '語形成', label: 'Cấu tạo từ', category: 'vocabulary', href: '#/vocab/meaning' },
@@ -160,8 +160,6 @@ const VOCAB_OLD = [
   { key: 'grammar-order', ja: '文の文法2（文の組み立て）', label: 'Sắp xếp câu ★', category: 'grammar', href: '#/grammar/order' },
   { key: 'text-grammar', ja: '文章の文法', label: 'Ngữ pháp đoạn văn', category: 'grammar', href: '#/grammar/connect' },
 ];
-// From the December 2020 sitting 語形成 is gone and the later 問題 move up one.
-const VOCAB_NEW = VOCAB_OLD.filter((type) => type.key !== 'word-formation');
 const READING = [
   { key: 'short', ja: '内容理解（短文）', label: 'Hiểu nội dung · đoạn ngắn' },
   { key: 'medium', ja: '内容理解（中文）', label: 'Hiểu nội dung · đoạn vừa' },
@@ -176,6 +174,8 @@ const LISTENING = [
   { key: 'quick', ja: '即時応答', label: 'Phản xạ nhanh' },
   { key: 'integrated', ja: '統合理解', label: 'Nghe tổng hợp' },
 ].map((type) => ({ ...type, key: `listening-${type.key}`, category: 'listening', href: '#/curriculum/listening' }));
+/** 問題1–14 of 言語知識・読解 in printed order: all 31 sittings are numbered this way. */
+export const LANGUAGE_MONDAI = Object.freeze([...VOCAB, ...READING]);
 
 /** The number in a part label like "問題12", or NaN. */
 export function partNumber(label) {
@@ -184,41 +184,13 @@ export function partNumber(label) {
 }
 
 /**
- * Which numbering a sitting uses: 'old' (with 語形成, 2010-07 … 2020-07: 言語知識 問題1–9,
- * 読解 問題10–14) or 'new' (問題1–8, 読解 問題9–13), read from the part labels themselves.
- * @param {Record<string, string[]>} labelsBySection part labels per content section id
- */
-export function numberingEra(labelsBySection) {
-  const numbers = (id) => (labelsBySection?.[id] || []).map(partNumber).filter(Number.isFinite);
-  const vocab = numbers('vocab_grammar');
-  const reading = numbers('reading');
-  if (reading.length && Math.min(...reading) === 9) return 'new';
-  if (reading.length && Math.min(...reading) >= 10) return 'old';
-  if (vocab.length && Math.max(...vocab) >= 9) return 'old';
-  if (vocab.length && Math.max(...vocab) === 8 && vocab.length === 8) return 'new';
-  return 'old';
-}
-
-/**
  * The 問題 type of a part: { key, ja, label, category, href } — `href` is the drill or
- * the lessons that practise it. A part this table does not know gets a plain label.
+ * the lessons that practise it. The printed number decides, as four sittings file 問題9
+ * under 読解. A part this table does not know gets a plain label.
  */
-export function mondaiType(sectionId, partLabel, labelsBySection = {}) {
-  const number = partNumber(partLabel);
-  let table = null;
-  let index = -1;
-  if (sectionId === 'vocab_grammar') {
-    table = numberingEra(labelsBySection) === 'new' ? VOCAB_NEW : VOCAB_OLD;
-    index = number - 1;
-  } else if (sectionId === 'reading') {
-    // The same five types in either numbering: 問題10–14 before December 2020, 問題9–13 after.
-    table = READING;
-    index = number - (numberingEra(labelsBySection) === 'new' ? 9 : 10);
-  } else if (sectionId === 'listening') {
-    table = LISTENING;
-    index = number - 1;
-  }
-  const found = table && Number.isInteger(index) && index >= 0 ? table[index] : null;
+export function mondaiType(sectionId, partLabel) {
+  const table = { vocab_grammar: LANGUAGE_MONDAI, reading: LANGUAGE_MONDAI, listening: LISTENING }[sectionId];
+  const found = table?.[partNumber(partLabel) - 1];
   if (found) return { ...found };
   const category = sectionId === 'reading' ? 'reading' : sectionId === 'listening' ? 'listening' : 'grammar';
   return { key: `${sectionId}-${String(partLabel)}`, ja: String(partLabel || ''), label: String(partLabel || 'Phần khác'), category, href: '' };
@@ -252,12 +224,10 @@ const SECTION_ORDER = ['vocab_grammar', 'reading', 'listening'];
  */
 export function mondaiBreakdown(detailedReview) {
   const rows = Array.isArray(detailedReview) ? detailedReview : [];
-  const labelsBySection = {};
   const buckets = new Map();
   for (const row of rows) {
     const id = parseQuestionId(row?.question_id);
     if (!id) continue;
-    (labelsBySection[id.section] ||= []).includes(id.part) || labelsBySection[id.section].push(id.part);
     const key = `${id.section}:${id.part}`;
     const bucket = buckets.get(key) || { section: id.section, part: id.part, total: 0, correct: 0, wrong: 0, blank: 0 };
     bucket.total += 1;
@@ -269,7 +239,7 @@ export function mondaiBreakdown(detailedReview) {
   return [...buckets.values()]
     .map((bucket) => ({
       ...bucket,
-      type: mondaiType(bucket.section, bucket.part, labelsBySection),
+      type: mondaiType(bucket.section, bucket.part),
       accuracy: bucket.total ? Math.round((bucket.correct / bucket.total) * 100) : 0,
     }))
     .sort((a, b) => (SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section))

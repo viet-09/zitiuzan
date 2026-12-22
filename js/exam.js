@@ -16,13 +16,13 @@ import { renderFurigana } from './furigana.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
 import { validateExam } from './exam-content.js';
 import { getClient, currentUser } from './supabase.js';
-import { extractFunctionError } from './gemini.js';
 import { controlSelector } from './modal-dialog.js';
 import { EXAM_GRADED_EVENT, examHistoryStore, fetchExamAttempt, fetchExamHistory } from './exam-history.js';
 import { examAudioUrls } from './audio-source.js';
 import { learningState } from './learning-state.js';
 import { activityLog } from './activity-log.js';
-import { attemptEstimate, estimateFromScore, isEstimate } from './exam-score.js';
+import { attemptEstimate, estimateFromScore, isEstimate, mondaiType } from './exam-score.js';
+import { invokeExamFn, optionButtons, partBodyHtml, verdictHtml } from './exam-question.js';
 import { renderResults, renderLikelihood } from './exam-results.js';
 import { renderExamProgress } from './exam-chart.js';
 import { buildExamReviewItems } from './exam-review-items.js';
@@ -163,15 +163,6 @@ function formatClock(ms) {
   const m = Math.floor(totalSec / 60);
   const s = totalSec % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-async function invokeExamFn(name, body) {
-  const sb = await getClient();
-  if (!sb) throw new Error('Chưa đăng nhập — vui lòng đăng nhập để làm bài thi thử.');
-  const { data, error } = await sb.functions.invoke(name, { body });
-  if (error) throw await extractFunctionError(error);
-  if (data?.error) throw new Error(data.error);
-  return data;
 }
 
 function clearTimer() {
@@ -991,6 +982,11 @@ function renderPicker() {
         <p class="exam-picker-sub">言語知識・読解 105 phút, 聴解 50 phút. Nộp bài xong bạn có ngay điểm ước tính theo thang JLPT (0–180), kết quả theo từng dạng câu hỏi, và thẻ ôn cho câu sai.</p>
       </header>
       ${renderUnfinishedBanner()}
+      <a class="exam-weak__link exam-drill-link" href="#/exam/drill">
+        <span class="exam-weak__type">Luyện theo dạng</span>
+        <span class="exam-weak__score">Ít thời gian? Làm riêng từng <span lang="ja">問題</span> của đề thật, vài phút mỗi bộ, chấm ngay từng câu.</span>
+        <span class="exam-weak__go" aria-hidden="true">→</span>
+      </a>
       ${renderModePicker()}
       ${state.listError ? `<p class="dash-empty-state" role="alert">${esc(state.listError)}</p>` : ''}
       ${listBody}
@@ -1017,9 +1013,7 @@ function practiceCheckHtml(key, selected, options) {
       explanation: check.e || '',
       whyChosenWrong: check.n ? `Ghi chú: ${check.n}` : '',
     });
-    return `<div class="exam-check-result" data-check="${check.c ? 'right' : 'wrong'}" role="status"><p>${check.c
-      ? '✓ Đúng.'
-      : `✗ Chưa đúng — đáp án đúng là (${check.i + 1})${right ? ` <span lang="ja">${renderFurigana(right)}</span>` : ''}.`}</p>${explanation}</div>`;
+    return verdictHtml({ isCorrect: check.c, correctIndex: check.i, options, extra: explanation });
   }
   const error = state.checkErrors.get(key);
   if (selected < 0) return '';
@@ -1050,38 +1044,25 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
   // allowlisted, rather than render an empty "(3)" with bare options.
   const audioOnly = question.audioOnly === true
     || (section === 'listening' && !String(question.prompt ?? '').trim());
-  const optionClasses = (base, idx) => {
-    const classes = [base];
-    if (shown) {
-      if (idx === correct) classes.push('is-correct');
-      else if (idx === selected) classes.push('is-incorrect');
-    } else if (idx === selected) {
-      classes.push('is-selected');
-    }
-    return classes.join(' ');
-  };
-  const disabledAttr = shown ? ' disabled' : '';
-  const pressed = (idx) => (shown ? '' : ` aria-pressed="${idx === selected}"`);
+  const buttons = (audio) => optionButtons({ key, options, selected, correct, shown, audio });
 
   if (audioOnly) {
-    const buttonsHtml = options.map((option, idx) => `<button type="button" class="${optionClasses('exam-audio-choice', idx)}" data-action="quiz-option" data-key="${esc(key)}" data-idx="${idx}"${pressed(idx)}${disabledAttr}>${esc(option)}</button>`).join('');
     return `
       <div class="quiz-question exam-audio-question${shown ? ' is-answered' : ''}" data-key="${esc(key)}" tabindex="-1">
         <div class="quiz-q-text exam-audio-q" id="${esc(audioLabelId(key))}">Câu ${esc(question.number)}</div>
-        <div class="exam-audio-choices" role="group" aria-labelledby="${esc(audioLabelId(key))}">${buttonsHtml}</div>
+        <div class="exam-audio-choices" role="group" aria-labelledby="${esc(audioLabelId(key))}">${buttons(true)}</div>
         ${flagButton(key)}
         ${practiceCheckHtml(key, selected, options)}
       </div>`;
   }
 
-  const optionsHtml = options.map((option, idx) => `<button type="button" class="${optionClasses('quiz-option', idx)}" data-action="quiz-option" data-key="${esc(key)}" data-idx="${idx}" lang="ja"${pressed(idx)}${disabledAttr}>${renderFurigana(option)}</button>`).join('');
   const explainHtml = reveal && question.explanation
     ? `<div class="quiz-explain" role="status">${esc(question.explanation)}</div>`
     : '';
   return `
     <div class="quiz-question${shown ? ' is-answered' : ''}" data-key="${esc(key)}" tabindex="-1">
       <div class="quiz-q-text" lang="ja">(${esc(question.number)}) ${renderFurigana(question.prompt)}</div>
-      <div class="quiz-options">${optionsHtml}</div>
+      <div class="quiz-options">${buttons(false)}</div>
       ${explainHtml}
       ${flagButton(key)}
       ${practiceCheckHtml(key, selected, options)}
@@ -1094,11 +1075,6 @@ function audioLabelId(key) {
 }
 
 function renderPart(section, part) {
-  const passages = Array.isArray(part.passages) ? part.passages : [];
-  const passagesHtml = passages.map((p) => `
-    <div class="passage-block">
-      <div class="passage-text" lang="ja">${renderFurigana(p.text)}</div>
-    </div>`).join('');
   const questions = Array.isArray(part.questions) ? part.questions : [];
   // v58: the listening sheet says its rule once per 問題, not under each of its 30 questions.
   const audioOnlyPart = questions.some((q) => q.audioOnly === true || (section === 'listening' && !String(q.prompt ?? '').trim()));
@@ -1106,9 +1082,8 @@ function renderPart(section, part) {
     <div class="exam-part" data-part="${esc(part.part)}">
       <h4 class="quiz-section-title" lang="ja">${esc(part.part)}</h4>
       ${part.instructionJa ? `<p class="exam-part-instruction" lang="ja">${renderFurigana(part.instructionJa)}</p>` : ''}
-      ${passagesHtml}
       ${audioOnlyPart ? '<p class="exam-audio-part-hint">🎧 Câu của phần này không in trên đề: nghe rồi chọn đáp án, như tờ phiếu trả lời khi thi thật.</p>' : ''}
-      ${questions.map((q) => renderQuestionCard(section, part.part, q)).join('')}
+      ${partBodyHtml(part, mondaiType(section, part.part).key, (q) => renderQuestionCard(section, part.part, q))}
     </div>`;
 }
 

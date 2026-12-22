@@ -144,7 +144,7 @@ test('a blank question is listed without any key; a wrong one shows both answers
   assert.match(html, /class="is-correct" lang="ja"><span class="exam-answer-options__mark" aria-label="đáp án đúng">✓<\/span>きそく/);
   assert.match(html, /class="is-incorrect" lang="ja"><span class="exam-answer-options__mark" aria-label="bạn chọn">✗<\/span>ぎそく/);
   assert.match(html, /Ôn lại các câu sai \(3\)/);
-  assert.match(html, /href="#\/kanji\/reading"/, 'the weak 漢字読み type links to its drill');
+  assert.match(html, /href="#\/exam\/drill\/kanji-reading"/, 'the weak 漢字読み type links to its drill on past exams');
 });
 
 test('the AI button stays while a wrong answer the server would explain is waiting', () => {

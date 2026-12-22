@@ -205,6 +205,15 @@ export const SCENARIOS = [
     await card.locator('[data-action="exam-check"]').click();
     await expect(card.locator('.exam-check-result')).toBeVisible();
   } },
+  // v80: Luyện theo dạng — the list of types, and a set with a right and a wrong answer.
+  { name: 'exam drill types', mode: 'account', path: '/#/exam/drill', init: (page) => routeExam(page), ready: heading('Luyện theo dạng') },
+  { name: 'exam drill set', mode: 'account', path: '/#/exam/drill/kanji-reading', init: (page) => routeExam(page), ready: async (page) => {
+    await expect(page.locator('.quiz-question').first()).toBeVisible();
+  }, open: async (page) => {
+    await page.locator('.quiz-question').nth(0).locator('[data-action="quiz-option"]').nth(0).click();
+    await page.locator('.quiz-question').nth(1).locator('[data-action="quiz-option"]').nth(2).click();
+    await expect(page.locator('.exam-check-result')).toHaveCount(2);
+  } },
   { name: 'exam results', mode: 'account', path: '/#/exam', init: (page) => routeExam(page, { history: HISTORY }), ready: async (page) => {
     await expect(page.locator('[data-action="pick-exam"]').first()).toBeVisible();
   }, open: async (page) => {

@@ -1,0 +1,275 @@
+// js/exam-drill.js — "Luyện theo dạng" (v80): one 問題 of one past sitting at a time, marked answer by answer.
+//
+// #/exam/drill lists the 14 question types of 言語知識・読解; #/exam/drill/<type> opens the next set of one.
+// The oldest sitting not done yet comes first, so the newer ones stay unseen for a mock exam. The key never
+// leaves the server: exam-check marks one answered question at a time (300 a learner a day).
+
+import { LANGUAGE_MONDAI, mondaiType } from './exam-score.js';
+import { invokeExamFn, optionButtons, partBodyHtml, verdictHtml } from './exam-question.js';
+import { buildExamReviewItems, examReviewKey } from './exam-review-items.js';
+import { EXAM_DRILL_STORAGE_KEY, readExamDrills } from './study-state-sync.js';
+import { STORAGE_CLEARED_EVENT, announceStudyStateChange } from './account-storage.js';
+import { focusFromExamRow, installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
+import { readExamSession } from './exam-session.js';
+import { learningState } from './learning-state.js';
+import { activityLog } from './activity-log.js';
+import { renderFurigana } from './furigana.js';
+import { navigate } from './router.js';
+import { escapeHtml as esc } from './html.js';
+
+installTutorLinks();
+
+const LEVEL = 'N2';
+
+/**
+ * Left out until the copy on the server is corrected (docs/EXAM_SOURCE_AUDIT.md): six sittings have wrong
+ * keys outside 聴解, and in 2011-12 and 2022-12 two 問題 were merged into one.
+ */
+export const HELD_SITTINGS = new Set(['2010-07', '2010-12', '2011-12', '2013-12', '2019-07', '2020-12', '2021-07', '2022-12']);
+
+/** A working pace, in seconds a question: all of 言語知識・読解 takes about 87 of its 105 minutes. */
+const SECONDS = Object.freeze({
+  'kanji-reading': 15, orthography: 15, 'word-formation': 15, context: 20, paraphrase: 20, usage: 40,
+  'grammar-form': 30, 'grammar-order': 60, 'text-grammar': 60,
+  'reading-short': 150, 'reading-medium': 140, 'reading-integrated': 240, 'reading-thematic': 200, 'reading-info': 240,
+});
+
+const GROUPS = [
+  { ja: '文字・語彙', label: 'Chữ và từ vựng', types: LANGUAGE_MONDAI.slice(0, 6) },
+  { ja: '文法', label: 'Ngữ pháp', types: LANGUAGE_MONDAI.slice(6, 9) },
+  { ja: '読解', label: 'Đọc hiểu', types: LANGUAGE_MONDAI.slice(9) },
+];
+
+/** The sitting to drill `type` from next: the oldest one not done, then the one done longest ago. */
+export function nextSitting(type, sittings, done, skip = new Set()) {
+  const last = (sitting) => done[`${type}|${sitting}`]?.t || 0;
+  return sittings.filter((sitting) => !HELD_SITTINGS.has(sitting) && !skip.has(sitting))
+    .sort((a, b) => last(a) - last(b) || a.localeCompare(b))[0] || null;
+}
+
+/** The 問題 of a type in a sitting: the first one, as 2023-12 prints 問題9 twice. */
+export function findMondai(content, type) {
+  for (const section of content?.sections || []) {
+    const part = (section.parts || []).find((item) => item.questions?.length && mondaiType(section.id, item.part).key === type);
+    if (part) return { section: section.id, part };
+  }
+  return null;
+}
+
+// The open set stays in memory, so leaving the page and coming back loses nothing.
+let set = null;
+let page = null;
+let sittings = null;
+const contents = new Map();
+globalThis.addEventListener?.(STORAGE_CLEARED_EVENT, () => { set = null; });
+
+const isDone = () => set.part.questions.every((question) => set.answers.get(keyOf(question))?.check);
+const keyOf = (question) => `${set.section}:${set.part.part}:${question.number}`;
+const pause = () => { if (set?.since) { set.ms += Date.now() - set.since; set.since = 0; } };
+const resume = () => { if (set && page && !set.since && !isDone()) set.since = Date.now(); };
+const clock = (seconds) => (seconds < 60 ? `${seconds} giây` : `${Math.floor(seconds / 60)} phút${seconds % 60 ? ` ${seconds % 60} giây` : ''}`);
+
+async function loadSet(type) {
+  sittings ||= ((await invokeExamFn('exam-fetch', {}))?.exams || []).filter((exam) => exam.level === LEVEL).map((exam) => exam.sitting);
+  // Marking a question of the sitting being taken would turn that attempt into practice.
+  const skip = new Set([readExamSession()?.sitting]);
+  for (;;) {
+    const sitting = nextSitting(type, sittings, readExamDrills(), skip);
+    if (!sitting) return null;
+    if (!contents.has(sitting)) contents.set(sitting, await invokeExamFn('exam-fetch', { level: LEVEL, sitting }));
+    const found = findMondai(contents.get(sitting), type);
+    if (found) return { type, sitting, ...found, answers: new Map(), ms: 0, since: 0 };
+    skip.add(sitting);
+  }
+}
+
+const rowOf = (question, answer) => ({
+  question_id: keyOf(question),
+  is_correct: answer.check.is_correct,
+  user_answer: question.options[answer.selected],
+  correct_answer: question.options[answer.check.correct_index],
+  explanation: answer.check.explanation,
+});
+
+function questionCard(question) {
+  const key = keyOf(question);
+  const answer = set.answers.get(key) || {};
+  const { selected = -1, check, busy, error } = answer;
+  const note = (text) => `<p class="exam-check-error" role="status">${esc(text)}</p>`;
+  let foot = '';
+  if (busy) foot = note('Đang chấm…');
+  else if (error) foot = note(error);
+  else if (check && !check.gradable) foot = note('Câu này chưa có đáp án để chấm nên không tính vào điểm.');
+  else if (check) {
+    foot = verdictHtml({
+      isCorrect: check.is_correct, correctIndex: check.correct_index, options: question.options,
+      extra: check.is_correct ? '' : tutorLinkMarkup({ focus: focusFromExamRow(rowOf(question, answer), question, `Đề ${set.sitting} ${set.part.part} · câu ${question.number}`), origin: 'exam' }),
+    });
+  }
+  return `
+    <div class="quiz-question${check ? ' is-answered' : ''}" data-key="${esc(key)}" tabindex="-1">
+      <div class="quiz-q-text" lang="ja">(${esc(question.number)}) ${renderFurigana(question.prompt)}</div>
+      <div class="quiz-options">${optionButtons({ key, options: question.options, selected, correct: check?.correct_index, shown: Boolean(check?.gradable), disabled: Boolean(check || busy) })}</div>
+      ${foot}
+    </div>`;
+}
+
+function paintCard(question) {
+  const card = [...(page?.querySelectorAll('.quiz-question') || [])].find((node) => node.dataset.key === keyOf(question));
+  if (!card) return;
+  const held = card.contains(document.activeElement);
+  const next = document.createRange().createContextualFragment(questionCard(question)).firstElementChild;
+  card.replaceWith(next);
+  if (held) next.focus({ preventScroll: true });
+}
+
+function endMarkup() {
+  const type = LANGUAGE_MONDAI.find((entry) => entry.key === set.type);
+  const graded = [...set.answers.values()].filter((answer) => answer.check.gradable);
+  const right = graded.filter((answer) => answer.check.is_correct).length;
+  return `<h2 class="subheading">Hết bộ · đúng ${right}/${graded.length} câu</h2>
+    <p>Bạn làm trong ${clock(Math.max(1, Math.round(set.ms / 1000)))}. Nhịp nên giữ khi thi: khoảng ${clock(set.part.questions.length * SECONDS[set.type])}.</p>
+    <div class="exam-resume-actions">
+      <button type="button" class="complete-modal-btn" data-drill-next>Bộ tiếp theo</button>
+      <a class="study-btn" href="${type.href}">Luyện trong sách</a>
+    </div>`;
+}
+
+function saveSet() {
+  const graded = [...set.answers.values()].filter((answer) => answer.check.gradable);
+  const item = { t: Date.now(), v: [graded.filter((answer) => answer.check.is_correct).length, graded.length] };
+  try {
+    localStorage.setItem(EXAM_DRILL_STORAGE_KEY, JSON.stringify({ ...readExamDrills(), [`${set.type}|${set.sitting}`]: item }));
+  } catch { /* storage full or blocked: the score still shows */ }
+  announceStudyStateChange();
+}
+
+/** Counts the answer once for the day: through its card when it has one, else directly. */
+function record(question, answer) {
+  const type = LANGUAGE_MONDAI.find((entry) => entry.key === set.type);
+  const correct = answer.check.is_correct;
+  const now = new Date();
+  // A reading question, or one of 文章の文法, cannot be recalled without its text.
+  if (type.category !== 'reading' && type.key !== 'text-grammar') {
+    const key = examReviewKey(LEVEL, set.sitting, keyOf(question));
+    if (correct && learningState.getStoredReviews().some((review) => review.key === key)) {
+      learningState.recordReview({ key, source: 'flashcard', correct, selectedAnswer: question.options[answer.selected], now });
+      return;
+    }
+    const [card] = buildExamReviewItems({ review: { detailed_review: [rowOf(question, answer)] }, content: contents.get(set.sitting), level: LEVEL, sitting: set.sitting }).items;
+    if (card) { learningState.recordReview({ ...card, now }); return; }
+  }
+  activityLog.recordAnswer({ categoryId: type.category, correct });
+}
+
+async function choose(question, selected) {
+  const current = set;
+  const key = keyOf(question);
+  if (current.answers.get(key)?.busy || current.answers.get(key)?.check) return;
+  current.answers.set(key, { selected, busy: true });
+  paintCard(question);
+  let answer;
+  try {
+    const data = await invokeExamFn('exam-check', { level: LEVEL, sitting: current.sitting, section: current.section, part: current.part.part, number: question.number, selectedIndex: selected });
+    if (!data?.check) throw new Error('no verdict');
+    answer = { selected, check: data.check };
+  } catch (err) {
+    answer = { selected, error: Number(err?.status) === 429
+      ? 'Hôm nay bạn đã chấm đủ 300 câu đề thi. Mai luyện tiếp nhé.'
+      : 'Chưa chấm được câu này. Kiểm tra mạng rồi chạm lại đáp án.' };
+  }
+  if (set !== current) return; // signed out, or another type was opened meanwhile
+  current.answers.set(key, answer);
+  if (answer.check?.gradable) record(question, answer);
+  paintCard(question);
+  if (!answer.check || !isDone()) return;
+  pause();
+  saveSet();
+  const end = page?.querySelector('[data-drill-end]');
+  if (end) end.innerHTML = endMarkup();
+}
+
+function paintSet(type) {
+  if (!page) return;
+  page.querySelector('[data-drill-about]').innerHTML = `Đề ${esc(set.sitting)} · ${set.part.questions.length} câu · nên làm trong ${clock(set.part.questions.length * SECONDS[type.key])}. Chọn đáp án là chấm ngay.`;
+  page.querySelector('[data-drill-body]').innerHTML = `
+    ${set.part.instructionJa ? `<p class="exam-part-instruction" lang="ja">${renderFurigana(set.part.instructionJa)}</p>` : ''}
+    ${partBodyHtml(set.part, type.key, questionCard)}
+    <section class="exam-drill__end" data-drill-end role="status"></section>`;
+  resume();
+}
+
+function renderSet(root, type) {
+  root.innerHTML = `
+    <section class="exam-page exam-drill">
+      <header class="exam-picker-head">
+        <a class="learn-link" href="#/exam/drill"><span aria-hidden="true">←</span> Các dạng</a>
+        <p class="eyebrow"><span lang="ja">問題${LANGUAGE_MONDAI.indexOf(type) + 1} · ${esc(type.ja)}</span></p>
+        <h1 class="section-heading" data-route-heading>${esc(type.label)}</h1>
+        <p class="exam-picker-sub" data-drill-about role="status">Đang tải câu hỏi…</p>
+      </header>
+      <div data-drill-body></div>
+    </section>`;
+  page = root.querySelector('.exam-drill');
+  const mounted = page;
+  page.addEventListener('click', (event) => {
+    if (event.target.closest('[data-drill-next]')) { set = null; navigate(location.hash); return; }
+    const button = event.target.closest('[data-action="quiz-option"]');
+    const question = button && set?.part.questions.find((item) => keyOf(item) === button.dataset.key);
+    if (question) choose(question, Number(button.dataset.idx));
+  });
+  const onVisibility = () => (document.hidden ? pause() : resume());
+  document.addEventListener('visibilitychange', onVisibility);
+  if (set?.type === type.key && !isDone()) paintSet(type);
+  else {
+    set = null;
+    loadSet(type.key).then((loaded) => {
+      if (page !== mounted) return;
+      set = loaded;
+      if (set) paintSet(type);
+      else page.querySelector('[data-drill-about]').textContent = 'Chưa có đề nào cho dạng này.';
+    }, () => {
+      if (page !== mounted) return;
+      page.querySelector('[data-drill-about]').textContent = 'Chưa tải được câu hỏi. Kiểm tra mạng rồi thử lại.';
+      page.querySelector('[data-drill-body]').innerHTML = '<button type="button" class="study-btn" data-drill-next>Thử lại</button>';
+    });
+  }
+  return () => {
+    pause();
+    document.removeEventListener('visibilitychange', onVisibility);
+    page = null;
+  };
+}
+
+function renderHub(root) {
+  const done = Object.entries(readExamDrills());
+  const card = (type) => {
+    const mine = done.filter(([key]) => key.startsWith(`${type.key}|`)).map(([, item]) => item.v);
+    const right = mine.reduce((sum, [count]) => sum + count, 0);
+    const total = mine.reduce((sum, [, count]) => sum + count, 0);
+    return `<li><a class="exam-weak__link" href="#/exam/drill/${type.key}">
+        <span class="exam-weak__type">${esc(type.label)}<br><span lang="ja">問題${LANGUAGE_MONDAI.indexOf(type) + 1} · ${esc(type.ja)}</span></span>
+        <span class="exam-weak__score">${total ? `${mine.length} bộ · đúng ${Math.round((right / total) * 100)}%` : 'Chưa làm'}</span>
+        <span class="exam-weak__go" aria-hidden="true">→</span>
+      </a></li>`;
+  };
+  root.innerHTML = `
+    <section class="exam-page exam-drill">
+      <header class="exam-picker-head">
+        <a class="learn-link" href="#/exam"><span aria-hidden="true">←</span> Thi thử</a>
+        <h1 class="section-heading" data-route-heading>Luyện theo dạng</h1>
+        <p class="exam-picker-sub">Làm riêng từng <span lang="ja">問題</span> của đề thật, chọn đáp án là chấm ngay. Câu lấy từ đề cũ trước, để dành đề mới cho thi thử.</p>
+      </header>
+      ${GROUPS.map((group) => `
+        <h2 class="subheading"><span lang="ja">${group.ja}</span> · ${group.label}</h2>
+        <ul class="exam-weak__list">${group.types.map(card).join('')}</ul>`).join('')}
+    </section>`;
+}
+
+/** The #/exam/drill route; `typeKey` is one of LANGUAGE_MONDAI, anything else shows the list. */
+export function renderExamDrill(root, typeKey = '') {
+  const type = LANGUAGE_MONDAI.find((entry) => entry.key === typeKey);
+  if (type) return renderSet(root, type);
+  renderHub(root);
+  return null;
+}
