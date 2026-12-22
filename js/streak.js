@@ -11,6 +11,7 @@
 // module only shows it, without pressure: no countdowns, no warnings about losing anything.
 
 import { addDays, dayKey, diffDays, isDayKey, shortDate } from './local-days.js';
+import { escapeHtml } from './html.js';
 
 export const STREAK_STATUS_KEY = 'n2_streak_status_v1';
 export const STREAK_UPDATED_EVENT = 'n2:streak-updated';
@@ -152,9 +153,6 @@ export function restDayText(view, { now = new Date(), hasGoal = view.hasGoal !==
   return lines.join(' ');
 }
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-}[ch]));
 
 /** "1 ngày nghỉ" when one is held, else the progress toward the next. */
 export function restDayLabel(view) {

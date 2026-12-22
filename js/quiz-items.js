@@ -6,12 +6,8 @@ import { renderFurigana } from './furigana.js';
 import { pagePointer } from './book-layout.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview } from './explanation-derive.js';
+import { escapeHtml } from './html.js';
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[char]));
-}
 
 const KINDS = new Set(['choice', 'multi', 'order', 'written']);
 

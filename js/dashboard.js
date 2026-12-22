@@ -13,7 +13,7 @@ import {
 } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=66';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=76';
 import { toggleLessonCompletion } from './completion.js';
 import {
   buildDailyPlan,
@@ -34,7 +34,7 @@ import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
 import { currentUser } from './supabase.js';
 import { pushProfile } from './sync.js';
-import { ensureAllBookContent } from './book-content.js?v=66';
+import { ensureAllBookContent } from './book-content.js?v=76';
 import { buildStudySession, sessionStore } from './study-session.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
 import { renderOnboarding } from './onboarding.js';
@@ -46,6 +46,9 @@ import { streakStatMarkup } from './streak.js';
 import { isPreview } from './preview-mode.js';
 import { installAchievementWatch } from './achievement-watch.js';
 import { plannedForecast } from './review-load.js';
+import { escapeHtml } from './html.js';
+import { buildNotebook, notebookStore } from './mistake-notebook.js';
+import { clinicStore, visibleClinicCandidates } from './leech-clinic.js';
 
 installResumeTracking();
 // v59: achievements are checked after study, in a module loaded only then.
@@ -71,11 +74,6 @@ const dashboardState = {
   searchFocused: false,
 };
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[ch]));
-}
 function weekKey(categoryId, weekNumber) {
   return `${categoryId}:${weekNumber}`;
 }
@@ -402,8 +400,13 @@ function renderLearningHub(data) {
       <p class="readiness-evidence">Ước tính từ ${readiness.evidence.completedLessons}/${readiness.evidence.totalLessons} bài · ${readiness.evidence.reviewAttempts} lượt trả lời có nguồn · ${readiness.evidence.examAttempts} đề thi thử · ${readiness.measuredCategories}/${Object.keys(readiness.byCategory).length} kỹ năng có dữ liệu. Đây là chỉ báo học tập, không phải điểm JLPT chuẩn hóa. Thời lượng là dự kiến.</p>
     </details>`}
   `;
+  const clinicPlan = clinicStore.read();
+  const clinic = {
+    count: visibleClinicCandidates(buildNotebook(reviews, notebookStore.read()), clinicPlan).length,
+    hidden: clinicPlan.hideUntil > Date.now(),
+  };
   window.dispatchEvent(new CustomEvent(PET_CONTEXT_EVENT, {
-    detail: { dailyPlan: plan, weaknessProfile, miniTest, readiness, reviews, guidance },
+    detail: { dailyPlan: plan, weaknessProfile, miniTest, readiness, reviews, guidance, clinic },
   }));
   bindLearningHub(data, hub);
 }

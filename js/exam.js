@@ -39,6 +39,7 @@ import {
   getExamSessionOwner,
   onExamSessionOwnerChange,
 } from './exam-session.js';
+import { escapeHtml as esc } from './html.js';
 
 /** The mode the learner last chose, for the next sitting (this device only). */
 export const EXAM_MODE_STORAGE_KEY = 'n2_exam_mode_v1';
@@ -150,11 +151,6 @@ export function resetExamAccount() {
   clearExamSession();
 }
 
-function esc(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[ch]));
-}
 
 function qKey(section, part, number) {
   return `${section}:${part}:${number}`;
@@ -888,9 +884,9 @@ async function requestDetailedReview(token) {
   }
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Rendering
-// ---------------------------------------------------------------------------
+// ---
 
 /** The unfinished sitting this account left behind, if any, and what can be done with it. */
 function unfinishedSitting() {
@@ -1393,9 +1389,9 @@ function paint() {
   applyAudioState(savedAudio);
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Events
-// ---------------------------------------------------------------------------
+// ---
 
 /** Practice: grade one answered question on the server (exam-check) and show its key. */
 async function checkQuestion(key, token) {

@@ -69,12 +69,13 @@ export function createLearningState(storage = globalThis.localStorage, { schedul
     recordReview(input) {
       const reviews = getStoredReviews();
       const index = reviews.findIndex((item) => item.key === String(input?.key || ''));
-      const next = recordReviewResult(index >= 0 ? recoverReview(reviews[index], getBookContent) : null, { scheduler: scheduler(), ...(input || {}) });
+      const previous = index >= 0 ? recoverReview(reviews[index], getBookContent) : null;
+      const next = recordReviewResult(previous, { scheduler: scheduler(), ...(input || {}) });
       if (index >= 0) reviews[index] = next;
       else reviews.push(next);
       writeJSON(storage, REVIEW_STORAGE_KEY, reviews.sort((a, b) => (Date.parse(b.lastReviewedAt) || 0) - (Date.parse(a.lastReviewedAt) || 0)).slice(0, REVIEW_CAPACITY));
       if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
-        window.dispatchEvent(new CustomEvent(REVIEW_RECORDED_EVENT, { detail: { review: { ...next } } }));
+        window.dispatchEvent(new CustomEvent(REVIEW_RECORDED_EVENT, { detail: { review: { ...next }, previous: previous ? { ...previous } : null } }));
       }
       return next;
     },

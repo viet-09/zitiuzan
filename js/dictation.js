@@ -103,7 +103,7 @@ export function dictationLines(transcript) {
   }).filter((piece) => piece.usable).map(({ usable, ...piece }) => piece);
 }
 
-// --- the track's own pauses (v54) --------------------------------------------------------
+// --- the track's own pauses (v54) ---
 
 /**
  * Each track's speech segments, measured once from the recordings (ffmpeg silencedetect,
@@ -224,7 +224,7 @@ export function lineForMark({ lessonId, track, line, hash }, content) {
   return { ...entry, label: found.block.track?.label || '', stale: Boolean(hash) && lineHash(entry.text) !== hash };
 }
 
-// --- records ---------------------------------------------------------------------
+// --- records ---
 
 export function emptyRecords() {
   return { v: 1, items: {} };
@@ -336,7 +336,7 @@ function defaultNotify(detail) {
 
 export const dictationStore = createDictationStore();
 
-// --- the session step ------------------------------------------------------------
+// --- the session step ---
 
 const dayNumber = (day) => [...String(day)].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 7);
 

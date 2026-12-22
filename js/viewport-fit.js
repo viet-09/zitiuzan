@@ -10,6 +10,19 @@
 import { ROUTE_CHANGED_EVENT } from './router.js';
 
 const MIN_HEIGHT = 280;
+/** With the software keyboard up the visible strip can be shorter than MIN_HEIGHT. */
+const KEYBOARD_MIN_HEIGHT = 180;
+
+/**
+ * Height left for #app: the visual viewport (what is actually visible, software
+ * keyboard included) minus the masthead offset and the bottom nav. Pure for tests.
+ */
+export function appViewportHeight({ innerHeight = 0, visualHeight = 0, top = 0, navHeight = 0 } = {}) {
+  const visible = Number(visualHeight) > 0 ? Number(visualHeight) : Number(innerHeight) || 0;
+  const available = visible - (Number(top) || 0) - (Number(navHeight) || 0);
+  const floor = visible && visible < Number(innerHeight) ? KEYBOARD_MIN_HEIGHT : MIN_HEIGHT;
+  return Math.max(floor, Math.round(available));
+}
 /** Routes whose layout reads --app-viewport-height (.chat-wrap). */
 const CHAT_ROUTES = new Set(['tutor', 'voice']);
 
@@ -43,8 +56,7 @@ export function mountAppViewportFit(app) {
     // getBoundingClientRect is viewport-relative, so add the scroll offset to
     // get the distance from the top of the document to #app.
     const top = app.getBoundingClientRect().top + window.scrollY;
-    const available = window.innerHeight - top - readBottomNavHeight(root);
-    const value = `${Math.max(MIN_HEIGHT, Math.round(available))}px`;
+    const value = `${appViewportHeight({ innerHeight: window.innerHeight, visualHeight: window.visualViewport?.height, top, navHeight: readBottomNavHeight(root) })}px`;
     // A custom property on <html> restyles the whole document; skip a no-op write.
     if (value === written) return;
     written = value;
@@ -62,6 +74,8 @@ export function mountAppViewportFit(app) {
   // tab, where the first render often happens.
   window.addEventListener('resize', measure);
   window.addEventListener('orientationchange', measure);
+  // v67: iOS Safari resizes the visual viewport (not the window) for the keyboard.
+  window.visualViewport?.addEventListener?.('resize', measure);
   window.addEventListener(ROUTE_CHANGED_EVENT, measure);
   measure();
 
@@ -71,6 +85,7 @@ export function mountAppViewportFit(app) {
       observer?.disconnect();
       window.removeEventListener('resize', measure);
       window.removeEventListener('orientationchange', measure);
+      window.visualViewport?.removeEventListener?.('resize', measure);
       window.removeEventListener(ROUTE_CHANGED_EVENT, measure);
     },
   };

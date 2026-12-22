@@ -27,9 +27,9 @@ export const UPDATE_CHECK_INTERVAL_MS = 30 * 60_000;
 const QUOTA_TOAST_INTERVAL_MS = 5 * 60_000;
 const DEFER_RECHECK_MS = 15_000;
 
-// ---------------------------------------------------------------------------
+// ---
 // Pure helpers
-// ---------------------------------------------------------------------------
+// ---
 
 /** The release number from the app's own script URL (…/js/app.js?v=N), or ''. */
 export function appVersion(doc = globalThis.document) {
@@ -182,9 +182,9 @@ export function createUpdateController({ isBusy = () => false, show = () => {}, 
   };
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // DOM
-// ---------------------------------------------------------------------------
+// ---
 
 function ensureStyles(doc) {
   if (doc.querySelector('link[data-app-health]')) return;
@@ -397,5 +397,8 @@ export function installAppHealth({ win = globalThis.window, doc = globalThis.doc
   installErrorBoundary(win, doc);
   installQuotaWarning(win, doc);
   try { installed.update = installUpdatePrompt(win, doc); } catch { /* no update prompt */ }
+  // v67: actually ask for the optional shell (exam/tutor/voice) in the
+  // background; scheduleOptionalShell existed but was never wired up.
+  try { scheduleOptionalShell(win); } catch { /* optional routes runtime-cache on visit */ }
   return installed.update;
 }

@@ -257,7 +257,8 @@
       "complete": true,
       "enrichmentFiles": [
         "classification.json",
-        "images.json"
+        "images.json",
+        "explanations.json"
       ]
     },
     "listening": {
@@ -291,7 +292,8 @@
       "complete": true,
       "enrichmentFiles": [
         "classification.json",
-        "images.json"
+        "images.json",
+        "explanations.json"
       ]
     }
   }

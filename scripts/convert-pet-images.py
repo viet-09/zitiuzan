@@ -32,6 +32,10 @@ ROOT = Path(__file__).resolve().parent.parent
 PETS = ROOT / "assets" / "pets"
 SRC = PETS / "src"
 QUALITY = 90
+# v74: the two shell atlases encode at q86 (alpha still lossless, visible-pixel PSNR 30.8/35.8 dB vs the
+# PNG master on visible pixels; side-by-side at full size showed no visible
+# difference, and sprites render at <=121 CSS px) to keep the app-shell budget.
+ATLAS_QUALITY = 86
 METHOD = 6
 
 
@@ -57,7 +61,8 @@ def main() -> int:
 
     before = after = converted = 0
     for source, target in jobs:
-        converted += convert_file(source, target, args.quality, False, METHOD, args.force) == "done"
+        quality = ATLAS_QUALITY if source.name.endswith("-motion-atlas.png") and args.quality == QUALITY else args.quality
+        converted += convert_file(source, target, quality, False, METHOD, args.force) == "done"
         before += source.stat().st_size
         after += target.stat().st_size
     print(f"{len(jobs)} pet image(s), {converted} converted; {before / 1e6:.1f} MB -> {after / 1e6:.1f} MB")

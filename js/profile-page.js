@@ -5,8 +5,8 @@
 
 import { currentUser, signInWithGoogle, signOut, ready as supabaseReady } from './supabase.js';
 import { getProfile, renderAvatar, openProfileDialog, saveProfile } from './profile.js';
-import { PET_TYPES, getPetEvolution, getPetMemories, getPetPreferences, getPetSkins, setPetPreferences, renderPet } from './pet.js?v=66';
-import { mountPetMotion } from './pet-motion.js?v=66';
+import { PET_TYPES, getPetEvolution, getPetMemories, getPetPreferences, getPetSkins, setPetPreferences, renderPet } from './pet.js?v=76';
+import { mountPetMotion } from './pet-motion.js?v=76';
 import { clearUserScopedStorage } from './account-storage.js';
 import { learningState } from './learning-state.js';
 import { flushBeforeSignOut } from './sync.js';
@@ -15,15 +15,11 @@ import { profileStreakMarkup } from './streak-view.js';
 import { syncStatusMarkup, wireSyncStatus } from './settings-dialog.js';
 import { renderAccountRequired } from './auth-gate.js';
 import { achievementsFrom, progressInputs, renderAchievementsSection } from './progress-views.js';
+import { escapeHtml } from './html.js';
 
 let profilePreviewMotion = null;
 let stopSyncStatus = null;
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[ch]));
-}
 
 function optionsMarkup(items, selected) {
   return items.map((item) => (

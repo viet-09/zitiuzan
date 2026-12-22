@@ -11,8 +11,8 @@ import { renderFurigana } from './furigana.js';
 import { toHiragana } from './search-index.js';
 import { listeningMarkKey } from './mistake-notebook.js';
 import { lineHash } from './dictation.js';
+import { escapeHtml } from './html.js';
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const TOKENS = /\{([^{}|]+)\|([^{}|]+)\}|([\u30A1-\u30FAー・]{2,})|《([^《》]+)》/gu;
 
 /** A line as words and text: [{ type: 'word', surface, reading } | { type: 'text', text }]. */
@@ -70,6 +70,7 @@ export function popoverMarkup({ word, reading, explain = false, id = 'lp-pop' })
       </div>
       <div class="lp-pop__actions">
         <button type="button" class="study-btn" data-lp-lookup="${escapeHtml(word)}">Tra trong sách</button>
+        <button type="button" class="study-btn" data-lp-mine-word>Lưu từ này</button>
         ${explain ? `<button type="button" class="study-btn" data-action="explain-word" data-word="${escapeHtml(word)}" data-reading="${escapeHtml(showReading ? reading : '')}">Giải thích (AI)</button>` : ''}
       </div>
     </div>`;

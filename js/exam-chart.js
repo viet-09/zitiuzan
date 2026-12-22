@@ -4,10 +4,8 @@
 // for screen readers. Used on the exam page and on Thống kê (js/stats-page.js).
 
 import { PASS_SECTION, PASS_TOTAL, SCORED_SECTIONS, SECTION_MAX, TOTAL_MAX, attemptEstimate } from './exam-score.js';
+import { escapeHtml as esc } from './html.js';
 
-const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-}[ch]));
 
 /** "12/9" from an ISO time, in the app's own time zone for days (Asia/Tokyo). */
 export function attemptDayLabel(iso) {

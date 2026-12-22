@@ -58,7 +58,7 @@ const firstGloss = (value) => String(value ?? '').split('\n')[0].replace(/^★\s
 const glossNote = (value) => String(value ?? '').split('\n').slice(1).join(' ').replace(/^★\s*/, '').trim();
 const hira = (value) => toHiragana(String(value ?? '').normalize('NFKC'));
 
-// --- the book's headwords -------------------------------------------------------------
+// --- the book's headwords ---
 
 /** Splits on ／ and / (and line breaks) outside brackets. */
 export function alternatives(value) {
@@ -335,7 +335,7 @@ function lessonRows(lessons) {
   return rows;
 }
 
-// --- the book's 練習 with a blank -------------------------------------------------------
+// --- the book's 練習 with a blank ---
 
 const BLANK = /[（(][\s\u3000]*[)）]/gu;
 // The instruction a 問題 opens with: kept out only when it asks to fill the brackets.
@@ -495,7 +495,7 @@ function focusOf(form, heading) {
   };
 }
 
-// --- the index ----------------------------------------------------------------------------
+// --- the index ---
 
 /**
  * The vocabulary index: { words: [word], byId: Map, byKey: Map(recall key → word),
@@ -581,7 +581,7 @@ export function buildVocabIndex({ lessons, getContent, getVietnamese = () => '' 
   return { words, byId, byKey, lessons: lessonIds, blanks };
 }
 
-// --- randomness ---------------------------------------------------------------------------
+// --- randomness ---
 
 export function shuffle(list, random) {
   const copy = [...list];
@@ -592,7 +592,7 @@ export function shuffle(list, random) {
   return copy;
 }
 
-// --- what each drill can use --------------------------------------------------------------
+// --- what each drill can use ---
 
 const hasMeaning = (word) => Boolean(word.meaning || word.meaningEn);
 const meaningOf = (word) => word.meaning || word.meaningEn || '';
@@ -645,7 +645,7 @@ export function eligible(word, mode, index = null) {
   return false;
 }
 
-// --- distractors -------------------------------------------------------------------------
+// --- distractors ---
 
 /**
  * Words to stand beside `word` as wrong options, strongest first: the same lesson (the book
@@ -705,7 +705,7 @@ export function readingOptions(word, index, random) {
   return pool.slice(0, 3);
 }
 
-// --- cloze sources --------------------------------------------------------------------------
+// --- cloze sources ---
 
 function tokens(markup) {
   const text = String(markup ?? '');
@@ -764,7 +764,7 @@ export function clozeSources(index, word) {
   return own;
 }
 
-// --- items ------------------------------------------------------------------------------------
+// --- items ---
 
 function meaningItem(word, index, random, mode) {
   const others = neighbours(index, word, { random, ok: (other) => other.jp.length <= 14 });
@@ -868,7 +868,7 @@ export function buildRound(index, { mode = 'meaning', pool = [], size = VOCAB_RO
   return items;
 }
 
-// --- answers ------------------------------------------------------------------------------
+// --- answers ---
 
 /**
  * A typed word, checked the Japanese way (js/jp-compare.js): kana of either script, romaji,
@@ -944,7 +944,7 @@ export function summarizeRound(answers) {
   };
 }
 
-// --- the learner's records --------------------------------------------------------------------
+// --- the learner's records ---
 
 const time = (value) => {
   const parsed = Date.parse(value);

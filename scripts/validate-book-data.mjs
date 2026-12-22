@@ -694,6 +694,28 @@ function validateKanjiWordVietnameseFile(category, content, lessonIds, fileLabel
   }
 }
 
+// v70: authored reading/listening explanations, aligned to the lesson's
+// questions; null where none is authored yet. Never for an unverified key.
+function validateExplanationsFile(category, content, lessonIds, fileLabel) {
+  if (!isRecord(content)) { fail('TYPE_OBJECT', fileLabel, 'Expected an object keyed by lesson ID.'); return; }
+  const canonical = canonicalContentByCategory.get(category) || {};
+  for (const [id, entries] of Object.entries(content)) {
+    const location = `${fileLabel}.${id}`;
+    if (!lessonIds.has(id)) { fail('EXPL_UNKNOWN_LESSON', location, 'Lesson ID not in canonical book.'); continue; }
+    if (!requireArray(entries, location)) continue;
+    const questions = canonical[id]?.questions || [];
+    if (entries.length !== questions.length) fail('EXPL_ITEM_COUNT', location, `Expected ${questions.length} entries aligned to questions; found ${entries.length}.`);
+    entries.forEach((entry, index) => {
+      if (entry === null) return;
+      const at = `${location}[${index}]`;
+      if (!requireString(entry, at, { nonEmpty: true })) return;
+      if (entry.length > 420) fail('EXPL_TEXT_LENGTH', at, 'Authored explanation must be at most 420 characters.');
+      if (questions[index]?.answerSource === 'unverified') fail('EXPL_UNVERIFIED', at, 'Unverified answers are never explained.');
+      validateFuriganaString(entry, at);
+    });
+  }
+}
+
 const SCHEMA_VALIDATORS = Object.freeze({
   kanji: validateKanjiLesson,
   vocabulary: validateVocabularyLesson,
@@ -905,6 +927,7 @@ const enrichmentFiles = [
   { suffix: 'images.json', fn: validateImagesFile },
   { suffix: 'vietnamese.json', fn: validateVietnameseFile },
   { suffix: 'kanji-words.vietnamese.json', fn: validateKanjiWordVietnameseFile },
+  { suffix: 'explanations.json', fn: validateExplanationsFile },
 ];
 for (const [category, entry] of Object.entries(manifest?.categories || {})) {
   if (!isRecord(entry)) continue;

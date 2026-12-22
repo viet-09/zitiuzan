@@ -6,12 +6,8 @@
 import { fetchLeaderboard, fetchLeaderboardAvatar, currentUser, signInWithGoogle, ready as supabaseReady } from './supabase.js';
 import { renderAvatar, isSafeImageDataUrl } from './profile-avatar.js';
 import { getProfile } from './profile.js';
+import { escapeHtml } from './html.js';
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[ch]));
-}
 
 function formatHours(ms) {
   const value = Number(ms) || 0;

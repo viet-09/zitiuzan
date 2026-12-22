@@ -4,9 +4,10 @@
 // curriculum; a step with nothing behind it is left out, never padded.
 import { buildDailyPlan, buildMiniTest, getDueReviews, isPracticeForm, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 import { RECENT_MISTAKE_DAYS, newLessonAllowance, planReviewLoad, visibleReviews } from './review-load.js';
-import { dueKanjiWordReviews } from './kanji-study.js';
+import { dueKanjiWordReviews } from './kanji-due.js';
 import { dueGrammarReviews } from './grammar-due.js';
 import { dueVocabReviews } from './vocab-due.js';
+import { diagnosticsStore } from './learning-diagnostics.js';
 
 export const SESSION_STORAGE_KEY = 'n2_study_session_v1';
 const WARMUP_SIZE = 3;
@@ -169,7 +170,7 @@ export function addVocabStep(plan, { reviews = [], now = new Date(), scheduler =
   return addDueStep(plan, { kind: 'vocab', title: 'Từ vựng', min: VOCAB_STEP_MIN, max: VOCAB_STEP_MAX, due: dueVocabReviews }, { reviews, now, scheduler });
 }
 
-// --- v56: the optional steps, together --------------------------------------------------------
+// --- v56: the optional steps, together ---
 
 /** The 3-minute steps a session may add to its plan, in the order they rotate. */
 export const OPTIONAL_STEP_KINDS = Object.freeze(['vocab', 'kanji', 'grammar', 'dictation']);
@@ -350,6 +351,7 @@ export function createSessionStore(storage = globalThis.localStorage) {
       return session && session.day === localDay(now) && !session.finishedAt ? session : null;
     },
     start(plan, now = new Date()) {
+      diagnosticsStore.recordSession({ kind: 'study', phase: 'started' });
       return write({ ...plan, stepIndex: 0, itemIndex: 0, results: emptyResults(), startedAt: new Date(now).toISOString() });
     },
     update(patch) {
@@ -358,6 +360,7 @@ export function createSessionStore(storage = globalThis.localStorage) {
     },
     finish(now = new Date()) {
       const session = read();
+      if (session && !session.finishedAt) diagnosticsStore.recordSession({ kind: 'study', phase: 'completed' });
       return session ? write({ ...session, finishedAt: new Date(now).toISOString() }) : null;
     },
     last() { return read(); },

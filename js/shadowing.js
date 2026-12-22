@@ -14,6 +14,7 @@ import { STORAGE_OWNER_KEY } from './account-storage.js';
 import { isPreview } from './preview-mode.js';
 import { formatClock, getLoop, playSegmentOnce, setLoop, LOOP_CHANGED_EVENT } from './listening-tools.js';
 import { estimateBounds, trackTiming } from './dictation.js';
+import { escapeHtml } from './html.js';
 
 export const MAX_TAKES = 3;
 export const MAX_RECORD_MS = 30_000;
@@ -21,9 +22,8 @@ export const TAKES_DB_NAME = 'n2-shadowing-v1';
 const TAKES_STORE = 'takes';
 const MIME_CANDIDATES = Object.freeze(['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg']);
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-// --- what this browser can do -------------------------------------------------------
+// --- what this browser can do ---
 
 /** { ok, reason }: reason is '' or a sentence saying why recording cannot start here. */
 export function recordingSupport(env = globalThis) {
@@ -69,7 +69,7 @@ export const STATE_TEXT = Object.freeze({
   error: 'Không bắt đầu ghi âm được. Thử lại sau.',
 });
 
-// --- the recorder ---------------------------------------------------------------------
+// --- the recorder ---
 
 /**
  * One recorder, as a small state machine:
@@ -199,7 +199,7 @@ export function createRecorder({
   };
 }
 
-// --- where takes are kept -------------------------------------------------------------
+// --- where takes are kept ---
 
 /** The segment a take belongs to: the track and its A–B loop (to a tenth of a second), or the whole track. */
 export function segmentKey(track, loop) {
@@ -376,7 +376,7 @@ export function takeStore({ preview = isPreview(), storage = globalThis.localSto
   return deviceStore.store;
 }
 
-// --- the view -------------------------------------------------------------------------
+// --- the view ---
 
 const clock = (ms) => formatClock(Math.round((Number(ms) || 0) / 1000));
 const timeOfDay = (at) => {
@@ -411,6 +411,7 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
 
   host.innerHTML = `
     <div class="lp-sh" data-lp-view="shadow">
+      <div data-lp-sh-session></div>
       <p class="lp-sh__lead">Chọn một câu (hoặc đặt A–B bằng nút <span aria-hidden="true">⟲</span>), nghe bản gốc, rồi ghi âm và nói theo đúng nhịp, ngữ điệu.</p>
       <div class="lp-sh__seg">
         <p class="lp-sh__segtext" data-lp-seg></p>
@@ -641,10 +642,14 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
     if (event.target.matches('[data-lp-sh-along]')) playAlong = event.target.checked;
     if (event.target.matches('[data-lp-sh-line]')) {
       const line = lines.find((entry) => entry.id === event.target.value);
-      const bounds = line ? estimateBounds(line, audio.duration, { timing: trackTiming(track) }) : null;
-      if (line && !bounds) announce('Chưa biết độ dài track: bấm phát một lần rồi chọn lại.');
-      setLoop(audio, bounds);
+      if (line && !pickLine(line)) announce('Chưa biết độ dài track: bấm phát một lần rồi chọn lại.');
+      if (!line) setLoop(audio, null);
     }
+  };
+  const pickLine = (line) => {
+    const bounds = line ? estimateBounds(line, audio.duration, { timing: trackTiming(track) }) : null;
+    if (bounds) setLoop(audio, bounds);
+    return bounds;
   };
   const onLoop = () => { void refresh(); };
   host.addEventListener('click', onClick);
@@ -662,11 +667,16 @@ export function mountShadowing(host, { audio, track, lines = [], announce = () =
   paintRecorder();
   paintSegment();
   void refresh();
+  let session = null;
+  if (lines.length) import('./shadowing-session.js').then((m) => {
+    if (!destroyed) session = m.mountShadowingSession($('[data-lp-sh-session]'), { audio, track, lines, announce, pickLine });
+  }).catch(() => {});
 
   return {
     recorder,
     destroy() {
       destroyed = true;
+      session?.destroy();
       clearInterval(tick);
       unsubscribe();
       recorder.cancel();

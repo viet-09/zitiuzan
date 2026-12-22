@@ -10,7 +10,7 @@
 //   `#/session`        -> routes.session(rootEl)   guided daily session
 //   `#/placement`      -> routes.placement(rootEl) placement check
 //   `#/stats`          -> routes.stats(rootEl)     study statistics
-//   `#/mistakes[/drill]` -> routes.mistakes(rootEl, 'drill'|'') mistake notebook
+//   `#/mistakes[/drill|/clinic|/cram]` -> routes.mistakes(rootEl, 'drill'|'clinic'|'cram'|'') mistake notebook
 //   `#/kanji[/<mode>[/<kanji>]]` -> routes.kanji(rootEl, mode, kanji) kanji drills
 //   `#/grammar[/<mode>[/<lesson|pattern>]]` -> routes.grammar(rootEl, mode, focus) grammar drills
 //   `#/vocab[/<mode>[/<lesson|word>]]` -> routes.vocab(rootEl, mode, focus) vocabulary drills
@@ -27,7 +27,7 @@ let _renderEpoch = 0;
 /** Fired on <window> after every route render, once the new route is active. */
 export const ROUTE_CHANGED_EVENT = 'n2:route-changed';
 
-function parseHash(hash) {
+export function parseHash(hash) {
   const raw = String(hash || '').replace(/^#/, '');
   const parts = raw.split('/').filter(Boolean); // '' | '/' -> []
 
@@ -46,7 +46,7 @@ function parseHash(hash) {
   if (parts[0] === 'session') return { name: 'session', params: [] };
   if (parts[0] === 'placement') return { name: 'placement', params: [] };
   if (parts[0] === 'stats') return { name: 'stats', params: [] }; // features: stats page
-  if (parts[0] === 'mistakes') return { name: 'mistakes', params: [parts[1] === 'drill' ? 'drill' : ''] };
+  if (parts[0] === 'mistakes') return { name: 'mistakes', params: [['drill', 'clinic', 'cram'].includes(parts[1]) ? parts[1] : ''] };
   if (parts[0] === 'curriculum') return { name: 'curriculum', params: [parts[1] || ''] };
   if (parts[0] === 'kanji') return { name: 'kanji', params: [parts[1] || '', parts[2] || ''] };
   if (parts[0] === 'grammar') return { name: 'grammar', params: [parts[1] || '', parts[2] || ''] };

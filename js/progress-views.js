@@ -20,10 +20,8 @@ import { REPORT_SKILLS, buildWeeklyReport, comparisonLabel, minutesText, shareTe
 import {
   ACHIEVEMENTS, achievementFacts, createProgressMarks, evaluateAchievements, newlyEarned, toastText,
 } from './achievements.js';
+import { escapeHtml as esc } from './html.js';
 
-const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-}[ch]));
 
 export const progressMarks = createProgressMarks();
 
@@ -61,7 +59,7 @@ export function readinessFrom(input) {
   });
 }
 
-// --- readiness -------------------------------------------------------------------
+// --- readiness ---
 
 function timingText(timing) {
   switch (timing.status) {
@@ -146,7 +144,7 @@ export function renderReadinessCard(result) {
     </section>`;
 }
 
-// --- weekly report -------------------------------------------------------------------
+// --- weekly report ---
 
 function delta(value, unit, { percentPoints = false } = {}) {
   if (value == null) return '';
@@ -308,7 +306,7 @@ export function mountDashboardProgress(container, { now = new Date(), onDismiss 
   });
 }
 
-// --- achievements ------------------------------------------------------------------
+// --- achievements ---
 
 export function achievementsFrom(input) {
   return evaluateAchievements(achievementFacts({

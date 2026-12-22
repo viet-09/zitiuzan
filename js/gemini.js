@@ -10,9 +10,9 @@ import { getSettings, setSettings } from './store.js';
 import { getClient, SESSION_EXPIRED_MESSAGE } from './supabase.js';
 import { activateModalDialog } from './modal-dialog.js';
 
-// ---------------------------------------------------------------------------
+// ---
 // Internal helpers
-// ---------------------------------------------------------------------------
+// ---
 
 /** The proxy forwards only the last 40 turns to Gemini; sending more is
  *  bytes on the wire (and a growing body) for nothing. */
@@ -137,7 +137,7 @@ export function isInvokeTimeout(error) {
   return /\btimed?\s*out\b|\baborted\b/i.test(String(cause?.message || ''));
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // v58: the server builds every prompt (gemini-proxy, mode + structured context).
 //
 // A request names a `mode` and sends `context` (ids, the item asked about,
@@ -145,7 +145,7 @@ export function isInvokeTimeout(error) {
 // `protocol: 2`, it also sends the v57 fields (`system`, `schema`), so the web
 // app can be deployed before the functions: a v57 server forwards those, a v58
 // server ignores them. Once seen, the marker is kept for a week.
-// ---------------------------------------------------------------------------
+// ---
 
 export const AI_PROTOCOL = 2;
 const PROTOCOL_KEY = 'n2_ai_protocol_v1';
@@ -181,11 +181,6 @@ function noteProtocol(body, { failure = false } = {}) {
 }
 
 /** Test hook. */
-export function resetAiProtocol() {
-  serverProtocol = 'unknown';
-  try { globalThis.localStorage?.removeItem(PROTOCOL_KEY); } catch { /* ignore */ }
-}
-
 // ── Remaining AI uses today ─────────────────────────────────────────────────
 
 /** Dispatched on window with { detail: { used, limit, remaining } } whenever the server reports it. */
@@ -275,9 +270,9 @@ async function callGeminiProxy(body, { signal, allowEmpty = false } = {}) {
   return { text: data.text, cached: data.cached === true, budget: data.budget || null };
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Public API
-// ---------------------------------------------------------------------------
+// ---
 
 /**
  * Ask the AI in one of the server's modes (see supabase/functions/_shared/tutor-modes.js).
@@ -359,14 +354,14 @@ export async function fetchAiBudget({ signal } = {}) {
   }
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Settings modal — live voice model choice only. Chat and voice-turn text
 // always run on the fast model server-side (see gemini-proxy's CHAT_MODEL);
 // only the live-conversation model is still a real choice, since both
 // options there are already speed-tuned for real-time audio. No API key
 // field: the key lives only in `supabase secrets` on the server (see
 // supabase/functions/gemini-proxy).
-// ---------------------------------------------------------------------------
+// ---
 
 const MODAL_ID = 'gemini-settings-overlay';
 let activeSettingsDialog = null;
@@ -406,7 +401,7 @@ export function openSettings() {
   card.setAttribute('aria-modal', 'true');
   card.setAttribute('aria-labelledby', 'gemini-settings-title');
 
-  // Header ------------------------------------------------------------
+  // Header ---
   const header = document.createElement('div');
   header.className = 'modal-header';
 
@@ -423,7 +418,7 @@ export function openSettings() {
   header.appendChild(title);
   header.appendChild(closeBtn);
 
-  // Body ----------------------------------------------------------------
+  // Body ---
   const body = document.createElement('div');
   body.className = 'modal-body';
 
@@ -457,7 +452,7 @@ export function openSettings() {
   body.appendChild(liveInput);
   body.appendChild(liveDatalist);
 
-  // Footer ----------------------------------------------------------------
+  // Footer ---
   const footer = document.createElement('div');
   footer.className = 'modal-footer';
 

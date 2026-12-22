@@ -35,9 +35,7 @@ const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 let memoryProfile = { ...DEFAULT_PROFILE };
 let storageAvailable = true;
-let mountSequence = 0;
 let dialogSequence = 0;
-let promptScheduled = false;
 let activeDialog = null;
 
 function readStoredProfile() {
@@ -230,10 +228,6 @@ export function renderAvatar(profileValue = getProfile(), options = {}) {
   return renderAvatarMarkup(profileValue, options);
 }
 
-function resolveTarget(target) {
-  if (typeof target === 'string') return document.querySelector(target);
-  return target instanceof Element ? target : null;
-}
 
 function makePresetChoices(profile, groupName) {
   return PROFILE_PRESETS.map((preset) => {
@@ -403,72 +397,6 @@ export function openProfileDialog(options = {}) {
   });
   activeDialog = { close: () => closeDialog(true), element: overlay };
   return activeDialog;
-}
-
-/**
- * Mount a compact profile button without replacing existing masthead children.
- * `options.before` can point at the settings button to keep both controls aligned.
- */
-export function mountProfile(target, options = {}) {
-  if (typeof document === 'undefined') return null;
-  const host = resolveTarget(target);
-  if (!host) return null;
-
-  const mount = document.createElement('div');
-  mount.className = 'profile-mount';
-  mount.dataset.profileMount = String(++mountSequence);
-  const before = options.before instanceof Node && options.before.parentNode === host ? options.before : null;
-  host.insertBefore(mount, before);
-
-  function render(profile = getProfile()) {
-    const displayName = profile.name || 'Hồ sơ';
-    mount.innerHTML = `
-      <button type="button" class="profile-button" aria-label="${profile.name ? `Chỉnh hồ sơ của ${escapeHtml(profile.name)}` : 'Chỉnh hồ sơ'}">
-        ${renderAvatar(profile)}
-        <span class="profile-button__copy">
-          <span class="profile-button__label">NGƯỜI HỌC</span>
-          <span class="profile-button__name">${escapeHtml(displayName)}</span>
-        </span>
-      </button>`;
-  }
-
-  function openFromButton() {
-    openProfileDialog({
-      trigger: mount.querySelector('.profile-button'),
-      onSave: options.onSave,
-    });
-  }
-
-  function onUpdated(event) {
-    render(normalizeProfile(event.detail?.profile));
-  }
-
-  mount.addEventListener('click', openFromButton);
-  window.addEventListener(PROFILE_UPDATED_EVENT, onUpdated);
-  render();
-
-  if (options.promptOnFirstVisit !== false && !hasSeenProfilePrompt() && !promptScheduled) {
-    promptScheduled = true;
-    window.setTimeout(() => {
-      promptScheduled = false;
-      if (!mount.isConnected || hasSeenProfilePrompt() || activeDialog) return;
-      openProfileDialog({
-        firstVisit: true,
-        trigger: mount.querySelector('.profile-button'),
-        onSave: options.onSave,
-      });
-    }, 350);
-  }
-
-  return {
-    element: mount,
-    open: openFromButton,
-    render,
-    destroy() {
-      window.removeEventListener(PROFILE_UPDATED_EVENT, onUpdated);
-      mount.remove();
-    },
-  };
 }
 
 if (typeof window !== 'undefined') {

@@ -7,6 +7,7 @@ import { activeStreak, dailySeries } from './study-stats.js';
 import { learningState } from './learning-state.js';
 import { STORAGE_OWNER_KEY } from './account-storage.js';
 import { STREAK_UPDATED_EVENT, readStreakStatus, restDayBadge, restDayLabel, restDayText, streakStatMarkup, streakView, studiedThisStreakDay } from './streak.js';
+import { escapeHtml as esc } from './html.js';
 
 const ownerId = () => {
   try { return globalThis.localStorage?.getItem(STORAGE_OWNER_KEY) || ''; } catch { return ''; }
@@ -55,7 +56,6 @@ export function paintStreaks(root = globalThis.document) {
 
 /** The profile's streak card: the count, and the rest days spelled out rather than in a tooltip. */
 export function profileStreakMarkup(view = currentStreakView()) {
-  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   return `<section class="profile-streak" aria-labelledby="profile-streak-title">
       <h2 id="profile-streak-title" class="subheading">Chuỗi học</h2>
       <p class="profile-streak__value"><strong data-streak-value>${view.value}</strong> ngày liên tiếp <small class="streak-note" data-streak-note${view.note ? '' : ' hidden'}>${view.note ? `· ${esc(view.note)}` : ''}</small></p>

@@ -69,7 +69,7 @@ export function fixRuby(markup) {
   return out + text.slice(last);
 }
 
-// --- example sentences ------------------------------------------------------------------
+// --- example sentences ---
 
 const isLatinLine = (line) => {
   const text = plain(line).replace(/\s+/g, '');
@@ -128,7 +128,7 @@ export function cleanExample(example) {
   };
 }
 
-// --- tokens and chunks ------------------------------------------------------------------
+// --- tokens and chunks ---
 
 const charClass = (ch) => {
   if (HAN.test(ch)) return 'K';
@@ -377,7 +377,7 @@ export function orderPuzzle(markup, cores = [], random = Math.random) {
   };
 }
 
-// --- blanks -----------------------------------------------------------------------------
+// --- blanks ---
 
 /**
  * The pattern blanked in a one-line sentence: { before, after, answer } in markup, the blank
@@ -416,7 +416,7 @@ export function blankSentence(markup, cores = []) {
   return null;
 }
 
-// --- the book's own ordering questions -----------------------------------------------------
+// --- the book's own ordering questions ---
 
 const BLANK = /[＿_]{2,}/gu;
 
@@ -443,7 +443,7 @@ export function bookOrderPuzzle(question) {
   return { prefix, prefixPlain: plain(prefix), chunks, suffix, suffixPlain: plain(suffix) };
 }
 
-// --- the index ----------------------------------------------------------------------------
+// --- the index ---
 
 function lessonRows(lessons) {
   const rows = [];
@@ -514,7 +514,7 @@ export function buildGrammarIndex({ lessons, getContent, getVietnamese = () => '
   return { patterns, byKey, lessons: lessonIds };
 }
 
-// --- relations between patterns -----------------------------------------------------------
+// --- relations between patterns ---
 
 const interchangeGroups = new Map();
 for (const group of INTERCHANGEABLE) for (const key of group) interchangeGroups.set(key, [...(interchangeGroups.get(key) || []), ...group.filter((other) => other !== key)]);
@@ -629,7 +629,7 @@ export function comparePairs(index) {
   return result;
 }
 
-// --- randomness ---------------------------------------------------------------------------
+// --- randomness ---
 
 /** A small seeded generator (mulberry32), so a round is reproducible in tests. */
 export function seededRandom(seed = 1) {
@@ -652,7 +652,7 @@ export function shuffle(list, random) {
   return copy;
 }
 
-// --- items ------------------------------------------------------------------------------------
+// --- items ---
 
 /** The examples of a pattern a drill may use: one line, not skipped. */
 const usable = (pattern) => (pattern?.examples || []).filter((example) => example.lines === 1 && !example.skip);
@@ -830,7 +830,7 @@ export function buildRound(index, { mode = 'cloze', pool = [], size = GRAMMAR_RO
   return items;
 }
 
-// --- the learner's records ------------------------------------------------------------------
+// --- the learner's records ---
 
 const time = (value) => {
   const parsed = Date.parse(value);
@@ -881,7 +881,7 @@ export function pickPool(index, { reviews = [], progress = {}, now = new Date(),
   return [...useful, ...fallback, ...rest].map((entry) => entry.pattern);
 }
 
-// --- answers --------------------------------------------------------------------------------
+// --- answers ---
 
 /** An ordering answer: `placed` are chunk indexes in the learner's order. Right when the sentence reads the same. */
 export function checkOrder(item, placed) {

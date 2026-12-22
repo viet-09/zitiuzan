@@ -53,7 +53,7 @@ function dialogOpen() {
   return Boolean(document.querySelector('.modal-overlay.active, .auth-modal, [aria-modal="true"]:not([hidden]), [role="dialog"][aria-modal="true"]'));
 }
 
-// --- answer keys on lesson pages ------------------------------------------------
+// --- answer keys on lesson pages ---
 
 const isShown = (element) => !element.closest('[hidden]') && element.getClientRects().length > 0;
 
@@ -154,7 +154,7 @@ function onKeyDown(event) {
   handleLessonKey(event);
 }
 
-// --- listening bars ---------------------------------------------------------------
+// --- listening bars ---
 
 function enhanceListening(root) {
   if (!root?.querySelector?.('audio[data-lesson-audio-key]:not([data-listen-enhanced])')) return;
@@ -196,7 +196,7 @@ function addLessonShortcutButton(app) {
   else nav.append(button);
 }
 
-// --- notebook ---------------------------------------------------------------------
+// --- notebook ---
 
 function onReviewRecorded(event) {
   const review = event.detail?.review;
@@ -218,7 +218,7 @@ function showLearnedToast() {
   setTimeout(() => toast.remove(), 6000);
 }
 
-// --- network ----------------------------------------------------------------------
+// --- network ---
 
 /** Show or clear the masthead's offline mark; `announce` says it out loud on a change. */
 export function paintNetworkStatus({ online = navigator.onLine !== false, announce = false } = {}) {

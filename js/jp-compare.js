@@ -75,7 +75,7 @@ export function kanjiNumberValue(run) {
   return total + (digit ?? 0);
 }
 
-// --- readings of kanji runs, from the book ---------------------------------------------
+// --- readings of kanji runs, from the book ---
 
 export const READINGS_URL = 'data/jp-readings.json';
 let loadedReadings = null;

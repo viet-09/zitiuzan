@@ -16,13 +16,11 @@ import { isRetentionEvidence } from './learning-engine.js';
 import { recallNow } from './fsrs.js';
 import { focusFromExamRow, installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
+import { escapeHtml as esc } from './html.js';
 
 // v58: "Hỏi gia sư về lỗi này" under each wrong answer opens the tutor in a sheet on it.
 installTutorLinks();
 
-const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-}[ch]));
 
 const SECTION_LABEL_JA = Object.freeze({ vocab_grammar: '文字・語彙・文法', reading: '読解', listening: '聴解' });
 const SECTION_SHORT_JA = Object.freeze({ vocab_grammar: '言語知識', reading: '読解', listening: '聴解' });

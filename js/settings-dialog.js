@@ -22,7 +22,7 @@ const THEME_OPTIONS = Object.freeze([
 
 let active = null;
 
-// --- v56 "Phát âm": what the 🔊 buttons read with, said once, here --------------------------
+// --- v56 "Phát âm": what the 🔊 buttons read with, said once, here ---
 
 /** The short line under the closed "Phát âm" section. */
 export function speechSummaryText(status, voice = null) {
@@ -237,6 +237,7 @@ export function openAppSettings() {
         <section class="settings-group" aria-labelledby="app-settings-offline">
           <h3 class="settings-group__title" id="app-settings-offline"><span lang="ja">オフライン</span> · Học ngoại tuyến</h3>
           <p class="settings-group__hint">Phần học cốt lõi đã sẵn sàng ngoại tuyến sau lần vào mạng đầu tiên. Thi thử, gia sư và luyện nói sẽ tải khi mạng tốt hoặc khi bạn mở lần đầu, để không tốn dữ liệu di động.</p>
+          <div data-settings-packs></div>
         </section>
         ${isPreview() ? '' : `
         <section class="settings-group" aria-labelledby="app-settings-start">
@@ -244,6 +245,10 @@ export function openAppSettings() {
           <button type="button" class="study-btn" data-settings-onboarding aria-describedby="app-settings-start-hint">Xem lại hướng dẫn bắt đầu</button>
           <span class="sr-only" id="app-settings-start-hint">Chọn lại kỳ thi, thời gian mỗi ngày và cách bắt đầu.</span>
         </section>`}
+        <section class="settings-group" aria-labelledby="app-settings-data">
+          <h3 class="settings-group__title" id="app-settings-data"><span lang="ja">記録</span> · Dữ liệu của bạn</h3>
+          <div data-settings-data></div>
+        </section>
         <section class="settings-group" aria-labelledby="app-settings-ai">
           <h3 class="settings-group__title" id="app-settings-ai"><span lang="ja">AI</span> · Trợ lý AI</h3>
           <p class="settings-group__hint">Model cho hội thoại trực tiếp của gia sư và luyện nói.</p>
@@ -315,6 +320,8 @@ export function openAppSettings() {
     if (summary) summary.textContent = speechSummaryText(status, voice);
   });
   const stopSyncStatus = wireSyncStatus(overlay);
+  void import('./offline-packs.js').then((m) => m.mountOfflinePacks(overlay.querySelector('[data-settings-packs]'))).catch(() => {});
+  void import('./data-transfer.js').then((m) => m.mountDataTransfer(overlay.querySelector('[data-settings-data]'))).catch(() => {});
   active = { overlay, dialog, stopSync: () => { stopVoice(); stopSyncStatus?.(); } };
   return overlay;
 }

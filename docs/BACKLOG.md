@@ -45,7 +45,13 @@
 | v64 | Thi thử ít ma sát hơn | Đánh dấu câu, điều hướng phần/câu trên điện thoại, furigana mặc định phù hợp chế độ thi, xem lại lỗi rõ hơn | Đã code, chờ CI: `docs/V64_SPEC.md` |
 | v65 | Nghe và phát âm bền hơn | TTS dự phòng có cache/quota, gói audio offline theo bài khi người học chủ động tải | Đã code, chờ CI: `docs/V65_SPEC.md` |
 | v66 | Chất lượng nội dung và tìm kiếm | Đo tỉ lệ lỗi gloss/cách đọc, sửa theo tần suất, xếp hạng tìm kiếm tiếng Việt/Nhật chính xác hơn | Đã code, chờ CI: `docs/V66_SPEC.md` |
-| Sau v66 | Kiểm chứng thực địa → leech clinic → cram → authored explanations → confusable pairs → hiệu chỉnh readiness/SRS → shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code, có cổng dữ liệu thật | Kế hoạch: `docs/AFTER_V66.md` |
+| v67 | Kiểm chứng thực địa (phần làm được) + đo lường tối thiểu | Ma trận thiết bị thật trung thực chưa test; chẩn đoán local true retention/lỗi lặp/hoàn thành phiên + export ẩn danh; vá TTS muộn, bàn phím ảo, tải nền optional shell | Đã code local, chưa push/deploy: `docs/V67_SPEC.md`, `docs/DEVICE_VERIFICATION.md` |
+| v68 | Leech clinic | Phiên ngắn sửa mục cứng đầu có lý do, explanation v61, giữ lịch/hạ nhịp/tạm gác gợi ý có hạn, pet gợi ý sau ôn đến hạn | Đã code local, chưa push/deploy: `docs/V68_SPEC.md` |
+| v69 | Cram tách SRS | Luyện thêm 5/10 câu từ mục cứng đầu/sổ lỗi/kỹ năng/bài/tuần, không ghi FSRS/notebook/activity | Đã code local, chưa push/deploy: `docs/V69_SPEC.md` |
+| v70 | Authored explanations đọc/nghe | Giải thích tiếng Việt có kiểm chứng chéo cho câu chỉ có locator, qua enrichment optional | Đã code local, chưa push/deploy: `docs/V70_SPEC.md` |
+| v71 | Confusable pairs | Thẻ tương phản duyệt tay + bằng chứng cá nhân lặp lại local | Đã code local, chưa push/deploy: `docs/V71_SPEC.md` |
+| v72 | Cổng hiệu chỉnh readiness/SRS | Cổng dữ liệu cứng + calibration mô tả, không đổi FSRS/readiness | Đã code local, chưa push/deploy: `docs/V72_SPEC.md` |
+| Sau v72 | Shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code | Kế hoạch: `docs/AFTER_V66.md` |
 
 ## Chi tiết backlog
 
@@ -178,6 +184,119 @@
 - Kiểm thử sau code: unit 1183 tests, 1129 pass, 54 skipped, 0 fail; syntax 180/180; validate data pass; version v66; coverage line 64.90%, branch 83.03%, function 64.02%.
 - E2E/trực quan: thêm spec copy tìm kiếm; chờ CI.
 - Rollback: revert v66; không đổi đáp án/card identity/dữ liệu học.
+
+### v67 — Kiểm chứng thực địa (phần làm được) và đo lường tối thiểu
+
+- Trạng thái: đã code + commit local trên `codex/v67-v76-upgrades`; chưa push/PR/merge/deploy. Spec `docs/V67_SPEC.md`, ma trận `docs/DEVICE_VERIFICATION.md`.
+- Thay đổi: ma trận 5 nền tảng × 12 kịch bản, mọi ô ghi **Chưa test thiết bị thật** (không bịa số thực địa/production); chẩn đoán local/tổng hợp `n2_learning_diagnostics_v1` (account-scoped, không gửi server, không analytics): true retention theo khoảng đã hẹn + kỹ năng, lỗi lặp lại, hoàn thành phiên, ảnh chụp sổ lỗi; hiện ở Thống kê kèm định nghĩa/mẫu số và export JSON ẩn danh. Lịch sử cũ không suy ra được nên số đo chỉ tích lũy từ v67.
+- Vá tương thích có test: TTS kiểm tra giọng lại ở 10 giây; chat đo theo `visualViewport` khi bàn phím ảo mở; nối `scheduleOptionalShell` (trước đây không ai gọi) để thi thử/gia sư/luyện nói tải nền khi mạng tốt, tôn trọng save-data.
+- Ngân sách không nới: hợp nhất `escapeHtml` vào `js/html.js`, xóa CSS/hàm chết đã xác minh, `data/lessons.json` compact từ generator (54.621 → 27.744 byte, nội dung không đổi).
+- Test đỏ trước: `tests/learning-diagnostics-v67.test.mjs` fail vì module chưa tồn tại. Sau code: unit toàn bộ 1.223 test / 1.169 pass / 54 skipped / 0 fail; syntax 184/184; validate data pass; version v67; e2e fake backend `learning-diagnostics-v67` 4/4 (360/390/768/1440, export tải được, không tràn ngang, nút ≥44px).
+- Chưa kiểm chứng: thiết bị thật (iOS OAuth standalone, audio CORS/quota/eviction, micro, bàn phím ảo thật, resume sau OS kill, hai thiết bị), Core Web Vitals thực địa, truy vấn production độ phủ explanation/phân bố câu sai. Mẫu chẩn đoán ban đầu nhỏ, chưa đủ cho hiệu chỉnh v72.
+- Rollback: revert commit v67; mất số đo local đã tích lũy, dữ liệu học/FSRS/notebook không đổi.
+
+### v68 — Leech clinic (phiên sửa mục cứng đầu)
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V68_SPEC.md`.
+- Thay đổi: candidate xác định từ sổ lỗi (active + drillable; sai ≥4 lần, hoặc sai ≥3 + lần gần nhất vẫn sai trong 30 ngày), lý do từng mục, tối đa 5 mục/phiên, câu sai hỏi lại một lần; route `#/mistakes/clinic`; thẻ clinic trong Sổ lỗi sai (kể cả số mục cần bài gốc và danh sách đang hạ nhịp/tạm gác để bỏ tạm gác); sau câu trả lời có explanation v61 + chọn giữ lịch/hạ nhịp 7 ngày/tạm gác 14 ngày; pet gợi ý clinic chỉ khi không có ôn đến hạn và chưa ẩn gợi ý (ẩn 14 ngày, bỏ ẩn được); chẩn đoán phiên `clinic` started/completed.
+- An toàn lịch: hạ nhịp/tạm gác chỉ dừng gợi ý clinic trên máy này, **không đổi due date/FSRS chính** (đổi dueAt thủ công không an toàn với sync merge); UI nói rõ. Kế hoạch `n2_leech_clinic_v1` local account-scoped, chưa đồng bộ PC↔điện thoại. Không tuyên bố đã thuộc chỉ vì xong clinic.
+- Test đỏ trước: module `js/leech-clinic.js` chưa tồn tại. Sau code: `npm run check` pass 1.228 test / 1.174 pass / 54 skipped; syntax 185/185; validate data + version v68 pass; e2e fake backend `leech-clinic-v68` 4/4 (360/390/768/1440: lý do, explanation, tạm gác, hỏi lại một lần, bỏ tạm gác, không tràn ngang, nút ≥44px).
+- Chưa kiểm chứng: hiệu quả thật trên người học/thiết bị thật; kế hoạch clinic chưa đồng bộ hai máy.
+- Rollback: revert commit v68; mất kế hoạch clinic local, dữ liệu học không đổi.
+
+### v69 — Cram tách SRS (luyện thêm không đổi lịch)
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V69_SPEC.md`.
+- Thay đổi: thẻ cram trong Sổ lỗi sai + route `#/mistakes/cram`; nguồn mục cứng đầu/sổ lỗi đang sửa/kỹ năng/bài học/tuần (suy từ `lessonId`), 5 hoặc 10 câu, thứ tự xác định sai-nhiều-trước, câu sai quay lại cuối phiên đúng một lần, explanation v61 sau câu sai; bàn phím 1–9/Enter cho vòng luyện sổ lỗi (hint cũ đã hứa nhưng handler chỉ chạy ở bài học), nút/option ≥44px.
+- Hợp đồng cứng: nhánh cram không gọi `recordReview` — không FSRS/due date/notebook/activity/streak/pet/readiness; chỉ chẩn đoán v67 local đếm phiên cram + tổng câu đúng/tổng (không lưu key), nói rõ trên UI. Thoát giữa chừng không mất dữ liệu học. Không nguồn câu đánh dấu khi thi (flag chỉ trong snapshot phiên thi).
+- Test đỏ trước: module `js/cram.js` chưa tồn tại. Sau code: e2e fake backend `cram-v69` 4/4 (360/390/768/1440: snapshot reviews/notebook/activity không đổi sau câu sai và khi thoát giữa chừng, chỉ diagnostics aggregate đổi; bàn phím desktop; không tràn ngang). `npm run check` cuối cụm pass 1.231 test / 1.177 pass / 54 skipped, syntax 186/186, validate data + version v69 pass (một lần chạy trước đó fail 1 test timing `study-state-sync-v53` 4,25 ms so với ngân sách 4 ms dưới tải, chạy lại riêng và toàn bộ đều pass); coverage pass: toàn bộ line 66,22%, branch 83,28%, function 65,50%; `cram.js` line 100%, `learning-diagnostics.js` 96,30%, `leech-clinic.js` 89,09%.
+- Rollback: revert commit v69; dữ liệu học không đổi.
+
+### v70 — Authored explanations đọc hiểu / nghe hiểu
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V70_SPEC.md`.
+- Giới hạn nói thẳng: **không có dữ liệu câu sai production**, nên không xếp theo tần suất sai thật. Ưu tiên thay thế: câu chỉ có locator/none trước, trải đều tuần/bài, chỉ câu có căn cứ xác định trong đoạn văn/lời thoại; không chắc thì giữ locator v61.
+- Thay đổi: `data/book/reading.explanations.json` + `listening.explanations.json` (enrichment optional qua manifest/`book-content.js`, không sửa book data gốc, không đổi prompt/options/đáp án/identity); producer nhận `authoredExplanation`, nguồn `authored` thắng derived/locator và kèm evidence để đối chiếu, `question.explanation` trong sách vẫn thắng enrichment, câu unverified không bao giờ được giải thích; audit đếm `authoredExplanations` theo kỹ năng, validate kiểm tra căn mảng/markup/unverified.
+- Độ phủ: đọc 58/138 (42%), nghe 107/155 (69%), toàn bộ nâng cấp từ locator (trước: đọc 41 anchor/97 locator, nghe 8 anchor/142 locator/5 none). Nội dung soạn offline, kiểm chứng chéo từng câu với đoạn văn/lời thoại + đáp án; câu luyện tập không có đáp án in (`answerIndex -1`) và câu phụ thuộc hội thoại trang trái không có trong dữ liệu đều bị bỏ qua, không đoán.
+- Ngân sách không nới: dữ liệu authored nằm ngoài app shell (runtime cache như dữ liệu sách); code mới bù byte bằng nén comment đầu `answer-explanation-producer.js`.
+- Test đỏ trước: `tests/authored-explanations-v70.test.mjs` fail vì store chưa có authored API. Sau code: xem nhật ký cụm v70–v72.
+- Rollback: revert commit v70; mất giải thích authored, anchor/locator v61 còn nguyên, dữ liệu học không đổi.
+
+### v71 — Confusable pairs
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V71_SPEC.md`.
+- Dữ liệu: `data/confusable-pairs.json` 28 cặp duyệt tay (8 Hán tự hình tự/âm, 10 từ vựng đồng âm/gần nghĩa, 10 ngữ pháp gần nhau), mỗi cặp có điểm khác quyết định, ví dụ mỗi bên, câu phân biệt; test khóa mọi phía có trong giáo trình. Không sinh cặp bằng giống chuỗi; không làm lại `findConfusables`/`comparePairs` sẵn có.
+- Hiển thị: thẻ tương phản dưới explanation khi đáp án đúng/lựa chọn sai là hai phía xác định của một cặp (sổ lỗi/clinic/cram dùng chung verdict), mục “Cặp dễ nhầm của bạn” trong Sổ lỗi sai. Không nav mới.
+- Bằng chứng cá nhân: lịch sử cũ chỉ giữ lựa chọn gần nhất nên **không đủ** kết luận lặp lại — không bịa. Khóa local account-scoped `n2_confusable_evidence_v1` chỉ đếm `{pairId:{n,lastDay}}` từ `REVIEW_RECORDED_EVENT` (cram không ghi, giữ hợp đồng v69); nhãn cá nhân chỉ khi n ≥ 2. Giới hạn: tích lũy từ v71 trên một máy, chưa đồng bộ PC↔điện thoại.
+- Ngân sách không nới: dữ liệu cặp ngoài shell (optional fetch + runtime cache, thêm vào allowlist `.vercelignore`); code mới bù bằng rút gọn dải trang trí `====`/`----` trong comment CSS/JS (~15,9 KB, giữ nguyên chữ).
+- Test đỏ trước: module `js/confusable-pairs.js` chưa tồn tại. Sau code: xem nhật ký cụm v70–v72.
+- Rollback: revert commit v71; mất thẻ + bằng chứng local, FSRS/notebook không đổi.
+
+### v72 — Cổng hiệu chỉnh readiness/SRS (không đổi thuật toán)
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V72_SPEC.md`.
+- **Cổng dữ liệu cứng chưa đạt** (diagnostics v67 mới, local, mẫu nhỏ) nên FSRS/readiness/`passLikelihood` không đổi một hằng số. Cổng khóa bằng test: ≥300 lượt ôn chín, ≥60 lượt khoảng dài 15+ ngày, ≥45 ngày đo, ≥3 lần Thi thật sạch (`mode:'real'`, đủ ba phần, 180 ngày). Kể cả khi đạt, app vẫn không tự đổi lịch — hiệu chỉnh cần bản riêng có rà soát.
+- Thống kê → Chẩn đoán học tập → “Hiệu chỉnh lịch ôn”: chưa đạt thì nói chưa đủ dữ liệu + từng tiêu chí còn thiếu; true retention mô tả với mẫu số + khoảng tin cậy Wilson 95% (khoảng hẹn n<20 không vẽ khoảng tin cậy), đối chiếu mục tiêu 90% chỉ mô tả, không khuyến nghị, không hứa điểm. Không khóa lưu trữ mới, không ghi dữ liệu.
+- Test đỏ trước: `js/calibration.js` chưa tồn tại. Rollback: revert commit v72, số v67 và lịch ôn nguyên vẹn.
+
+### v73 — Phiên shadowing ngắn có cấu trúc
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V73_SPEC.md`.
+- Thay đổi: `js/shadowing-session.js` (optional shell) — phiên tối đa 5 câu transcript liên tiếp từ câu chưa “Theo kịp”, lời thoại ẩn mặc định rồi hiện/ẩn, nghe một lần/lặp đoạn/tốc độ 0,75–1,25 đồng bộ thanh nghe, câu trước/tiếp; đoạn A–B đặt luôn cho bộ ghi âm sẵn có (ghi khi bấm, nghe lại/so sánh, xóa, không upload, fallback micro/MediaRecorder giữ nguyên). Audio là track hiện tại, gồm bản cache offline v65; không tự tải, không audio thi.
+- Phản hồi trung thực: tự đánh giá “Còn khó / Gần được / Theo kịp” sau khi nghe lại, **không chấm tự động/nhận dạng giọng nói/AI** vì chưa chứng minh độ tin cậy thiết bị thật. `n2_shadowing_session_v1` local account-scoped (phiên dở tiếp tục đúng câu, giới hạn 120 track, xóa được), chưa đồng bộ PC↔điện thoại; không chạm FSRS/notebook/readiness.
+- Ngân sách không nới: module ngoài core; bù byte bằng chuẩn hóa thụt lề CSS 4→2 (−6.548 byte, không đổi nội dung). Core 2.442.403/2.450.000, toàn shell 2.947.860/2.950.000.
+- Test đỏ trước: module chưa tồn tại. Sau code: check 1.250 test/1.196 pass/54 skipped (một lần treo flaky `exam-session` 0% CPU như v70, chạy riêng và lại toàn bộ đều xanh); e2e fake backend `shadowing-session-v73` 4/4 (360/390/768/1440: ẩn/hiện lời thoại, tốc độ, tự đánh giá, reload tiếp tục, không tràn, nút ≥44px).
+- Chưa kiểm chứng: micro/Safari standalone thiết bị thật; đoạn câu là ước lượng theo timings sẵn có. Rollback: revert v73, shadowing cũ và bản ghi nguyên vẹn.
+
+### v74 — Sentence mining giữ ngữ cảnh (local, tách FSRS)
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V74_SPEC.md`.
+- Quyết định dữ liệu: **không migration, không nhét vào FSRS giáo trình** (khóa ôn gắn câu in sẵn + sync server + readiness). Kho riêng `n2_mined_sentences_v1` local account-scoped, identity hash xác định `mined:<hash>` theo kind/bài/câu/từ nên lưu lại hay import v75 không nhân đôi và không reset lịch; UI nói rõ chưa đồng bộ PC↔điện thoại.
+- Thay đổi: lưu câu lời thoại (câu gốc furigana, bài, track, id câu, đoạn ước lượng), lưu từ từ popover (từ + cách đọc + câu), lưu câu cạnh đoạn văn đọc hiểu; không bịa nghĩa khi nguồn không có. Giới hạn 500 thẻ/câu 300 ký tự, đầy thì báo không tự xóa. “Câu đã lưu” trong Sổ lỗi sai: danh sách, mở bài gốc, nghe đoạn audio bài học, xóa + hoàn tác, ôn riêng (chưa nhớ → mai, đã nhớ → nhân đôi từ 3, trần 30 ngày) không ghi FSRS/notebook/activity/readiness.
+- Ngân sách không nới: module optional; hai atlas pet trong shell mã hóa lại từ PNG master q90→q86 (alpha vẫn lossless, PSNR pixel nhìn thấy 30,8/35,8 dB, so cạnh nhau kích thước đầy đủ không thấy khác, sprite hiện ≤121 CSS px; `scripts/convert-pet-images.py` ghi rõ) −36.518 byte. Core 2.426.415/2.450.000, toàn shell 2.924.257/2.950.000.
+- Test đỏ trước: module chưa tồn tại. Sau code: check 1.253/1.199/54; e2e fake backend `sentence-mining-v74` 4/4 (360/390/768/1440: lưu không trùng, nút bài đọc, ôn + snapshot FSRS/notebook/activity không đổi, xóa/hoàn tác, không tràn).
+- Chưa kiểm chứng: thiết bị thật; đồng bộ thẻ mined cần spec migration riêng nếu làm sau. Rollback: revert v74, mất thẻ local, dữ liệu khác nguyên vẹn.
+
+### v75 — Import/export dữ liệu học
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V75_SPEC.md`.
+- Thay đổi: Cài đặt → “Dữ liệu của bạn” (`js/data-transfer.js`, optional). Export JSON schema 1 (tiến độ, FSRS, sổ lỗi, điểm thi thử, cài đặt, hoạt động, nghe chép, chẩn đoán, clinic/cặp dễ nhầm/shadowing, câu đã lưu), Markdown tóm tắt, CSV câu đã lưu. Không corpus sách/đề, phiên thi đang làm, hàng đợi sync, session/secret, gia sư, ghi âm; bản ghi FSRS `exam:` bị tước prompt/lựa chọn/đáp án/giải thích.
+- Import: kiểm tra app/schema/kích thước/allowlist (file cũ không schema nhận như schema 0, schema mới hơn từ chối), xem trước từng mục trước khi áp, sao lưu `n2_import_backup_v1`, hoàn tác đúng trạng thái trước (mục vắng trước thì vắng lại), câu đã lưu gộp theo identity v74. Khôi phục trên máy này; dữ liệu đồng bộ vẫn theo merge hiện hành, không hứa ghi đè server.
+- Test đỏ trước: module chưa tồn tại. Sau code: check 1.257/1.203/54 (hai lần trước flaky `exam-session` treo/timing dưới tải, chạy lại xanh); e2e `data-transfer-v75` 4/4 (export đúng schema không token, file hỏng không đổi dữ liệu, preview→áp→hoàn tác, 360/390/768/1440). Ngân sách: toàn shell 2.936.514/2.950.000.
+- Chưa kiểm chứng: chia sẻ/lưu file trên iOS/Android thật. Rollback: revert v75, file JSON đã xuất vẫn đọc được.
+
+### v76 — Hiệu năng vòng 2 và gói offline theo tuần
+
+- Trạng thái: đã code + commit local; chưa push/PR/merge/deploy. Spec `docs/V76_SPEC.md`. Không có số thiết bị thật v67 nên không bịa LCP/INP; audit byte/route trong spec.
+- Hiệu năng chứng minh được: tách `js/kanji-due.js` khỏi `kanji-study` (tiền lệ vocab/grammar-due) — first screen 66 module/1.035.180 byte → 63/974.981 (**−60.199 byte**, `kanji-study` + `jp-compare` ra khỏi đường dashboard), test khóa; icon PNG nén lại không mất dữ liệu (cùng pixel, −1.351 byte). Ngân sách test không nới và không tự siết cứng.
+- Gói offline: Cài đặt → Học ngoại tuyến, chọn tuần 1–8; dung lượng ước tính bằng `HEAD` trước khi tải, cảnh báo Wi-Fi/mạng di động/save-data với xác nhận lần hai, không tự tải, không audio thi/ảnh quét. Dữ liệu sách theo kỹ năng dùng chung (nói rõ) vào `n2-data`, audio tuần vào `n2-audio-v1`; trạng thái đọc cache thật (eviction hiện đúng), xóa audio tuần/dữ liệu sách riêng, lỗi từng file bù được.
+- **Vá lỗi v65:** CSP `connect-src` thiếu `github.com`/`*.githubusercontent.com` nên tải audio offline bị trình duyệt chặn trong khi phát trực tiếp vẫn được (`media-src`). Sửa `index.html` + `vercel.json`, khóa bằng test; CORS GitHub Release trên production vẫn phải kiểm chứng khi deploy.
+- Test đỏ trước: module chưa tồn tại. Sau code: unit toàn bộ 1.262/1.208/54, syntax 193/193, validate 0 cảnh báo, version v76; e2e `offline-packs-v76` 4/4 (dung lượng trước, tải thật vào Cache Storage, reload vẫn đủ, xóa audio, 360/390/768/1440). Rollback: revert v76 (lưu ý revert cũng bỏ vá CSP).
+
+### v73–v76 — Nhật ký bằng chứng cụm
+
+- Commit local trên `codex/v67-v76-upgrades`: v73 `0d105e1`, v74 `4ad9951`, v75 `737bcfa`, v76 (commit này). Chưa push/PR/merge/deploy; không workflows, không migration/Edge Function, không dữ liệu production, không xóa test, không nới ngân sách.
+- Check từng bản: v73 1.250/1.196/54; v74 1.253/1.199/54; v75 1.257/1.203/54; v76 1.262/1.208/54 (baseline v72 1.246/1.192/54). Flaky cũ `exam-session` treo 0% CPU/timing dưới tải gặp nhiều lần; chạy riêng/lại đều xanh, không phải hồi quy.
+- Coverage cuối cụm: line 66,18 / branch 83,19 / function 66,10 (trước cụm 66,34/83,25/65,73 — line −0,16 vì UI mới chủ yếu được phủ bởi e2e, function +0,37).
+- E2E fake backend: v73/v74/v75/v76 mỗi bản 4/4 ở 360/390/768/1440; gộp liên quan v65+v69+v74+v75 = 13/13. Screenshot 390px shadowing + gói offline đã xem trực tiếp, lưu ngoài repo. Chưa chạy toàn bộ e2e (CI là cổng).
+- Ngân sách cuối: core 2.426.639/2.450.000 (gzip 835.614/900.000), toàn shell 2.945.999/2.950.000, CSS 343.166/370.000 (gzip 68.254/70.000), first screen JS 974.981 byte đồ thị tĩnh. Toàn shell chỉ còn ~4,1 KB — bản sau phải có tối ưu thật hoặc quyết định ngân sách của chủ dự án.
+- Chưa kiểm chứng: thiết bị thật (micro/Safari standalone, CORS/quota/eviction audio GitHub trên production, lưu/chia sẻ file iOS, bàn phím ảo), đồng bộ PC↔điện thoại cho shadowing/mined (cố ý local + export v75), hiệu quả học thật của shadowing/mining, Core Web Vitals thực địa. Deploy cần chú ý CSP mới và kiểm tra tải audio thật ngay sau khi lên.
+
+### v70–v72 — Nhật ký bằng chứng cụm
+
+- Commit local trên `codex/v67-v76-upgrades`: v70 `d59befd`, v71 `ab54475`, v72 (commit này). Chưa push/PR/merge/deploy; không sửa workflows, không migration/Edge Function, không nới ngân sách, không xóa test.
+- Check sau từng bản: v70 1236 test/1182 pass/54 skipped; v71 1241/1187/54; v72 1246/1192/54 — validate data 0 cảnh báo (233 bài, 1974 câu), version đồng bộ. Một lần check v70 treo do test con exam-session 0% CPU dưới tải song song; chạy riêng xanh, chạy lại check xanh — ghi nhận flaky, không phải hồi quy.
+- Coverage cuối cụm: line 66,34 / branch 83,25 / function 65,73 (trước cụm 66,22/83,28/65,50; branch −0,03).
+- E2E fake backend: v70/v71/v72 mỗi bản 4/4 ở 360/390/768/1440; chạy gộp liên quan v67+v69+v70+v71+v72 + chụp màn hình = 21/21. Screenshot 390/1440 đã xem (thẻ cặp dễ nhầm, khối hiệu chỉnh), lưu ngoài repo.
+- Ngân sách: core shell lúc bắt đầu chỉ còn ~830 byte. Dữ liệu authored/cặp để ngoài shell (runtime cache); code bù bằng nén comment đầu producer và rút gọn dải trang trí `====`/`----` trong comment (~15,9 KB, giữ nguyên chữ; `js/exam-score.js` hoàn nguyên vì phải giống hệt bản Edge Function). Budget tests xanh, không hạ chuẩn.
+- Chưa kiểm chứng / rủi ro v73+: thiết bị thật và production (chưa deploy); authored soạn offline chưa có người học thật rà soát, không theo tần suất sai thật; bằng chứng cặp dễ nhầm + diagnostics chỉ một máy, chưa đồng bộ PC↔điện thoại; cổng v72 sẽ còn lâu mới đạt với một người học; shadowing v73 cần micro/trình duyệt thật; ngân sách shell vẫn cực chặt cho các bản sau.
+
+### v67–v69 — Nhật ký bằng chứng (branch `codex/v67-v76-upgrades`, chưa push/deploy)
+
+- Commit local: v67 `b9f5e7a`, v68 `418ca25`, v69 (commit chứa mục này). Không push/PR/merge/deploy, không sửa `.github/workflows`, không migration/Edge Function, không truy cập dữ liệu production.
+- Kiểm thử: check sau từng bản (v67 1.223/1.169/54, v68 1.228/1.174/54, v69 1.231/1.177/54; baseline 1.214/1.160/54); e2e fake backend mới 12/12 (v67/v68/v69 × 360/390/768/1440); coverage cuối cụm ở mục v69. Screenshot stats v67 390px đã xem trực tiếp; screenshot clinic/cram không chụp được trong môi trường này (spec chụp tạm fail), bù bằng assertion e2e viewport/overflow/touch target.
+- Chưa kiểm chứng: thiết bị thật và production như mục v67; hiệu quả clinic/cram trên người học thật; kế hoạch clinic chưa đồng bộ hai máy; chẩn đoán local mẫu nhỏ.
+- Rủi ro v70+: authored explanations đọc/nghe vẫn cần dữ liệu câu sai thật (chưa truy vấn production); confusable pairs cần lịch sử lựa chọn sai đủ dày; v72 không hiệu chỉnh FSRS/readiness khi mẫu chẩn đoán còn nhỏ; shadowing cần kiểm chứng micro thiết bị thật; sentence mining/import-export là quyết định dữ liệu riêng. Ngân sách shell đã lấy lại headroom nhờ `lessons.json` compact + hợp nhất `escapeHtml`, nhưng vẫn phải giữ kỷ luật không nới ngân sách.
 
 ### v61–v66 — Nhật ký bằng chứng (branch `codex/v61-answer-explanations`, chưa merge/deploy)
 

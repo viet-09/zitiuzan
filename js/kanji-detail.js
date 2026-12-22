@@ -15,6 +15,7 @@ import { CONFUSION_REASON, kanjiLearnerState } from './kanji-study.js';
 import { loadConfusables, loadKanjiIndex, loadStrokes } from './kanji-data.js';
 import { speakButton } from './speech.js';
 import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
+import { escapeHtml } from './html.js';
 
 // v58: outside a lesson the sheet offers the tutor itself, which opens over it.
 installTutorLinks();
@@ -29,9 +30,6 @@ const VOCABULARY_NOTE = Object.freeze({
 
 let open = null;
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-}
 
 function lessonPlace(lessonId, { category = true } = {}) {
   const found = findLesson(lessonId);
@@ -407,7 +405,7 @@ export function openKanjiDetail({ char = '', trigger = null, onExplain = null } 
     if (event.target.closest('[data-kd-write]')) {
       const char = current;
       close({ restoreFocus: false });
-      void import('./kanji-writing.js?v=66').then((module) => module.openKanjiWritingPad({ character: char, trigger }));
+      void import('./kanji-writing.js?v=76').then((module) => module.openKanjiWritingPad({ character: char, trigger }));
       return undefined;
     }
     if (event.target.closest('[data-kd-animate]')) return animateStrokes();
@@ -432,6 +430,3 @@ export function openKanjiDetail({ char = '', trigger = null, onExplain = null } 
 }
 
 /** Closes the sheet if it is open (route changes call this). */
-export function closeKanjiDetail() {
-  open?.close({ restoreFocus: false });
-}

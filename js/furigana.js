@@ -10,6 +10,7 @@
 // Plain text passes through untouched (aside from HTML-escaping). "\n" becomes <br>.
 
 import { getSettings, setSettings } from './store.js';
+import { escapeHtml } from './html.js';
 
 const FURIGANA_OFF_CLASS = 'furigana-off';
 
@@ -35,14 +36,6 @@ const NO_READING_START = /^[ぁぃぅぇぉゃゅょゎっんー]$/u;
  * @param {*} value
  * @returns {string}
  */
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 function kanaCharacters(value) {
   return [...String(value)].filter((character) => {

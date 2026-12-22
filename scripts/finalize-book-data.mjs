@@ -32,8 +32,10 @@ function readJsonIfExists(path) {
   }
 }
 
-function writeJson(path, value) {
-  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+function writeJson(path, value, compact = false) {
+  // The lessons index is precached and fetched on first paint: ship it compact
+  // (v67 shell budget); book files stay pretty for review diffs.
+  writeFileSync(path, `${compact ? JSON.stringify(value) : JSON.stringify(value, null, 2)}\n`, 'utf8');
 }
 
 function idsFor(definition) {
@@ -116,6 +118,6 @@ writeJson(join(ROOT, 'data', 'lessons.json'), {
     lessonCount: categories.reduce((sum, category) => sum + category.weeks.reduce((inner, week) => inner + week.lessons.length, 0), 0),
   },
   categories,
-});
+}, true);
 
 console.log('Promoted five canonical book files and regenerated data/lessons.json with 233 lessons.');

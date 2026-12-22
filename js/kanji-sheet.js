@@ -15,6 +15,7 @@ import { activateModalDialog } from './modal-dialog.js';
 import { STROKE_CREDIT, STROKE_FEEDBACK, matchStroke } from './kanji-stroke-match.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
 import { clearSheet, decodeStroke, encodeStroke, loadSheet, saveSheet } from './kanji-sheet-store.js';
+import { escapeHtml } from './html.js';
 
 /** Squares per kanji: 1 model + traced + blank. */
 export const SHEET_LAYOUT = Object.freeze({
@@ -29,11 +30,6 @@ const CELL_PIXELS = 220;
 let activeSheet = null;
 let strokeDataPromise = null;
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[character]));
-}
 
 function loadStrokeData() {
   if (!strokeDataPromise) {
@@ -147,7 +143,7 @@ export function openKanjiSheet({ characters = [], title = '', lessonId = '', tri
       </div>
     </section>`).join('');
 
-  // ---- drawing -------------------------------------------------------------
+  // ---- drawing ---
 
   const cellState = (canvas) => {
     if (!cells.has(canvas)) {

@@ -66,7 +66,7 @@ export function shadowGap(loop) {
   return Math.round(Math.min(GAP_MAX, Math.max(GAP_MIN, loop.b - loop.a)));
 }
 
-// --- DOM ---------------------------------------------------------------------
+// --- DOM ---
 
 const states = new WeakMap();
 let uid = 0;
@@ -155,7 +155,7 @@ function cancelWait(audio) {
   state.countdown = 0;
 }
 
-function setRate(audio, rate, { remember = true } = {}) {
+export function setRate(audio, rate, { remember = true } = {}) {
   const value = normalizeRate(rate);
   audio.defaultPlaybackRate = value;
   audio.playbackRate = value;
@@ -372,7 +372,7 @@ export function enhanceAll(root = document) {
   return count;
 }
 
-// --- keyboard ------------------------------------------------------------------
+// --- keyboard ---
 
 const KEY_ROUTES = new Set(['lesson', 'session']);
 

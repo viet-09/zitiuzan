@@ -51,6 +51,15 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_study_state_v1',
   // v59: the achievements this device has announced and the weekly recap dismissed (js/achievements.js).
   'n2_progress_marks_v1',
+  // v67: local aggregate learning diagnostics (js/learning-diagnostics.js).
+  'n2_learning_diagnostics_v1',
+  // v68: leech-clinic plan on this device (js/leech-clinic.js).
+  'n2_leech_clinic_v1',
+  // v71: local confusable-pair counts (js/confusable-pairs.js).
+  'n2_confusable_evidence_v1',
+  'n2_shadowing_session_v1',
+  'n2_mined_sentences_v1',
+  'n2_import_backup_v1',
 ]);
 
 /** js/study-state-sync.js: per learner, the changes not yet on the server and what was last synced. */
@@ -153,7 +162,7 @@ export function onBeforeAccountClear(hook, { order = 0 } = {}) {
   return () => { beforeClearHooks = beforeClearHooks.filter((item) => item !== entry); };
 }
 
-// --- recordings kept on this device (IndexedDB) ---------------------------------
+// --- recordings kept on this device (IndexedDB) ---
 
 /** Databases that hold the learner's own recordings: js/shadowing.js TAKES_DB_NAME. */
 export const DEVICE_RECORDING_DATABASES = Object.freeze(['n2-shadowing-v1']);
@@ -288,7 +297,7 @@ export async function migrateLegacyStorage({ storage, userId, definitions }) {
   return { migrated: done.length > 0, skipped: false, done, failed };
 }
 
-// --- writes that must not be lost when the browser's storage is full --------
+// --- writes that must not be lost when the browser's storage is full ---
 
 /** Dispatched on window when a write that matters could not be stored. */
 export const STORAGE_QUOTA_EVENT = 'n2:storage-quota';

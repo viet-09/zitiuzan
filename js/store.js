@@ -4,9 +4,9 @@
 
 import { STORAGE, DEFAULT_SETTINGS } from './config.js';
 
-// ---------------------------------------------------------------------------
+// ---
 // Generic localStorage helpers (never throw)
-// ---------------------------------------------------------------------------
+// ---
 
 function readJSON(key, fallback) {
   try {
@@ -91,9 +91,9 @@ function previousLocalDateString() {
   return '';
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Lessons (in-memory, set once at boot from data/lessons.json)
-// ---------------------------------------------------------------------------
+// ---
 
 let _lessons = null;
 const _bookById = new Map();
@@ -113,17 +113,19 @@ export function resetBookContent() {
   _imagesById.clear();
   _vietnameseById.clear();
   _kanjiWordViById.clear();
+  _authoredById.clear();
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Enrichment (classification.json + images.json + vietnamese.json) —
 // read-only in-memory caches.
-// ---------------------------------------------------------------------------
+// ---
 
 const _classificationById = new Map();
 const _imagesById = new Map();
 const _vietnameseById = new Map();
 const _kanjiWordViById = new Map();
+const _authoredById = new Map(); // v70 authored reading/listening explanations
 
 export function setQuestionClassification(lessonId, entries) {
   if (typeof lessonId !== 'string' || !lessonId) return;
@@ -178,6 +180,15 @@ export function getKanjiWordVietnamese(lessonId, index) {
   const list = _kanjiWordViById.get(String(lessonId || ''));
   const value = Array.isArray(list) ? list[index] : null;
   return typeof value === 'string' && value ? value : null;
+}
+
+/** v70: entries aligned to the lesson's questions; null where none authored. */
+export function setAuthoredExplanations(lessonId, entries) {
+  if (typeof lessonId === 'string' && lessonId && Array.isArray(entries)) _authoredById.set(lessonId, entries);
+}
+export function getAuthoredExplanation(lessonId, index) {
+  const value = _authoredById.get(String(lessonId || ''))?.[index];
+  return typeof value === 'string' && value.trim() ? value : null;
 }
 
 /**
@@ -261,9 +272,9 @@ export function countProgress() {
   return result;
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Progress (done/not-done per lesson id)
-// ---------------------------------------------------------------------------
+// ---
 
 function readProgressMap() {
   const map = readJSON(STORAGE.progress, {});
@@ -313,9 +324,9 @@ export function toggleDone(id) {
   }
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Streak
-// ---------------------------------------------------------------------------
+// ---
 
 function readStreak() {
   const s = readJSON(STORAGE.streak, { streak: 0, lastDate: '' });
@@ -368,9 +379,9 @@ export function writeStreak(value) {
   writeJSON(STORAGE.streak, safe);
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Tutor chat history: array of { role: 'user'|'model', text }
-// ---------------------------------------------------------------------------
+// ---
 
 export function getTutorHistory() {
   const arr = readJSON(STORAGE.tutor, []);
@@ -406,9 +417,9 @@ export function setTutorMemory(note) {
   writeJSON(STORAGE.tutorMemory, typeof note === 'string' ? note.trim().slice(0, 600) : '');
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Voice transcript + tap-kanji explanation cache
-// ---------------------------------------------------------------------------
+// ---
 
 export function getVoiceTranscript() {
   const value = readJSON(STORAGE.voice, []);
@@ -436,9 +447,9 @@ export function setKanjiGloss(key, value) {
   writeJSON(STORAGE.kanjiGloss, safeMap);
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Settings (merged over DEFAULT_SETTINGS)
-// ---------------------------------------------------------------------------
+// ---
 
 export function getSettings() {
   try {

@@ -17,6 +17,7 @@ import { longDate } from './local-days.js';
 import { navigate } from './router.js';
 import { isPreview } from './preview-mode.js';
 import { saveTargetDate } from './feature-panels.js';
+import { escapeHtml } from './html.js';
 
 export const DAILY_MINUTE_CHOICES = Object.freeze([
   { minutes: 10, label: '10 phút', hint: 'Nhẹ nhàng · vài câu ôn' },
@@ -68,11 +69,6 @@ export function restartOnboarding() {
 
 const state = { step: 1, forced: false };
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[ch]));
-}
 
 function stepper(step) {
   const names = ['Mục tiêu', 'Mỗi ngày', 'Bắt đầu'];

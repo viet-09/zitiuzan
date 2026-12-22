@@ -17,6 +17,7 @@
 import { readLearningPrefs } from './learning-prefs.js';
 import { buildFuriganaMarkup } from './furigana.js';
 import { ROUTE_CHANGED_EVENT } from './router.js';
+import { escapeHtml } from './html.js';
 
 /** The listening speeds the app offers (js/listening-tools.js RATES); anything else reads at 1×. */
 const RATES = [0.75, 1, 1.25];
@@ -55,9 +56,6 @@ export function spokenDuration(text, rate = 1) {
 
 const RUBY = /\{([^{}|]+)\|([^{}|]+)\}/g;
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-}
 
 /**
  * What is read aloud for a piece of book text: furigana markup as its printed text, the
@@ -224,6 +222,9 @@ export function createSpeech({
     // Some engines never fire voiceschanged: look again a few times, then decide.
     for (const ms of [250, 1000]) setTimer(() => refresh(), ms);
     setTimer(() => refresh({ final: true }), VOICE_WAIT_MS);
+    // v67: some engines list voices late and never fire voiceschanged; one late
+    // re-check recovers a Japanese voice instead of staying at "no" until reload.
+    setTimer(() => refresh({ final: true }), 10_000);
   }
 
   return {
@@ -241,7 +242,7 @@ export function createSpeech({
   };
 }
 
-// --- the app's one engine ------------------------------------------------------------------
+// --- the app's one engine ---
 
 let engine = null;
 
@@ -256,7 +257,6 @@ export function getSpeech() {
   return engine;
 }
 
-export const hasJapaneseVoice = () => getSpeech().status === 'yes';
 
 /** Resolves 'yes' or 'no' once the device has said whether it can read Japanese (at most VOICE_WAIT_MS). */
 export function voiceKnown() {
@@ -271,7 +271,6 @@ export function voiceKnown() {
     globalThis.setTimeout?.(() => { stop(); resolve(speech.refresh({ final: true })); }, VOICE_WAIT_MS + 50);
   });
 }
-export const speechStatus = () => getSpeech().status;
 export const stopSpeech = () => engine?.stop();
 export const speak = (text, options) => getSpeech().speak(text, options);
 

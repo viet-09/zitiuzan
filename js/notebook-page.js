@@ -7,7 +7,7 @@
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=66';
+import { ensureLessonContent } from './book-content.js?v=76';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -15,7 +15,7 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=66';
+import { recordPetMemory } from './pet.js?v=76';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { focusFromReview, mistakeFromEntry, openTutorSheet } from './tutor-context.js';
@@ -23,6 +23,14 @@ import { aiPracticeSection, handleAiPracticeClick } from './ai-practice.js';
 import {
   CLEAR_AFTER, LEECH_LAPSES, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook,
 } from './mistake-notebook.js';
+import { escapeHtml } from './html.js';
+import { clinicLessonOnlyCount, clinicPlanItems, clinicStore, visibleClinicCandidates } from './leech-clinic.js';
+import { diagnosticsStore } from './learning-diagnostics.js';
+import { cramPool, lessonWeek, pickCramItems, requeueCramMistake } from './cram.js';
+import { confusableEvidence, loadConfusablePairs, matchConfusablePair, personalPairs, renderConfusableCard } from './confusable-pairs.js';
+
+let curatedPairs = [];
+loadConfusablePairs().then((pairs) => { curatedPairs = pairs; });
 
 export const SKILLS = Object.freeze([
   ['kanji', 'Hán tự'], ['vocabulary', 'Từ vựng'], ['grammar', 'Ngữ pháp'], ['reading', 'Đọc hiểu'], ['listening', 'Nghe hiểu'],
@@ -31,7 +39,6 @@ const SKILL_NAME = Object.fromEntries(SKILLS);
 const ROUND_SIZE = 10;
 const PAGE_SIZE = 40;
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const plain = (text) => String(text ?? '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
 const firstLine = (text) => String(text ?? '').split('\n')[0];
 
@@ -142,6 +149,59 @@ function groupsMarkup(entries, limit) {
   }).join('');
 }
 
+function clinicCardMarkup(entries) {
+  const plan = clinicStore.read();
+  const candidates = visibleClinicCandidates(entries, plan);
+  const planned = clinicPlanItems(plan);
+  const lessonOnly = clinicLessonOnlyCount(entries);
+  if (!candidates.length && !planned.length && !lessonOnly) return '';
+  const hidden = plan.hideUntil > Date.now();
+  const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+  return `
+    <section class="notebook-clinic" aria-labelledby="nb-clinic-title">
+      <h2 class="subheading" id="nb-clinic-title">Phiên sửa mục cứng đầu</h2>
+      ${candidates.length ? `<p class="notebook__hint">${candidates.length} mục hay sai nhất, tối đa 5 câu một phiên. Trả lời trước, rồi xem giải thích và chọn giữ lịch, hạ nhịp hay tạm gác gợi ý.</p>
+      <ul class="nb-clinic-list">${candidates.map((entry) => `<li><span lang="ja">${renderFurigana(firstLine(entry.review.prompt))}</span><small>${escapeHtml(entry.reason)}</small></li>`).join('')}</ul>
+      <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-nb-clinic>Bắt đầu phiên sửa lỗi · ${candidates.length} câu</button>
+      ${hidden ? '<button type="button" class="study-btn" data-nb-clinic-unhide>Hiện lại gợi ý</button>' : '<button type="button" class="study-btn" data-nb-clinic-hide>Ẩn gợi ý 14 ngày</button>'}</div>`
+      : '<p class="notebook__hint">Hiện không có mục nào cần phiên sửa lỗi trên máy này.</p>'}
+      ${lessonOnly ? `<p class="notebook__hint">${lessonOnly} mục cứng đầu khác cần mở bài gốc (đọc/nghe) nên không vào phiên này.</p>` : ''}
+      ${planned.length ? `<p class="notebook__hint">Đang hạ nhịp/tạm gác gợi ý (lịch ôn chính không đổi):</p>
+      <ul class="nb-clinic-list">${planned.map((item) => `<li><span lang="ja">${renderFurigana(firstLine(byKey.get(item.key)?.review.prompt || item.key))}</span><small>${item.mode === 'shelve' ? 'Tạm gác' : 'Hạ nhịp'} tới ${shortDate(dayKey(new Date(item.until)))}</small><button type="button" class="learn-link" data-nb-clinic-undo="${escapeHtml(item.key)}">Bỏ tạm gác</button></li>`).join('')}</ul>` : ''}
+    </section>`;
+}
+
+function cramCardMarkup(entries) {
+  const reviews = learningState.getReviews();
+  const count = (source) => cramPool({ entries, reviews, source }).length;
+  const options = [];
+  const add = (value, label) => { const n = count(value); if (n) options.push(`<option value="${escapeHtml(value)}">${escapeHtml(label)} · ${n} câu</option>`); };
+  add('clinic', 'Mục cứng đầu');
+  add('notebook', 'Sổ lỗi đang sửa');
+  for (const [id, label] of SKILLS) add(`skill:${id}`, label);
+  const weeks = new Set(); const lessons = new Set();
+  for (const review of reviews) {
+    if (lessonWeek(review.lessonId)) weeks.add(`week:${review.categoryId}:${lessonWeek(review.lessonId)}`);
+    if (review.lessonId) lessons.add(review.lessonId);
+  }
+  for (const source of [...weeks].sort()) {
+    const [, skill, week] = source.split(':');
+    add(source, `${SKILL_NAME[skill] || skill} · Tuần ${week}`);
+  }
+  for (const lessonId of [...lessons].sort()) add(`lesson:${lessonId}`, `Bài ${lessonLabel(lessonId).place || lessonId}`);
+  if (!options.length) return '';
+  return `
+    <section class="notebook-clinic notebook-cram" aria-labelledby="nb-cram-title">
+      <h2 class="subheading" id="nb-cram-title" tabindex="-1">Luyện thêm (cram)</h2>
+      <p class="notebook__hint">Phiên ngắn luyện thêm, tách khỏi lịch ôn: không đổi lịch ôn, sổ lỗi hay chuỗi ngày. Chỉ tổng số câu cram đúng/tổng được đếm ẩn danh trên máy này.</p>
+      <div class="nb-cram-controls">
+        <label>Nguồn<select data-nb-cram-source>${options.join('')}</select></label>
+        <label>Số câu<select data-nb-cram-size><option value="5">5 câu</option><option value="10" selected>10 câu</option></select></label>
+        <button type="button" class="complete-modal-btn" data-nb-cram>Bắt đầu luyện thêm</button>
+      </div>
+    </section>`;
+}
+
 function listMarkup(view) {
   const entries = currentNotebook();
   const summary = summarizeNotebook(entries);
@@ -157,6 +217,7 @@ function listMarkup(view) {
           <a class="complete-modal-btn" href="#/session">Bắt đầu phiên học</a>
           <a class="study-btn" href="#/curriculum">Xem giáo trình</a>
         </div>
+        <div data-mined></div>
         ${aiPracticeSection()}
       </section>`;
   }
@@ -185,6 +246,9 @@ function listMarkup(view) {
              <p class="notebook__hint">${view.skill ? `${escapeHtml(SKILL_NAME[view.skill])}. ` : ''}Câu sai sẽ được hỏi lại sau vài câu.<span class="key-hint"> Phím 1–9 để chọn, Enter để tiếp tục.</span></p>`
           : `<p class="notebook__hint">${summary.active ? 'Các câu đang sửa ở đây là đọc hiểu và nghe hiểu: hãy làm lại chúng trong bài gốc để có đủ đoạn văn và audio.' : 'Bạn đã sửa xong mọi lỗi sai. Học bài mới hoặc ôn theo lịch để giữ phong độ.'}</p>`}
       </div>
+      ${clinicCardMarkup(entries)}
+      ${cramCardMarkup(entries)}
+      ${personalPairsMarkup()}
       <div class="notebook__filters">
         <fieldset class="nb-segment">
           <legend class="sr-only">Trạng thái</legend>
@@ -200,11 +264,20 @@ function listMarkup(view) {
       <p class="sr-only" role="status" aria-live="polite" data-nb-live></p>
       ${shown.length ? groupsMarkup(shown, view.limit) : `<p class="notebook__none">${view.status === 'learned' ? 'Chưa có câu nào đã thuộc ở mục này.' : 'Không còn câu nào đang sửa ở mục này.'}</p>`}
       ${shown.length > view.limit ? `<button type="button" class="study-btn notebook__more" data-nb-more>Xem thêm ${Math.min(PAGE_SIZE, shown.length - view.limit)} câu (còn ${shown.length - view.limit})</button>` : ''}
-      ${aiPracticeSection()}
+      <div data-mined></div>
+        ${aiPracticeSection()}
     </section>`;
 }
 
-// --- drill ---------------------------------------------------------------------------
+function personalPairsMarkup() {
+  const personal = personalPairs(curatedPairs, confusableEvidence.read()).slice(0, 3);
+  if (!personal.length) return '';
+  return `<section class="notebook-clinic" aria-labelledby="nb-pairs-title"><h2 class="subheading" id="nb-pairs-title">Cặp dễ nhầm của bạn</h2>
+    <p class="notebook__hint">Chỉ hiện khi bạn đã nhầm cùng một cặp ít nhất hai lần trên máy này; bằng chứng chưa đồng bộ giữa các máy.</p>
+    ${personal.map(({ pair, count }) => renderConfusableCard(pair, { count })).join('')}</section>`;
+}
+
+// --- drill ---
 
 function drillQuestion(entry) {
   const { review } = entry;
@@ -217,6 +290,7 @@ function drillQuestion(entry) {
 function verdictMarkup(answer) {
   if (!answer) return '';
   const after = answer.after;
+  if (answer.correct && answer.cram) return `<div class="quiz-explain nb-verdict" role="status">Chính xác. Phiên cram không đổi lịch ôn hay sổ lỗi.</div>`;
   if (answer.correct && after?.learned) return `<div class="quiz-explain nb-verdict is-learned" role="status"><strong>Đã thuộc!</strong> Đúng ${CLEAR_AFTER} lần liên tiếp — câu này chuyển sang “Đã thuộc”.</div>`;
   if (answer.correct) return `<div class="quiz-explain nb-verdict" role="status">Chính xác — đúng ${after?.streak ?? 1}/${CLEAR_AFTER} lần liên tiếp.</div>`;
   if (answer.ungraded) return `<div class="quiz-explain nb-verdict" role="status">Câu này chưa có đáp án in trong sách để chấm, nên không tính vào sổ.</div>`;
@@ -228,7 +302,9 @@ function verdictMarkup(answer) {
     evidence: answer.evidence,
     knowledge: answer.knowledge,
   });
-  return `<div class="quiz-explain nb-verdict is-wrong" role="status"><p>Chưa đúng${answer.correctAnswer ? `. Đáp án: <strong lang="ja">${escapeHtml(plain(answer.correctAnswer))}</strong>` : ''}${answer.requeued ? ' — câu này sẽ được hỏi lại sau vài câu.' : '.'}</p>${explanation}</div>`;
+  const hit = answer.kind === 'card' ? null : matchConfusablePair(curatedPairs, answer);
+  const card = hit ? renderConfusableCard(hit.pair, { count: confusableEvidence.read().pairs[hit.pair.id]?.n || 0 }) : '';
+  return `<div class="quiz-explain nb-verdict is-wrong" role="status"><p>Chưa đúng${answer.correctAnswer ? `. Đáp án: <strong lang="ja">${escapeHtml(plain(answer.correctAnswer))}</strong>` : ''}${answer.requeued ? (answer.cram ? ' — câu này sẽ quay lại cuối phiên.' : ' — câu này sẽ được hỏi lại sau vài câu.') : '.'}</p>${explanation}${card}</div>`;
 }
 
 export function renderNotebook(root, param = '') {
@@ -240,16 +316,71 @@ export function renderNotebook(root, param = '') {
     const round = pickDrillRound(currentNotebook(), { size: ROUND_SIZE, categoryId: lessonId ? '' : view.skill, lessonId });
     if (!round.length) return false;
     drill = {
-      queue: round.map(drillQuestion), index: 0, answer: null, revealed: false, loadFailed: '',
-      results: { answered: 0, correct: 0, learned: [], missed: [] }, finished: false, lessonId,
+      mode: 'drill', queue: round.map(drillQuestion), index: 0, answer: null, revealed: false, loadFailed: '',
+      results: { answered: 0, correct: 0, learned: [], missed: [] }, finished: false, lessonId, planChoice: {},
     };
     return true;
+  };
+
+  const startClinic = () => {
+    const candidates = visibleClinicCandidates(currentNotebook(), clinicStore.read());
+    if (!candidates.length) return false;
+    drill = {
+      mode: 'clinic', queue: candidates.map(drillQuestion), index: 0, answer: null, revealed: false, loadFailed: '',
+      results: { answered: 0, correct: 0, learned: [], missed: [] }, finished: false, lessonId: '', planChoice: {},
+    };
+    diagnosticsStore.recordSession({ kind: 'clinic', phase: 'started' });
+    return true;
+  };
+
+  const startCram = (source = 'notebook', size = 10) => {
+    const items = pickCramItems({ entries: currentNotebook(), reviews: learningState.getReviews(), source, size });
+    if (!items.length) return false;
+    drill = {
+      mode: 'cram', queue: items.map(drillQuestion), index: 0, answer: null, revealed: false, loadFailed: '',
+      results: { answered: 0, correct: 0, learned: [], missed: [] }, finished: false, lessonId: '', planChoice: {},
+      cramSource: source, cramSize: size,
+    };
+    diagnosticsStore.recordSession({ kind: 'cram', phase: 'started' });
+    return true;
+  };
+
+  const clinicActionsMarkup = (item) => {
+    if (drill.mode !== 'clinic' || item.retry || !drill.answer || drill.answer.ungraded) return '';
+    const choice = drill.planChoice[item.key] || 'keep';
+    const button = (value, label) => `<button type="button" class="study-btn" data-nb-clinic-action="${value}" aria-pressed="${choice === value}">${label}</button>`;
+    return `<div class="nb-clinic-actions" role="group" aria-label="Chọn nhịp cho mục này">
+      <p class="notebook__hint">Vì sao vào phiên này: ${escapeHtml(item.reason || '')}. Lịch ôn chính không đổi; hạ nhịp/tạm gác chỉ dừng gợi ý clinic trên máy này.</p>
+      <div class="review-result__actions">${button('keep', 'Giữ lịch')}${button('slow', 'Hạ nhịp 7 ngày')}${button('shelve', 'Tạm gác 14 ngày')}</div>
+    </div>`;
   };
 
   const after = (key) => buildNotebook(learningState.getReviews().filter((review) => review.key === key), notebookStore.read())[0] || null;
 
   const record = (item, { correct, selectedAnswer, entry = null }) => {
-    if (item.drill === 'card') {
+    if (drill.mode === 'cram') {
+      // v69 hard contract: cram never records a review. No FSRS, notebook,
+      // activity, pet or readiness write — only the diagnostics aggregate.
+      diagnosticsStore.recordCram({ correct });
+      drill.results.answered += 1;
+      if (correct) drill.results.correct += 1;
+      else if (!drill.results.missed.some((missed) => missed.key === item.key)) drill.results.missed.push(item);
+      const queue = correct ? drill.queue : requeueCramMistake(drill.queue, drill.index);
+      drill.answer = {
+        correct, cram: true, after: null, requeued: queue !== drill.queue,
+        correctAnswer: entry?.correctAnswer ?? item.review.correctAnswer,
+        selectedAnswer, kind: item.drill,
+        explanation: entry?.explanation ?? item.review.explanation,
+        evidence: entry?.evidence ?? item.review.evidence,
+        knowledge: entry?.knowledge ?? item.review.knowledge,
+      };
+      drill.queue = queue;
+      if (!correct && item.drill !== 'card') {
+        const explained = explainedRecord({ ...item.review, ...drill.answer, key: item.key || item.review.key });
+        drill.answer = { ...drill.answer, explanation: explained.explanation, evidence: explained.evidence, knowledge: explained.knowledge };
+      }
+      return;
+    } else if (item.drill === 'card') {
       learningState.recordReview({
         key: item.key, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.review.prompt,
         correctAnswer: item.review.correctAnswer, correct, source: 'flashcard', selectedAnswer,
@@ -299,10 +430,12 @@ export function renderNotebook(root, param = '') {
   const drillBody = () => {
     const item = drill.queue[drill.index];
     const position = `Câu ${drill.index + 1}/${drill.queue.length}`;
-    const eyebrow = `<p class="eyebrow">${escapeHtml(SKILL_NAME[item.categoryId] || item.categoryId)} · Sổ lỗi sai${item.retry ? ' · hỏi lại' : ''}</p>`;
+    const eyebrow = `<p class="eyebrow">${escapeHtml(SKILL_NAME[item.categoryId] || item.categoryId)} · ${drill.mode === 'clinic' ? 'Phiên sửa mục cứng đầu' : drill.mode === 'cram' ? 'Luyện thêm (cram)' : 'Sổ lỗi sai'}${item.retry ? ' · hỏi lại' : ''}</p>`;
     const answered = Boolean(drill.answer);
     const next = answered ? `<button type="button" class="complete-modal-btn review-next" data-nb-next>${drill.index >= drill.queue.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo'}</button>` : '';
-    const streak = `<div class="nb-drill__streak">${streakDots(answered ? drill.answer.after?.streak ?? 0 : item.streak, false)}<span>${answered && drill.answer.after?.learned ? 'Đã thuộc' : `Cần đúng ${CLEAR_AFTER} lần liên tiếp`}</span></div>`;
+    const streak = drill.mode === 'cram'
+      ? '<div class="nb-drill__streak"><span>Phiên cram không đổi lịch ôn, sổ lỗi hay chuỗi ngày.</span></div>'
+      : `<div class="nb-drill__streak">${streakDots(answered ? drill.answer.after?.streak ?? 0 : item.streak, false)}<span>${answered && drill.answer.after?.learned ? 'Đã thuộc' : `Cần đúng ${CLEAR_AFTER} lần liên tiếp`}</span></div>`;
     let body = '';
     if (item.drill === 'card') {
       body = `
@@ -310,13 +443,13 @@ export function renderNotebook(root, param = '') {
           <p class="recall-prompt" lang="ja">${renderFurigana(item.review.prompt)}</p>
           ${drill.revealed || answered ? `<div class="recall-answer">${renderFurigana(item.review.correctAnswer)}</div>` : ''}
         </article>
-        ${answered ? verdictMarkup(drill.answer) : `<div class="recall-actions">${drill.revealed
+        ${answered ? verdictMarkup(drill.answer) + clinicActionsMarkup(item) : `<div class="recall-actions">${drill.revealed
           ? '<button type="button" class="study-btn" data-session-card="wrong" data-nb-card="0">Chưa nhớ</button><button type="button" class="complete-modal-btn" data-session-card="right" data-nb-card="1">Đã nhớ</button>'
           : '<button type="button" class="complete-modal-btn" data-nb-reveal>Hiện đáp án</button>'}</div>`}`;
     } else if (item.drill === 'form') {
       const content = getBookContent(item.lessonId);
       if (answered) {
-        body = `<article class="review-question quiz-question is-answered"><div class="quiz-q-text" lang="ja">${renderFurigana(firstLine(item.review.prompt))}</div></article>${verdictMarkup(drill.answer)}`;
+        body = `<article class="review-question quiz-question is-answered"><div class="quiz-q-text" lang="ja">${renderFurigana(firstLine(item.review.prompt))}</div></article>${verdictMarkup(drill.answer)}${clinicActionsMarkup(item)}`;
       } else if (drill.loadFailed === item.key) {
         body = '<p role="alert">Không tải được bài gốc của câu này. Kiểm tra mạng rồi thử lại.</p><div class="review-result__actions"><button type="button" class="complete-modal-btn" data-nb-retry>Thử lại</button><button type="button" class="study-btn" data-nb-skip>Bỏ qua câu này</button></div>';
       } else if (!content) {
@@ -338,7 +471,7 @@ export function renderNotebook(root, param = '') {
           <div class="quiz-q-text" lang="ja">${renderFurigana(item.review.prompt)}</div>
           <div class="quiz-options">${options}</div>
         </article>
-        ${verdictMarkup(drill.answer)}`;
+        ${verdictMarkup(drill.answer)}${clinicActionsMarkup(item)}`;
     }
     return `
       <section class="review-session notebook-drill">
@@ -348,7 +481,7 @@ export function renderNotebook(root, param = '') {
         </header>
         <progress class="review-session__progress" max="${drill.queue.length}" value="${drill.index + (answered ? 1 : 0)}" aria-label="Tiến độ vòng luyện"></progress>
         ${eyebrow}
-        <h1 class="section-heading" data-route-heading>Luyện đến khi thuộc</h1>
+        <h1 class="section-heading" data-route-heading>${drill.mode === 'clinic' ? 'Sửa mục cứng đầu' : drill.mode === 'cram' ? 'Luyện thêm, không đổi lịch' : 'Luyện đến khi thuộc'}</h1>
         ${streak}
         ${body}
         ${next || (item.drill === 'choice' ? '<p class="review-hint">Chọn một đáp án.<span class="key-hint"> Phím 1–9 để chọn, Enter để tiếp tục.</span></p>' : '')}
@@ -357,6 +490,32 @@ export function renderNotebook(root, param = '') {
 
   const resultBody = () => {
     const { answered, correct, learned, missed } = drill.results;
+    if (drill.mode === 'cram') {
+      return `
+      <section class="review-session notebook-drill notebook-result">
+        <p class="eyebrow">Kết thúc phiên cram</p>
+        <h1 class="section-heading" data-route-heading>${answered ? `${correct}/${answered} lần trả lời đúng` : 'Chưa trả lời câu nào'}</h1>
+        <p class="notebook__hint">Phiên này không đổi lịch ôn, sổ lỗi hay chuỗi ngày — chỉ tổng số câu cram được đếm ẩn danh trên máy này.</p>
+        ${missed.length ? `<section class="session-summary-list"><h2 class="subheading">Cần xem lại</h2><ul>${missed.map((item) => `<li><span lang="ja">${renderFurigana(firstLine(item.review.prompt))}</span> → <strong lang="ja">${escapeHtml(plain(firstLine(item.review.correctAnswer)))}</strong></li>`).join('')}</ul></section>` : ''}
+        <div class="review-result__actions">
+          <button type="button" class="complete-modal-btn" data-nb-again>Luyện thêm vòng nữa</button>
+          <button type="button" class="study-btn" data-nb-exit>Về sổ lỗi sai</button>
+        </div>
+      </section>`;
+    }
+    if (drill.mode === 'clinic') {
+      return `
+      <section class="review-session notebook-drill notebook-result">
+        <p class="eyebrow">Kết thúc phiên sửa mục cứng đầu</p>
+        <h1 class="section-heading" data-route-heading>${answered ? `${correct}/${answered} lần trả lời đúng` : 'Chưa trả lời câu nào'}</h1>
+        <p class="notebook__hint">Xong phiên này chưa có nghĩa là đã thuộc: mục chỉ rời sổ khi đúng ${CLEAR_AFTER} lần liên tiếp như thường lệ, và lịch ôn chính vẫn theo FSRS.</p>
+        ${missed.length ? `<section class="session-summary-list"><h2 class="subheading">Cần xem lại</h2><ul>${missed.map((item) => `<li><span lang="ja">${renderFurigana(firstLine(item.review.prompt))}</span> → <strong lang="ja">${escapeHtml(plain(firstLine(item.review.correctAnswer)))}</strong></li>`).join('')}</ul></section>` : ''}
+        <div class="review-result__actions">
+          <button type="button" class="complete-modal-btn" data-nb-exit>Về sổ lỗi sai</button>
+          ${missed.length ? '<button type="button" class="study-btn" data-nb-tutor-round>Hỏi gia sư về lỗi sai</button>' : ''}
+        </div>
+      </section>`;
+    }
     const remaining = pickDrillRound(currentNotebook(), { size: ROUND_SIZE, categoryId: drill.lessonId ? '' : view.skill, lessonId: drill.lessonId }).length;
     return `
       <section class="review-session notebook-drill notebook-result">
@@ -382,6 +541,8 @@ export function renderNotebook(root, param = '') {
     if (!drill) root.innerHTML = listMarkup(view);
     else root.innerHTML = drill.finished ? resultBody() : drillBody();
     hydrateLessonAudio(root);
+    const mined = root.querySelector('[data-mined]');
+    if (mined) void import('./sentence-mining.js').then((m) => { if (mined.isConnected) m.mountMinedPanel(mined); }).catch(() => {});
   };
 
   /** Repainting drops focus: hand it to the next control. */
@@ -396,8 +557,9 @@ export function renderNotebook(root, param = '') {
   };
 
   const finishRound = () => {
+    if (!drill.finished && (drill.mode === 'clinic' || drill.mode === 'cram')) diagnosticsStore.recordSession({ kind: drill.mode, phase: 'completed' });
     drill.finished = true;
-    if (drill.results.learned.length) {
+    if (drill.mode !== 'cram' && drill.results.learned.length) {
       recordPetMemory({
         type: 'notebook',
         title: `Sửa xong ${drill.results.learned.length} lỗi sai`,
@@ -439,6 +601,20 @@ export function renderNotebook(root, param = '') {
         if (startDrill()) repaint();
         return;
       }
+      if (target.closest('[data-nb-cram]')) {
+        const source = root.querySelector('[data-nb-cram-source]')?.value || 'notebook';
+        const size = Number(root.querySelector('[data-nb-cram-size]')?.value) || 10;
+        if (startCram(source, size)) repaint();
+        return;
+      }
+      if (target.closest('[data-nb-clinic]')) {
+        if (startClinic()) repaint();
+        return;
+      }
+      if (target.closest('[data-nb-clinic-hide]')) { clinicStore.act({ type: 'hide' }); repaint({ focus: '[data-nb-clinic-unhide]' }); return; }
+      if (target.closest('[data-nb-clinic-unhide]')) { clinicStore.act({ type: 'unhide' }); repaint({ focus: '[data-nb-clinic-hide]' }); return; }
+      const undo = target.closest('[data-nb-clinic-undo]');
+      if (undo) { clinicStore.act({ type: 'keep', key: undo.dataset.nbClinicUndo }); repaint(); return; }
       const lessonDrill = target.closest('[data-nb-drill-lesson]');
       if (lessonDrill) {
         if (startDrill({ lessonId: lessonDrill.dataset.nbDrillLesson })) repaint();
@@ -471,18 +647,26 @@ export function renderNotebook(root, param = '') {
     }
     if (target.closest('[data-nb-exit]')) {
       drill = null;
-      if (param === 'drill') return navigate('#/mistakes');
+      if (['drill', 'clinic', 'cram'].includes(param)) return navigate('#/mistakes');
       repaint();
       return;
     }
     if (target.closest('[data-nb-again]')) {
-      startDrill({ lessonId: drill.lessonId });
+      if (drill.mode === 'cram') startCram(drill.cramSource, drill.cramSize);
+      else if (drill.mode === 'clinic') startClinic();
+      else startDrill({ lessonId: drill.lessonId });
       repaint();
       return;
     }
     if (target.closest('[data-nb-tutor-round]')) return askTutor(drill.results.missed.map((item) => after(item.key) || item), target.closest('[data-nb-tutor-round]'));
     if (drill.finished) return;
     const item = drill.queue[drill.index];
+    const clinicAction = target.closest('[data-nb-clinic-action]');
+    if (clinicAction && drill.mode === 'clinic') {
+      clinicStore.act({ type: clinicAction.dataset.nbClinicAction, key: item.key });
+      drill.planChoice[item.key] = clinicAction.dataset.nbClinicAction;
+      return repaint({ focus: `[data-nb-clinic-action="${clinicAction.dataset.nbClinicAction}"]` });
+    }
     if (target.closest('[data-nb-next]') && drill.answer) return advance();
     if (target.closest('[data-nb-skip]')) {
       drill.answer = null;
@@ -521,11 +705,25 @@ export function renderNotebook(root, param = '') {
       }
       // The graded question stays on screen; only the verdict and the next button are added.
       const article = root.querySelector('.review-question');
-      article?.insertAdjacentHTML('afterend', verdictMarkup(drill.answer) + `<button type="button" class="complete-modal-btn review-next" data-nb-next>${drill.index >= drill.queue.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo'}</button>`);
+      article?.insertAdjacentHTML('afterend', verdictMarkup(drill.answer) + clinicActionsMarkup(item) + `<button type="button" class="complete-modal-btn review-next" data-nb-next>${drill.index >= drill.queue.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo'}</button>`);
       root.querySelector('.nb-drill__streak')?.replaceWith(document.createRange().createContextualFragment(`<div class="nb-drill__streak">${streakDots(drill.answer.after?.streak ?? 0, false)}<span>${drill.answer.after?.learned ? 'Đã thuộc' : `Cần đúng ${CLEAR_AFTER} lần liên tiếp`}</span></div>`));
       root.querySelector('[data-nb-next]')?.focus({ preventScroll: true });
     }
     return undefined;
+  };
+
+  // PC keyboard for drill/clinic/cram choice questions (the hint promises 1–9 + Enter).
+  const onKeyDown = (event) => {
+    if (!drill || drill.finished || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) return;
+    const item = drill.queue[drill.index];
+    if (/^[1-9]$/.test(event.key) && item?.drill === 'choice' && !drill.answer) {
+      const button = root.querySelector(`[data-nb-option="${Number(event.key) - 1}"]:not(:disabled)`);
+      if (button) { event.preventDefault(); button.click(); }
+    } else if (event.key === 'Enter' && drill.answer && !event.target?.closest?.('button, a')) {
+      const next = root.querySelector('[data-nb-next]');
+      if (next) { event.preventDefault(); next.click(); }
+    }
   };
 
   const onChange = (event) => {
@@ -546,9 +744,12 @@ export function renderNotebook(root, param = '') {
 
   root.addEventListener('click', onClick);
   root.addEventListener('change', onChange);
+  root.addEventListener('keydown', onKeyDown);
   window.addEventListener(NOTEBOOK_CHANGED_EVENT, onNotebookChanged);
   paint();
-  if (param === 'drill' && startDrill()) {
+  loadConfusablePairs().then(() => { if (!disposed && !drill) paint(); });
+  if (param === 'cram') root.querySelector('#nb-cram-title')?.focus({ preventScroll: false });
+  if ((param === 'drill' && startDrill()) || (param === 'clinic' && startClinic())) {
     paint();
     // Straight into the first answer, after the router has focused the page heading.
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -561,6 +762,7 @@ export function renderNotebook(root, param = '') {
       disposed = true;
       root.removeEventListener('click', onClick);
       root.removeEventListener('change', onChange);
+      root.removeEventListener('keydown', onKeyDown);
       window.removeEventListener(NOTEBOOK_CHANGED_EVENT, onNotebookChanged);
     },
   };

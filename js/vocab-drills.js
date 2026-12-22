@@ -12,7 +12,7 @@
 // Also the 3-minute "Từ vựng" step of the daily session (mountVocabStep).
 
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=66';
+import { ensureLessonContent } from './book-content.js?v=76';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -24,6 +24,7 @@ import {
 } from './vocab-study.js';
 import { kanaPreview } from './kanji-study.js';
 import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
+import { escapeHtml } from './html.js';
 
 // v59: a wrong answer can be taken to the tutor (as in the kanji and grammar drills), which
 // opens over the drill in "gợi ý thay vì đáp án" mode.
@@ -37,9 +38,6 @@ const MODE_INFO = Object.freeze({
   cloze: { glyph: '文', text: 'Câu luyện tập của sách bỏ trống một chỗ: chọn từ hợp ngữ cảnh.' },
 });
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-}
 
 function lessonPlace(lessonId) {
   const found = findLesson(lessonId);
@@ -53,7 +51,7 @@ const meaningMarkup = (word) => (word.meaning ? `<span class="vq-meaning">${esca
 const wordMarkup = (word, className = 'vq-word') => `<span class="${className}" lang="ja">${renderFurigana(word.frame || word.markup || word.jp)}</span>`;
 const wordSpeak = (word) => speakButton(word.jp, { say: word.say || word.reading || word.jp, label: word.jp });
 
-// --- loading ---------------------------------------------------------------------------------
+// --- loading ---
 
 let cached = { signature: '', index: null };
 
@@ -69,7 +67,7 @@ export async function loadVocabIndex() {
   return { index: cached.index, status };
 }
 
-// --- one item ---------------------------------------------------------------------------------
+// --- one item ---
 
 function optionsMarkup(item, answer, { japanese = true } = {}) {
   return `<div class="quiz-options vq-options${japanese ? '' : ' vq-options--meaning'}" role="group" aria-label="Chọn một đáp án">
@@ -420,7 +418,7 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
   };
 }
 
-// --- the route --------------------------------------------------------------------------------
+// --- the route ---
 
 function resultMarkup(summary, mode) {
   const missed = summary.missed.map((item) => `<li>${wordMarkup(item.word, 'vq-missed__jp')}${wordSpeak(item.word)}

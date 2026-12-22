@@ -36,6 +36,7 @@ import {
   PRACTICE_ROUNDS, buildRequestContext, contextParts, contextSummary, readStoredContext, readTutorPrefs, validatePracticeItems, withoutPart, writeTutorPrefs,
 } from './tutor-context.js';
 import { aiPracticeStore } from './ai-practice.js';
+import { escapeHtml } from './html.js';
 
 // How many new chat turns (user+model) pass between background memory refreshes.
 const MEMORY_REFRESH_EVERY = 6;
@@ -219,9 +220,9 @@ function refreshWeakness() {
   if (!weaknessProfile.total && lessonId) weaknessProfile = buildWeaknessProfile(reviews, { limit: 5 });
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Shell (rendered once per renderTutor call)
-// ---------------------------------------------------------------------------
+// ---
 
 /** "Gia sư đang xem: …" — what the next request carries, each part removable. */
 function contextChipMarkup() {
@@ -447,9 +448,9 @@ function bindShellEvents() {
   }
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Message flow
-// ---------------------------------------------------------------------------
+// ---
 
 /** What "Giải thích thêm" sends as the learner's turn. */
 export const EXPLAIN_MORE = 'Giải thích thêm';
@@ -627,9 +628,9 @@ function setFormDisabled(disabled) {
   if (!disabled && input) input.focus();
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Rendering
-// ---------------------------------------------------------------------------
+// ---
 
 function paintMessages({ keepScroll = false } = {}) {
   const container = rootEl && rootEl.querySelector('#tutor-messages');
@@ -759,18 +760,10 @@ function scrollToBottom() {
   if (container) container.scrollTop = container.scrollHeight;
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Helpers
-// ---------------------------------------------------------------------------
+// ---
 
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 /** Strip {base|reading} furigana markup down to the base text for TTS. */
 function stripFuriganaMarkup(text) {
