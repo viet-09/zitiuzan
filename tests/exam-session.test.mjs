@@ -180,29 +180,34 @@ test('restoreFromSession reload-populates the exam list on failure', () => {
   );
 });
 
-test('a sitting taken up in another tab pauses this one (newest tab wins)', async () => {
-  const { watchExamTabs } = await import('../js/exam-session.js');
+test('a sitting taken up in another tab pauses this one (newest tab wins)', async (t) => {
+  const { EXAM_TAB_CHANNEL, watchExamTabs } = await import('../js/exam-session.js');
   const seen = { a: 0, b: 0 };
   const a = watchExamTabs({ tabId: 'tab-a', onElsewhere: () => { seen.a += 1; } });
   const b = watchExamTabs({ tabId: 'tab-b', onElsewhere: () => { seen.b += 1; } });
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
-  a.claim('learner-1');
-  await settle();
+  // An open channel keeps Node alive: left open by a failed check, it hung the whole run.
+  t.after(() => { a.close(); b.close(); });
+  /** Claims, and waits until every tab has the message, however busy the machine is. */
+  const claim = async (tab, learner) => {
+    const probe = new BroadcastChannel(EXAM_TAB_CHANNEL);
+    const delivered = new Promise((resolve) => { probe.onmessage = resolve; });
+    tab.claim(learner);
+    await delivered;
+    probe.onmessage = null;
+    probe.close();
+    await new Promise(setImmediate);
+  };
+  await claim(a, 'learner-1');
   assert.deepEqual(seen, { a: 0, b: 0 }, 'a tab alone is not warned');
-  b.claim('learner-1');
-  for (let i = 0; i < 50 && !seen.a; i += 1) await settle(); // slow on a busy machine
+  await claim(b, 'learner-1');
   assert.deepEqual(seen, { a: 1, b: 0 }, 'the older tab is told');
   // Another account's sitting is not this one's business.
-  b.claim('learner-2');
-  await settle();
+  await claim(b, 'learner-2');
   assert.deepEqual(seen, { a: 1, b: 0 });
   // A tab that let go of its sitting is not told again.
   a.release();
-  b.claim('learner-1');
-  await settle();
+  await claim(b, 'learner-1');
   assert.deepEqual(seen, { a: 1, b: 0 });
-  a.close();
-  b.close();
 });
 
 // ── v57: practice mode and time per section ─────────────────────────────────
