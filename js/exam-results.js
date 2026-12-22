@@ -246,7 +246,8 @@ export function renderResults({ review, content = null, meta, history = [], revi
   const verdict = verdictText(estimate);
   const breakdown = mondaiBreakdown(review?.detailed_review);
   const mode = review?.mode === 'practice' || meta?.mode === 'practice' ? 'practice' : 'real';
-  const wrongCount = (review?.detailed_review || []).filter((row) => row && !row.is_correct && rowAnswered(row)).length;
+  const wrongRows = (review?.detailed_review || []).filter((row) => row && !row.is_correct && rowAnswered(row));
+  const wrongCount = wrongRows.length;
   const tags = Array.isArray(review?.weakness_tags) && review.weakness_tags.length
     ? `<div class="exam-weakness-tags">${review.weakness_tags.map((tag) => `<span class="tag-chip">${esc(tag)}</span>`).join('')}</div>` : '';
   const added = ui.reviewAdded;
@@ -255,7 +256,9 @@ export function renderResults({ review, content = null, meta, history = [], revi
     : wrongCount ? `<button type="button" class="complete-modal-btn" data-action="exam-add-review"${content ? '' : ' disabled'}>Ôn lại các câu sai (${wrongCount})</button>${content ? '' : '<small class="exam-review-wait">Đang tải đề để tạo thẻ ôn…</small>'}` : '';
   const retest = review?.retest_generated && Array.isArray(review.retest_questions) && review.retest_questions.length
     ? `<button type="button" class="study-btn" data-action="exam-start-retest">Làm bài luyện tập củng cố (${review.retest_questions.length} câu)</button>` : '';
-  const explained = (review?.detailed_review || []).some((row) => row?.explanation);
+  // One request explains what fits in a prompt; the button stays while some of the 30 wrong
+  // answers the server explains per attempt (MAX_EXPLAINED_QUESTIONS) are still waiting.
+  const canExplain = wrongRows.slice(0, 30).some((row) => !row.explanation && !row.explain_attempted);
   return `
     <section class="exam-page exam-results">
       <h2 class="sr-only" data-route-heading>Kết quả thi thử</h2>
@@ -273,7 +276,7 @@ export function renderResults({ review, content = null, meta, history = [], revi
       ${mondaiTable(breakdown)}
       <section class="exam-results__actions" aria-label="Việc tiếp theo">
         ${reviewAction}
-        ${explained ? '' : `<button type="button" class="study-btn" data-action="exam-view-detail"${ui.explainLoading ? ' disabled' : ''}>${ui.explainLoading ? 'Đang tạo nhận xét…' : 'Nhờ AI giải thích câu sai'}</button>`}
+        ${canExplain ? `<button type="button" class="study-btn" data-action="exam-view-detail"${ui.explainLoading ? ' disabled' : ''}>${ui.explainLoading ? 'Đang tạo nhận xét…' : 'Nhờ AI giải thích câu sai'}</button>` : ''}
         ${retest}
       </section>
       ${ui.explainError ? `<p class="dash-empty-state" role="alert">${esc(ui.explainError)}</p>` : ''}

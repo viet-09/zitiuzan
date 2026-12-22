@@ -14,6 +14,7 @@
 import { activateModalDialog } from './modal-dialog.js';
 import { STROKE_CREDIT, STROKE_FEEDBACK, matchStroke } from './kanji-stroke-match.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
+import { loadStrokes, samplePath } from './kanji-strokes.js';
 import { clearSheet, decodeStroke, encodeStroke, loadSheet, saveSheet } from './kanji-sheet-store.js';
 import { escapeHtml } from './html.js';
 
@@ -28,40 +29,6 @@ export const SHEET_LAYOUT = Object.freeze({
 const CELL_PIXELS = 220;
 
 let activeSheet = null;
-let strokeDataPromise = null;
-
-
-function loadStrokeData() {
-  if (!strokeDataPromise) {
-    strokeDataPromise = fetch('data/kanji-strokes.json')
-      .then((response) => (response.ok ? response.json() : null))
-      .catch(() => null);
-  }
-  return strokeDataPromise;
-}
-
-/** Sample an SVG path into a polyline in 0..1 character space. */
-function samplePath(d, viewBox, count) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', `0 0 ${viewBox} ${viewBox}`);
-  svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', d);
-  svg.appendChild(path);
-  document.body.appendChild(svg);
-  try {
-    const total = path.getTotalLength();
-    if (!Number.isFinite(total) || total <= 0) return [];
-    return Array.from({ length: count }, (_, index) => {
-      const point = path.getPointAtLength((total * index) / (count - 1));
-      return { x: point.x / viewBox, y: point.y / viewBox };
-    });
-  } catch {
-    return [];
-  } finally {
-    svg.remove();
-  }
-}
 
 /**
  * Which squares of a row do what.
@@ -360,7 +327,7 @@ export function openKanjiSheet({ characters = [], title = '', lessonId = '', tri
 
   // Stroke outlines and readings arrive together; until they do the squares are
   // plain paper, which is still usable.
-  void Promise.all([loadStrokeData(), loadHanViet()]).then(([data]) => {
+  void Promise.all([loadStrokes(), loadHanViet()]).then(([data]) => {
     if (closed) return;
     const viewBox = Number(data?.viewBox) || 109;
     for (const character of list) {

@@ -7,7 +7,7 @@ import { createFakeStorage } from './helpers/fake-storage.mjs';
 
 const {
   DICTATION_CAPACITY, DICTATION_STORAGE_KEY, SESSION_LINES, addDictationStep, cleanLine, createDictationStore, dictationLines, doneListeningLessons,
-  emptyRecords, estimateBounds, findTrackBlock, lineForMark, lineHash, normalizeRecords, pickSessionLines, recordAttempt, splitSentences, trackSummary,
+  emptyRecords, estimateBounds, findTrackBlock, lineHash, normalizeRecords, pickSessionLines, recordAttempt, splitSentences, trackSummary,
 } = await import('../js/dictation.js');
 const { lineMarkup, markKeyFor, popoverMarkup, wordRuns } = await import('../js/transcript-tools.js');
 const { USER_SCOPED_STORAGE_KEYS } = await import('../js/account-storage.js');
@@ -148,17 +148,12 @@ test('the session step picks lines not yet heard right, in track order', () => {
   assert.equal(pickSessionLines('l2d2', {}, emptyRecords()), null);
 });
 
-test('a listening mark finds its line again, and notices a changed text', () => {
+test('a listening mark names its line, and carries a fingerprint of the text', () => {
   const found = findTrackBlock('l2d2', listening.l2d2, 'cd1/25.mp3');
   const line = found.lines[2];
   const key = markKeyFor('l2d2', 'cd1/25.mp3', line);
   const parsed = parseListeningMarkKey(key);
-  assert.deepEqual({ ...parsed, hash: undefined }, { lessonId: 'l2d2', track: 'cd1/25.mp3', line: line.id, hash: undefined });
-  const back = lineForMark(parsed, listening.l2d2);
-  assert.equal(back.text, line.text);
-  assert.equal(back.stale, false);
-  assert.equal(lineForMark({ ...parsed, hash: 'zzzzzz' }, listening.l2d2).stale, true);
-  assert.equal(lineForMark({ ...parsed, line: '99.0' }, listening.l2d2), null);
+  assert.deepEqual(parsed, { lessonId: 'l2d2', track: 'cd1/25.mp3', line: line.id, hash: lineHash(line.text) });
   assert.equal(lineHash('{窓口|まどぐち}'), lineHash('窓口'), 'the fingerprint reads the printed text');
   assert.match(lineHash('あ'), /^[0-9a-z]{6}$/);
 });

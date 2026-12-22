@@ -38,10 +38,11 @@ const readJson = (storage, key) => {
 };
 const rightType = (key, value) => (TYPE[key] === 'array' ? Array.isArray(value) : Boolean(value) && typeof value === 'object' && !Array.isArray(value));
 
+const isExamCard = (review) => String(review?.lessonId || review?.key || '').startsWith('exam:');
+
 function stripExamContent(reviews) {
   return reviews.map((review) => {
-    if (!review || typeof review !== 'object') return review;
-    if (!String(review.lessonId || review.key || '').startsWith('exam:')) return review;
+    if (!isExamCard(review)) return review;
     const { prompt, options, correctAnswer, correctIndex, selectedAnswer, explanation, evidence, knowledge, ...schedule } = review;
     return schedule;
   });
@@ -100,13 +101,35 @@ function mergeMined(current, incoming) {
   return { v: 1, items: [...byId.values()].slice(0, 500) };
 }
 
+/**
+ * Exam cards travel without their question (stripExamContent): a file's schedule goes onto the
+ * card this device has. Without one it is left out, for the account's own copy to arrive whole.
+ */
+function mergeReviews(current, incoming) {
+  const known = new Map((Array.isArray(current) ? current : []).map((review) => [review?.key, review]));
+  return incoming.map((review) => (isExamCard(review) ? { ...known.get(review.key), ...review } : review))
+    .filter((review) => !isExamCard(review) || review.prompt);
+}
+
+/**
+ * The value a section becomes here, or null to leave it alone. A study log that another device
+ * of this account still writes already counts here: under its id, two devices would overwrite
+ * each other's days.
+ */
+function sectionAfterImport(key, value, storage) {
+  if (key === 'n2_mined_sentences_v1') return mergeMined(readJson(storage, key), value);
+  if (key === 'n2_reviews_v1') return mergeReviews(readJson(storage, key), value);
+  if (key === 'n2_activity_log_v1' && readJson(storage, 'n2_activity_remote_v1')?.logs?.[value.id]) return null;
+  return value;
+}
+
 export function applyImport(data, storage = globalThis.localStorage) {
   const backup = {};
   for (const key of Object.keys(data)) backup[key] = storage.getItem(key);
   storage.setItem(BACKUP_KEY, JSON.stringify({ at: new Date().toISOString(), sections: backup }));
   for (const [key, value] of Object.entries(data)) {
-    const next = key === 'n2_mined_sentences_v1' ? mergeMined(readJson(storage, key), value) : value;
-    storage.setItem(key, JSON.stringify(next));
+    const next = sectionAfterImport(key, value, storage);
+    if (next) storage.setItem(key, JSON.stringify(next));
   }
 }
 

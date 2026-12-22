@@ -18,6 +18,8 @@
 // whose module loads on demand, see js/route-loader.js). Cleanup runs before the
 // next route so microphone/audio and event resources cannot outlive their page.
 
+import { controlSelector } from './modal-dialog.js';
+
 let _routes = null;
 let _rootEl = null;
 let _cleanup = null;
@@ -147,18 +149,21 @@ function focusRouteHeading() {
   });
 }
 
-function settle(result) {
+function settle(result, held) {
   adoptCleanup(result);
   _rootEl.setAttribute('aria-busy', 'false');
   if (!(result && result.preserveScroll)) {
     scrollAppToTop();
     focusRouteHeading();
+  } else if (held) {
+    _rootEl.querySelector(held)?.focus({ preventScroll: true }); // the same page, drawn again in place
   }
 }
 
 function render() {
   if (!_routes || !_rootEl) return;
   const { name, params } = parseHash(location.hash);
+  const held = _rootEl.contains(document.activeElement) ? controlSelector(document.activeElement) : '';
   runCleanup();
   _currentRoute = { name, params: [...params] };
   _renderEpoch += 1;
@@ -187,7 +192,7 @@ function render() {
         if (typeof stale === 'function') { try { stale(); } catch (err) { /* already gone */ } }
         return;
       }
-      settle(resolved);
+      settle(resolved, held);
     }, (err) => {
       console.error('[router] failed to load route:', name, err);
       if (epoch === _renderEpoch) _rootEl.setAttribute('aria-busy', 'false');
@@ -195,7 +200,7 @@ function render() {
     return;
   }
 
-  settle(result);
+  settle(result, held);
 }
 
 /**

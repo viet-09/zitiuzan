@@ -6,6 +6,22 @@ function focusableElements(container) {
   ));
 }
 
+/**
+ * A selector that finds this same control once the page has been drawn again: its id, link,
+ * value and data-*, inside those of the elements around it. '' when that finds another one.
+ */
+export function controlSelector(el) {
+  const path = [];
+  for (let node = el; node && node !== document.body; node = node.parentElement) {
+    const marks = Array.from(node.attributes).filter(({ name }) => /^(id|href|value|data-.+)$/.test(name))
+      .map(({ name, value }) => `[${name}="${CSS.escape(value)}"]`).join('');
+    if (node === el) path.unshift(`${el.localName}${marks}:not(:disabled)`);
+    else if (marks) path.unshift(marks);
+  }
+  const selector = path.join(' ');
+  return selector && el.getRootNode().querySelector(selector) === el ? selector : '';
+}
+
 const SCROLLS = /(auto|scroll)/;
 
 /**
@@ -27,11 +43,15 @@ export function makeScrollRegionsFocusable(container, view = globalThis) {
   return changed;
 }
 
+/** Dialogs open now: closing one keeps the page locked while another is still there. */
+const openLayers = new Set();
+
 /** Add background inertness, scroll lock, focus containment and restoration. */
 export function activateModalDialog(overlay, { trigger = null, initialFocus = null, onEscape = null } = {}) {
   if (!(overlay instanceof HTMLElement)) return { release() {} };
   const dialog = overlay.matches('[role="dialog"]') ? overlay : overlay.querySelector('[role="dialog"]');
   const returnFocus = trigger instanceof HTMLElement ? trigger : document.activeElement;
+  const sameControl = returnFocus instanceof HTMLElement ? controlSelector(returnFocus) : '';
   const background = [...document.body.children]
     .filter((element) => element !== overlay && element instanceof HTMLElement)
     .map((element) => ({
@@ -44,6 +64,9 @@ export function activateModalDialog(overlay, { trigger = null, initialFocus = nu
     element.setAttribute('aria-hidden', 'true');
   });
   document.body.classList.add('modal-open');
+  openLayers.add(overlay);
+  // A click on the dialog's own text focuses the dialog, so Escape and Tab still reach it.
+  if (dialog && !dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
   let released = false;
 
   // Content appended to <body> while the dialog is open (a toast, the pet's
@@ -87,13 +110,12 @@ export function activateModalDialog(overlay, { trigger = null, initialFocus = nu
     const focusable = focusableElements(dialog);
     if (!focusable.length) {
       event.preventDefault();
-      if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
       dialog.focus();
       return;
     }
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
       event.preventDefault();
       last.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
@@ -123,8 +145,11 @@ export function activateModalDialog(overlay, { trigger = null, initialFocus = nu
         if (ariaHidden === null) element.removeAttribute('aria-hidden');
         else element.setAttribute('aria-hidden', ariaHidden);
       });
-      document.body.classList.remove('modal-open');
-      if (restoreFocus && returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
+      openLayers.delete(overlay);
+      if (![...openLayers].some((layer) => layer.isConnected)) document.body.classList.remove('modal-open');
+      if (!restoreFocus || !(returnFocus instanceof HTMLElement)) return;
+      if (returnFocus.isConnected) returnFocus.focus();
+      else if (sameControl) document.querySelector(sameControl)?.focus(); // the page was drawn again meanwhile
     },
   };
 }

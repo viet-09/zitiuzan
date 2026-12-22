@@ -273,6 +273,21 @@
 - **Vá lỗi v65:** CSP `connect-src` thiếu `github.com`/`*.githubusercontent.com` nên tải audio offline bị trình duyệt chặn trong khi phát trực tiếp vẫn được (`media-src`). Sửa `index.html` + `vercel.json`, khóa bằng test; CORS GitHub Release trên production vẫn phải kiểm chứng khi deploy.
 - Test đỏ trước: module chưa tồn tại. Sau code: unit toàn bộ 1.262/1.208/54, syntax 193/193, validate 0 cảnh báo, version v76; e2e `offline-packs-v76` 4/4 (dung lượng trước, tải thật vào Cache Storage, reload vẫn đủ, xóa audio, 360/390/768/1440). Rollback: revert v76 (lưu ý revert cũng bỏ vá CSP).
 
+### v77 — Audit toàn repo: sửa lỗi, bỏ mã thừa
+
+- Trạng thái: v67–v76 đã lên `main` qua merge `cb88c7c`; v77 sửa trực tiếp trên `main`. Không có spec riêng vì không thêm tính năng. Thứ tự deploy và rollback: `docs/OPERATIONS.md`, "Đợt v77".
+- **Đồng bộ:** thẻ từ "Ôn lại các câu sai" của đề thi không bao giờ lên tài khoản (khoá ngoại từ chối mã `exam:…`), nay lên được (migration 9). Câu trả lời lên máy chủ trước khi chốt ngày, nên học offline hôm qua không còn mất chuỗi. Tên, ảnh và ngày thi đổi lúc mất mạng được giữ rồi gửi sau, chỉ gửi trường vừa đổi; hồ sơ tải về không bị đẩy ngược lên. Ngày thi xoá ở máy khác cũng xoá ở đây.
+- **Dữ liệu trên máy:** nhập bản sao lưu giữ nội dung thẻ đề thi và không ghi đè nhật ký học của máy khác; bộ nhớ đầy thì dọn cache tải lại được hoặc báo cho người học, không im lặng mất lịch ôn; câu đã lưu và phiên học không còn lệch giữa hai tab; hai cửa sổ mở cạnh nhau không cộng đôi thời gian học.
+- **Thi thử:** nộp lại sau khi mất phản hồi trả về đúng lần chấm đã lưu (trước đây thành lượt "Luyện" thứ hai); xem kết quả cũ hoặc bấm đề mới không xoá bài đang làm dở; lời giải AI và kết quả cũ về muộn không đè lên bài đang làm; phần nghe phát tiếp được sau khi rời trang; nút lời giải còn đó khi mới giải thích được một phần.
+- **Luyện nói và gia sư:** rời chủ đề khi đang tải không chặn chủ đề sau; chữ đang gõ không mất; rời trang thì tắt mic và tiếng đọc; bấm "Nói" hai lần không để lại mic bật; ngắt lời lúc AI đọc nốt câu không làm câu sau bị câm; Safari/Firefox tự kết nối lại; câu trả lời gia sư về sau khi rời trang vẫn vào hội thoại; lỗi máy chủ nói tiếng Việt.
+- **Máy chủ:** một key Gemini sai không còn làm hỏng cả vòng key; lời giải được lưu trước khi gọi AI lần hai; bộ "Ôn lại" được lưu dùng chung (trước đây biến môi trường thiếu nên ai cũng phải tạo lại); làm mới thất bại thì bài chờ 15 phút thay vì 6 giờ.
+- **Màn hình khác:** khi trang được vẽ lại (chọn đáp án đề thi, dữ liệu đồng bộ về, đóng hộp thoại), bàn phím ở nguyên nút cũ thay vì về đầu trang (`controlSelector` trong `js/modal-dialog.js`); trên điện thoại 390 px trang không còn nhảy 12 px khi font web về (tiêu đề nằm một dòng, font dự phòng đậm có hệ số riêng); Back đóng tấm chi tiết kanji; ngày trong thống kê, biểu đồ thi và cổng hiệu chỉnh theo ngày của người học; tìm nhanh không nhận Enter của bộ gõ tiếng Nhật; ba thẻ kiến thức chọn nhầm mục đã đúng; nét chữ và âm Hán Việt tải lại khi có mạng.
+- **Bỏ mã thừa:** `js/live.js` 56 KB còn 21 KB và có test; hai bản đọc nét chữ gộp vào `js/kanji-strokes.js`; các hàm xuất không ai dùng đã xoá.
+- **Hạ tầng test:** `.gitattributes` giữ LF nên test chạy được trên Windows; file `exam-session` treo từ v70 là do `BroadcastChannel` đóng khi còn `onmessage`, đã sửa; CI có job `database` chạy `tests/*.db.test.mjs` trên Postgres 17 (trước đây luôn bị bỏ qua).
+- Test đỏ trước cho các lỗi có thể dựng lại bằng test. `npm run check` 1.300 test, 1.243 đạt, 57 bỏ qua (test CSDL, nay chạy trong CI); syntax 194/194, validate 0 cảnh báo, version v77. E2E toàn bộ 435/435 (mốc trước khi sửa: 418/423). Core 2.432.247/2.450.000 (gzip 839.363/900.000), toàn shell 2.918.133/2.950.000 (−27.866 byte so với v76).
+- Chưa kiểm chứng: thiết bị thật (Safari iOS, micro thật, bàn phím ảo), cuộc gọi Gemini Live thật, và thẻ đề thi đồng bộ giữa hai máy thật.
+- Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_exam_cards.sql`.
+
 ### v73–v76 — Nhật ký bằng chứng cụm
 
 - Commit local trên `codex/v67-v76-upgrades`: v73 `0d105e1`, v74 `4ad9951`, v75 `737bcfa`, v76 (commit này). Chưa push/PR/merge/deploy; không workflows, không migration/Edge Function, không dữ liệu production, không xóa test, không nới ngân sách.

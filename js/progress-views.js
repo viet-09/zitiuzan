@@ -193,7 +193,7 @@ export function renderWeeklySection(report, { streak = null } = {}) {
           <p class="weekly-report__range" data-week-range aria-live="polite"><strong>${esc(weekTitle(report))}</strong> <span>${esc(weekLabel(report))}${report.isCurrent ? ' · đến hôm nay' : ''}</span></p>
           <button type="button" class="week-nav-btn" data-week-step="1"${report.canGoForward ? '' : ' disabled'} aria-label="Xem tuần sau đó"><span aria-hidden="true">→</span></button>
         </div>
-        <p class="stats-section__summary">Thứ Hai đến Chủ Nhật theo giờ Tokyo. So với ${esc(against)}.</p>
+        <p class="stats-section__summary">Thứ Hai đến Chủ Nhật theo giờ trên thiết bị. So với ${esc(against)}.</p>
       </header>
       ${report.empty ? `<p class="weekly-report__empty">${esc(emptyWeekText(report))}</p>` : ''}
       ${blank ? '' : `<dl class="weekly-report__grid">

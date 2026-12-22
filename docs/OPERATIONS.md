@@ -14,8 +14,8 @@ npm run test:e2e
 
 Yêu cầu: Node.js 24+, Python 3 để phục vụ static site trong E2E, Chrome cài trên máy phát triển. CI dùng Chromium do Playwright quản lý.
 
-- `npm run check` = test đơn vị (`node --test tests/*.test.mjs`) + kiểm tra cú pháp + `validate:data` + `check:version`. Test đơn vị gồm cả các ngân sách chất lượng (`tests/quality-budgets-v60.test.mjs`: JS màn hình đầu < 1,06 MB, CSS < 370 KB, mọi trang tải lười có trong shell đầy đủ `APP_SHELL` (cốt lõi cài ngay, mở rộng tải nền khi mạng phù hợp), mỗi module một URL) và app shell đầy đủ < 2,9 MB, tầng cốt lõi cài ngay < 2,45 MB và gzip < 900 KB (v62) (`tests/sw-caching.test.mjs`). Nâng một ngân sách thì ghi lý do ngay cạnh con số.
-- `tests/*.db.test.mjs` chạy trên Postgres thật và tự bỏ qua khi không có `SCHEMA_TEST_PG`. Mỗi file dựng một database tạm với các vai trò kiểu Supabase (`anon`, `authenticated`, `service_role`, `auth.uid()`), chạy **mọi migration theo thứ tự rồi `schema.sql` hai lần**, đúng như khi vận hành, rồi kiểm tra RLS và RPC.
+- `npm run check` = test đơn vị (`node --test tests/*.test.mjs`) + kiểm tra cú pháp + `validate:data` + `check:version`. Test đơn vị gồm cả các ngân sách chất lượng (`tests/quality-budgets-v60.test.mjs`: JS màn hình đầu < 1,06 MB, CSS < 370 KB, mọi trang tải lười có trong shell đầy đủ `APP_SHELL` (cốt lõi cài ngay, mở rộng tải nền khi mạng phù hợp), mỗi module một URL) và app shell đầy đủ < 2,95 MB, tầng cốt lõi cài ngay < 2,45 MB và gzip < 900 KB (v62) (`tests/sw-caching.test.mjs`). Nâng một ngân sách thì ghi lý do ngay cạnh con số.
+- `tests/*.db.test.mjs` chạy trên Postgres thật và tự bỏ qua khi không có `SCHEMA_TEST_PG`. Mỗi file dựng một database tạm với các vai trò kiểu Supabase (`anon`, `authenticated`, `service_role`, `auth.uid()`), chạy **mọi migration theo thứ tự rồi `schema.sql` hai lần**, đúng như khi vận hành, rồi kiểm tra RLS và RPC. CI chạy nhóm này ở job `database` (Postgres cùng phiên bản lớn với production; khi Supabase nâng phiên bản thì đổi số trong `ci.yml`).
 - E2E: mọi spec import `test` từ `tests/e2e/support/test.mjs` (backend giả, không chạm máy chủ thật). `a11y-sweep.spec.mjs` quét axe mọi trang ở 360px và 1440px, sáng và tối (lỗi serious/critical là trượt); `layout-overflow.spec.mjs` bắt mọi trang cuộn ngang ở 360/390/430/768px và mọi bài ở 360px.
 
 ## Supabase
@@ -54,8 +54,9 @@ Một project mới chỉ cần `node scripts/apply-schema.mjs` (đã gồm tấ
 | 6 | `20261220090000_exam_scoring.sql` | v57 | `exam_attempts.estimate` / `mode` / `section_ms`, `exam_estimate_from_score()`, `consume_exam_checks()` | `EXAM SCORING (20261220090000): OK` | `20261220_exam_scoring.sql` |
 | 7 | `20261220120000_ai_tutor.sql` | v58 | `ai_explanation_cache` + `ai_cache_get` / `ai_cache_put` (chỉ service role) | `AI TUTOR (20261220120000): OK` | `20261220_ai_tutor.sql` |
 | 8 | `20261221090000_exam_sittings.sql` | v60 | `exam_sittings` (RLS bật, không policy) + `start_exam_sitting` / `mark_exam_sittings_checked` / `exam_sitting_verdict` / `close_exam_sitting` (chỉ service role): bài nộp "Thi thật" chỉ được lưu là thi thật khi máy chủ đã ghi lúc bắt đầu và không có lần xem đáp án nào trong lúc thi | `EXAM SITTINGS (20261221090000): OK` | `20261221_exam_sittings.sql` |
+| 9 | `20261222090000_exam_cards.sql` | v77 | `learning_reviews.lesson_id` nhận cả mã đề thi (`exam:…`), nên thẻ của "Ôn lại các câu sai" đồng bộ được; thẻ vừa tạo chưa tính là câu trả lời trong `study_day_tally` | `EXAM CARDS (20261222090000): OK` | `20261222_exam_cards.sql` |
 
-v54, v55, v56 và v59 không có migration. Migration 8 cần migration 6. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
+v54, v55, v56 và v59 không có migration. Migration 8 cần migration 6, migration 9 cần migration 3. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
 
 ### Edge Functions
 
@@ -80,8 +81,8 @@ Cả 7 function đều qua `_shared/http.js` (chỉ trả lời trang của app:
 | `ALLOWED_ORIGINS` | không | mọi function (`_shared/http.js`) | Origin thêm, chính xác, cách nhau dấu phẩy (tên miền riêng, bản preview Vercel) |
 | `AI_GLOBAL_DAILY_CALLS` | không | `gemini-proxy`, `mint-live-token`, `exam-review-explain`, `lesson-review-quiz` | Trần lượt AI / ngày Tokyo cho toàn hệ thống, mặc định 2000 |
 | `AI_LEGACY_PROMPTS` | không | `gemini-proxy` (`_shared/legacy-prompts.js`) | `off` = từ chối prompt kiểu v57; đặt khi mọi máy đã lên v58 trở lên |
-| `TUTOR_BOOK_BASE_URL` | không | `gemini-proxy` (`_shared/book-source.js`) | Nơi đọc `/data/book/*.json`; không đặt thì dùng `LESSON_CORPUS_BASE_URL`, rồi `https://zitiuzan.vercel.app` |
-| `LESSON_CORPUS_BASE_URL` | không | `lesson-review-quiz`, và dự phòng cho `gemini-proxy` | Nơi đọc nội dung sách khi soạn "Ôn lại" |
+| `TUTOR_BOOK_BASE_URL` | không | `gemini-proxy`, `lesson-review-quiz` (`_shared/book-source.js`) | Nơi đọc `/data/book/*.json`; không đặt thì dùng `LESSON_CORPUS_BASE_URL`, rồi `https://zitiuzan.vercel.app` |
+| `LESSON_CORPUS_BASE_URL` | không | như trên | Tên cũ của `TUTOR_BOOK_BASE_URL`, vẫn được đọc |
 | `LESSON_REVIEW_REFRESH_COOLDOWN_MINUTES` | không | `lesson-review-quiz` | Mỗi bài làm mới bộ "Ôn lại" dùng chung tối đa 1 lần / khoảng này, mặc định 360 |
 | `GEMINI_MODEL` | không | `exam-review-explain`, `lesson-review-quiz` | Đẩy một model lên đầu chuỗi dự phòng (xem "Thứ tự model Gemini") |
 | `GEMINI_LIVE_MODEL` | không | `mint-live-token` | Model Live mặc định, mặc định `gemini-3.1-flash-live-preview` |
@@ -205,6 +206,28 @@ supabase functions deploy exam-review --project-ref <ref>
 ```
 
 - Rollback: `supabase/rollback/20261221_exam_sittings.sql`.
+
+### Đợt v77: sửa lỗi sau audit (`20261222090000_exam_cards.sql`)
+
+- Khoá ngoại của `learning_reviews.lesson_id` từng từ chối mọi thẻ `exam:…`, nên thẻ của "Ôn lại các câu sai" chỉ nằm trên máy đã làm bài và mất khi đăng xuất. Giờ cột này được kiểm tra theo dạng mã.
+- `exam-review`: nộp lại cùng `sitting_id` (mất mạng sau khi máy chủ đã chấm) trả về lần chấm đã lưu, không lưu lượt thứ hai.
+- `exam-review-explain`: lời giải của lượt gọi trước được lưu trước khi gọi Gemini lần nữa.
+- `lesson-review-quiz`: đọc sách như gia sư (`_shared/book-source.js`), nên bộ "Ôn lại" được lưu dùng chung dù không đặt secret nào; soạn lại thất bại thì bài chờ 15 phút, không khoá 6 giờ.
+- `_shared/gemini-key-pool.ts`: Google trả 400 cho key sai hoặc hết hạn; giờ coi như 401 và thử key kế tiếp.
+
+App v77 chạy được với schema và function cũ (như v76), nên web lên trước hay sau đều được.
+
+```powershell
+node scripts/apply-schema.mjs      # hoặc chạy riêng supabase/migrations/20261222090000_exam_cards.sql
+node scripts/verify-schema.mjs     # phải có dòng: EXAM CARDS (20261222090000): OK
+supabase functions deploy exam-review --project-ref <ref>
+supabase functions deploy exam-review-explain --project-ref <ref>
+supabase functions deploy lesson-review-quiz --project-ref <ref>
+supabase functions deploy gemini-proxy --project-ref <ref>
+supabase functions deploy mint-live-token --project-ref <ref>
+```
+
+- Rollback: `supabase/rollback/20261222_exam_cards.sql`, chạy trước `20261221_exam_sittings.sql`.
 
 ## Mục "Ôn lại" trong bài học
 

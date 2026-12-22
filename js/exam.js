@@ -15,7 +15,9 @@
 import { renderFurigana } from './furigana.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
 import { validateExam } from './exam-content.js';
-import { getClient, currentUser, SESSION_EXPIRED_MESSAGE } from './supabase.js';
+import { getClient, currentUser } from './supabase.js';
+import { extractFunctionError } from './gemini.js';
+import { controlSelector } from './modal-dialog.js';
 import { EXAM_GRADED_EVENT, examHistoryStore, fetchExamAttempt, fetchExamHistory } from './exam-history.js';
 import { examAudioUrls } from './audio-source.js';
 import { learningState } from './learning-state.js';
@@ -167,15 +169,7 @@ async function invokeExamFn(name, body) {
   const sb = await getClient();
   if (!sb) throw new Error('Chưa đăng nhập — vui lòng đăng nhập để làm bài thi thử.');
   const { data, error } = await sb.functions.invoke(name, { body });
-  if (error) {
-    if (error.context?.status === 401) throw new Error(SESSION_EXPIRED_MESSAGE);
-    let message = error.message || 'Yêu cầu thất bại';
-    try {
-      const body2 = await error.context?.clone()?.json();
-      if (body2?.error) message = body2.error;
-    } catch { /* ignore */ }
-    throw Object.assign(new Error(message), { status: Number(error.context?.status) || 0 });
-  }
+  if (error) throw await extractFunctionError(error);
   if (data?.error) throw new Error(data.error);
   return data;
 }
@@ -613,6 +607,7 @@ function installSeekGuard(el) {
   // "Phát tiếp" button goes on from where it stopped — the old status pointed to a button
   // that was not there.
   el.addEventListener('pause', () => {
+    if (!el.isConnected) return; // a repaint replaced this element, and its successor plays on
     if (state.audioStarted && !el.ended && state.view === 'taking' && !state.paused) {
       el.play().catch(() => {
         state.audioInterrupted = true;
@@ -755,6 +750,7 @@ function submitSavedSitting(snapshot, token) {
   state.activeSectionId = String(snapshot.activeSectionId || '');
   state.audioPartIndex = Math.max(0, Number(snapshot.audioPartIndex) || 0);
   state.answers = answersFromSnapshot(snapshot);
+  state.flags = new Set(Array.isArray(snapshot.flags) ? snapshot.flags : []);
   const extra = practiceFromSnapshot(snapshot);
   state.mode = extra.mode;
   state.sittingId = extra.sittingId;
@@ -800,7 +796,7 @@ async function openAttempt(id, token) {
     const user = sb ? await currentUser() : null;
     if (!user) throw new Error('Chưa đăng nhập.');
     const row = await fetchExamAttempt(sb, user.id, id);
-    if (sitting !== state) return;
+    if (sitting !== state || state.view !== 'picker') return; // an exam started meanwhile goes on
     if (!row) throw new Error('Không tìm thấy lượt thi này.');
     state.review = {
       session_id: row.id,
@@ -819,6 +815,7 @@ async function openAttempt(id, token) {
     state.resultMeta = { level: row.jlpt_level, sitting: row.source_file, mode: state.review.mode };
     state.resultContent = state.content?.level === row.jlpt_level && state.content?.sitting === row.source_file ? state.content : null;
     state.reviewAdded = null;
+    state.flags = new Set();
     state.resultNotice = '';
     state.explainError = '';
     state.retest = { answers: new Map() };
@@ -860,12 +857,16 @@ async function requestDetailedReview(token) {
   if (state.explainLoading || !state.review?.session_id) return;
   // Like submitExam: the answer is kept even across a remount of the exam screen.
   const sitting = state;
+  const attemptId = sitting.review.session_id;
+  // By the time the answer is here the learner may be in an exam, the retest, or another result.
+  const atResults = () => sitting === state && (state.view === 'score' || state.view === 'review');
+  const isShown = () => atResults() && state.review?.session_id === attemptId;
   sitting.explainLoading = true;
   sitting.explainError = '';
   paint();
   try {
-    const detailed = await invokeExamFn('exam-review-explain', { attempt_id: sitting.review.session_id });
-    if (sitting !== state) return;
+    const detailed = await invokeExamFn('exam-review-explain', { attempt_id: attemptId });
+    if (!isShown()) return;
     // An older server's answer lacks the v57 fields: keep the ones already shown.
     const previous = state.review;
     state.review = {
@@ -876,11 +877,11 @@ async function requestDetailedReview(token) {
     };
     state.view = 'review';
   } catch (err) {
-    if (sitting !== state) return;
+    if (!isShown()) return;
     state.explainError = err instanceof Error ? err.message : String(err);
   } finally {
     sitting.explainLoading = false;
-    if (sitting === state) paint();
+    if (atResults()) paint();
   }
 }
 
@@ -1065,7 +1066,7 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
   if (audioOnly) {
     const buttonsHtml = options.map((option, idx) => `<button type="button" class="${optionClasses('exam-audio-choice', idx)}" data-action="quiz-option" data-key="${esc(key)}" data-idx="${idx}"${pressed(idx)}${disabledAttr}>${esc(option)}</button>`).join('');
     return `
-      <div class="quiz-question exam-audio-question${shown ? ' is-answered' : ''}" data-key="${esc(key)}">
+      <div class="quiz-question exam-audio-question${shown ? ' is-answered' : ''}" data-key="${esc(key)}" tabindex="-1">
         <div class="quiz-q-text exam-audio-q" id="${esc(audioLabelId(key))}">Câu ${esc(question.number)}</div>
         <div class="exam-audio-choices" role="group" aria-labelledby="${esc(audioLabelId(key))}">${buttonsHtml}</div>
         ${flagButton(key)}
@@ -1078,7 +1079,7 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
     ? `<div class="quiz-explain" role="status">${esc(question.explanation)}</div>`
     : '';
   return `
-    <div class="quiz-question${shown ? ' is-answered' : ''}" data-key="${esc(key)}">
+    <div class="quiz-question${shown ? ' is-answered' : ''}" data-key="${esc(key)}" tabindex="-1">
       <div class="quiz-q-text" lang="ja">(${esc(question.number)}) ${renderFurigana(question.prompt)}</div>
       <div class="quiz-options">${optionsHtml}</div>
       ${explainHtml}
@@ -1322,17 +1323,6 @@ function applyMeters() {
   rootEl?.querySelectorAll('[data-meter]').forEach((el) => el.style.setProperty('--meter', `${Math.max(0, Math.min(100, Number(el.dataset.meter) || 0))}%`));
 }
 
-const UNANSWERED_LABEL = '(không trả lời)';
-
-/** Did the learner pick an answer for this graded row? Newer rows say so
- *  (`answered`); older ones are read from the label exam-review writes. */
-export function isAnsweredReviewRow(row) {
-  if (!row || typeof row !== 'object') return false;
-  if (typeof row.answered === 'boolean') return row.answered;
-  const answer = typeof row.user_answer === 'string' ? row.user_answer.trim() : '';
-  return answer !== '' && answer !== UNANSWERED_LABEL;
-}
-
 function renderRetest() {
   const questions = state.review?.retest_questions || [];
   const items = questions.map((q, idx) => renderQuestionCard('retest', 'retest', {
@@ -1379,6 +1369,9 @@ function renderRestoring() {
 function paint() {
   if (!rootEl) return;
   const savedAudio = captureAudioState();
+  const active = document.activeElement;
+  // Never the hand-in button: a held Enter would go on and hand in the next part too.
+  const held = rootEl.contains(active) && active.dataset.action !== 'exam-advance' ? controlSelector(active) : '';
   if (state.view === 'restoring') renderRestoring();
   else if (state.view === 'elsewhere') renderElsewhere();
   else if (state.view === 'taking' && state.content) renderTaking();
@@ -1387,6 +1380,8 @@ function paint() {
   else renderPicker();
   applyMeters();
   applyAudioState(savedAudio);
+  // Every control is a new one now: the keyboard stays on the one it was on, else on its question.
+  if (held) (rootEl.querySelector(held) || rootEl.querySelector(`.quiz-question[data-key="${CSS.escape(active.dataset.key || '')}"]`))?.focus({ preventScroll: true });
 }
 
 // ---
@@ -1475,7 +1470,17 @@ function onRootClick(event) {
   if (event.target.closest('[data-action="exam-add-review"]')) { addWrongToReview(); return; }
   const pick = event.target.closest('[data-action="pick-exam"]');
   if (pick) {
-    void pickExam(pick.getAttribute('data-level'), pick.getAttribute('data-sitting'), token);
+    if (state.submitting) return; // the sheet being graded lands on this screen
+    const [level, sitting] = [pick.getAttribute('data-level'), pick.getAttribute('data-sitting')];
+    // A new sitting takes the unfinished one's place: asked first, like "Bỏ bài này".
+    if (unfinishedSitting() && !state.discardArmed) {
+      state.discardArmed = true;
+      state.listError = 'Bạn còn một bài làm dở. Bấm lại đề này nếu muốn bỏ bài đó và bắt đầu đề mới.';
+      paint();
+      return;
+    }
+    state.discardArmed = false;
+    void pickExam(level, sitting, token);
     return;
   }
   const tab = event.target.closest('[data-action="exam-section-tab"]');
@@ -1492,7 +1497,6 @@ function onRootClick(event) {
       state.advanceArmed = false;
       paint();
       persistSession();
-      rootEl?.querySelector(`[data-action="exam-flag"][data-key="${key}"]`)?.focus({ preventScroll: true });
     }
     return;
   }
@@ -1554,10 +1558,10 @@ function onRootClick(event) {
     if (!state.discardArmed) {
       state.discardArmed = true;
       paint();
-      rootEl?.querySelector('[data-action="exam-discard"]')?.focus();
       return;
     }
     state.discardArmed = false;
+    state.listError = '';
     state.submitPending = false;
     state.submitError = '';
     clearExamSession();
@@ -1599,9 +1603,6 @@ function onRootClick(event) {
     state.resultContent = null;
     state.reviewAdded = null;
     state.explainError = '';
-    // The learner explicitly abandoned the sitting — the resume snapshot
-    // must go too, otherwise a later "Thi thử" would revive it.
-    clearExamSession();
     paint();
     void loadExamList(token);
     void loadHistory(token);
@@ -1675,6 +1676,9 @@ export function renderExam(root) {
     clearTimer();
     // Late history and grading responses must not repaint the next route.
     rootEl = null;
+    // The recording left with this page: coming back, a press plays it on from there.
+    state.audioStarted = false;
+    state.audioInterrupted = false;
     root.removeEventListener('click', onRootClick);
     root.removeEventListener('change', onRootChange);
     root.removeEventListener('input', onRootInput);
@@ -1700,6 +1704,7 @@ export function renderExam(root) {
     return { preserveScroll: false, cleanup };
   }
 
+  if (state.discardArmed) state.listError = ''; // the question asked before leaving
   state.discardArmed = false;
   paint();
   if (state.view === 'picker') {

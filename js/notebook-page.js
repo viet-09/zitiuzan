@@ -7,7 +7,7 @@
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=76';
+import { ensureLessonContent } from './book-content.js?v=77';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -15,13 +15,13 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=76';
+import { recordPetMemory } from './pet.js?v=77';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { focusFromReview, mistakeFromEntry, openTutorSheet } from './tutor-context.js';
 import { aiPracticeSection, handleAiPracticeClick } from './ai-practice.js';
 import {
-  CLEAR_AFTER, LEECH_LAPSES, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook,
+  CLEAR_AFTER, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook,
 } from './mistake-notebook.js';
 import { escapeHtml } from './html.js';
 import { clinicLessonOnlyCount, clinicPlanItems, clinicStore, visibleClinicCandidates } from './leech-clinic.js';
@@ -188,7 +188,10 @@ function cramCardMarkup(entries) {
     const [, skill, week] = source.split(':');
     add(source, `${SKILL_NAME[skill] || skill} · Tuần ${week}`);
   }
-  for (const lessonId of [...lessons].sort()) add(`lesson:${lessonId}`, `Bài ${lessonLabel(lessonId).place || lessonId}`);
+  for (const lessonId of [...lessons].sort()) {
+    const { place, title } = lessonLabel(lessonId);
+    add(`lesson:${lessonId}`, place ? `${SKILL_NAME[findLesson(lessonId).category?.id]} · ${place}` : title);
+  }
   if (!options.length) return '';
   return `
     <section class="notebook-clinic notebook-cram" aria-labelledby="nb-cram-title">
@@ -706,7 +709,7 @@ export function renderNotebook(root, param = '') {
       // The graded question stays on screen; only the verdict and the next button are added.
       const article = root.querySelector('.review-question');
       article?.insertAdjacentHTML('afterend', verdictMarkup(drill.answer) + clinicActionsMarkup(item) + `<button type="button" class="complete-modal-btn review-next" data-nb-next>${drill.index >= drill.queue.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo'}</button>`);
-      root.querySelector('.nb-drill__streak')?.replaceWith(document.createRange().createContextualFragment(`<div class="nb-drill__streak">${streakDots(drill.answer.after?.streak ?? 0, false)}<span>${drill.answer.after?.learned ? 'Đã thuộc' : `Cần đúng ${CLEAR_AFTER} lần liên tiếp`}</span></div>`));
+      if (drill.mode !== 'cram') root.querySelector('.nb-drill__streak')?.replaceWith(document.createRange().createContextualFragment(`<div class="nb-drill__streak">${streakDots(drill.answer.after?.streak ?? 0, false)}<span>${drill.answer.after?.learned ? 'Đã thuộc' : `Cần đúng ${CLEAR_AFTER} lần liên tiếp`}</span></div>`));
       root.querySelector('[data-nb-next]')?.focus({ preventScroll: true });
     }
     return undefined;

@@ -266,10 +266,6 @@ export function getClipStep(state, elapsed = 0, skinId = 'classic') {
   return steps[steps.length - 1];
 }
 
-export function getClipFrame(state, elapsed = 0, skinId = 'classic') {
-  return getClipStep(state, elapsed, skinId).frame;
-}
-
 /** Sub-frame rig offsets: lift, rock and breath at `elapsed` ms into a clip. */
 export function getClipOffsets(state, elapsed = 0, skinId = 'classic') {
   const { bob, bobHz, tilt, tiltHz, breathe, breatheHz } = getPetClip(state, skinId).motion;
@@ -432,7 +428,6 @@ export function mountPetMotion(host, options = {}) {
 
   return {
     play,
-    setState: play,
     setSkin(nextSkinId) {
       skinId = PREMIUM_SKIN_IDS.has(nextSkinId) ? nextSkinId : 'classic';
       host.dataset.petSkin = skinId;

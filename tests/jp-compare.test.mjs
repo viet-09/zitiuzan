@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const {
-  HEARD_RIGHT, NEAR_COST, collectIssues, compareDictation, comparableChars, foldText, normalizeInput, parseTarget, plainOf, readingOf, scoreLabel,
+  HEARD_RIGHT, NEAR_COST, collectIssues, compareDictation, comparableChars, foldText, normalizeInput, parseTarget, readingOf, scoreLabel,
 } = await import('../js/jp-compare.js');
 
 const score = (target, input) => compareDictation(target, input).score;
@@ -25,7 +25,6 @@ test('the target keeps furigana groups as units and drops punctuation from the c
   assert.deepEqual(units.map((unit) => [unit.surface, unit.reading, Boolean(unit.ruby), Boolean(unit.skip)]), [
     ['窓口', 'まどぐち', true, false], ['で', 'で', false, false], ['、', '', false, true], ['男', 'おとこ', true, false],
   ]);
-  assert.equal(plainOf(LINE), '大人3人、子ども2人お願いします。');
   assert.equal(readingOf(LINE), 'おとな3にん、こどもふたりおねがいします。');
 });
 

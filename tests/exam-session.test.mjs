@@ -190,7 +190,7 @@ test('a sitting taken up in another tab pauses this one (newest tab wins)', asyn
   await settle();
   assert.deepEqual(seen, { a: 0, b: 0 }, 'a tab alone is not warned');
   b.claim('learner-1');
-  await settle();
+  for (let i = 0; i < 50 && !seen.a; i += 1) await settle(); // slow on a busy machine
   assert.deepEqual(seen, { a: 1, b: 0 }, 'the older tab is told');
   // Another account's sitting is not this one's business.
   b.claim('learner-2');

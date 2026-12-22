@@ -5,51 +5,34 @@
 //  - an uncaught error shows one rate-limited toast whose "Báo lỗi" copies a
 //    diagnostic without personal data;
 //  - a full storage shows a gentle warning.
-// The update test serves a private mirror of the app on its own port, so it
+// The update test serves the app itself on its own port with its own sw.js, so it
 // can change sw.js between "deploys" without touching the worktree.
 import { test, expect } from './support/test.mjs';
-import { spawn } from 'node:child_process';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
-import os from 'node:os';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import path from 'node:path';
 
 const ROOT = process.cwd();
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
-async function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      server.close(() => resolve(port));
-    });
-  });
-}
-
-/** A copy of the app whose sw.js can be "redeployed", served on its own port. */
+/** The app on its own port, with an sw.js that can be "redeployed". */
 async function mirror() {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'n2-update-'));
-  for (const entry of readdirSync(ROOT)) {
-    if (['sw.js', 'node_modules', '.git'].includes(entry)) continue;
-    symlinkSync(path.join(ROOT, entry), path.join(dir, entry));
-  }
-  cpSync(path.join(ROOT, 'sw.js'), path.join(dir, 'sw.js'));
-  const port = await freePort();
-  const server = spawn('python3', [path.join(ROOT, 'scripts/dev-server.py'), String(port)], { cwd: dir, stdio: 'ignore' });
-  const origin = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 100; i += 1) {
-    try { if ((await fetch(`${origin}/sw.js`)).ok) break; } catch { /* not up yet */ }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
   let release = 0;
+  const server = createServer(async (request, response) => {
+    const file = decodeURIComponent(new URL(request.url, 'http://app').pathname).replace(/\/$/, '/index.html');
+    try {
+      const body = await readFile(path.join(ROOT, file));
+      response.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+      response.end(file === '/sw.js' ? `${body}\n// release ${release}\n` : body);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   return {
-    origin,
-    deploy() {
-      release += 1;
-      writeFileSync(path.join(dir, 'sw.js'), `${readFileSync(path.join(ROOT, 'sw.js'), 'utf8')}\n// release ${release}\n`);
-    },
-    close() { server.kill(); rmSync(dir, { recursive: true, force: true }); },
+    origin: `http://127.0.0.1:${server.address().port}`,
+    deploy() { release += 1; },
+    close() { server.close(); server.closeAllConnections(); },
   };
 }
 

@@ -6,14 +6,10 @@
 import { PASS_SECTION, PASS_TOTAL, SCORED_SECTIONS, SECTION_MAX, TOTAL_MAX, attemptEstimate } from './exam-score.js';
 import { escapeHtml as esc } from './html.js';
 
-
-/** "12/9" from an ISO time, in the app's own time zone for days (Asia/Tokyo). */
+/** "12/9" from an ISO time: the learner's own day, like every other date on these pages. */
 export function attemptDayLabel(iso) {
-  const time = Date.parse(iso);
-  if (!Number.isFinite(time)) return '';
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', day: 'numeric', month: 'numeric' }).formatToParts(new Date(time));
-  const value = (type) => parts.find((part) => part.type === type)?.value || '';
-  return `${Number(value('day'))}/${Number(value('month'))}`;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '' : `${date.getDate()}/${date.getMonth() + 1}`;
 }
 
 /**

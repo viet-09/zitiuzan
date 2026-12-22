@@ -173,7 +173,8 @@ export function createUpdateController({ isBusy = () => false, show = () => {}, 
     dismiss() { dismissed = true; return evaluate(); },
     /** The learner chose to reload: activate the waiting version. */
     accept() {
-      if (!waiting) return false;
+      // Another tab may have activated it already: then a plain reload is what is left to do.
+      if (!waiting || ['activating', 'activated', 'redundant'].includes(waiting.state)) return false;
       waiting.postMessage({ type: 'SKIP_WAITING' });
       return true;
     },

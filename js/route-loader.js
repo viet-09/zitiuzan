@@ -6,7 +6,7 @@
 // (tests/sw-caching.test.mjs follows dynamic import() too), so after one visit
 // every route still opens offline.
 
-import { getCurrentRoute, navigate } from './router.js';
+import { getCurrentRoute } from './router.js';
 
 const SKELETONS = Object.freeze({
   // Toolbar, a display headline and the first paragraphs of a page.
@@ -46,7 +46,8 @@ function routeError(root) {
         <a class="study-btn" href="#/">Về trang Hôm nay</a>
       </div>
     </section>`;
-  root.querySelector('[data-route-retry]').addEventListener('click', () => navigate(location.hash || '#/'));
+  // A reload, not a second import(): the browser may remember that a module failed to load.
+  root.querySelector('[data-route-retry]').addEventListener('click', () => location.reload());
 }
 
 /**

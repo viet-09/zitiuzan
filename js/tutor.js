@@ -195,7 +195,7 @@ export function renderTutor(root) {
     };
     window.addEventListener(AI_BUDGET_EVENT, budgetListener);
   }
-  if (isSignedIn() && !budget) void fetchAiBudget();
+  if (isSignedIn()) void fetchAiBudget(); // another tab or a new day may have changed it
 
   if (history.length === 0) {
     fetchFirstChallenge(token);
@@ -278,6 +278,7 @@ function shellTemplate() {
           placeholder="Nhập câu trả lời của bạn..."
           autocomplete="off"
           autocapitalize="off"
+          maxlength="${MAX_USER_TEXT_CHARS}"
         />
         <button
           type="submit"
@@ -503,6 +504,7 @@ async function handleSend(rawText, { detail = 'short' } = {}) {
   const priorHistory = history.slice();
   history = [...priorHistory, { role: 'user', text, ...(detail === 'long' ? { detail } : {}) }];
   setTutorHistory(history);
+  const asked = JSON.stringify(history);
   errorText = null;
   isLoading = true;
   paintMessages();
@@ -520,9 +522,16 @@ async function handleSend(rawText, { detail = 'short' } = {}) {
       user: text,
       legacy: system ? { system } : null,
     });
-    if (token !== mountToken) return;
-    history = [...history, { role: 'model', text: normalizeTutorReply(reply) }];
-    setTutorHistory(history);
+    // Left meanwhile, the answer still belongs to the conversation, unless that one was
+    // cleared, went on, or gave way to another account's.
+    const isOpen = token === mountToken;
+    const answered = [...JSON.parse(asked), { role: 'model', text: normalizeTutorReply(reply) }];
+    if (JSON.stringify(isOpen ? history : getTutorHistory()) === asked) setTutorHistory(answered);
+    if (JSON.stringify(history) === asked) history = answered;
+    if (!isOpen) {
+      if (!isLoading) paintMessages(); // the tutor may be open again
+      return;
+    }
     isLoading = false;
     maybeRefreshMemory();
   } catch (err) {

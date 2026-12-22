@@ -17,24 +17,9 @@ test('Google OAuth requests prompt=select_account so the learner can switch acco
   );
 });
 
-test('app bootstrap flushes completion and review queues before pulling from cloud', () => {
-  const appSource = read('js/app.js');
-  const flushCompletionIdx = appSource.indexOf('flushCompletionQueue');
-  const flushReviewIdx = appSource.indexOf('flushReviewQueue');
-  const pullCloudIdx = appSource.indexOf('pullFromCloud');
-
-  assert.ok(flushCompletionIdx > 0, 'flushCompletionQueue must be called in app bootstrap');
-  assert.ok(flushReviewIdx > 0, 'flushReviewQueue must be called in app bootstrap');
-  assert.ok(pullCloudIdx > 0, 'pullFromCloud must be called in app bootstrap');
-
-  assert.ok(
-    flushCompletionIdx < pullCloudIdx,
-    'flushCompletionQueue must run before pullFromCloud to preserve offline progress'
-  );
-  assert.ok(
-    flushReviewIdx < pullCloudIdx,
-    'flushReviewQueue must run before pullFromCloud to preserve offline reviews'
-  );
+test('app bootstrap flushes the offline queues before pulling from cloud', () => {
+  // What the queues are, and their order: tests/offline-sync.test.mjs.
+  assert.match(read('js/app.js'), /const syncAccount = async \(userId\) => \{\s+await flushQueues\(userId\);\s+if \(syncedUserId !== userId\) return;\s+await pullFromCloud\(userId\);/);
 });
 
 test('profile sign-out flushes the offline queues first and warns before losing what is left', () => {

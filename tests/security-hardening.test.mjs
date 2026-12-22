@@ -38,8 +38,9 @@ test('exam-review only reveals the answer to the questions the learner got wrong
 
 test('exam-review-explain never hands the key of a correct or blank answer to the browser', () => {
   const source = read('supabase/functions/exam-review-explain/index.ts');
-  assert.match(source, /import \{ buildExplainItems, forClient, rowsToExplain \} from '\.\.\/_shared\/exam-rules\.js';/);
-  assert.doesNotMatch(source, /function forClient\(/, 'one forClient, shared and tested (tests/exam-rules.test.mjs)');
+  assert.match(source, /import \{ attemptForClient, buildExplainItems, rowsToExplain \} from '\.\.\/_shared\/exam-rules\.js';/);
+  const answers = [...source.matchAll(/return jsonResponse\((?!\{ error)(\w+)?/g)].map((match) => match[1]);
+  assert.deepEqual(answers, ['attemptForClient', 'attemptForClient'], 'every answer goes through the shared filter (tests/exam-rules.test.mjs)');
   // Only answered-and-wrong rows are explained, and only the rows actually
   // sent may receive the model's answer.
   assert.match(source, /const pending = rowsToExplain\(detailedReview\)/);
@@ -53,15 +54,15 @@ test('exam-review-explain never hands the key of a correct or blank answer to th
 test('the shared review-quiz table is not written from a client-supplied corpus or prompt list', () => {
   // The set is read by every learner, so a crafted corpus would seed it.
   const source = read('supabase/functions/lesson-review-quiz/index.ts');
-  assert.match(source, /async function fetchLessonCorpus\(/, 'the corpus must come from the server');
+  assert.match(source, /const lesson = \(await loadLesson\(lessonId\)\)\?\.lesson;/, 'the corpus must come from the server');
   assert.match(
     source,
     /if \(publish\) \{[\s\S]{0,200}from\('lesson_review_quiz'\)[\s\S]{0,300}upsert/,
     'the shared row must only be written for a server-side corpus',
   );
-  assert.match(source, /const publish = server !== null;/, 'a client-supplied corpus must not be published');
+  assert.match(source, /const publish = Boolean\(lesson\);/, 'a client-supplied corpus must not be published');
   // The do-not-repeat list of a published set comes from the server's book.
-  assert.match(source, /promptsForGeneration\(\{\s+publish,\s+serverPrompts: server\?\.prompts \?\? \[\],\s+clientPrompts: raw\.existing_prompts,/);
+  assert.match(source, /promptsForGeneration\(\{\s+publish,\s+serverPrompts: bookPrompts\(lesson\),\s+clientPrompts: raw\.existing_prompts,/);
   assert.doesNotMatch(source, /const fromBook = Array\.isArray\(raw\.existing_prompts\)/);
 });
 

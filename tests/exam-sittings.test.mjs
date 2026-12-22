@@ -18,7 +18,7 @@ const SITTING_ID = '6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5';
 /** The handlers run in their own realm: compare their objects as plain JSON. */
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-function fakeClient({ rows = {}, rpc = {} } = {}) {
+function fakeClient({ rows = {}, rpc = {}, insertError = null } = {}) {
   const log = { rpc: [], insert: [] };
   return {
     log,
@@ -35,7 +35,7 @@ function fakeClient({ rows = {}, rpc = {} } = {}) {
         select() { return query; },
         eq() { return query; },
         maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),
-        single: async () => (inserting ? { data: { id: 'attempt-1', created_at: '2026-12-19T00:00:00Z' }, error: null } : { data: rows[table] ?? null, error: null }),
+        single: async () => (inserting && insertError ? { data: null, error: insertError } : inserting ? { data: { id: 'attempt-1', created_at: '2026-12-19T00:00:00Z' }, error: null } : { data: rows[table] ?? null, error: null }),
         insert(row) { inserting = true; log.insert.push({ table, row }); return query; },
         then: undefined,
       };
@@ -132,6 +132,37 @@ test('exam-review stores "real" only for a clean sitting, spends its id, and say
   assert.ok(!practice.client.log.rpc.some((call) => call.name === 'exam_sitting_verdict'));
 });
 
+test('the same real hand-in sent again gets the stored attempt back, not a second one', async () => {
+  const first = await handIn('clean', { mode: 'real', sitting_id: SITTING_ID });
+  assert.equal(first.client.log.insert[0].row.id, SITTING_ID, 'stored under the id this server issued');
+  assert.equal((await handIn('checked', { mode: 'real', sitting_id: SITTING_ID })).client.log.insert[0].row.id, SITTING_ID);
+  // An id the server does not know, or a practice sitting: the database picks one.
+  assert.equal((await handIn('unknown', { mode: 'real', sitting_id: SITTING_ID })).client.log.insert[0].row.id, undefined);
+  assert.equal((await handIn('clean', { mode: 'practice', sitting_id: SITTING_ID })).client.log.insert[0].row.id, undefined);
+
+  const stored = { ...first.client.log.insert[0].row, created_at: '2026-12-19T00:00:00Z' };
+  for (const [row, note] of [[stored, undefined], [{ ...stored, mode: 'practice' }, MODE_NOTES.checked]]) {
+    const client = fakeClient({ rows: { exam_content: { content }, exam_attempts: row } });
+    const res = await loadEdgeFunction('exam-review', { createClient: () => client })(post({ level: 'N2', sitting: '2024-07', answers: [], mode: 'real', sitting_id: SITTING_ID }));
+    const again = await res.json();
+    assert.equal(again.session_id, SITTING_ID);
+    assert.deepEqual(plain(again.score), plain(first.data.score), 'the first grade stands');
+    assert.equal(again.mode_note, note);
+    assert.deepEqual([client.log.insert, client.log.rpc], [[], []], 'nothing stored, nothing spent');
+  }
+
+  // Sent twice at once: the other request stored it between this one's look and its insert.
+  let looks = 0;
+  const client = fakeClient({
+    rows: { exam_content: { content }, get exam_attempts() { looks += 1; return looks > 1 ? stored : null; } },
+    rpc: { exam_sitting_verdict: async () => ({ data: 'clean', error: null }) },
+    insertError: { code: '23505', message: 'duplicate key value violates unique constraint "exam_attempts_pkey"' },
+  });
+  const res = await loadEdgeFunction('exam-review', { createClient: () => client })(post({ level: 'N2', sitting: '2024-07', answers: [], mode: 'real', sitting_id: SITTING_ID }));
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).session_id, SITTING_ID);
+});
+
 test('exam-review on a database without the v60 migration keeps the client\'s mode', async () => {
   const { data } = await handIn(null, { mode: 'real', sitting_id: SITTING_ID });
   assert.equal(data.mode, 'real');
@@ -152,9 +183,9 @@ function fnBody(sql, name) {
   return sql.slice(start, sql.indexOf('$$;', sql.indexOf('$$', start) + 2));
 }
 
-test('it is the newest migration and needs the exam scoring one first', () => {
+test('only the v77 exam cards migration comes after it, and it needs the exam scoring one first', () => {
   const files = fs.readdirSync(path.join(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  assert.equal(files.at(-1), path.basename(MIGRATION));
+  assert.deepEqual(files.slice(files.indexOf(path.basename(MIGRATION)) + 1), ['20261222090000_exam_cards.sql']);
   assert.match(migration, /apply supabase\/migrations\/20261220090000_exam_scoring\.sql before 20261221090000_exam_sittings\.sql/);
 });
 

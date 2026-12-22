@@ -78,11 +78,26 @@ export function personalPairs(pairs, evidence) {
 }
 
 let pairsPromise = null;
+let loadedPairs = null;
 /** The curated pairs, [] when the optional file cannot be read (no card, no breakage). */
 export function loadConfusablePairs() {
   pairsPromise ||= fetch('data/confusable-pairs.json')
-    .then((r) => (r.ok ? r.json() : null)).then(normalizePairs).catch(() => []);
+    .then((r) => (r.ok ? r.json() : null)).then(normalizePairs).catch(() => [])
+    .then((pairs) => { loadedPairs = pairs; return pairs; });
   return pairsPromise;
+}
+
+/**
+ * Counts a wrong answer that is the other side of a curated pair, on this device. At once when
+ * the pairs are read: the card drawn with the answer shows the count.
+ */
+export function countConfusion(review) {
+  const count = (pairs) => {
+    const hit = matchConfusablePair(pairs, review);
+    if (hit) confusableEvidence.record(hit.pair.id);
+  };
+  if (loadedPairs) count(loadedPairs);
+  else void loadConfusablePairs().then(count);
 }
 
 export function renderConfusableCard(pair, { count = 0 } = {}) {

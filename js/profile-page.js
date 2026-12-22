@@ -5,20 +5,24 @@
 
 import { currentUser, signInWithGoogle, signOut, ready as supabaseReady } from './supabase.js';
 import { getProfile, renderAvatar, openProfileDialog, saveProfile } from './profile.js';
-import { PET_TYPES, getPetEvolution, getPetMemories, getPetPreferences, getPetSkins, setPetPreferences, renderPet } from './pet.js?v=76';
-import { mountPetMotion } from './pet-motion.js?v=76';
+import { PET_TYPES, getPetEvolution, getPetMemories, getPetPreferences, getPetSkins, setPetPreferences, renderPet } from './pet.js?v=77';
+import { mountPetMotion } from './pet-motion.js?v=77';
 import { clearUserScopedStorage } from './account-storage.js';
 import { learningState } from './learning-state.js';
 import { flushBeforeSignOut } from './sync.js';
 import { clearExamSession } from './exam-session.js';
 import { profileStreakMarkup } from './streak-view.js';
 import { syncStatusMarkup, wireSyncStatus } from './settings-dialog.js';
+import { STUDY_SYNC_STATUS_EVENT } from './study-state-sync.js';
 import { renderAccountRequired } from './auth-gate.js';
 import { achievementsFrom, progressInputs, renderAchievementsSection } from './progress-views.js';
 import { escapeHtml } from './html.js';
 
 let profilePreviewMotion = null;
 let stopSyncStatus = null;
+/** What the page was last drawn from. */
+let drawn = '';
+const pageData = () => JSON.stringify([getProfile(), achievementsFrom(progressInputs())]);
 
 
 function optionsMarkup(items, selected) {
@@ -43,10 +47,20 @@ export function renderProfilePage(root) {
       <p class="dash-empty-state">Đang tải…</p>
     </section>
   `;
-  paint(root.querySelector('#profile-page'));
+  const el = root.querySelector('#profile-page');
+  drawn = '';
+  paint(el);
+  // The account's lessons and name can arrive after the page is drawn (a new device, a reload
+  // here): drawn again in place, unless the learner is on one of its controls or signing out.
+  const onSynced = () => {
+    if (!drawn || el.contains(document.activeElement) || el.querySelector('[data-action="sign-out"]:disabled, [data-signout-warning]')) return;
+    if (drawn !== pageData()) paint(el);
+  };
+  window.addEventListener(STUDY_SYNC_STATUS_EVENT, onSynced);
   return {
     preserveScroll: false,
     cleanup() {
+      window.removeEventListener(STUDY_SYNC_STATUS_EVENT, onSynced);
       profilePreviewMotion?.destroy();
       profilePreviewMotion = null;
       stopSyncStatus?.();
@@ -71,6 +85,7 @@ async function paint(el) {
   if (!el.isConnected) return;
   const user = await currentUser();
   const profile = getProfile();
+  drawn = pageData();
   const displayName = profile.name || user?.user_metadata?.full_name || 'Học viên';
   const petPrefs = getPetPreferences();
   const evolution = getPetEvolution(learningState.getReviews());

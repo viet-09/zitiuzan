@@ -8,7 +8,7 @@ const {
   ACTIVITY_STORAGE_KEY, MAX_SECONDS_PER_TICK, applyAnswer, applyLessonToggle, applySeconds, createActivityLog, normalizeDay, normalizeLog, pruneLog,
 } = await import('../js/activity-log.js');
 const {
-  activeStreak, activityLevel, buildHeatmap, dailySeries, estimateDaysFromReviews, recentAccuracy, reviewForecast, weeklyBuckets,
+  activeStreak, activityLevel, buildHeatmap, dailySeries, estimateDaysFromReviews, recentAccuracy, weeklyBuckets,
 } = await import('../js/study-stats.js');
 const { USER_SCOPED_STORAGE_KEYS } = await import('../js/account-storage.js');
 
@@ -179,25 +179,6 @@ test('weekly buckets sum mistakes by skill and accuracy per Monday week', () => 
   assert.equal(buckets[0].accuracy, null);
   assert.deepEqual(recentAccuracy(series, 30), { answered: 24, correct: 18, accuracy: 75 });
   assert.deepEqual(recentAccuracy([], 30), { answered: 0, correct: 0, accuracy: null });
-});
-
-test('7-day review forecast counts overdue items today and ignores non-retention records', () => {
-  const now = at('2026-12-18T09:00:00+09:00');
-  const reviews = [
-    review({ dueAt: '2026-12-01T00:00:00Z' }), // overdue → today
-    review({ dueAt: '2026-12-18T14:00:00Z' }), // 23:00 Tokyo today
-    review({ dueAt: '2026-12-18T15:30:00Z' }), // 00:30 Tokyo tomorrow
-    review({ dueAt: '2026-12-24T10:00:00Z' }), // day 6
-    review({ dueAt: '2026-12-25T10:00:00Z' }), // day 7: outside
-    review({ dueAt: 'nope' }),
-    review({ source: 'mini-test-legacy', dueAt: '2026-12-18T00:00:00Z' }),
-    review({ key: 'k1d1:r2', dueAt: '2026-12-18T00:00:00Z' }),
-    review({ source: 'flashcard', dueAt: '2026-12-20T01:00:00Z' }),
-  ];
-  const forecast = reviewForecast(reviews, { now, days: 7 });
-  assert.deepEqual(forecast.map((day) => day.day), ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24']);
-  assert.deepEqual(forecast.map((day) => day.count), [2, 1, 1, 0, 0, 0, 1]);
-  assert.deepEqual(reviewForecast(null, { now, days: 2 }).map((day) => day.count), [0, 0]);
 });
 
 test('v58: answers recorded inside uncounted() (an exam\'s "Ôn lại các câu sai") are not study answers', () => {

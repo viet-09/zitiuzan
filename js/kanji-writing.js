@@ -1,6 +1,7 @@
 import { activateModalDialog } from './modal-dialog.js';
-import { STROKE_CREDIT, STROKE_FEEDBACK, matchStroke, resamplePolyline } from './kanji-stroke-match.js';
+import { STROKE_CREDIT, STROKE_FEEDBACK, matchStroke } from './kanji-stroke-match.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
+import { loadStrokes, samplePath } from './kanji-strokes.js';
 import { escapeHtml } from './html.js';
 
 /**
@@ -37,55 +38,6 @@ export function writingGrade({ wrote = false, misses = 0, hints = 0 } = {}) {
 }
 
 let activePad = null;
-let strokeDataPromise = null;
-
-
-/**
- * KanjiVG stroke outlines for the whole curriculum, fetched once per session.
- * Half a megabyte is far too much to ship in the app shell for a pad most
- * visits never open, so it loads when the pad does.
- */
-function loadStrokeData() {
-  if (!strokeDataPromise) {
-    strokeDataPromise = fetch('data/kanji-strokes.json')
-      .then((response) => (response.ok ? response.json() : null))
-      .catch(() => null);
-  }
-  return strokeDataPromise;
-}
-
-/**
- * Sample an SVG path into a polyline in 0..1 character space.
- *
- * The browser already knows how to walk a bezier, so the data file keeps
- * KanjiVG's `d` strings verbatim and this asks the DOM for the points instead
- * of reimplementing curve maths.
- */
-function samplePath(d, viewBox, count) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', `0 0 ${viewBox} ${viewBox}`);
-  svg.style.position = 'absolute';
-  svg.style.width = '0';
-  svg.style.height = '0';
-  svg.style.overflow = 'hidden';
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', d);
-  svg.appendChild(path);
-  document.body.appendChild(svg);
-  try {
-    const total = path.getTotalLength();
-    if (!Number.isFinite(total) || total <= 0) return [];
-    return Array.from({ length: count }, (_, index) => {
-      const point = path.getPointAtLength((total * index) / (count - 1));
-      return { x: point.x / viewBox, y: point.y / viewBox };
-    });
-  } catch {
-    return [];
-  } finally {
-    svg.remove();
-  }
-}
-
 function pointerPoint(event, canvas) {
   const rect = canvas.getBoundingClientRect();
   const pressure = event.pointerType === 'pen' && event.pressure > 0 ? event.pressure : 0.5;
@@ -486,7 +438,7 @@ export function openKanjiWritingPad({ character = '', trigger = null } = {}) {
 
   // Guided mode arrives asynchronously. Until it does the pad behaves exactly
   // as it always did, so a slow network never blocks practice.
-  void loadStrokeData().then((data) => {
+  void loadStrokes().then((data) => {
     if (closed) return;
     const paths = data?.strokes?.[kanji];
     if (!Array.isArray(paths) || !paths.length) return;

@@ -288,6 +288,20 @@ function reportExamSittings(state) {
   if (problems.length) process.exitCode = 1;
 }
 
+// 20261222090000_exam_cards (v77): cards made from a mock exam's wrong answers are accepted.
+const examCardsQuery = `json_build_object(
+    'accepts_exam_cards', exists (select 1 from pg_constraint where conrelid = to_regclass('public.learning_reviews') and conname = 'learning_reviews_lesson_id_form')
+      and not exists (select 1 from pg_constraint where conrelid = to_regclass('public.learning_reviews') and conname = 'learning_reviews_lesson_id_fkey')
+  )`;
+
+function reportExamCards(state) {
+  const ok = state?.accepts_exam_cards === true;
+  console.log('EXAM CARDS (20261222090000):', ok ? 'OK' : 'PROBLEMS');
+  if (ok) return;
+  console.log('  - accepts_exam_cards: apply supabase/migrations/20261222090000_exam_cards.sql');
+  process.exitCode = 1;
+}
+
 function reportAiTutor(state) {
   const problems = aiTutorProblems(state);
   console.log('AI TUTOR (20261220120000):', problems.length ? 'PROBLEMS' : 'OK');
@@ -328,7 +342,8 @@ const verificationQuery = `
     'activity_sync', ${activitySyncQuery},
     'exam_scoring', ${examScoringQuery},
     'ai_tutor', ${aiTutorQuery},
-    'exam_sittings', ${examSittingsQuery}
+    'exam_sittings', ${examSittingsQuery},
+    'exam_cards', ${examCardsQuery}
   ) as verification;
 `;
 
@@ -351,6 +366,7 @@ if (env.SUPABASE_PAT) {
   reportExamScoring(row?.verification?.exam_scoring);
   reportAiTutor(row?.verification?.ai_tutor);
   reportExamSittings(row?.verification?.exam_sittings);
+  reportExamCards(row?.verification?.exam_cards);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -395,5 +411,7 @@ if (env.SUPABASE_PAT) {
   reportAiTutor(aiTutor.rows[0].state);
   const examSittings = await client.query(`select ${examSittingsQuery} as state;`);
   reportExamSittings(examSittings.rows[0].state);
+  const examCards = await client.query(`select ${examCardsQuery} as state;`);
+  reportExamCards(examCards.rows[0].state);
   await client.end();
 }

@@ -274,6 +274,14 @@ test('a meaning round asks a word by its meaning among words of other meanings',
       .map((option) => index.words.find((word) => word.jp === option));
     assert.ok(others.every((other) => other.meaning !== item.word.meaning));
   }
+  // 標準 "Tiêu chuẩn", 基準 "tiêu chuẩn": a capital letter does not make a second meaning.
+  const twins = index.words.filter((word) => word.categoryId === 'kanji' && ['標準', '基準', '追い抜く', '追い越す'].includes(word.jp));
+  const meaningOf = (jp) => index.words.find((word) => word.categoryId === 'kanji' && word.jp === jp).meaning.toLowerCase();
+  for (let seed = 1; seed <= 40; seed += 1) {
+    for (const item of study.buildRound(index, { mode: 'meaning', pool: twins, seed })) {
+      assert.equal(item.options.filter((option) => meaningOf(option) === meaningOf(item.word.jp)).length, 1, item.options.join(' '));
+    }
+  }
 });
 
 test('a confusable round swaps one kanji for a look-alike, never offering the word twice', () => {

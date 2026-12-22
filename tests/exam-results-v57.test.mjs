@@ -7,6 +7,7 @@ import { buildExamReviewItems, examLessonId, examLessonTitle, examReviewKey, isE
 import { attemptDayLabel, chartSeries, chartSummary, renderExamProgress } from '../js/exam-chart.js';
 import { formatMinutes, languageRecall, renderResults, reviewEstimate } from '../js/exam-results.js';
 import { scaledEstimate } from '../js/exam-score.js';
+import { MAX_EXPLAINED_QUESTIONS } from '../supabase/functions/_shared/exam-rules.js';
 
 const content = {
   level: 'N2', sitting: '2019-12',
@@ -93,8 +94,11 @@ test('the chart series is oldest first, complete attempts only, with practice ma
   assert.match(chartSummary([]), /Chưa có lần thi/);
 });
 
-test('day labels are Tokyo days', () => {
-  assert.equal(attemptDayLabel('2026-12-18T16:30:00Z'), '19/12');
+test('day labels are the days of the learner\'s own clock, like the rest of the history', (t) => {
+  const zone = process.env.TZ;
+  t.after(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; });
+  process.env.TZ = 'Asia/Ho_Chi_Minh'; // 23:30 there is 01:30 the next day in Tokyo
+  assert.equal(attemptDayLabel('2026-12-18T16:30:00Z'), '18/12');
   assert.equal(attemptDayLabel('nope'), '');
 });
 
@@ -141,6 +145,19 @@ test('a blank question is listed without any key; a wrong one shows both answers
   assert.match(html, /class="is-incorrect" lang="ja"><span class="exam-answer-options__mark" aria-label="bạn chọn">✗<\/span>ぎそく/);
   assert.match(html, /Ôn lại các câu sai \(3\)/);
   assert.match(html, /href="#\/kanji\/reading"/, 'the weak 漢字読み type links to its drill');
+});
+
+test('the AI button stays while a wrong answer the server would explain is waiting', () => {
+  const wrong = (count, state = () => ({})) => Array.from({ length: count }, (_, i) => row(`v:問題1:${i + 1}`, { is_correct: false, answered: true, user_answer: 'a', correct_answer: 'b', ...state(i) }));
+  const offers = (rows) => renderResults({ review: { score: review.score, detailed_review: rows }, meta: { level: 'N2', sitting: '2019-12' } }).includes('data-action="exam-view-detail"');
+  const done = { explanation: 'vì…' };
+  assert.equal(offers(wrong(3)), true);
+  assert.equal(offers(wrong(3, (i) => (i < 2 ? done : {}))), true, 'the first request did not fit them all');
+  assert.equal(offers(wrong(3, (i) => (i < 2 ? done : { explain_attempted: true }))), false, 'asked once, the model skipped it');
+  // The server explains only so many per attempt: past them the button would do nothing.
+  assert.equal(offers(wrong(MAX_EXPLAINED_QUESTIONS + 5, (i) => (i < MAX_EXPLAINED_QUESTIONS ? done : {}))), false);
+  assert.equal(offers(wrong(MAX_EXPLAINED_QUESTIONS + 5, (i) => (i < MAX_EXPLAINED_QUESTIONS - 1 ? done : {}))), true);
+  assert.equal(offers([row('v:問題1:1', { is_correct: true, answered: true })]), false, 'nothing wrong to explain');
 });
 
 test('what the server or the learner wrote stays text', () => {

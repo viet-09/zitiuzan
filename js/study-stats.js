@@ -6,11 +6,9 @@
 
 import { addDays, dayKey, diffDays, isDayKey, weekStart } from './local-days.js';
 import { normalizeDay } from './activity-log.js';
-import { dueCutoff, isRetentionEvidence } from './learning-engine.js';
 
 export const HEATMAP_WEEKS = 16;
 export const TREND_WEEKS = 8;
-export const FORECAST_DAYS = 7;
 export const SKILL_ORDER = Object.freeze(['kanji', 'vocabulary', 'grammar', 'reading', 'listening']);
 
 /** Per-day entries derived from review records, for days before `beforeDay`. */
@@ -139,24 +137,6 @@ export function weeklyBuckets(series, { now = new Date(), weeks = TREND_WEEKS } 
   }
   for (const bucket of buckets) bucket.accuracy = bucket.answered ? Math.round((bucket.correct / bucket.answered) * 100) : null;
   return buckets;
-}
-
-/**
- * Review items falling due on each of the next `days` days. Today's count
- * includes everything overdue — that is what the review queue shows today.
- */
-export function reviewForecast(reviews, { now = new Date(), days = FORECAST_DAYS } = {}) {
-  const today = dayKey(now);
-  const counts = Array.from({ length: days }, (_, offset) => ({ day: addDays(today, offset), count: 0 }));
-  const todayCutoff = dueCutoff(now);
-  for (const review of Array.isArray(reviews) ? reviews : []) {
-    if (!isRetentionEvidence(review)) continue;
-    const due = Date.parse(review.dueAt);
-    if (!Number.isFinite(due)) continue;
-    const offset = due <= todayCutoff ? 0 : diffDays(today, dayKey(new Date(due)));
-    if (offset >= 0 && offset < days) counts[offset].count += 1;
-  }
-  return counts;
 }
 
 /** Answers and accuracy over the last `days` days, for the summary row. */

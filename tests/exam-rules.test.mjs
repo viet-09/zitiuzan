@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MAX_EXPLAINED_QUESTIONS, UNANSWERED_LABEL, buildExplainItems, forClient, isAnsweredRow, rowsToExplain, sanitizeExamContent,
+  MAX_EXPLAINED_QUESTIONS, UNANSWERED_LABEL, attemptForClient, buildExplainItems, forClient, isAnsweredRow, rowsToExplain, sanitizeExamContent,
 } from '../supabase/functions/_shared/exam-rules.js';
 
 const row = (id, { correct = false, answered = true } = {}) => ({
@@ -45,6 +45,19 @@ test('the browser gets the key only for questions it answered wrong', () => {
   assert.equal(blank.explanation, '');
   assert.equal(blank.remediation_rule, '');
   assert.deepEqual(forClient(null), []);
+});
+
+test('a stored attempt goes out filtered, and one from before v57 still gets its estimate', () => {
+  const stored = { id: 'a1', created_at: 'then', jlpt_level: 'N2', source_file: '2024-07', user_id: 'u1',
+    score: { total: 1, max: 2, percentage: '50%', bySection: { reading: { correct: 1, total: 2 } } }, weakness_tags: null,
+    detailed_review: [row('1'), row('2', { answered: false })], retest_generated: false, retest_questions: null };
+  const sent = attemptForClient(stored);
+  assert.equal(sent.session_id, 'a1');
+  assert.deepEqual(sent.detailed_review.map((r) => r.correct_answer), ['A', '']);
+  assert.equal(sent.user_id, undefined);
+  assert.deepEqual([sent.mode, sent.section_ms, sent.weakness_tags], ['real', {}, []]);
+  assert.ok(sent.estimate, 'computed from the score');
+  assert.equal(attemptForClient({ ...stored, mode: 'practice', section_ms: { reading: 5 } }).section_ms.reading, 5);
 });
 
 test('the explanation prompt is bounded in size and only lists what was sent', () => {

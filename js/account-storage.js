@@ -25,6 +25,7 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   'n2_profile_prompt_seen_v2',
   'n2_completion_queue_v1',
   'n2_review_sync_queue_v1',
+  'n2_profile_queue_v1',
   'n2_reviews_v1',
   'n2_bookmarks_v1',
   'n2_exam_history_cache_v1',
@@ -86,6 +87,7 @@ export function announceStudyStateChange(detail = {}) {
 export const SYNC_QUEUE_KEYS = Object.freeze([
   'n2_completion_queue_v1',
   'n2_review_sync_queue_v1',
+  'n2_profile_queue_v1',
   // Kept as its changes alone (see stripStudyStateToPending): what was last synced, and
   // so what the device's copies looked like, goes with the rest of the account's data.
   'n2_study_state_v1',
@@ -143,8 +145,9 @@ export function clearUserScopedStorage(storage = globalThis.localStorage, { keep
   // The learner's recorded voice goes with an explicit sign-out. A session that ends on its
   // own keeps it for its owner, like the queues (the takes are owner-stamped).
   else purgeDeviceRecordings({ storage, indexedDB });
-  // Queue entries held in memory because storage was full (js/sync.js) go too.
-  if (!keepQueues) dispatch(STORAGE_CLEARED_EVENT, { keepQueues });
+  // What modules hold in memory goes too: queue entries that did not fit in storage
+  // (js/sync.js, unless the queues are kept), the name and picture (js/profile.js).
+  dispatch(STORAGE_CLEARED_EVENT, { keepQueues });
 }
 
 /** [{ hook, order }] kept sorted by order, then by registration. */
@@ -201,7 +204,7 @@ export function resumeRecordingsPurge({ storage = globalThis.localStorage, index
   return marked ? purgeDeviceRecordings({ storage, indexedDB }) : false;
 }
 
-/** Dispatched on window when clearUserScopedStorage() dropped the sync queues. */
+/** Dispatched on window after clearUserScopedStorage(); `detail.keepQueues` as it was called. */
 export const STORAGE_CLEARED_EVENT = 'n2:storage-cleared';
 
 function dispatch(type, detail) {

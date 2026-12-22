@@ -216,14 +216,6 @@ export function findTrackBlock(lessonId, content, trackSrc) {
   return { lessonId, block, index, lines: dictationLines(block.transcript || []) };
 }
 
-/** The line a listening mark key (js/mistake-notebook.js) points at, or null. */
-export function lineForMark({ lessonId, track, line, hash }, content) {
-  const found = findTrackBlock(lessonId, content, track);
-  const entry = found?.lines.find((candidate) => candidate.id === line);
-  if (!entry) return null;
-  return { ...entry, label: found.block.track?.label || '', stale: Boolean(hash) && lineHash(entry.text) !== hash };
-}
-
 // --- records ---
 
 export function emptyRecords() {

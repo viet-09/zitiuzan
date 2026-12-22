@@ -14,7 +14,7 @@ import { goalLabel, goalProgress, normalizeReminder, shouldRemind } from './dail
 import { dayKey } from './local-days.js';
 import { onBeforeAccountClear } from './account-storage.js';
 import { diagnosticsStore } from './learning-diagnostics.js';
-import { confusableEvidence, loadConfusablePairs, matchConfusablePair } from './confusable-pairs.js';
+import { countConfusion } from './confusable-pairs.js';
 
 export const GOAL_REACHED_EVENT = 'n2:goal-reached';
 /** Routes where time on the page is study time. */
@@ -42,7 +42,9 @@ function mediaPlaying() {
 /** Credit the time since the last tick, if it was spent studying. */
 function tick() {
   const now = Date.now();
-  const elapsed = lastTick ? (now - lastTick) / 1000 : 0;
+  // Two windows side by side are one learner: what the other one credited is not added again.
+  const credited = Number(activityLog.getMeta('creditedAt')) || 0;
+  const elapsed = lastTick ? (now - (credited <= now ? Math.max(lastTick, credited) : lastTick)) / 1000 : 0;
   const studying = tickVisible && STUDY_ROUTES.includes(tickRoute) && (now - lastInput < IDLE_MS || mediaPlaying());
   lastTick = now;
   tickRoute = currentRoute();
@@ -151,11 +153,7 @@ export function installStudyFeatures() {
       activityLog.recordAnswer({ categoryId: review.categoryId, correct: review.lastResult === 'correct' });
       // v67: aggregate-only local measurement (true retention, repeat errors).
       diagnosticsStore.recordAnswer({ previous: event.detail?.previous || null, review });
-      // v71: a wrong answer that is the other side of a curated pair counts, locally.
-      if (review.lastResult !== 'correct') loadConfusablePairs().then((pairs) => {
-        const hit = matchConfusablePair(pairs, review);
-        if (hit) confusableEvidence.record(hit.pair.id);
-      });
+      if (review.lastResult !== 'correct') countConfusion(review); // v71
     }
   });
   window.addEventListener(ACTIVITY_CHANGED_EVENT, () => { celebrateIfMet(); });

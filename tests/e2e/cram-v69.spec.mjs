@@ -33,6 +33,8 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     await page.goto('/#/mistakes/cram');
     const card = page.locator('.notebook-cram');
     await expect(card).toContainText('không đổi lịch ôn');
+    // Week 1, day 1 exists in every skill: the source says whose it is.
+    await expect(card.locator('option[value="lesson:g1d1"]')).toHaveText(/^Ngữ pháp · Tuần 1 · Ngày 1 · /);
     await card.locator('[data-nb-cram-source]').selectOption('notebook');
     await card.locator('[data-nb-cram-size]').selectOption('5');
     const before = await learningSnapshot(page);

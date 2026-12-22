@@ -145,17 +145,54 @@ test.describe('real mode', () => {
     // The snapshot keeps the high-water mark for the next reload.
     await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
     expect((await snapshot(page)).audioTime).toBeGreaterThanOrEqual(12);
+    // Another page and back: the recording stopped with the page, so the button is there again.
+    await page.evaluate(() => { location.hash = '#/stats'; });
+    await expect(page.locator('.exam-timer-bar')).toHaveCount(0);
+    await page.evaluate(() => { location.hash = '#/exam'; });
+    await expect(page.locator('[data-action="exam-audio-start"]').first()).toHaveText('▶ Nghe tiếp');
+  });
+
+  test('an unfinished sitting survives a look at an old result, and a new exam asks before taking its place', async ({ page }) => {
+    await setUp(page, 'account');
+    await routeExam(page, { history: HISTORY });
+    await seedSitting(page, { phaseDeadline: Date.now() + 40 * 60_000 });
+    // Left in another tab: this one starts at the picker.
+    await page.addInitScript(() => sessionStorage.removeItem('n2_exam_session_live_v1'));
+    await page.goto('/#/exam');
+    await page.locator('.exam-history-item').first().locator('[data-action="exam-open-attempt"]').click();
+    await page.locator('[data-action="exam-exit"]').click();
+    await expect(page.locator('[data-action="exam-discard"]')).toBeVisible();
+    expect((await snapshot(page)).answers).toHaveLength(1);
+
+    const pick = page.locator(`[data-action="pick-exam"][data-sitting="${EXAM_SITTING}"]`);
+    await pick.click();
+    await expect(page.getByRole('alert')).toContainText('Bạn còn một bài làm dở');
+    await expect(pick).toBeFocused();
+    expect((await snapshot(page)).answers).toHaveLength(1);
+    // Leaving the page takes the question back: it is asked again, not left on screen unarmed.
+    await page.evaluate(() => { location.hash = '#/stats'; });
+    await expect(pick).toHaveCount(0);
+    await page.evaluate(() => { location.hash = '#/exam'; });
+    await expect(pick).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await pick.click();
+    await expect(page.getByRole('alert')).toContainText('Bạn còn một bài làm dở');
+    await pick.click();
+    await expect(page.locator('.exam-tracker')).toBeVisible();
+    await expect(page.locator('.quiz-question .quiz-option.selected')).toHaveCount(0);
   });
 
   test('when the language clock runs out the part is handed in by itself', async ({ page }) => {
     await setUp(page, 'account');
     await routeExam(page);
-    // A sitting this tab was taking, with 3 seconds left on 言語知識・読解.
-    await seedSitting(page, { phaseDeadline: Date.now() + 3_000 });
+    // A sitting this tab was taking, with a minute left on 言語知識・読解.
+    await page.clock.install();
+    await seedSitting(page, { phaseDeadline: Date.now() + 60_000 });
     await page.goto('/#/exam');
     await expect(page.locator('.exam-timer-phase')).toContainText('言語知識・読解');
     await expect(page.locator('.quiz-question[data-key="vocab_grammar:問題1:1"] .is-selected')).toHaveCount(1);
-    await expect(page.locator('.exam-timer-phase')).toContainText('聴解', { timeout: 8_000 });
+    await page.clock.runFor(61_000);
+    await expect(page.locator('.exam-timer-phase')).toContainText('聴解');
     await expect(page.locator('[data-action="exam-section-tab"]')).toHaveCount(0);
   });
 });
@@ -327,6 +364,43 @@ test.describe('results', () => {
     await expect(page.locator('.notebook')).toBeVisible();
     await expect(page.locator('.nb-lesson__title', { hasText: `Đề thi thử N2 ${EXAM_SITTING}` })).toBeVisible();
     await expect(page.locator('.nb-lesson', { hasText: `Đề thi thử N2 ${EXAM_SITTING}` }).locator('a[href="#/exam"]')).toBeVisible();
+  });
+
+  test('an AI explanation or an old result that comes late never takes over the exam being taken', async ({ page }) => {
+    await setUp(page, 'account');
+    await routeExam(page, { history: HISTORY });
+    const held = [];
+    const hold = (route) => new Promise((release) => { held.push(release); }).then(() => route.fallback());
+    /** Lets the held answer through, and the page time to act on it. */
+    const arrive = async (url) => {
+      const answer = page.waitForResponse(url);
+      held.shift()();
+      await answer;
+      await page.waitForTimeout(150);
+    };
+    await page.route('**/functions/v1/exam-review-explain', hold);
+    await page.goto('/#/exam');
+    await takeToResults(page, 'real');
+    await page.locator('[data-action="exam-view-detail"]').click();
+    await expect.poll(() => held.length).toBe(1);
+    await page.locator('[data-action="exam-exit"]').click();
+    await startSitting(page, 'practice');
+    await arrive('**/functions/v1/exam-review-explain');
+    await expect(page.locator('.exam-timer-bar')).toBeVisible();
+    await expect(page.locator('.exam-results')).toHaveCount(0);
+
+    await page.reload();
+    await page.evaluate(() => { localStorage.removeItem('n2_exam_session_v1'); sessionStorage.removeItem('n2_exam_session_live_v1'); });
+    await page.goto('about:blank');
+    await page.goto('/#/exam');
+    await expect(page.locator('.exam-history-item').first()).toBeVisible();
+    await page.route('**/rest/v1/exam_attempts**', hold);
+    await page.locator('.exam-history-item').first().locator('[data-action="exam-open-attempt"]').click();
+    await expect.poll(() => held.length).toBe(1);
+    await startSitting(page, 'practice');
+    await arrive('**/rest/v1/exam_attempts**');
+    await expect(page.locator('.exam-timer-bar')).toBeVisible();
+    await expect(page.locator('.exam-results')).toHaveCount(0);
   });
 
   test('the AI explanation keeps the estimate and adds the reasons', async ({ page }) => {
@@ -532,8 +606,15 @@ test.describe('accessibility and layout', () => {
   test('the practice controls work from the keyboard', async ({ page }) => {
     await setUp(page, 'account');
     await routeExam(page);
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route('**/functions/v1/exam-fetch', (route) => held.then(() => route.fallback()));
     await page.goto('/#/exam');
+    // Every repaint replaces the controls (here: the list of exams arrives); the keyboard stays.
     await page.locator('[data-exam-mode][value="real"]').focus();
+    release();
+    await expect(page.locator('[data-action="pick-exam"]').first()).toBeVisible();
+    await expect(page.locator('[data-exam-mode][value="real"]')).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('[data-exam-mode][value="practice"]')).toBeChecked();
     expect(await page.evaluate(() => localStorage.getItem('n2_exam_mode_v1'))).toBe('practice');
@@ -544,10 +625,19 @@ test.describe('accessibility and layout', () => {
     await option.focus();
     await page.keyboard.press('Enter');
     await expect(option).toHaveAttribute('aria-pressed', 'true');
+    await expect(option).toBeFocused();
     const check = page.locator('.quiz-question[data-key="vocab_grammar:問題1:1"] [data-action="exam-check"]');
     await check.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('.quiz-question[data-key="vocab_grammar:問題1:1"] .exam-check-result')).toContainText('Đúng');
+    // Its button is gone: Tab goes on from this question, not from the top of the page.
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.quiz-question[data-key="vocab_grammar:問題1:1"] [data-action="exam-flag"]')).toBeFocused();
+    // Handing in never leaves the keyboard on the next part's hand-in button.
+    await page.locator('footer [data-action="exam-advance"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.exam-timer-phase')).toContainText('聴解');
+    await expect(page.locator('[data-action="exam-advance"]:focus')).toHaveCount(0);
     await page.locator('[data-action="exam-pause"]').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Đã tạm dừng' })).toBeFocused();

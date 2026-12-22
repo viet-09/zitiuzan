@@ -4,7 +4,9 @@
 // they are stored, then synced with the account so the same avatar follows the
 // learner across devices and shows on the leaderboard (see js/sync.js).
 
+import { STORAGE_CLEARED_EVENT, writeDurably } from './account-storage.js';
 import { activateModalDialog } from './modal-dialog.js';
+import { PREVIEW_CHANGED_EVENT } from './preview-mode.js';
 import {
   AVATAR_OUTPUT_SIZE,
   DEFAULT_PROFILE,
@@ -34,23 +36,20 @@ export const PROFILE_UPDATED_EVENT = 'n2:profile-updated';
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 let memoryProfile = { ...DEFAULT_PROFILE };
+// False after a save that did not fit (or storage that cannot be read): this page then goes
+// by memoryProfile, not by the older copy still stored.
 let storageAvailable = true;
 let dialogSequence = 0;
 let activeDialog = null;
 
 function readStoredProfile() {
-  if (typeof localStorage === 'undefined') return { ...memoryProfile };
+  if (typeof localStorage === 'undefined' || !storageAvailable) return { ...memoryProfile };
   try {
-    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (raw == null) return { ...memoryProfile };
-    const normalized = normalizeProfile(JSON.parse(raw));
-    memoryProfile = normalized;
-    storageAvailable = true;
-    return { ...normalized };
+    memoryProfile = normalizeProfile(JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || 'null') || DEFAULT_PROFILE);
   } catch (error) {
     storageAvailable = false;
-    return { ...memoryProfile };
   }
+  return { ...memoryProfile };
 }
 
 export function getProfile() {
@@ -61,45 +60,35 @@ export function getProfileStorageStatus() {
   return { persistent: storageAvailable };
 }
 
-function dispatchProfileUpdated(profile, persisted) {
+function dispatchProfileUpdated(profile, persisted, change = {}) {
   if (typeof window === 'undefined' || typeof CustomEvent !== 'function') return;
   window.dispatchEvent(new CustomEvent(PROFILE_UPDATED_EVENT, {
-    detail: { profile: { ...profile }, persisted },
+    detail: { profile: { ...profile }, persisted, change },
   }));
 }
 
 /**
  * Save a normalized profile. If storage is blocked/full, the profile remains
  * active for this page session and `getProfileStorageStatus().persistent` is false.
+ * `own`: the learner changed it here, so the account is told what changed (js/app.js), and only
+ * that: a new picture must not take along a name that is old by now. Not when it came from the
+ * account.
  */
-export function saveProfile(value) {
+export function saveProfile(value, { own = true } = {}) {
+  const before = getProfile();
   const profile = normalizeProfile(value);
   memoryProfile = profile;
-  let persisted = false;
-
-  if (typeof localStorage !== 'undefined') {
-    try {
-      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-      persisted = true;
-      storageAvailable = true;
-    } catch (error) {
-      storageAvailable = false;
-    }
-  } else {
-    storageAvailable = false;
-  }
-
-  dispatchProfileUpdated(profile, persisted);
-  return { ...profile };
-}
-
-export function hasSeenProfilePrompt() {
-  if (typeof localStorage === 'undefined') return false;
+  storageAvailable = false;
   try {
-    return localStorage.getItem(PROFILE_PROMPT_KEY) === '1';
-  } catch (error) {
-    return false;
-  }
+    storageAvailable = writeDurably(globalThis.localStorage, PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  } catch { /* storage blocked */ }
+
+  const isNewPicture = profile.avatarType !== before.avatarType || profile.avatarData !== before.avatarData;
+  dispatchProfileUpdated(profile, storageAvailable, own ? {
+    ...(profile.name !== before.name && { displayName: profile.name }),
+    ...(isNewPicture && { avatarType: profile.avatarType, avatarData: profile.avatarData }),
+  } : {});
+  return { ...profile };
 }
 
 export function markProfilePromptSeen() {
@@ -400,15 +389,12 @@ export function openProfileDialog(options = {}) {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (event) => {
-    if (event.key !== PROFILE_STORAGE_KEY) return;
-    if (event.newValue == null) {
-      memoryProfile = { ...DEFAULT_PROFILE };
-      storageAvailable = true;
-      dispatchProfileUpdated(memoryProfile, true);
-      return;
-    }
-    const profile = getProfile();
-    dispatchProfileUpdated(profile, storageAvailable);
-  });
+  const readAgain = () => {
+    storageAvailable = true;
+    dispatchProfileUpdated(getProfile(), storageAvailable);
+  };
+  window.addEventListener('storage', (event) => { if (event.key === PROFILE_STORAGE_KEY) readAgain(); });
+  // Signed out, or a visitor's preview: the last learner's name and picture leave the page.
+  window.addEventListener(STORAGE_CLEARED_EVENT, readAgain);
+  window.addEventListener(PREVIEW_CHANGED_EVENT, readAgain);
 }

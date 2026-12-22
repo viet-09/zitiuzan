@@ -20,9 +20,6 @@ import { TEXT_MODEL_CHAIN } from '../supabase/functions/_shared/gemini-models.js
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BOOK_DIR = join(ROOT, 'data', 'book');
-const SCRATCH = process.env.SCRATCH || 'C:/Users/UYTIN/AppData/Local/Temp/claude';
-const LOG_DIR = join(SCRATCH, 'c--Users-UYTIN-Downloads----N2-web',
-  '3b4f180c-381b-4764-8b3b-b715c5413dfd', 'scratchpad');
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.GEMINI_KEY;
 if (!GEMINI_API_KEY) {

@@ -94,6 +94,13 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
       await page.keyboard.press('Escape');
       await expect(sheet).toHaveCount(0);
       await expect(trigger).toBeFocused();
+      // Back leaves the page the sheet was opened on: the sheet goes with it.
+      await trigger.click();
+      await page.goBack();
+      await expect(page).not.toHaveURL(/k1d1/);
+      await expect(sheet).toHaveCount(0);
+      await expect(page.locator('body')).not.toHaveClass(/modal-open/);
+      await page.goForward();
       // A word's lesson link opens that lesson on the word.
       await trigger.click();
       await sheet.locator('.kd-word', { hasText: '開放厳禁' }).locator('.kd-word__lesson').click();

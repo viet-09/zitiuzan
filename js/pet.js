@@ -4,7 +4,7 @@
 
 import { getSettings, setSettings } from './store.js';
 import { buildNextBestAction, isRetentionEvidence } from './learning-engine.js';
-import { renderPetArt } from './pet-art.js?v=76';
+import { renderPetArt } from './pet-art.js?v=77';
 import { renderFurigana } from './furigana.js';
 import { escapeHtml } from './html.js';
 
@@ -348,6 +348,9 @@ export function mountPet(target, options = {}) {
     const loadToken = ++companionLoadToken;
     petCompanionController?.destroy();
     petCompanionController = null;
+    preferences = getPetPreferences();
+    // The control the learner is on is drawn again with the rest: focus stays on it.
+    const held = ['data-pet-direct-interaction', 'data-pet-quest-toggle', 'data-pet-quest'].find((name) => document.activeElement?.hasAttribute(name));
     const tier = getPetTier(streak);
     const type = lookup(PET_TYPES, preferences.petType);
     mount.innerHTML = `
@@ -374,9 +377,10 @@ export function mountPet(target, options = {}) {
           </button>
         </div>
       </aside>`;
+    if (held) mount.querySelector(`[${held}]`)?.focus({ preventScroll: true });
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
-    afterFirstScreen().then(() => import('./pet-companion.js?v=76')).then(({ mountPetCompanion }) => {
+    afterFirstScreen().then(() => import('./pet-companion.js?v=77')).then(({ mountPetCompanion }) => {
       if (destroyed || loadToken !== companionLoadToken || !companionHost?.isConnected) return;
       petCompanionController = mountPetCompanion(companionHost, {
         mount,
@@ -478,7 +482,6 @@ export function mountPet(target, options = {}) {
         reactionTimer = null;
       }, kind === 'complete' || kind === 'tier-up' ? 1500 : 1000);
     }
-    if (typeof options.onReact === 'function') options.onReact(kind);
   }
 
   function onClick(event) {
@@ -497,11 +500,6 @@ export function mountPet(target, options = {}) {
         ? 'pat'
         : x >= 0.5 ? 'tease' : 'highfive';
       react(kind);
-      return;
-    }
-    const interaction = event.target.closest('[data-pet-interaction]');
-    if (interaction?.dataset.petInteraction) {
-      react(interaction.dataset.petInteraction);
       return;
     }
     const quest = event.target.closest('[data-pet-quest]');
@@ -528,11 +526,6 @@ export function mountPet(target, options = {}) {
     setPanelOpen(false, { restoreFocus: true });
   }
 
-  function onPreferencesUpdated(event) {
-    preferences = getPetPreferences(event.detail);
-    render();
-  }
-
   function onContextUpdated(event) {
     coach = buildPetCoachState(event.detail || {});
     render();
@@ -556,7 +549,7 @@ export function mountPet(target, options = {}) {
   mount.addEventListener('click', onClick);
   document.addEventListener('click', onDocumentClick);
   document.addEventListener('keydown', onKeyDown);
-  window.addEventListener(PET_UPDATED_EVENT, onPreferencesUpdated);
+  window.addEventListener(PET_UPDATED_EVENT, render);
   window.addEventListener(PET_COMPLETION_EVENT, onLessonCompleted);
   window.addEventListener(PET_CONTEXT_EVENT, onContextUpdated);
   render();
@@ -566,11 +559,6 @@ export function mountPet(target, options = {}) {
     react,
     update(next = {}) {
       if (Object.prototype.hasOwnProperty.call(next, 'streak')) streak = safeStreak(next.streak);
-      if (next.petType) {
-        preferences = { ...preferences, petType: lookup(PET_TYPES, next.petType).id };
-      }
-      if (next.petSkin) preferences = { ...preferences, petSkin: lookupSkin(preferences.petType, next.petSkin).id };
-      if (next.coach) coach = buildPetCoachState(next.coach);
       render();
     },
     destroy() {
@@ -583,7 +571,7 @@ export function mountPet(target, options = {}) {
       mount.removeEventListener('click', onClick);
       document.removeEventListener('click', onDocumentClick);
       document.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener(PET_UPDATED_EVENT, onPreferencesUpdated);
+      window.removeEventListener(PET_UPDATED_EVENT, render);
       window.removeEventListener(PET_COMPLETION_EVENT, onLessonCompleted);
       window.removeEventListener(PET_CONTEXT_EVENT, onContextUpdated);
       mount.remove();

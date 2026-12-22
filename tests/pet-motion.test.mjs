@@ -8,7 +8,6 @@ import {
   PET_SKIN_FRAMES,
   PET_SKIN_MOTION_CLIPS,
   getClipDuration,
-  getClipFrame,
   getClipStep,
   getClipOffsets,
   getPetFramePosition,
@@ -84,9 +83,9 @@ test('looping clips repeat while one-shot clips hold their closing pose', () => 
   }
 
   const idleDuration = getClipDuration('idle');
-  assert.equal(getClipFrame('idle', 0), getClipFrame('idle', idleDuration));
+  assert.equal(getClipStep('idle', 0).frame, getClipStep('idle', idleDuration).frame);
   const lastWakeFrame = PET_MOTION_CLIPS.wake.steps.at(-1).frame;
-  assert.equal(getClipFrame('wake', getClipDuration('wake') + 9000), lastWakeFrame);
+  assert.equal(getClipStep('wake', getClipDuration('wake') + 9000).frame, lastWakeFrame);
 });
 
 test('premium skins reserve whole rows for travel, signature emote and recall', () => {

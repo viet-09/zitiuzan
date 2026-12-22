@@ -164,6 +164,7 @@ export function applySeconds(log, { seconds = 0, now = new Date() } = {}) {
   const key = dayKey(now);
   const day = log.days[key] = normalizeDay(log.days[key]);
   day.s = Math.round((day.s + value) * 10) / 10;
+  log.meta.creditedAt = new Date(now).getTime();
   return log;
 }
 

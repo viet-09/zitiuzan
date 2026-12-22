@@ -4,10 +4,10 @@
 //
 // POST /functions/v1/lesson-review-quiz
 // Body: { lesson_id: "g1d1", content: {...}, existing_prompts: ["…"], refresh?: true }
-// `content` and `existing_prompts` are only used as a fallback, and a set
-// generated from them is returned to the caller without being stored — see
-// fetchLessonCorpus. A published set is shaped by the server's copy of the
-// book alone.
+// `content` and `existing_prompts` are only used when the server cannot read
+// the book itself (_shared/book-source.js), and a set generated from them is
+// returned to the caller without being stored. A published set is shaped by the
+// server's copy of the book alone.
 // Response: { lessonId, questions: [{prompt, options, answerIndex, note}], cached,
 //             refreshAvailable?: false }
 //
@@ -39,6 +39,7 @@ import {
 } from '../_shared/lesson-review-rules.js';
 import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
 import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
+import { loadLesson } from '../_shared/book-source.js';
 import { readJsonBody } from '../_shared/proxy-request.js';
 import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
 
@@ -54,42 +55,11 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '
 const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? '';
 const AI_GLOBAL_DAILY_CALLS = configuredGlobalDailyCap();
 const REFRESH_COOLDOWN_SECONDS = refreshCooldownSeconds(Deno.env.get('LESSON_REVIEW_REFRESH_COOLDOWN_MINUTES'));
+/** After a refresh that failed. Not zero: one that goes on failing takes every key's calls each time. */
+const REFRESH_RETRY_SECONDS = 15 * 60;
 
 const COOLDOWN_MS = 20_000;
 const lastCallByUser = new Map<string, number>();
-
-// Where the deployed book content lives, so the corpus the model studies from
-// can come from the server instead of the request. Left unset in most
-// environments: the function then still generates for the caller, it just
-// refuses to publish the result to the table every learner reads.
-const CORPUS_BASE_URL = (Deno.env.get('LESSON_CORPUS_BASE_URL') ?? '').replace(/\/$/, '');
-
-/**
- * The lesson corpus, fetched from the deployed book data. A request body must
- * never be able to choose what the model studies from: the result is written
- * to a table every learner reads, so a crafted corpus would seed the shared
- * practice set with whatever answers its author wanted.
- */
-async function fetchLessonCorpus(lessonId: string): Promise<{ corpus: string; prompts: string[] } | null> {
-  if (!CORPUS_BASE_URL) return null;
-  try {
-    const res = await fetch(`${CORPUS_BASE_URL}/data/book/manifest.json`, { signal: AbortSignal.timeout(8_000) });
-    if (!res.ok) return null;
-    const manifest = await res.json();
-    const categories = (manifest?.categories ?? {}) as Record<string, { lessonIds?: unknown }>;
-    const entry = Object.entries(categories).find(([, value]) => (
-      Array.isArray(value?.lessonIds) && value.lessonIds.includes(lessonId)
-    ));
-    if (!entry) return null;
-    const bookRes = await fetch(`${CORPUS_BASE_URL}/data/book/${encodeURIComponent(entry[1].file ?? `${entry[0]}.json`)}`, { signal: AbortSignal.timeout(8_000) });
-    if (!bookRes.ok) return null;
-    const book = await bookRes.json();
-    const lesson = book?.[lessonId];
-    return lesson ? { corpus: JSON.stringify(lesson), prompts: bookPrompts(lesson) } : null;
-  } catch {
-    return null;
-  }
-}
 
 function buildPrompt(content: string, existing: string[], want: number): string {
   return [
@@ -192,13 +162,14 @@ Deno.serve(async (req) => {
   }
   lastCallByUser.set(user.id, Date.now());
 
-  // Trusted corpus first. Without one the generator still runs for the caller
-  // who asked, but its output is not published to the shared table — see the
-  // `publish` flag where the row is written.
-  const server = await fetchLessonCorpus(lessonId);
-  const publish = server !== null;
-  const content = server?.corpus
-    ?? (typeof raw.content === 'string' ? raw.content : JSON.stringify(raw.content ?? ''));
+  // The server's own copy of the book first. A request body must never choose what
+  // the model studies from when the result goes to the table every learner reads: a
+  // crafted lesson would seed the shared set with its author's answers. When the book
+  // cannot be read, the generator still runs for the caller who asked, unpublished.
+  const lesson = (await loadLesson(lessonId))?.lesson;
+  const publish = Boolean(lesson);
+  const content = lesson ? JSON.stringify(lesson)
+    : typeof raw.content === 'string' ? raw.content : JSON.stringify(raw.content ?? '');
   if (content.trim().length < 40) return jsonResponse({ error: 'Lesson content is empty' }, 400);
 
   // Replacing a set every learner already has is limited per lesson, across
@@ -239,7 +210,7 @@ Deno.serve(async (req) => {
     .filter(Boolean);
   const { fromBook, existing } = promptsForGeneration({
     publish,
-    serverPrompts: server?.prompts ?? [],
+    serverPrompts: bookPrompts(lesson),
     clientPrompts: raw.existing_prompts,
     previousPrompts,
   });
@@ -284,6 +255,11 @@ Deno.serve(async (req) => {
 
   if (!attempt.ok) {
     console.error('lesson-review-quiz generation failed:', attempt.status, attempt.errorText);
+    // Nothing was replaced, so the lesson does not wait out the whole cooldown.
+    if (replacesShared) {
+      const claimedAt = Date.now() - Math.max(0, REFRESH_COOLDOWN_SECONDS - REFRESH_RETRY_SECONDS) * 1000;
+      await service.from('lesson_review_refresh').update({ claimed_at: new Date(claimedAt).toISOString() }).eq('lesson_id', lessonId);
+    }
     return jsonResponse({ error: 'Chưa tạo được phần ôn lại, thử lại sau.' }, 502);
   }
 

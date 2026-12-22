@@ -3,6 +3,7 @@
 // nothing here retunes FSRS or readiness: it reports denominators, Wilson
 // intervals and exactly what data is still missing. Spec: docs/V72_SPEC.md.
 import { summarizeDiagnostics } from './learning-diagnostics.js';
+import { dayKey, diffDays } from './local-days.js';
 
 export const CALIBRATION_GATE = Object.freeze({
   retentionReviews: 300, longIntervalReviews: 60, measuredDays: 45, cleanRealMocks: 3,
@@ -35,7 +36,7 @@ export function calibrationReport({ diagnostics, examHistory = [], now = new Dat
   const buckets = s.retention.buckets.map((b) => ({ ...b, ci: b.n >= MIN_BUCKET_CI ? wilsonInterval(b.correct, b.n) : null }));
   const long = buckets.filter((b) => b.id === '15-30' || b.id === '31+');
   const longInterval = { n: long.reduce((t, b) => t + b.n, 0), correct: long.reduce((t, b) => t + b.correct, 0) };
-  const days = Math.max(0, Math.floor((now - Date.parse(`${s.sinceDay}T00:00:00Z`)) / 86_400_000) || 0);
+  const days = Math.max(0, diffDays(s.sinceDay, dayKey(now)) || 0);
   const have = {
     retentionReviews: s.retention.n, longIntervalReviews: longInterval.n,
     measuredDays: days, cleanRealMocks: cleanRealMocks(examHistory, now),

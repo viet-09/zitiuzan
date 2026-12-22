@@ -62,7 +62,7 @@ const withoutLabel = (value) =>
     .trim()
     .replace(/^[①-⑳]\s*/, '')
     .replace(/^[a-dA-D][.．、)]\s*/, '')
-    .replace(/^\d{1,2}(?:[.．、)]\s*|\s+)/, '');
+    .replace(/^[\d０-９]{1,2}(?:[.．、)]\s*|\s+)/, '');
 
 /* ---------- what the correct answer is, and where it sits ---------- */
 
@@ -209,7 +209,9 @@ function questionShape(question) {
       .map((match) => match[1])
       .filter((part) => normalize(part).length >= 2);
     const parts = quoted.length ? quoted : normalize(prompt).length <= 12 ? [prompt] : [];
-    if (parts.length) stages.push(parts.flatMap((part) => focusOf('', part)));
+    // 材料をよく混ぜます。 asks for まぜます: 材料 is in it, but does not read like the answer.
+    const reads = !quoted.length && /[。、？！]/.test(prompt) ? normalize(cores[0]) : '';
+    if (parts.length) stages.push(parts.flatMap((part) => focusOf('', part)).map((focus) => ({ ...focus, reads })));
   }
   return {
     cores,
@@ -302,7 +304,12 @@ const ICHIDAN = [
  */
 function surfacesOf(variant) {
   const out = new Set();
-  const add = (stem, endings) => endings.forEach((ending) => out.add(stem + ending));
+  const add = (stem, endings) =>
+    endings.forEach((ending) => {
+      out.add(stem + ending);
+      // 刺されて is 刺す as much as 刺された is, and not the 刺さる printed beside it.
+      if (/.れる$/.test(ending)) out.add(`${stem}${ending.slice(0, -1)}て`);
+    });
   if (variant.endsWith('する') && variant.length > 2) {
     const stem = variant.slice(0, -2);
     out.add(stem);
@@ -610,9 +617,13 @@ function merged(items) {
 
 /* ---------- matching ---------- */
 
+/** Is a kana form at `at` the answer's own beginning (or right after its お/ご)? きゅう inside とっきゅう is not 旧. */
+const opensAnswer = (answer, at) => at <= 0 || (at === 1 && /^[おご]/.test(answer));
+
 function bestMatch(entry, focuses, { grammar = false } = {}) {
   let best = null;
   for (const focus of focuses) {
+    if (focus.reads && !entry.exact.some(({ text: form }) => KANA.test(form) && focus.reads.startsWith(form))) continue;
     const span = focus.text.slice(focus.start, focus.end);
     for (const [forms, tier] of [
       [entry.exact, 'exact'],
@@ -633,6 +644,7 @@ function bestMatch(entry, focuses, { grammar = false } = {}) {
             if (KANJI.test(form[0]) && /[ぁ-ん]/.test(form) && KANJI.test(focus.text[at - 1] || '')) continue;
             // いけれ across 悪い|けれど is two words, not いける.
             if (KANA.test(form) && end > focus.end && at > focus.start) continue;
+            if (KANA.test(form) && !opensAnswer(span, at - focus.start)) continue;
           }
           const score =
             form.length * 10 -
@@ -682,7 +694,8 @@ function weakCandidates(items, shape) {
           (KANJI.test(core) ||
             core.length >= 4 ||
             (core.length === 3 && (form.startsWith(core) || form.endsWith(core))));
-        const around = core.includes(form) && (form.length >= 3 || KANJI.test(form));
+        const around = KANA.test(form) ? form.length >= 3 && core.includes(form) && opensAnswer(core, core.indexOf(form))
+          : core.includes(form) && (form.length >= 3 || KANJI.test(form));
         if (inside || around) closest = Math.min(closest, Math.abs(form.length - core.length));
       }
     }

@@ -49,6 +49,9 @@ export function trimHistory(history, max = MAX_HISTORY_TURNS) {
 export const RATE_LIMIT_MESSAGE = 'Bạn đang gửi yêu cầu quá nhanh. Hãy chờ một chút rồi thử lại.';
 /** Shown when every model the proxy tried failed (502). */
 export const UPSTREAM_FAILED_MESSAGE = 'Trợ lý AI tạm thời chưa trả lời được. Vui lòng thử lại.';
+/** Shown when the server failed in words meant for developers. */
+const SERVER_ERROR_MESSAGE = 'Máy chủ gặp lỗi. Vui lòng thử lại sau ít phút.';
+const OFFLINE_MESSAGE = 'Không kết nối được tới máy chủ. Kiểm tra mạng rồi thử lại.';
 /** Shown for a 503 that carries no message of the server's own. */
 export const UNAVAILABLE_MESSAGE = 'Máy chủ AI đang tạm bận. Vui lòng thử lại sau ít phút.';
 
@@ -88,14 +91,14 @@ export async function extractFunctionError(error) {
   const serverMessage = typeof body?.error === 'string' && body.error ? body.error : '';
   // The budget refusals (reason user/global/unavailable) always come with a
   // Vietnamese message meant for the learner, and so does the proxy's 429 when
-  // every Gemini key is out of quota. Other 429/503s (the per-isolate burst
-  // brake, an upstream outage) speak English or nothing.
+  // every Gemini key is out of quota. What speaks English or says nothing (the
+  // per-isolate burst brake, an outage, no connection) is said here instead.
   const forLearner = /[^\x00-\x7f]/.test(serverMessage);
-  let message = serverMessage;
-  if (!reason && status === 429 && !forLearner) message = RATE_LIMIT_MESSAGE;
-  else if (!reason && status === 503 && !forLearner) message = UNAVAILABLE_MESSAGE;
-  else if (!reason && status === 502 && (!message || /^Gemini request failed$/i.test(message))) message = UPSTREAM_FAILED_MESSAGE;
-  if (!message) message = (error && error.message) || 'Gemini request failed';
+  const message = forLearner ? serverMessage
+    : status === 429 ? RATE_LIMIT_MESSAGE
+      : status === 503 ? UNAVAILABLE_MESSAGE
+        : status === 502 ? UPSTREAM_FAILED_MESSAGE
+          : status ? SERVER_ERROR_MESSAGE : OFFLINE_MESSAGE;
   return new GeminiProxyError(message, { status, reason, body: body && typeof body === 'object' ? body : null });
 }
 

@@ -7,6 +7,8 @@
 // exam-check and exam-review-explain, and Node imports the same file from
 // tests/exam-rules.test.mjs, so the tests pin what the server actually runs.
 
+import { attemptEstimate } from './exam-score.js';
+
 /** What exam-review records as the learner's answer to a question left blank. */
 export const UNANSWERED_LABEL = '(không trả lời)';
 
@@ -101,6 +103,25 @@ export function forClient(detailedReview) {
     if (entry.is_correct) return { ...entry, correct_answer: '' };
     return { ...entry, correct_answer: '', explanation: '', remediation_rule: '' };
   });
+}
+
+/** A stored attempt (a whole exam_attempts row) as exam-review and exam-review-explain answer it. */
+export function attemptForClient(row) {
+  return {
+    session_id: row.id,
+    timestamp: row.created_at,
+    jlpt_level: row.jlpt_level,
+    source_file: row.source_file,
+    score: row.score,
+    weakness_tags: row.weakness_tags ?? [],
+    detailed_review: forClient(row.detailed_review),
+    retest_generated: row.retest_generated,
+    retest_questions: row.retest_questions,
+    // v57 columns: a row from before them gets the estimate its score gives.
+    estimate: attemptEstimate(row),
+    mode: row.mode === 'practice' ? 'practice' : 'real',
+    section_ms: row.section_ms && typeof row.section_ms === 'object' ? row.section_ms : {},
+  };
 }
 
 const clip = (value, max) => String(value ?? '').slice(0, max);

@@ -41,6 +41,11 @@ let stickyIndex = 0;
 // NOT in this set — the caller should surface it immediately instead of
 // burning through the whole pool for no reason.
 const RETRYABLE_STATUSES = new Set([401, 403, 429, 500, 502, 503, 504]);
+/**
+ * Google answers 400, not 401, to a key that is wrong, revoked or expired. Matched where its
+ * message begins: a learner's text quoted further on (its quotes arrive escaped) benches no key.
+ */
+const BAD_KEY = /"message":\s*"API key (?:not valid|expired)/;
 
 export type GeminiTry<T> =
   | { ok: true; value: T }
@@ -92,7 +97,7 @@ export async function withGeminiKeyFailover<T>(
     // ride along with it. Keys go in the x-goog-api-key header, never the URL,
     // but an error body or exception string is still scrubbed here so no
     // caller has to remember to.
-    if (!result.ok) result = { ...result, errorText: redactSecrets(result.errorText, KEY_POOL).slice(0, 300) };
+    if (!result.ok) result = { ...result, status: result.status === 400 && BAD_KEY.test(result.errorText) ? 401 : result.status, errorText: redactSecrets(result.errorText, KEY_POOL).slice(0, 300) };
     if (result.ok) {
       cooldowns.clear(scope, key);
       stickyIndex = idx;
@@ -107,7 +112,9 @@ export async function withGeminiKeyFailover<T>(
   return last;
 }
 
-const MODEL_RETRY = new Set(MODEL_FALLBACK_STATUSES);
+// A refused key ends the walk only when every key is refused on every model: the pool's
+// other keys may just be out of quota (or benched) for this one.
+const MODEL_RETRY = new Set([...MODEL_FALLBACK_STATUSES, 401, 403]);
 
 /**
  * Walk the model chain, and inside each model the whole key pool.

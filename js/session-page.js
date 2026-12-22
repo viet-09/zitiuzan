@@ -2,7 +2,7 @@
 // plus the bar a lesson shows while it is a step of today's session.
 import { getBookContent, getLessons, getProgressMap, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=76';
+import { ensureLessonContent } from './book-content.js?v=77';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { addResult, buildStudySession, dueLeftToday, dueTomorrow, sessionStore, withOptionalSteps } from './study-session.js';
@@ -281,6 +281,11 @@ export function renderStudySession(root) {
     });
   };
 
+  /** Answered in #/review or another tab since this session began: not asked again. */
+  const answeredElsewhere = (item, session) => Boolean(item?.reviewKey) && selected < 0
+    && Date.parse(learningState.getStoredReviews().find((review) => review.key === item.reviewKey)?.lastReviewedAt) >= Date.parse(session.startedAt);
+  const positionOf = (session) => (session ? `${session.stepIndex}:${session.itemIndex}` : '');
+
   const paint = () => {
     const session = sessionStore.active();
     if (!session) {
@@ -298,6 +303,10 @@ export function renderStudySession(root) {
       <progress class="review-session__progress" max="${session.steps.length}" value="${session.stepIndex}" aria-label="Tiến độ phiên học"></progress>`;
     let body = '';
     const item = step.items?.[session.itemIndex];
+    if (answeredElsewhere(item, session)) {
+      advance(session);
+      return;
+    }
     if (step.kind === 'questions' && item.isForm) {
       body = formMarkup(item, selected, { label: step.title, position: `${session.itemIndex + 1}/${step.items.length}`, loadFailed: failedKey === item.reviewKey });
       if (selected < 0 && failedKey !== item.reviewKey && !getBookContent(item.lessonId)) loadForm(item);
@@ -324,7 +333,7 @@ export function renderStudySession(root) {
     } else {
       body = summaryMarkup(session);
     }
-    root.innerHTML = `<section class="review-session study-session">${head}${body}${step.kind === 'summary' ? '' : stepList(session.steps, session.stepIndex)}</section>`;
+    root.innerHTML = `<section class="review-session study-session" data-pos="${positionOf(session)}">${head}${body}${step.kind === 'summary' ? '' : stepList(session.steps, session.stepIndex)}</section>`;
     hydrateLessonAudio(root);
     dictation?.destroy();
     dictation = null;
@@ -427,6 +436,13 @@ export function renderStudySession(root) {
     if (target.closest('[data-session-start]')) {
       sessionStore.start(todaysPlan());
       selected = -1;
+      revealed = false;
+      return paint();
+    }
+    // Another tab took the session on, or its day ended: show where it is now, grade nothing.
+    if ((root.firstElementChild?.dataset.pos || '') !== positionOf(session)) {
+      if (!target.closest('button')) return undefined;
+      selected = session?.selected ?? -1;
       revealed = false;
       return paint();
     }

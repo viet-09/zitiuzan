@@ -10,7 +10,7 @@ import { restartOnboarding } from './onboarding.js';
 import { getSettings, setSettings } from './store.js';
 import { BACKLOG_DAY_OPTIONS, NEW_LESSON_OPTIONS, RETENTION_OPTIONS, REVIEW_CAP_OPTIONS, normalizeScheduler } from './review-load.js';
 import { announceStudyStateChange } from './account-storage.js';
-import { STUDY_SYNC_STATUS_EVENT, getStudySyncStatus, syncStatusText } from './study-state-sync.js';
+import { STUDY_SYNC_STATUS_EVENT, getStudySyncStatus, redrawIfIdle, syncStatusText } from './study-state-sync.js';
 import { queuedSyncCount, syncNow } from './sync.js';
 import { SPEAK_LABEL_NOTE, getSpeech } from './speech.js';
 
@@ -197,11 +197,12 @@ function saveSchedulerField(field, control) {
 
 export function closeAppSettings({ restoreFocus = true } = {}) {
   if (!active) return;
-  const { overlay, dialog, stopSync } = active;
+  const { overlay, dialog, stopSync, planChanged } = active;
   active = null;
   stopSync?.();
   dialog.release({ restoreFocus });
   overlay.remove();
+  if (planChanged) void redrawIfIdle(); // today's plan on the page under it follows
 }
 
 /** Open "Cài đặt". Returns the overlay element. */
@@ -267,6 +268,7 @@ export function openAppSettings() {
     const schedulerField = event.target.dataset?.schedulerField;
     if (schedulerField) {
       const { next, message } = saveSchedulerField(schedulerField, event.target);
+      active.planChanged = true;
       overlay.querySelector('[data-scheduler-field="retention"]').disabled = !next.fsrs;
       overlay.querySelector('[data-scheduler-field="backlogDays"]').disabled = !next.spreadBacklog;
       live.textContent = message;

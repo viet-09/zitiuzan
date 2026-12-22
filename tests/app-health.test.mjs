@@ -146,6 +146,10 @@ test('an update waits while an exam is on screen and is offered when it ends', (
   assert.equal(controller.evaluate(), 'idle');
   assert.equal(controller.offer({ postMessage() {} }), 'shown', 'the next version is offered again');
   assert.equal(health.createUpdateController().accept(), false, 'nothing to activate without a waiting worker');
+  const taken = { state: 'installed', postMessage() {} };
+  controller.offer(taken);
+  taken.state = 'activated';
+  assert.equal(controller.accept(), false, 'another tab activated it: the click reloads instead of waiting for nothing');
 });
 
 test('an exam sitting counts as active from its timer or a live snapshot on the exam route', () => {

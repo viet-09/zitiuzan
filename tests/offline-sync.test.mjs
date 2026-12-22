@@ -21,6 +21,7 @@ setOnline(true);
 const supabase = await import('../js/supabase.js');
 const sync = await import('../js/sync.js');
 const { LEGACY_MIGRATION_MARKER } = await import('../js/account-storage.js');
+const { getProfile, saveProfile } = await import('../js/profile.js');
 
 const queue = () => JSON.parse(storage.getItem('n2_completion_queue_v1') || '[]');
 const progress = () => JSON.parse(storage.getItem('n2_progress_v2') || '{}');
@@ -53,6 +54,7 @@ function reset() {
   setOnline(true);
   storage.removeItem('n2_completion_queue_v1');
   storage.removeItem('n2_review_sync_queue_v1');
+  storage.removeItem('n2_profile_queue_v1');
   storage.removeItem('n2_progress_v2');
   storage.setItem('n2_storage_owner_v1', USER.id);
 }
@@ -276,7 +278,9 @@ test('sign-out gives the queues a bounded chance to drain and reports what is le
   reset();
   sync.queueCompletionMutation({ lessonId: 'k1d1', categoryId: 'kanji', done: true }, USER);
   sync.queueReviewMutation({ key: 'k1d1:q0', lessonId: 'k1d1' }, USER.id);
-  server.rpc.set_lesson_completion = () => new Promise(() => {}); // a hung connection
+  // A hung connection.
+  server.rpc.set_lesson_completion = () => new Promise(() => {});
+  server.tables.learning_reviews = () => new Promise(() => {});
   const started = Date.now();
   assert.equal(await sync.flushBeforeSignOut(USER.id, { timeoutMs: 50 }), 2);
   assert.ok(Date.now() - started < 2000);
@@ -413,6 +417,116 @@ test('a profile push never sends an avatar type without matching bytes, nor a na
     { display_name: 'Lan' },
   ]);
   delete server.tables.user_profiles;
+});
+
+// --- the learner's own profile changes wait for the account like lessons and answers do ---
+
+/** user_profiles as one row, with every PATCH recorded; `refuse` answers the PATCHes instead. */
+function profileServer(row, { refuse = null } = {}) {
+  const state = { row: { display_name: 'Lan', avatar_type: 'preset', avatar_data: 'fox', streak: 0, last_study_date: null, furigana: true, exam_target_date: null, ...row }, patches: [], refuse };
+  server.tables.user_profiles = (call, json) => {
+    if (call.method !== 'PATCH') return json(state.row);
+    state.patches.push(call.body);
+    if (state.refuse) return json(state.refuse, 400);
+    Object.assign(state.row, call.body);
+    return json([]);
+  };
+  return state;
+}
+const settingsNow = () => JSON.parse(storage.getItem('n2_settings_v2') || '{}');
+
+test('a name and an exam date changed offline survive a pull and reach the account on reconnect', async () => {
+  reset();
+  const remote = profileServer({ exam_target_date: '2027-07-04' });
+  setOnline(false);
+  saveProfile({ name: 'Minh', avatarType: 'preset', avatarData: 'rabbit' });
+  await sync.syncProfile(USER.id, { displayName: 'Minh', avatarType: 'preset', avatarData: 'rabbit' });
+  await sync.syncProfile(USER.id, { examTargetDate: '2027-12-05' });
+  assert.equal(sync.queuedSyncCount(USER.id), 1, 'a sign-out now would lose it, so it is counted');
+  // Reading works again before the change has gone out: the account's older row changes nothing here.
+  setOnline(true);
+  await sync.pullFromCloud(USER.id);
+  assert.equal(getProfile().name, 'Minh');
+  assert.equal(getProfile().avatarData, 'rabbit');
+  assert.equal(settingsNow().examTargetDate, '2027-12-05');
+  assert.deepEqual(remote.patches, []);
+  await sync.flushQueues(USER.id);
+  assert.deepEqual(remote.patches, [{ display_name: 'Minh', avatar_type: 'preset', avatar_data: 'rabbit', exam_target_date: '2027-12-05' }]);
+  assert.equal(sync.queuedSyncCount(USER.id), 0);
+  await sync.flushQueues(USER.id);
+  assert.equal(remote.patches.length, 1, 'sent once');
+  delete server.tables.user_profiles;
+});
+
+test('a profile change the row can never hold is not sent again; any other failure is', async () => {
+  reset();
+  const remote = profileServer({}, { refuse: { code: 'PGRST301', message: 'JWT expired' } });
+  await sync.syncProfile(USER.id, { displayName: 'Minh' });
+  assert.equal(sync.queuedSyncCount(USER.id), 1);
+  remote.refuse = { code: '23514', message: 'violates check constraint' };
+  await sync.flushQueues(USER.id);
+  assert.equal(remote.patches.length, 2);
+  assert.equal(sync.queuedSyncCount(USER.id), 0);
+  delete server.tables.user_profiles;
+});
+
+test('an exam date cleared on another device is cleared here; a pull never tells the account its own name', async () => {
+  reset();
+  profileServer({ exam_target_date: '2027-07-04' });
+  await sync.pullFromCloud(USER.id);
+  assert.equal(settingsNow().examTargetDate, '2027-07-04');
+  profileServer({ display_name: 'Lan Anh' });
+  const events = [];
+  globalThis.window = { dispatchEvent: (event) => events.push(event) };
+  try {
+    await sync.pullFromCloud(USER.id);
+    saveProfile({ ...getProfile(), name: 'Mai' });
+  } finally {
+    delete globalThis.window;
+  }
+  assert.equal(settingsNow().examTargetDate, '');
+  // A date the account never had (restored from a backup file) is not taken for a cleared one.
+  storage.setItem('n2_settings_v2', JSON.stringify({ ...settingsNow(), examTargetDate: '2027-12-05' }));
+  await sync.pullFromCloud(USER.id);
+  assert.equal(settingsNow().examTargetDate, '2027-12-05');
+  // js/app.js sends the account only the learner's own saves: echoing a pulled row back could
+  // undo a name another device has changed since.
+  assert.deepEqual(events.filter((event) => event.type === 'n2:profile-updated').map(({ detail }) => [detail.profile.name, detail.change]), [['Lan Anh', {}], ['Mai', { displayName: 'Mai' }]]);
+  // Set on this device this time, then cleared on another one.
+  const remote = profileServer();
+  await sync.syncProfile(USER.id, { examTargetDate: '2027-12-05' });
+  assert.equal(remote.row.exam_target_date, '2027-12-05');
+  remote.row.exam_target_date = null;
+  await sync.pullFromCloud(USER.id);
+  assert.equal(settingsNow().examTargetDate, '');
+  delete server.tables.user_profiles;
+});
+
+test('answers go out before anything that settles the streak', async () => {
+  await settle(); // the pulls above ask for the streak without being waited for
+  reset();
+  const { rpc } = server;
+  const order = [];
+  server.rpc = {
+    set_lesson_completion: (_call, json) => { order.push('lesson'); return json([{ streak: 1, last_date: '2026-12-18' }]); },
+    get_streak_status: (_call, json) => { order.push('streak'); return json([{ streak: 1 }]); },
+  };
+  server.tables.learning_reviews = (call, json) => { if (call.method === 'POST') order.push('answer'); return json([]); };
+  const study = () => {
+    sync.queueCompletionMutation({ lessonId: 'k1d6', categoryId: 'kanji', done: true }, USER);
+    sync.queueReviewMutation({ key: 'k1d6:q0', lessonId: 'k1d6', categoryId: 'kanji', attempts: 1, lastReviewedAt: '2026-12-18T00:00:00Z', dueAt: '2026-12-19T00:00:00Z' }, USER.id);
+  };
+  study();
+  await sync.flushQueues(USER.id);
+  assert.deepEqual(order.splice(0), ['answer', 'lesson']);
+  study();
+  await sync.flushBeforeSignOut(USER.id);
+  assert.deepEqual(order.splice(0).slice(0, 2), ['answer', 'lesson']);
+  study();
+  await sync.refreshStreakStatus(USER.id);
+  assert.deepEqual(order.splice(0), ['answer', 'streak']);
+  server.rpc = rpc;
+  delete server.tables.learning_reviews;
 });
 
 // --- many reviews: batched, and never quadratic ---

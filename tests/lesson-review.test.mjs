@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { existingPrompts, lessonDigest, MIN_REVIEW_QUESTIONS } from '../js/lesson-review.js';
+import { existingPrompts, lessonDigest } from '../js/lesson-review.js';
 import {
   DEFAULT_REFRESH_COOLDOWN_MINUTES,
   MAX_EXISTING_PROMPTS,
@@ -65,8 +65,7 @@ test('two generated questions cannot duplicate each other either', () => {
 });
 
 test('the set scales with the lesson but never drops below ten', () => {
-  assert.equal(MIN_REVIEW_QUESTIONS, 10);
-  assert.equal(MIN_QUESTIONS, MIN_REVIEW_QUESTIONS, 'client and server must agree on the floor');
+  assert.equal(MIN_QUESTIONS, 10);
   assert.equal(targetQuestionCount(0), 10);
   assert.equal(targetQuestionCount(5), 10);
   assert.equal(targetQuestionCount(20), 18);

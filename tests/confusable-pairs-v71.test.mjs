@@ -86,3 +86,18 @@ test('v71: the contrast card shows both sides, the decisive point and the cue', 
   assert.doesNotMatch(renderConfusableCard(pair, { count: 1 }), /Bạn từng nhầm/);
   assert.equal(renderConfusableCard(null), '');
 });
+
+test('v77: once the pairs are read, a wrong answer is counted before its own card is drawn', async () => {
+  const values = new Map();
+  const [realFetch, realStorage] = [globalThis.fetch, globalThis.localStorage];
+  globalThis.localStorage = { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  globalThis.fetch = async () => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(new URL('../data/confusable-pairs.json', import.meta.url), 'utf8')) });
+  try {
+    const fresh = await import('../js/confusable-pairs.js?fresh');
+    const [pair] = await fresh.loadConfusablePairs();
+    fresh.countConfusion({ correctAnswer: pair.a.term, selectedAnswer: pair.b.term });
+    assert.equal(fresh.confusableEvidence.read().pairs[pair.id]?.n, 1);
+  } finally {
+    Object.assign(globalThis, { fetch: realFetch, localStorage: realStorage });
+  }
+});

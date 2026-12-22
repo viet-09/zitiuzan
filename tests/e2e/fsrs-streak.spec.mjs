@@ -117,6 +117,9 @@ test('dashboard, stats and profile show the same server streak, with a calm rest
   await expect(tip).toBeHidden();
   // Keyboard: focus shows it, Escape hides it without moving focus.
   await badge.focus();
+  // What the account sends can redraw the page at any time: the keyboard stays where it is.
+  await page.evaluate(() => import('/js/study-state-sync.js').then(({ redrawIfIdle }) => redrawIfIdle()));
+  await expect(badge).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   await expect(badge).toBeFocused();

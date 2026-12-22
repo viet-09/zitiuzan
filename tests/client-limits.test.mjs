@@ -16,7 +16,7 @@ const gemini = await import('../js/gemini.js');
 const { tutorErrorHint } = await import('../js/tutor.js');
 const { refreshNotice, nextRefreshTime } = await import('../js/lesson-review.js');
 const { shouldReconnectLive, MAX_LIVE_RECONNECTS } = await import('../js/voice.js');
-const { isAnsweredReviewRow } = await import('../js/exam.js');
+const { rowAnswered } = await import('../js/exam-score.js');
 const examSession = await import('../js/exam-session.js');
 
 const PHOTO = 'data:image/png;base64,iVBORw0KGgo=';
@@ -107,6 +107,15 @@ test('the server\'s Vietnamese budget messages reach the learner as they are', a
   assert.ok(gemini.extractFunctionError.length === 1);
 });
 
+test('a server fault told in English, and a lost connection, reach the learner in Vietnamese', async () => {
+  const fault = await gemini.extractFunctionError(httpError(500, { error: 'Failed to load exam' }));
+  assert.match(fault.message, /^Máy chủ gặp lỗi/);
+  assert.equal(fault.status, 500);
+  const offline = await gemini.extractFunctionError({ message: 'Failed to send a request to the Edge Function', context: new TypeError('Failed to fetch') });
+  assert.match(offline.message, /^Không kết nối được/);
+  assert.equal(offline.status, 0);
+});
+
 test('every Gemini key out of quota reads as the day\'s AI quota, not as "sending too fast"', async () => {
   // gemini-proxy answers 429 with its own Vietnamese message and no reason
   // when all upstream keys are exhausted; only the English burst brake (or a
@@ -173,11 +182,11 @@ test('every Live connection, a reconnect included, mints its own token', async (
 });
 
 test('an exam review row knows whether the learner answered it', () => {
-  assert.equal(isAnsweredReviewRow({ answered: false, user_answer: 'A' }), false);
-  assert.equal(isAnsweredReviewRow({ answered: true }), true);
-  assert.equal(isAnsweredReviewRow({ user_answer: '(không trả lời)' }), false);
-  assert.equal(isAnsweredReviewRow({ user_answer: '' }), false);
-  assert.equal(isAnsweredReviewRow({ user_answer: '2' }), true);
+  assert.equal(rowAnswered({ answered: false, user_answer: 'A' }), false);
+  assert.equal(rowAnswered({ answered: true }), true);
+  assert.equal(rowAnswered({ user_answer: '(không trả lời)' }), false);
+  assert.equal(rowAnswered({ user_answer: '' }), false);
+  assert.equal(rowAnswered({ user_answer: '2' }), true);
 });
 
 test('exam review renders unanswered questions without a key or explanation, and 429 keeps the answers', async () => {

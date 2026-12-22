@@ -2,13 +2,13 @@
 // Loads lesson data, wires the header/nav controls, and starts the hash router.
 
 import { setLessons, setTutorContext } from './store.js';
-import { mountPet } from './pet.js?v=76';
+import { mountPet } from './pet.js?v=77';
 import { initRouter, navigate } from './router.js';
 import { initFuriganaToggle } from './furigana.js';
 import { openAppSettings as openSettings } from './settings-dialog.js';
 import { renderDashboard, renderCurriculum } from './dashboard.js';
 import { lazyRoute } from './route-loader.js';
-import { ensureLessonContent } from './book-content.js?v=76';
+import { ensureLessonContent } from './book-content.js?v=77';
 import { accountRoute, mountPreviewBar } from './auth-gate.js';
 import { clearExamSession, isSessionResumable, readExamSession, setExamSessionOwner } from './exam-session.js';
 import { installStudyFeatures } from './feature-runtime.js';
@@ -21,15 +21,15 @@ import {
     PROFILE_UPDATED_EVENT,
 } from './profile.js';
 import { openSignInGate } from './auth.js';
-import { isPreview, resumeChosenPreview } from './preview-mode.js';
-import { claimUserScopedStorage, clearUserScopedStorage, resumeRecordingsPurge, STORAGE_OWNER_KEY } from './account-storage.js';
+import { isPreview, PREVIEW_CHANGED_EVENT, resumeChosenPreview } from './preview-mode.js';
+import { claimUserScopedStorage, clearUserScopedStorage, resumeRecordingsPurge, STORAGE_CLEARED_EVENT, STORAGE_OWNER_KEY } from './account-storage.js';
 import { onAuthChange, ready as supabaseReady, currentUser } from './supabase.js';
-import { flushCompletionQueue, flushReviewQueue, maybeMigrateLocalData, maybeSeedProfileFromGoogle, pullFromCloud, pushProfile, refreshStreakStatus, syncReviewRemote } from './sync.js';
+import { flushQueues, maybeMigrateLocalData, maybeSeedProfileFromGoogle, pullFromCloud, refreshStreakStatus, syncProfile, syncReviewRemote } from './sync.js';
 import { currentStreakView, installStreakRefresh } from './streak-view.js';
 import { STREAK_UPDATED_EVENT } from './streak.js';
 import { REVIEW_RECORDED_EVENT, learningState } from './learning-state.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
-import { mountAppViewportFit } from './viewport-fit.js?v=76';
+import { mountAppViewportFit } from './viewport-fit.js?v=77';
 import { installStudyStateSync, redrawIfIdle } from './study-state-sync.js';
 
 // Routes past the first screen load their code on first visit (js/route-loader.js);
@@ -156,7 +156,10 @@ let petController = null;
 function wirePetWidget() {
     // The same streak as the dashboard and profile (js/streak-view.js).
     petController = mountPet('#pet-widget-mount', { streak: currentStreakView().value });
-    window.addEventListener(STREAK_UPDATED_EVENT, () => petController?.update({ streak: currentStreakView().value }));
+    // Cleared data and a visitor's preview too: the pet is then no longer the last learner's.
+    for (const type of [STREAK_UPDATED_EVENT, STORAGE_CLEARED_EVENT, PREVIEW_CHANGED_EVENT]) {
+        window.addEventListener(type, () => petController?.update({ streak: currentStreakView().value }));
+    }
 }
 
 function wireReviewSync() {
@@ -239,6 +242,9 @@ async function bootstrap() {
             setExamSessionOwner('');
             // Preview resumed at boot needs no gate (openSignInGate would show the save nudge).
             if (!isPreview()) openSignInGate();
+            // The sign-in can still come through: Google's redirect slower than currentUser()
+            // waits for, or another tab. The app then starts again as that learner.
+            if (sb) void onAuthChange((late) => { if (late) location.reload(); });
             return;
         }
 
@@ -255,8 +261,7 @@ async function bootstrap() {
         // projection from the server, so pushing after the pull meant a
         // lesson completed while offline vanished until the next sign-in.
         const syncAccount = async (userId) => {
-            await flushCompletionQueue(userId);
-            await flushReviewQueue(userId);
+            await flushQueues(userId);
             if (syncedUserId !== userId) return;
             await pullFromCloud(userId);
             if (syncedUserId !== userId) return;
@@ -338,20 +343,16 @@ async function bootstrap() {
 
         // Keep the leaderboard's display name/avatar current whenever the
         // profile dialog is saved while signed in — photos included, so the
-        // avatar follows the account (see pushProfile in js/sync.js).
+        // avatar follows the account (see syncProfile in js/sync.js).
         window.addEventListener(PROFILE_UPDATED_EVENT, async (event) => {
-            const profile = event.detail?.profile;
-            if (!profile) return;
+            const { change } = event.detail;
+            if (!Object.keys(change).length) return;
             const authedUser = await currentUser();
             if (!authedUser) return;
             try {
-                await pushProfile(authedUser.id, {
-                    displayName: profile.name,
-                    avatarType: profile.avatarType,
-                    avatarData: profile.avatarData,
-                });
+                await syncProfile(authedUser.id, change);
             } catch (err) {
-                console.warn('[app] pushProfile failed:', err);
+                console.warn('[app] profile sync failed:', err);
             }
         });
     }, 0);

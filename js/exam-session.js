@@ -37,9 +37,6 @@ export function cleanSittingId(value) {
 }
 const SECTION_IDS = ['vocab_grammar', 'reading', 'listening'];
 
-/** v57: how the sitting is taken. 'practice' pauses, goes back and shows answers; 'real' does none of it. */
-export const EXAM_MODES = Object.freeze(['real', 'practice']);
-
 function cleanRemaining(value) {
   if (!Array.isArray(value)) return null;
   const out = value.slice(0, 2).map((ms) => Math.max(0, Math.round(Number(ms) || 0)));
@@ -340,6 +337,7 @@ export function watchExamTabs({ onElsewhere = () => {}, tabId = `${Date.now().to
     release() { claimed = ''; },
     close() {
       claimed = '';
+      if (channel) channel.onmessage = null; // with a listener left, Node (the tests) may never exit
       try { channel?.close(); } catch { /* already closed */ }
       channel = null;
     },

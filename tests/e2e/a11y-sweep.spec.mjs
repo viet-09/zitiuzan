@@ -241,6 +241,8 @@ const VIEWPORTS = [{ width: 360, height: 780 }, { width: 1440, height: 900 }];
 async function scan(page) {
   await page.evaluate(axeCore.source);
   return page.evaluate(async () => {
+    // A button that has just been enabled is still fading in: measured halfway, its contrast is nobody's.
+    await Promise.allSettled(document.getAnimations().filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished));
     const result = await window.axe.run(document, { resultTypes: ['violations'] });
     return result.violations.map((v) => ({
       id: v.id, impact: v.impact, help: v.help,

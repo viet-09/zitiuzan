@@ -223,7 +223,7 @@ test('a mock exam\'s wrong answer opens the tutor on it, with the learner\'s ans
   await expect(wrongItem).toContainText('新しい規則を覚える');
   await wrongItem.getByRole('button', { name: 'Hỏi gia sư về lỗi này' }).click();
   const sheet = page.getByRole('dialog', { name: 'Hỏi gia sư AI' });
-  await expect(sheet.locator('.chat-msg.model').first()).toBeVisible();
+  await expect(sheet.locator('.chat-msg.model:not(.chat-loading)').first()).toBeVisible();
   const opening = calls.find((call) => call.mode === 'tutor.explain');
   expect(opening.context.focus.prompt).toContain('規則');
   expect(opening.context.focus.options).toHaveLength(4);
@@ -262,7 +262,7 @@ test('a drill opens the tutor in hint mode: "Gợi ý thay vì đáp án" is on 
   const ask = page.locator('[data-kq-feedback].is-wrong').getByRole('button', { name: 'Hỏi gia sư về lỗi này' });
   await ask.click();
   const sheet = page.getByRole('dialog', { name: 'Hỏi gia sư AI' });
-  await expect(sheet.locator('.chat-msg.model').first()).toBeVisible();
+  await expect(sheet.locator('.chat-msg.model:not(.chat-loading)').first()).toBeVisible();
   await expect(sheet.getByRole('checkbox', { name: 'Gợi ý thay vì đáp án' })).toBeChecked();
   const opening = calls.find((call) => call.mode === 'tutor.explain');
   expect(opening.context.socratic).toBe(true);
@@ -305,4 +305,62 @@ test('the remaining uses come from the server before the first question, and a s
   await expect(page.locator('.chat-error')).toContainText('Bạn đã dùng hết lượt AI hôm nay');
   await expect(line).toHaveText('Hôm nay đã dùng hết lượt hỏi AI — ngày mai dùng tiếp được.');
   await expect(page.locator('.chat-error')).toContainText('Bạn vẫn có thể học bài và ôn lỗi sai bình thường');
+});
+
+test('an answer that comes after the learner left the tutor is still in the conversation', async ({ page }) => {
+  await setUp(page, 'account');
+  await stubProxy(page);
+  let release;
+  let held = new Promise((resolve) => { release = resolve; });
+  const isQuestion = (request) => String(request.postDataJSON()?.user).startsWith('Câu thứ');
+  await page.route('**/functions/v1/gemini-proxy', async (route) => {
+    if (isQuestion(route.request())) await held;
+    return route.fallback();
+  });
+  const go = (hash) => page.evaluate((to) => { location.hash = to; }, hash);
+  const ask = async (text) => {
+    await page.locator('#tutor-input').fill(text);
+    await page.locator('#tutor-input').press('Enter');
+    await expect(page.locator('.chat-msg.user').last()).toContainText(text);
+  };
+  const answers = page.locator('.chat-msg.model:not(.chat-loading)');
+  await page.goto('/#/tutor');
+  await expect(answers).toHaveCount(1);
+
+  // Back before the answer: it shows up when it comes.
+  await ask('Câu thứ nhất?');
+  await go('#/stats');
+  await expect(page.locator('#tutor-input')).toHaveCount(0);
+  await go('#/tutor');
+  await expect(page.locator('.chat-msg.user')).toHaveCount(1);
+  release();
+  await expect(answers).toHaveCount(2);
+
+  // Still away when it comes: there on return.
+  held = new Promise((resolve) => { release = resolve; });
+  await ask('Câu thứ hai?');
+  await go('#/stats');
+  await expect(page.locator('#tutor-input')).toHaveCount(0);
+  const reply = page.waitForResponse((res) => res.url().includes('gemini-proxy') && isQuestion(res.request()));
+  release();
+  await reply;
+  await go('#/tutor');
+  await expect(page.locator('.chat-msg.user')).toHaveCount(2);
+  await expect(answers).toHaveCount(3);
+
+  // The conversation cleared before it comes: the answer to a question that is gone stays out.
+  held = new Promise((resolve) => { release = resolve; });
+  await ask('Câu thứ ba?');
+  await go('#/stats');
+  await expect(page.locator('#tutor-input')).toHaveCount(0);
+  await go('#/tutor');
+  await page.locator('#tutor-clear-btn').click();
+  await page.locator('#tutor-clear-btn').click();
+  await expect(page.locator('.chat-msg.user')).toHaveCount(0);
+  await expect(answers).toHaveCount(1);
+  const dropped = page.waitForResponse((res) => res.url().includes('gemini-proxy') && isQuestion(res.request()));
+  release();
+  await dropped;
+  await page.waitForTimeout(150);
+  await expect(answers).toHaveCount(1);
 });

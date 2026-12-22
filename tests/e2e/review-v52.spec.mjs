@@ -49,6 +49,11 @@ test.describe('fox advice on a phone', () => {
     await expect(note).toBeVisible();
     await expect(note).not.toHaveText('');
     await expect(toggle).not.toHaveAttribute('data-unread', 'true');
+    // The fox is drawn again (a new streak, another look): the keyboard stays on its button.
+    await toggle.evaluate((node) => { node.dataset.drawn = 'before'; });
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('n2:pet-updated')));
+    await expect(toggle).not.toHaveAttribute('data-drawn', 'before');
+    await expect(toggle).toBeFocused();
   });
 });
 

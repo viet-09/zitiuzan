@@ -45,6 +45,13 @@ test.describe('dashboard', () => {
     await page.locator('#learning-hub [data-learn-search]').click();
     const dialog = page.getByRole('dialog', { name: /Tra cứu/ });
     await expect(dialog).toBeVisible();
+    // The account's data arrives meanwhile: the page under the dialog is drawn again, and once
+    // more when the dialog is gone.
+    await page.evaluate(async () => {
+      const hub = document.getElementById('learning-hub');
+      hub.innerHTML = hub.innerHTML;
+      await (await import('/js/study-state-sync.js')).redrawIfIdle();
+    });
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('#learning-hub [data-learn-search]')).toBeFocused();

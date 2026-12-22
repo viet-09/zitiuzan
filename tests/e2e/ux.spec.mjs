@@ -119,6 +119,32 @@ test.describe('preview without an account', () => {
   });
 });
 
+test('closing a dialog that was opened over another keeps the page behind them locked', async ({ page }) => {
+  await page.goto('/');
+  const gate = page.getByRole('dialog', { name: 'Bắt đầu học N2' });
+  await expect(gate).toBeVisible();
+  await page.evaluate(async () => { (await import('/js/quick-search.js')).openShortcutHelp(); });
+  await expect(page.locator('.learn-keys')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.learn-keys')).toHaveCount(0);
+  await expect(gate).toBeVisible();
+  await expect(page.locator('body')).toHaveClass(/modal-open/);
+});
+
+test('a sign-in that arrives while the gate is open starts the app as that learner', async ({ page, baseURL }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Bắt đầu học N2' })).toBeVisible();
+  await account(page, baseURL); // from now on the backend knows the learner
+  await page.evaluate((u) => {
+    localStorage.setItem('n2_sb_session', JSON.stringify({
+      access_token: 'isolated-test', refresh_token: 'isolated-test', expires_at: Math.floor(Date.now() / 1000) + 3600, user: u,
+    }));
+    window.dispatchEvent(new Event('visibilitychange')); // the learner comes back to this tab
+  }, user);
+  await expect(page.getByRole('heading', { name: 'Hôm nay học gì?' })).toBeVisible();
+  await expect(page.locator('.auth-modal')).toHaveCount(0);
+});
+
 test.describe('dark theme', () => {
   test('Cài đặt switches the theme, it persists, and both themes pass axe AA', async ({ page, baseURL }) => {
     await account(page, baseURL);

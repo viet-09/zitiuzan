@@ -159,6 +159,7 @@ test('the whole book indexes and answers common queries quickly', () => {
   assert.ok(performance.now() - started < 1500);
   assert.equal(searchItems(full, 'kissaten')[0].jp, '喫茶店');
   assert.equal(searchItems(full, '喫')[0].type, 'kanji');
+  assert.match(searchItems(full, '1dk')[0]?.jp || '', /^1DK/, 'a headword in Latin letters finds itself');
 });
 
 test('a headword printed with its example or an alternative is found exactly by either form', () => {

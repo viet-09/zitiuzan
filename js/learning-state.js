@@ -1,3 +1,4 @@
+import { writeDurably } from './account-storage.js';
 import { recoverReview } from './review-recovery.js';
 import { getBookContent, getSettings } from './store.js';
 import { normalizeScheduler } from './review-load.js';
@@ -17,8 +18,9 @@ function readJSON(storage, key, fallback) {
   }
 }
 
+/** Full storage: the caches the server can give again make room, or the learner is told. */
 function writeJSON(storage, key, value) {
-  try { storage?.setItem(key, JSON.stringify(value)); } catch { /* storage is best effort */ }
+  writeDurably(storage, key, JSON.stringify(value));
 }
 
 /** The scheduler the learner chose in Cài đặt (FSRS on, 90% retention by default). */

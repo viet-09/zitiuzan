@@ -1,15 +1,14 @@
 // js/kanji-data.js — loads what the kanji detail sheet and the kanji drills read: the
-// kanji book (and, for the detail sheet, the vocabulary book), the âm Hán Việt, the
-// look-alike table and the stroke outlines, and builds the index of js/kanji-study.js
-// from them. Each file is fetched once per visit; the service worker keeps them offline.
+// kanji book (and, for the detail sheet, the vocabulary book), the âm Hán Việt and the
+// look-alike table, and builds the index of js/kanji-study.js from them. Each file is
+// fetched once per visit; the service worker keeps them offline.
 
 import { getBookContent, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=76';
+import { ensureLessonContent } from './book-content.js?v=77';
 import { hanVietOf, loadHanViet } from './kanji-hanviet.js';
 import { bookDistractorPairs, buildKanjiIndex, findConfusables } from './kanji-study.js';
 
 let similarPromise = null;
-let strokesPromise = null;
 let cached = { signature: '', index: null, bookPairs: [] };
 let confusableCache = { index: null, signature: '', value: null };
 
@@ -22,15 +21,6 @@ export function loadSimilar() {
     return data?.similar && typeof data.similar === 'object' ? data.similar : {};
   });
   return similarPromise;
-}
-
-/** KanjiVG stroke outlines ({ viewBox, strokes }), or null offline before the first visit. */
-export function loadStrokes() {
-  strokesPromise ||= json(fetch('data/kanji-strokes.json')).then((data) => {
-    if (!data) strokesPromise = null;
-    return data && typeof data.strokes === 'object' ? data : null;
-  });
-  return strokesPromise;
 }
 
 /** The first lesson of a category: loading it brings in the whole category file. */

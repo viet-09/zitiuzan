@@ -11,18 +11,12 @@ let readingsPromise = null;
 let readings = null;
 
 export function loadHanViet() {
-  if (!readingsPromise) {
-    readingsPromise = fetch('data/kanji-hanviet.json')
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        readings = data?.readings && typeof data.readings === 'object' ? data.readings : {};
-        return readings;
-      })
-      .catch(() => {
-        readings = {};
-        return readings;
-      });
-  }
+  readingsPromise ||= fetch('data/kanji-hanviet.json').then((response) => (response.ok ? response.json() : null)).catch(() => null)
+    .then((data) => {
+      if (!data) readingsPromise = null; // offline: the next page that needs them asks again
+      readings = data?.readings && typeof data.readings === 'object' ? data.readings : {};
+      return readings;
+    });
   return readingsPromise;
 }
 

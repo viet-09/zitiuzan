@@ -1,0 +1,3 @@
+# Every text file is LF on every machine: the schema tests, the shell byte budgets
+# and the generated-data tests compare exact bytes, and Git for Windows checks out CRLF.
+* text=auto eol=lf

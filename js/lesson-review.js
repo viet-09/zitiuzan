@@ -8,9 +8,6 @@
 
 import { getClient } from './supabase.js';
 
-/** Minimum the brief asks for; the function will not store fewer. */
-export const MIN_REVIEW_QUESTIONS = 10;
-
 /**
  * Prompts already printed in the lesson, so the generator can be told what not
  * to write again. Compared after furigana markup is stripped, because the same

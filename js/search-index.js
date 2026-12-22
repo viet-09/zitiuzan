@@ -289,7 +289,7 @@ function scoreVariant(item, { text, marked, kana }) {
       japaneseScore(item.keys.jp, query, { exact: 100, prefix: 72, contains: short && item.type !== 'kanji' ? 38 : 45 }),
       japaneseScore(item.keys.reading, query, { exact: 92, prefix: 66, contains: short ? 0 : 30 }),
       japaneseScore(item.keys.extra, query, { exact: 80, prefix: 55, contains: short ? 0 : 25 }));
-  }
+  } else if (compact) best = japaneseScore(item.keys.jp, compact, { exact: 100, prefix: 72 }); // 1DK, Tシャツ
   if (!kana && text) {
     if (item.keys.hanviet.length) {
       // Typed exactly as written, diacritics included (or the reading has none): the best match there is.

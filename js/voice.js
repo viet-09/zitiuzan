@@ -10,7 +10,7 @@ import {
   setVoiceTranscript,
   clearVoiceTranscript,
 } from './store.js';
-import { createLiveSession, getLiveSupport } from './live.js';
+import { createLiveSession, isLiveSupported } from './live.js';
 import { LEGACY_VOICE_REVIEW_SYSTEM as REVIEW_SYSTEM, VOICE_SCHEMAS, legacyVoiceSystem } from './tutor-prompt.js';
 import { getClient, SESSION_EXPIRED_MESSAGE, storedSessionUser } from './supabase.js';
 import { isPreview } from './preview-mode.js';
@@ -163,15 +163,13 @@ function appendTranscript(turn) {
   persistTranscript();
 }
 
-async function stopLive(reason = 'client-stop') {
+async function stopLive() {
   const session = liveSession;
   liveSession = null;
   state.liveActive = false;
   liveInputCaption = '';
   liveOutputCaption = '';
-  if (session) {
-    try { await session.stop({ reason }); } catch (error) { /* teardown is best effort */ }
-  }
+  await session?.stop();
 }
 
 // ---
@@ -232,7 +230,9 @@ function blobToBase64(blob) {
   });
 }
 
+/** Every way out of a conversation: the microphone goes off and the spoken reply stops. */
 function releaseMic() {
+  if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
   if (mediaRecorder && mediaRecorder.state !== 'inactive') {
     try {
       mediaRecorder.removeEventListener('stop', onRecordingStop);
@@ -259,7 +259,8 @@ async function startRecording() {
   const token = mountToken;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    if (token !== mountToken || state.view !== 'conversation') {
+    // Left meanwhile, or tapped twice while the browser was asking: one recording is enough.
+    if (token !== mountToken || state.view !== 'conversation' || activeStream) {
       stream.getTracks().forEach((track) => track.stop());
       return;
     }
@@ -514,7 +515,8 @@ async function startFallbackOpening(error = null) {
   if (fallbackStarting || state.view !== 'conversation') return;
   fallbackStarting = true;
   const token = mountToken;
-  await stopLive('fallback');
+  await stopLive();
+  if (token !== mountToken) return;
   state.transport = 'fallback';
   state.fallbackNotice = error
     ? `Gemini Live không khả dụng (${error.message || error}). Đã chuyển sang chế độ ghi rồi gửi.`
@@ -544,8 +546,8 @@ async function startFallbackOpening(error = null) {
   } catch (fallbackError) {
     if (token === mountToken) state.error = describeError(fallbackError);
   } finally {
-    fallbackStarting = false;
     if (token === mountToken) {
+      fallbackStarting = false;
       state.pending = false;
       renderView();
     }
@@ -555,8 +557,7 @@ async function startFallbackOpening(error = null) {
 async function startLiveConversation({ reconnecting = false } = {}) {
   const token = mountToken;
   liveConnectedAt = 0;
-  const support = getLiveSupport();
-  if (!support.supported) {
+  if (!isLiveSupported()) {
     await startFallbackOpening(new Error('trình duyệt không hỗ trợ WebSocket/Web Audio/microphone'));
     return;
   }
@@ -588,7 +589,6 @@ async function startLiveConversation({ reconnecting = false } = {}) {
       accessToken,
       model: settings.liveModel,
       systemInstruction: buildSystemPrompt(state.topic, { spoken: true }),
-      contextWindowCompression: { slidingWindow: {} },
       callbacks: {
         onInputTranscript: ({ text }) => {
           if (token !== mountToken) return;
@@ -653,7 +653,7 @@ async function startLiveConversation({ reconnecting = false } = {}) {
 
     await session.start();
     if (token !== mountToken || state.view !== 'conversation') {
-      await session.stop({ reason: 'stale-route' });
+      await session.stop();
       return;
     }
     state.liveActive = true;
@@ -665,7 +665,7 @@ async function startLiveConversation({ reconnecting = false } = {}) {
       session.sendClientContent(state.history.map((turn) => ({
         role: turn.role === 'model' ? 'model' : 'user',
         parts: [{ text: turn.text }],
-      })), { turnComplete: true });
+      })));
     } else {
       session.sendText('会話を始めましょう。');
     }
@@ -676,7 +676,7 @@ async function startLiveConversation({ reconnecting = false } = {}) {
 
 /** Replace a Live session the server closed with a new one (new token). */
 async function reconnectLive(token) {
-  await stopLive('reconnect');
+  await stopLive();
   if (token !== mountToken || state.view !== 'conversation') return;
   await startLiveConversation({ reconnecting: true });
 }
@@ -687,8 +687,11 @@ async function reconnectLive(token) {
 
 async function startConversation(topicId) {
   const topic = VOICE_TOPICS.find((t) => t.id === topicId) || VOICE_TOPICS[0];
+  const token = ++mountToken;
+  fallbackStarting = false;
   releaseMic();
-  await stopLive('new-topic');
+  await stopLive();
+  if (token !== mountToken) return; // left, or a second tap, while the old session closed
   state.view = 'conversation';
   state.topic = topic;
   state.history = [];
@@ -799,14 +802,15 @@ async function endAndReview() {
     renderView();
     return;
   }
+  const token = mountToken;
   releaseMic();
-  await stopLive('review');
+  await stopLive();
+  if (token !== mountToken) return;
   persistTranscript();
   state.view = 'review';
   state.reviewPending = true;
   state.reviewError = '';
   renderView();
-  const token = mountToken;
   try {
     const transcriptText = transcriptForReview(state.transcript);
     const data = await askJSON({
@@ -830,8 +834,11 @@ async function endAndReview() {
 }
 
 function goToTopics() {
+  // A session still connecting, or a reply on its way, belongs to the topic being left.
+  mountToken += 1;
+  fallbackStarting = false;
   releaseMic();
-  void stopLive('change-topic');
+  void stopLive();
   state.view = 'topics';
   state.error = '';
   state.micDenied = false;
@@ -921,6 +928,10 @@ function renderConversationView() {
     })
     .join('');
 
+  // Drawn again when a turn ends, maybe while the learner is typing the next one.
+  const typed = rootEl.querySelector('#voice-text-input');
+  const draft = typed?.value || '';
+  const isTyping = Boolean(typed) && typed === document.activeElement;
   const micLabel = state.recording ? '⏹ Dừng' : '⏺ Nói';
   const disabledAttr = state.pending ? 'disabled' : '';
 
@@ -959,7 +970,7 @@ function renderConversationView() {
             : `<button type="button" class="study-btn record-btn${state.recording ? ' recording' : ''}" id="voice-record-btn" ${disabledAttr}>${micLabel}</button>`
         }
         <label for="voice-text-input" class="sr-only">Nhập câu tiếng Nhật</label>
-        <input type="text" id="voice-text-input" lang="ja" placeholder="Hoặc nhập câu tiếng Nhật..." ${disabledAttr}/>
+        <input type="text" id="voice-text-input" lang="ja" maxlength="${MAX_USER_TEXT_CHARS}" placeholder="Hoặc nhập câu tiếng Nhật..." ${disabledAttr}/>
         <button type="button" class="study-btn" id="voice-send-btn" ${disabledAttr}>Gửi</button>
       </div>
       <button type="button" class="study-btn voice-end-btn" id="voice-end-btn">🔚 Kết thúc &amp; Đánh giá</button>
@@ -974,8 +985,11 @@ function renderConversationView() {
 
   const sendBtn = rootEl.querySelector('#voice-send-btn');
   const textInput = rootEl.querySelector('#voice-text-input');
+  if (textInput) textInput.value = draft;
+  if (isTyping) textInput?.focus({ preventScroll: true });
   const submitText = () => {
-    if (!textInput) return;
+    // One turn at a time: the text waits while a recording runs.
+    if (!textInput || state.pending || state.recording) return;
     const val = textInput.value;
     textInput.value = '';
     sendTextTurn(val);
@@ -1094,10 +1108,11 @@ function renderReviewView() {
 // ---
 
 export function renderVoice(root) {
-  const token = ++mountToken;
+  mountToken += 1;
+  fallbackStarting = false;
   rootEl = root;
   releaseMic();
-  void stopLive('remount');
+  void stopLive();
   const savedTranscript = getVoiceTranscript();
   state.view = 'topics';
   const savedTopicId = savedTranscript.find((turn) => turn && turn.topicId)?.topicId;
@@ -1121,10 +1136,9 @@ export function renderVoice(root) {
 
   return {
     cleanup() {
-      if (mountToken === token) mountToken += 1;
+      mountToken += 1;
       releaseMic();
-      void stopLive('route-exit');
-      if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
+      void stopLive();
       if (rootEl === root) rootEl = null;
     },
   };

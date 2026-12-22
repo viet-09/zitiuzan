@@ -49,10 +49,6 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'grammar-30', group: 'mastery', mark: '覚', title: '30 mục ngữ pháp nhớ lâu', detail: '30 mục ngữ pháp đã đúng nhiều lần, ôn cách nhau từ 2 tuần trở lên.', fact: 'retained:grammar', target: 30 },
 ].map((entry) => Object.freeze(entry)));
 
-export const GROUP_LABEL = Object.freeze({
-  lessons: 'Bài học', parts: 'Phần sách', answers: 'Luyện tập', fixed: 'Sổ lỗi sai', mock: 'Thi thử', streak: 'Chuỗi ngày', mastery: 'Ghi nhớ',
-});
-
 /** Longest run of consecutive active days in the activity log. */
 export function longestRun(days) {
   const active = Object.entries(days && typeof days === 'object' ? days : {})

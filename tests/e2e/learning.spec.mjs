@@ -189,6 +189,9 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
       await expect(page.locator('.learn-result').first()).toHaveAttribute('data-type', 'word');
       await page.locator('label:has([data-learn-search-type][value=""])').click();
       await input.focus();
+      // Enter that only confirms a Japanese IME conversion opens nothing.
+      await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+      await expect(page.locator('[data-learn-search-dialog]')).toHaveCount(1);
       // v54: a kanji opens its detail sheet, which leads on to the lesson.
       await page.keyboard.press('Enter');
       const sheet = page.getByRole('dialog', { name: /Chữ 禁/ });

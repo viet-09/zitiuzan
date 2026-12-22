@@ -241,8 +241,6 @@ export function parseTarget(markup) {
   return merged;
 }
 
-/** A line without furigana markup: the printed text. */
-export const plainOf = (markup) => String(markup ?? '').replace(/\{([^{}|]+)\|[^{}|]+\}/g, '$1').replace(/[《》]/g, '');
 /** A line read aloud: every furigana group replaced by its reading. */
 export const readingOf = (markup) => String(markup ?? '').replace(/\{[^{}|]+\|([^{}|]+)\}/g, '$1').replace(/[《》]/g, '');
 

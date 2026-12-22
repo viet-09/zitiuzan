@@ -4,7 +4,7 @@
 
 import { getLessons, getProgressMap, getSettings, setSettings } from './store.js';
 import { currentUser } from './supabase.js';
-import { pushProfile } from './sync.js';
+import { syncProfile } from './sync.js';
 import { activityLog } from './activity-log.js';
 import { buildStudyPlan, recentPace, remainingByCategory, upcomingJlptDates } from './study-plan.js';
 import {
@@ -281,7 +281,7 @@ export async function saveTargetDate(value) {
   setSettings({ examTargetDate: value });
   try {
     const user = await currentUser();
-    if (user?.id) await pushProfile(user.id, { examTargetDate: value });
+    if (user?.id) await syncProfile(user.id, { examTargetDate: value });
   } catch (error) {
     // The local choice stays usable offline; the profile sync carries it later.
     console.warn('[plan] target date sync deferred:', error?.message || error);

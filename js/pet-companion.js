@@ -11,8 +11,8 @@ import {
   getContextualPetAdvice,
   getPetBounds,
   getPetStatePath,
-} from './pet-companion-state.js?v=76';
-import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=76';
+} from './pet-companion-state.js?v=77';
+import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=77';
 
 const POSITION_STORAGE_KEY = 'n2_pet_position_v1';
 const BOTTOM_INSET = 74;
@@ -61,7 +61,7 @@ export function mountPetCompanion(host, options = {}) {
   let reducedMotion = motionQuery.matches;
   let lastLongEffectAt = -Infinity;
   const skinId = host.dataset.petSkin || 'classic';
-  let coach = options.coach || {};
+  const coach = options.coach || {};
   let state = 'idle';
   let stateTimer = 0;
   let queuedPath = [];
@@ -239,7 +239,7 @@ export function mountPetCompanion(host, options = {}) {
   }
 
   function onPointerDown(event) {
-    if (event.button !== 0 || !event.target.closest('[data-pet-interaction], [data-pet-direct-interaction]')) return;
+    if (event.button !== 0 || !event.target.closest('[data-pet-direct-interaction]')) return;
     clearStateTimer();
     queuedPath = [];
     pendingRestart = false;
@@ -301,9 +301,6 @@ export function mountPetCompanion(host, options = {}) {
       const target = choosePetReactionState(kind, { now: reactionAt, lastLongEffectAt });
       if (target === 'recall') lastLongEffectAt = reactionAt;
       transitionTo(target);
-    },
-    updateCoach(nextCoach = {}) {
-      coach = nextCoach;
     },
     setPanelOpen(next) {
       panelOpen = Boolean(next);

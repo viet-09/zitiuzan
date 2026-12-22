@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   packDataUrls, weekLessonIds, weekTracks, networkWarning, estimatePack, downloadPack, packStatus, deletePackAudio,
 } from '../js/offline-packs.js';
@@ -91,7 +92,7 @@ test('v76: kanji due cards keep their behaviour and kanji-study leaves the first
   ];
   assert.deepEqual(dueKanjiWordReviews(reviews, now).map((r) => r.key), ['k1d1:f:word:1']);
 
-  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const STATIC = /(?:^|[;\n}])\s*(?:import\s+(?:[\w*{}\s,$]+\s+from\s+)?|export\s+(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+)['"](\.{1,2}\/[^'"]+)['"]/g;
   const seen = new Set(); const stack = ['js/app.js'];
   while (stack.length) {

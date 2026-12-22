@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { cellRole, SHEET_LAYOUT } from '../js/kanji-sheet.js';
-import { formatHanViet } from '../js/kanji-hanviet.js';
+import { formatHanViet, hanVietOf, loadHanViet } from '../js/kanji-hanviet.js';
+import { loadStrokes } from '../js/kanji-strokes.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -118,5 +119,25 @@ test('a pen drag cannot select the row it is drawn across', () => {
   for (const [name, source] of [['sheet', sheet], ['pad', pad]]) {
     assert.match(source, /addEventListener\('selectstart', \(event\) => event\.preventDefault\(\)\)/, name);
     assert.match(source, /addEventListener\('dragstart', \(event\) => event\.preventDefault\(\)\)/, name);
+  }
+});
+
+test('stroke outlines and readings are asked for again after a try offline', async () => {
+  const realFetch = globalThis.fetch;
+  let online = false;
+  globalThis.fetch = async (url) => {
+    if (!online) throw new TypeError('Failed to fetch');
+    return { ok: true, json: async () => (url.includes('hanviet') ? { readings: { 字: 'tự' } } : { viewBox: 109, strokes: { 字: ['M0,0'] } }) };
+  };
+  try {
+    assert.equal(await loadStrokes(), null);
+    await loadHanViet();
+    assert.equal(hanVietOf('字'), '');
+    online = true;
+    assert.deepEqual((await loadStrokes()).strokes, { 字: ['M0,0'] });
+    await loadHanViet();
+    assert.equal(hanVietOf('字'), 'tự');
+  } finally {
+    globalThis.fetch = realFetch;
   }
 });

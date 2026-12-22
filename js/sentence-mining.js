@@ -8,6 +8,7 @@
 import { escapeHtml } from './html.js';
 import { renderFurigana } from './furigana.js';
 import { addDays, dayKey, isDayKey } from './local-days.js';
+import { writeDurably } from './account-storage.js';
 import { lessonAudioUrl } from './audio-source.js';
 
 export const MINED_KEY = 'n2_mined_sentences_v1';
@@ -57,49 +58,43 @@ export function normalizeMined(value) {
 export const dueMined = (items = [], today = dayKey()) => items.filter((item) => !item.dueDay || item.dueDay <= today);
 
 export function createMinedStore(storage = globalThis.localStorage) {
-  let cache = null;
+  // Read again every time: another tab, an import or a new account may have changed it.
   const read = () => {
-    if (!cache) {
-      try { cache = normalizeMined(JSON.parse(storage?.getItem(MINED_KEY) || 'null')); }
-      catch { cache = normalizeMined(null); }
-    }
-    return cache;
+    try { return normalizeMined(JSON.parse(storage?.getItem(MINED_KEY) || 'null')).items; } catch { return []; }
   };
-  const write = () => { try { storage?.setItem(MINED_KEY, JSON.stringify(read())); } catch { /* tab still works */ } };
+  const write = (items) => writeDurably(storage, MINED_KEY, JSON.stringify({ v: 1, items }));
   return {
-    list: () => [...read().items],
+    list: read,
     add(input, today = dayKey()) {
       const item = normalizeItem({ ...input, at: input?.at || Date.now(), dueDay: today });
       if (!item) return { status: 'invalid', item: null };
-      const existing = read().items.find((entry) => entry.id === item.id);
+      const items = read();
+      const existing = items.find((entry) => entry.id === item.id);
       if (existing) return { status: 'duplicate', item: existing };
-      if (read().items.length >= MINED_LIMIT) return { status: 'full', item: null };
-      read().items.push(item);
-      write();
-      return { status: 'added', item };
+      if (items.length >= MINED_LIMIT) return { status: 'full', item: null };
+      return write([...items, item]) ? { status: 'added', item } : { status: 'failed', item: null };
     },
     rate(id, remembered, today = dayKey()) {
-      const item = read().items.find((entry) => entry.id === id);
+      const items = read();
+      const item = items.find((entry) => entry.id === id);
       if (!item) return null;
       item.reviews += 1;
       item.interval = remembered ? Math.min(30, item.interval ? item.interval * 2 : 3) : 0;
       item.dueDay = addDays(today, remembered ? item.interval : 1);
-      write();
+      write(items);
       return item;
     },
     remove(id) {
-      const index = read().items.findIndex((entry) => entry.id === id);
-      if (index < 0) return null;
-      const [item] = read().items.splice(index, 1);
-      write();
+      const items = read();
+      const item = items.find((entry) => entry.id === id);
+      if (!item) return null;
+      write(items.filter((entry) => entry !== item));
       return item;
     },
     restore(item) {
       const cleanItem = normalizeItem(item);
-      if (cleanItem && !read().items.some((entry) => entry.id === cleanItem.id) && read().items.length < MINED_LIMIT) {
-        read().items.push(cleanItem);
-        write();
-      }
+      const items = read();
+      if (cleanItem && !items.some((entry) => entry.id === cleanItem.id) && items.length < MINED_LIMIT) write([...items, cleanItem]);
     },
   };
 }
@@ -194,12 +189,13 @@ export function mountMinedPanel(host) {
       const item = minedStore.list().find((entry) => entry.id === target.closest('[data-mined-play]').dataset.minedPlay);
       if (!item) return;
       player?.pause();
-      player = new Audio(lessonAudioUrl(item.track));
-      if (item.bounds) {
-        player.currentTime = item.bounds[0];
-        player.addEventListener('timeupdate', () => { if (player.currentTime >= item.bounds[1]) player.pause(); });
-      }
-      void player.play().catch(() => {});
+      const audio = new Audio(lessonAudioUrl(item.track));
+      player = audio;
+      const [from, to = Infinity] = item.bounds || [0];
+      audio.currentTime = from;
+      // Stops where the sentence ends, and when the learner leaves the page.
+      audio.addEventListener('timeupdate', () => { if (audio.currentTime >= to || !host.isConnected) audio.pause(); });
+      void audio.play().catch(() => {});
     }
   });
   paint();

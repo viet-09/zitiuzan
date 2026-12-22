@@ -12,7 +12,8 @@ import { learningState } from './learning-state.js';
 import { formatHanViet } from './kanji-hanviet.js';
 import { formatKanjiReading, splitKanjiReadings } from './kanji-readings.js';
 import { CONFUSION_REASON, kanjiLearnerState } from './kanji-study.js';
-import { loadConfusables, loadKanjiIndex, loadStrokes } from './kanji-data.js';
+import { loadConfusables, loadKanjiIndex } from './kanji-data.js';
+import { loadStrokes } from './kanji-strokes.js';
 import { speakButton } from './speech.js';
 import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
 import { escapeHtml } from './html.js';
@@ -236,11 +237,15 @@ export function openKanjiDetail({ char = '', trigger = null, onExplain = null } 
   const close = ({ restoreFocus = true } = {}) => {
     if (closed) return;
     closed = true;
+    window.removeEventListener('hashchange', leave);
     cancelAnimationFrame(animation);
     dialog.release({ restoreFocus });
     overlay.remove();
     if (open?.overlay === overlay) open = null;
   };
+  // The sheet belongs to the page it opened over: leaving that page (Back too) closes it.
+  const leave = () => close({ restoreFocus: false });
+  window.addEventListener('hashchange', leave);
   const dialog = activateModalDialog(overlay, { trigger, initialFocus: overlay.querySelector('[data-kd-close]'), onEscape: () => close() });
 
   const paintStrokes = async (char, mine) => {
@@ -405,7 +410,7 @@ export function openKanjiDetail({ char = '', trigger = null, onExplain = null } 
     if (event.target.closest('[data-kd-write]')) {
       const char = current;
       close({ restoreFocus: false });
-      void import('./kanji-writing.js?v=76').then((module) => module.openKanjiWritingPad({ character: char, trigger }));
+      void import('./kanji-writing.js?v=77').then((module) => module.openKanjiWritingPad({ character: char, trigger }));
       return undefined;
     }
     if (event.target.closest('[data-kd-animate]')) return animateStrokes();
@@ -428,5 +433,3 @@ export function openKanjiDetail({ char = '', trigger = null, onExplain = null } 
   void load();
   return open;
 }
-
-/** Closes the sheet if it is open (route changes call this). */

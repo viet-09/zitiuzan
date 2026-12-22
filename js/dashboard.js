@@ -4,7 +4,6 @@ import {
   getLessons,
   countProgress,
   isDone,
-  getStreak,
   getProgressMap,
   getBookContent,
   findLesson,
@@ -13,7 +12,7 @@ import {
 } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=76';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=77';
 import { toggleLessonCompletion } from './completion.js';
 import {
   buildDailyPlan,
@@ -32,9 +31,7 @@ import {
 import { learningState } from './learning-state.js';
 import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
-import { currentUser } from './supabase.js';
-import { pushProfile } from './sync.js';
-import { ensureAllBookContent } from './book-content.js?v=76';
+import { ensureAllBookContent } from './book-content.js?v=77';
 import { buildStudySession, sessionStore } from './study-session.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
 import { renderOnboarding } from './onboarding.js';
@@ -818,7 +815,7 @@ function bindEvents(data) {
     updateAncestorCounts(item, data);
     renderStats();
     if (done) {
-      announceLessonCompleted({ id, done, streak: Number((getStreak() || {}).streak) || 0 });
+      announceLessonCompleted({ id, done, streak: currentStreakView().value });
     }
   });
 }

@@ -21,7 +21,8 @@
    Values: average Latin width and ascent/descent of each family, from
    @capsizecss/metrics: size-adjust = web x-width / local x-width,
    ascent-override = web ascent / (em * size-adjust). The Japanese faces keep
-   1em glyphs and only take Zen Kaku Gothic New's line box. */
+   1em glyphs and only take Zen Kaku Gothic New's line box. Bold Space Grotesk
+   is measured on the app's own labels: that table only covers the regular. */
 @font-face {
   font-family: 'Space Grotesk Fallback';
   src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Helvetica Neue'), local('Helvetica'), local('Roboto'), local('Segoe UI');
@@ -35,9 +36,9 @@
   font-family: 'Space Grotesk Fallback';
   src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Helvetica Neue Bold'), local('HelveticaNeue-Bold'), local('Helvetica Bold'), local('Roboto Bold'), local('Roboto-Bold'), local('Segoe UI Bold');
   font-weight: 700;
-  size-adjust: 109.7%;
-  ascent-override: 89.7%;
-  descent-override: 26.6%;
+  size-adjust: 100.4%;
+  ascent-override: 98%;
+  descent-override: 29.1%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -3170,12 +3171,6 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
   margin-bottom: 6px;
 }
 
-.exam-review-explain {
-  margin-top: 8px;
-  font-size: 14px;
-  line-height: 1.55;
-}
-
 .exam-tab-count {
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
@@ -4547,8 +4542,9 @@ body.modal-open { overflow: hidden; }
   :root[data-route='dashboard'] .masthead { padding: 10px 14px; margin-bottom: 14px; column-gap: 10px; }
   .masthead-bar,
   :root[data-route='dashboard'] .masthead-bar { font-size: 11px; padding: 0 48px 6px 0; margin-bottom: 8px; }
+  /* One line from 360px up, in the fallback font too: a second line that goes when the web font lands moves the page. */
   .masthead-title,
-  :root[data-route='dashboard'] .masthead-title { font-size: clamp(1.45rem, 7vw, 1.9rem); }
+  :root[data-route='dashboard'] .masthead-title { font-size: clamp(1.45rem, 6.4vw, 1.9rem); }
   /* One toolbar row on phones: chat height is the scarce resource there. */
   .chat-toolbar { flex-wrap: nowrap; gap: 6px; padding: 8px; }
   .chat-toolbar > * { flex: 1 1 0; min-width: 0; padding: 6px 8px; font-size: 11px; letter-spacing: .02em; line-height: 1.2; text-align: center; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

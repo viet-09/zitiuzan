@@ -24,8 +24,6 @@ import { escapeHtml } from './html.js';
 
 const SKILL_NAME = Object.freeze({ kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu', other: 'Khác' });
 const SKILL_ABBR = Object.freeze({ kanji: 'HT', vocabulary: 'TV', grammar: 'NP', reading: 'ĐH', listening: 'NH', other: 'Khác' });
-const LEVEL_TEXT = ['Chưa học', 'Học ít', 'Học vừa', 'Học khá nhiều', 'Học nhiều'];
-
 
 export function formatDuration(minutes) {
   const total = Math.max(0, Math.round(minutes));

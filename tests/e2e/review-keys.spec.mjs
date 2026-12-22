@@ -74,6 +74,58 @@ test('reloading after an answer does not let the session count it twice', async 
   await expect(page.locator('[data-session-option]').first()).toBeEnabled();
 });
 
+/** Opens the daily session in `page` and starts it. */
+async function startSession(page) {
+  await open(page, '#/session');
+  await page.locator('[data-session-start]').click();
+  await expect(page.locator('[data-session-option]').first()).toBeEnabled();
+}
+const storedSession = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('n2_study_session_v1')));
+
+test('a session tab left behind by another tab catches up instead of grading its old question', async ({ page, context }) => {
+  await startSession(page);
+  const other = await context.newPage();
+  await other.goto('/#/session');
+  await dismissGate(other);
+  await other.locator('[data-session-option]').first().click();
+  await other.locator('[data-session-next]').click();
+  await expect(other.locator('[data-session-option]').first()).toBeEnabled();
+  // The first tab still shows the question the other one answered.
+  await page.locator('[data-session-option]').nth(1).click();
+  await expect(page.locator('.study-session')).toHaveAttribute('data-pos', await other.locator('.study-session').getAttribute('data-pos'));
+  expect((await storedSession(page)).results.answered).toBe(1);
+});
+
+test('a question answered on the review page since the session began is not asked again in it', async ({ page }) => {
+  await startSession(page);
+  const { steps } = await storedSession(page);
+  const [first, second] = steps[0].items.map((item) => item.reviewKey);
+  await page.evaluate((key) => {
+    const reviews = JSON.parse(localStorage.getItem('n2_reviews_v1'));
+    Object.assign(reviews.find((review) => review.key === key), { attempts: 2, lastReviewedAt: new Date().toISOString() });
+    localStorage.setItem('n2_reviews_v1', JSON.stringify(reviews));
+    location.hash = '#/review';
+  }, first);
+  await expect(page.locator('.study-session')).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#/session'; });
+  await expect(page.locator('.study-session')).toHaveAttribute('data-pos', '0:1');
+  await page.locator('[data-session-option]').first().click();
+  const graded = await page.evaluate(() => JSON.parse(localStorage.getItem('n2_reviews_v1')).map((review) => [review.key, review.attempts]));
+  expect(Object.fromEntries(graded)).toEqual({ [first]: 2, [second]: 2 });
+});
+
+test("yesterday's session left open overnight grades nothing and offers today's", async ({ page }) => {
+  await startSession(page);
+  await page.evaluate(() => {
+    const session = JSON.parse(localStorage.getItem('n2_study_session_v1'));
+    localStorage.setItem('n2_study_session_v1', JSON.stringify({ ...session, day: '2026-01-01' }));
+  });
+  const before = await page.evaluate(() => localStorage.getItem('n2_reviews_v1'));
+  await page.locator('[data-session-option]').first().click();
+  await expect(page.locator('[data-session-start]')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('n2_reviews_v1'))).toBe(before);
+});
+
 const bookQuestions = (category) => Object.entries(JSON.parse(readFileSync(`data/book/${category}.json`, 'utf8')))
   .flatMap(([lessonId, lesson]) => (lesson.practice || lesson.questions).map((question, index) => ({ lessonId, index, question, categoryId: category })));
 

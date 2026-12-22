@@ -8,7 +8,6 @@ import {
   setTutorContext,
   clearTutorHistory,
   isDone,
-  getStreak,
   getLessons,
 } from './store.js';
 import { navigate, getCurrentRoute, isRouteActive } from './router.js';
@@ -34,12 +33,13 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=76';
-import { openKanjiSheet } from './kanji-sheet.js?v=76';
-import { announceLessonCompleted } from './pet.js?v=76';
+import { openKanjiWritingPad } from './kanji-writing.js?v=77';
+import { openKanjiSheet } from './kanji-sheet.js?v=77';
+import { announceLessonCompleted } from './pet.js?v=77';
+import { currentStreakView } from './streak-view.js';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=76';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=77';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 import { speakButton, spokenWord, stopSpeech } from './speech.js';
 import { escapeHtml } from './html.js';
@@ -105,12 +105,6 @@ function renderQuestionHeader(lessonId, questionIndex, question) {
   const label = escapeHtml(t.label || info.type);
   const tip = t.tip ? ` title="${escapeHtml(t.tip)}" aria-label="${escapeHtml(t.tip)}"` : '';
   return `<header class="quiz-q-header"><span class="quiz-q-type-badge" data-question-type="${escapeHtml(info.type)}"${tip}>${label}</span></header>`;
-}
-
-function renderImagesSection(lessonId) {
-  // Lesson page no longer inlines images — they're all behind the "📖 Xem sách"
-  // button in the toolbar. Kept as a no-op so older callers don't break.
-  return '';
 }
 
 function renderQuestions(questions, lessonId, title = '練習') {
@@ -222,7 +216,6 @@ function renderKanji(lessonId, content) {
     <section class="content-section kanji-section">
       <h2 class="section-heading">Hán tự</h2>
       ${kanjiList.length ? '<div class="kanji-section-actions"><button type="button" class="study-btn" data-action="practice-sheet">✎ Luyện viết cả bài</button></div>' : ''}
-      ${renderImagesSection(lessonId)}
       <div class="kanji-grid">${cards || '<p class="text-muted">Không có mục Hán tự trong bài này.</p>'}</div>
       ${review.length ? `<section class="review-kanji"><h3 class="subheading" lang="ja">よめるかな？</h3><div class="review-kanji-list">${review.map((item) => `<span class="review-kanji-item"><span lang="ja">${escapeHtml(item?.char || '')}</span>${readingLine([item?.on, item?.kun])}</span>`).join('')}</div></section>` : ''}
       ${renderQuestions(content.practice, lessonId, '練習')}
@@ -253,7 +246,7 @@ function renderVocabulary(lessonId, content) {
         }).join('')}
       </div>
     </section>`).join('');
-  return `<section class="content-section vocab-section"><h2 class="section-heading">Từ vựng</h2>${renderImagesSection(lessonId)}${sections}${renderQuestions(content.practice, lessonId, '練習 · Luyện tập')}</section>`;
+  return `<section class="content-section vocab-section"><h2 class="section-heading">Từ vựng</h2>${sections}${renderQuestions(content.practice, lessonId, '練習 · Luyện tập')}</section>`;
 }
 
 function renderGrammar(lessonId, content) {
@@ -376,7 +369,6 @@ function renderReading(lessonId, content) {
     <section class="content-section reading-section">
       <h2 class="section-heading">Đọc hiểu</h2>
       ${intro ? renderReadingIntro(intro) : ''}
-      ${renderImagesSection(lessonId)}
       ${body}
     </section>`;
 }
@@ -433,7 +425,6 @@ function renderListening(lessonId, content) {
     <section class="content-section listening-section">
       <h2 class="section-heading">Nghe hiểu</h2>
       ${coverageMarkup}${introMarkup}
-      ${renderImagesSection(lessonId)}
       ${body}
     </section>`;
 }
@@ -666,7 +657,7 @@ async function maybeAutoComplete(scope, lessonId, categoryId) {
   if (!changed) return;
   // The companion celebrates a completion from the dashboard too; earning it
   // by finishing the practice deserves the same reaction.
-  announceLessonCompleted({ id: lessonId, done: true, streak: Number((getStreak() || {}).streak) || 0 });
+  announceLessonCompleted({ id: lessonId, done: true, streak: currentStreakView().value });
   if (!scope.isConnected) return;
 
   paintCompletion(scope, true);
@@ -761,6 +752,7 @@ export function renderLesson(root, id) {
   let bookViewerTrigger = null;
   let bookViewerDialog = null;
   let writingPad = null;
+  let kanjiSheet = null;
   let recallQueue = [];
   let recallIndex = 0;
   let recallRevealed = false;
@@ -927,11 +919,10 @@ export function renderLesson(root, id) {
       const result = await askText(buildPrompt());
       if (!isRouteActive('lesson', id, epoch)) return;
       setKanjiGloss(cacheKey, result);
-      const body = popup?.querySelector('.word-popup-body');
-      if (body) body.innerHTML = renderFurigana(result);
+      // Into its own popup: by now the learner may be on another word.
+      dialog.querySelector('.word-popup-body').innerHTML = renderFurigana(result);
     } catch (error) {
-      const body = popup?.querySelector('.word-popup-body');
-      if (body) body.textContent = `Không thể tải giải thích: ${error?.message || 'lỗi không xác định'}`;
+      dialog.querySelector('.word-popup-body').textContent = `Không thể tải giải thích: ${error?.message || 'lỗi không xác định'}`;
     }
   };
 
@@ -996,13 +987,13 @@ export function renderLesson(root, id) {
         const found = findLesson(id);
         const result = await toggleLessonCompletion({ lessonId: id, categoryId: found?.category?.id || '' });
         if (result.requiresAuth) return;
-        if (isDone(id)) announceLessonCompleted({ id, done: true, streak: Number((getStreak() || {}).streak) || 0 });
+        if (isDone(id)) announceLessonCompleted({ id, done: true, streak: currentStreakView().value });
       }
       advanceSessionFromLesson(id, { learned: isDone(id) });
     }
     else if (action === 'practice-sheet') {
       const chars = (getBookContent(id)?.kanji || []).map((item) => item?.char || '');
-      openKanjiSheet({ characters: chars, title: findLesson(id)?.lesson?.title || '', lessonId: id, trigger: button });
+      kanjiSheet = openKanjiSheet({ characters: chars, title: findLesson(id)?.lesson?.title || '', lessonId: id, trigger: button });
     }
     else if (action === 'refresh-revision') {
       const content = getBookContent(id);
@@ -1036,7 +1027,7 @@ export function renderLesson(root, id) {
       paintCompletion(button.closest('.lesson-page'), done);
       // The session bar's way out follows the mark ("Đã học xong" only while it is unmarked).
       button.closest('.lesson-page')?.querySelectorAll('[data-session-bar]').forEach((bar) => { bar.outerHTML = sessionLessonBar(id, { done }); });
-      if (done) announceLessonCompleted({ id, done, streak: Number((getStreak() || {}).streak) || 0 });
+      if (done) announceLessonCompleted({ id, done, streak: currentStreakView().value });
       // From the closing card, the next lesson is the natural next stop.
       if (done && action === 'finish-complete') button.closest('[data-lesson-finish]')?.querySelector('.lesson-finish__next')?.focus({ preventScroll: true });
     }
@@ -1243,6 +1234,7 @@ export function renderLesson(root, id) {
       closeTutorModal();
       closeBookViewer();
       writingPad?.close?.();
+      kanjiSheet?.close();
       stopSpeech();
       studyTimer.flush();
     },

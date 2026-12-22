@@ -91,9 +91,12 @@ test('checking after a click with nothing changed reads the stores and writes no
   let writes = 0;
   const setItem = storage.setItem.bind(storage);
   storage.setItem = (key, value) => { writes += 1; setItem(key, value); };
-  const started = performance.now();
-  for (let i = 0; i < 20; i += 1) assert.deepEqual(sync.captureStudyState(USER.id), []);
-  const perCheck = (performance.now() - started) / 20;
+  // The fastest of five batches: the other test files share the machine.
+  const perCheck = Math.min(...Array.from({ length: 5 }, () => {
+    const started = performance.now();
+    for (let i = 0; i < 20; i += 1) assert.deepEqual(sync.captureStudyState(USER.id), []);
+    return (performance.now() - started) / 20;
+  }));
   assert.equal(writes, 0, 'no storage write when nothing changed');
   assert.ok(perCheck < 4, `a check takes ${perCheck.toFixed(2)} ms`);
   storage.setItem('n2_bookmarks_v1', '["k1d1","k2d2"]');

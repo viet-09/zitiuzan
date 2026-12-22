@@ -58,3 +58,14 @@ test('v74: local account-scoped, optional shell, never FSRS/AI/server', () => {
   assert.doesNotMatch(source, /recordReview|gemini|supabase|fetch\(/i);
   assert.match(source, /chưa đồng bộ/);
 });
+
+test('v77: two tabs keep each other\'s cards, and a card that did not fit is not called saved', () => {
+  const storage = memory();
+  const [one, two] = [createMinedStore(storage), createMinedStore(storage)];
+  one.add(sentence, '2026-12-21');
+  two.add({ ...sentence, text: '二つ目の文。' }, '2026-12-21');
+  one.add({ ...sentence, text: '三つ目の文。' }, '2026-12-21');
+  assert.deepEqual([one.list().length, two.list().length], [3, 3]);
+  const full = { getItem: () => null, removeItem() {}, setItem() { throw Object.assign(new Error('full'), { name: 'QuotaExceededError' }); } };
+  assert.equal(createMinedStore(full).add(sentence, '2026-12-21').status, 'failed');
+});

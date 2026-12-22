@@ -65,3 +65,11 @@ test('hooks run in their order: an earlier order first, then by registration', (
   assert.deepEqual(ran.filter((name) => name !== undefined).slice(-3), ['first', 'b', 'c']);
   removers.forEach((remove) => remove());
 });
+
+test('two windows side by side are one learner: a minute the other one credited is not added again', () => {
+  now += 10_000;
+  activityLog.addSeconds(10); // the other window's tick
+  now += 5_000;
+  for (const fn of listeners.get('pagehide')) fn(); // this window's, 15 s after its last
+  assert.equal(activityLog.today().s, 15);
+});

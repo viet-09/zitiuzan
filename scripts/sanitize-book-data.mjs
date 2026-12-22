@@ -16,15 +16,6 @@ const DATA_DIR = path.join(ROOT, 'data', 'book');
 const KOREAN = /[ᄀ-ᇿ㄰-㆏가-힯]/g;
 const NOTE_FIELDS_TO_DROP = new Set(['note']);
 
-const NOTE_FIELDS = new Set(['note', 'connection', 'formation', 'translation', 'meaningVi', 'descriptionVi']);
-// Fields that ARE Japanese content — never strip CJK Han from these.
-const JA_FIELDS = new Set([
-  'char', 'kanji', 'jp', 'q', 'prompt', 'on', 'kun', 'reading',
-  'word', 'wordJp', 'pattern', 'form', 'example', 'heading', 'title',
-  'titleEn', 'intro', 'pre', 'post', 'text', 'sub', 'answer',
-  'formationPattern', 'formationExample', 'subPrompt',
-]);
-
 const args = new Set(process.argv.slice(2));
 const DRY_RUN = args.has('--dry-run');
 

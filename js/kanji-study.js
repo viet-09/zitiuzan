@@ -448,8 +448,8 @@ export function pickPool(index, { reviews = [], progress = {}, now = new Date(),
 
 // --- rounds ---
 
-const sameMeaning = (a, b) => Boolean(a.meaning && b.meaning && a.meaning === b.meaning)
-  || Boolean(a.meaningEn && b.meaningEn && a.meaningEn === b.meaningEn);
+const sameText = (a, b) => Boolean(a && b) && a.trim().toLowerCase() === b.trim().toLowerCase();
+const sameMeaning = (a, b) => sameText(a.meaning, b.meaning) || sameText(a.meaningEn, b.meaningEn);
 
 function readingItem(word, index, random, mode) {
   if (mode === 'reading') return { mode, word, answer: word.reading };

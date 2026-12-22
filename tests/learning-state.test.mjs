@@ -75,3 +75,16 @@ test('cloud reviews replace local state through the same defensive store', () =>
   assert.deepEqual(learning.getReviews(), reviews);
   assert.deepEqual(learning.replaceReviews('invalid'), []);
 });
+
+test('a full storage gives way to a new answer: the cached exam history goes, the answer stays', () => {
+  const storage = createFakeStorage({ n2_exam_history_cache_v1: 'x'.repeat(3000) });
+  const { setItem } = storage;
+  storage.setItem = (key, value) => {
+    const others = Object.entries(storage.snapshot()).filter(([name]) => name !== key).reduce((sum, [, text]) => sum + text.length, 0);
+    if (others + value.length > 3100) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+    setItem(key, value);
+  };
+  createLearningState(storage).recordReview({ key: 'g1d1:q0', lessonId: 'g1d1', categoryId: 'grammar', prompt: '文', correct: false });
+  assert.match(storage.getItem(REVIEW_STORAGE_KEY), /g1d1:q0/);
+  assert.equal(storage.getItem('n2_exam_history_cache_v1'), null);
+});

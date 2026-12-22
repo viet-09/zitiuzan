@@ -200,7 +200,7 @@ end $$;
 create table if not exists public.learning_reviews (
   user_id             uuid not null references auth.users(id) on delete cascade,
   review_key          text not null check (char_length(review_key) between 1 and 240),
-  lesson_id           text not null references public.curriculum_lessons(lesson_id),
+  lesson_id           text not null,
   category_id         text not null check (category_id in ('kanji','vocabulary','grammar','reading','listening')),
   prompt              text not null default '' check (char_length(prompt) <= 4000),
   correct_answer      text not null default '' check (char_length(correct_answer) <= 1000),
@@ -247,6 +247,12 @@ alter table public.learning_reviews drop constraint if exists learning_reviews_f
 alter table public.learning_reviews add constraint learning_reviews_fsrs_shape
   check (fsrs is null or (jsonb_typeof(fsrs) = 'object' and pg_column_size(fsrs) <= 512));
 
+-- v77 (20261222090000_exam_cards): a curriculum lesson, or the mock exam a wrong answer came from.
+alter table public.learning_reviews drop constraint if exists learning_reviews_lesson_id_fkey;
+alter table public.learning_reviews drop constraint if exists learning_reviews_lesson_id_form;
+alter table public.learning_reviews add constraint learning_reviews_lesson_id_form
+  check (lesson_id ~ '^([kvgrl][1-8]d[1-7]|exam:[A-Za-z0-9-]{1,27})$');
+
 -- Answers given per learner per Asia/Tokyo day, counted from the attempts the
 -- server stores; the streak (settle_user_streak) reads it. Browsers cannot.
 create table if not exists public.study_day_tally (
@@ -273,7 +279,8 @@ declare
 begin
   if v_day not between v_today - 1 and v_today then return null; end if;
   if tg_op = 'INSERT' then
-    v_added := least(1, greatest(0, new.attempts));
+    -- An exam card's first attempt is the exam's own answer, filed, not a review.
+    v_added := least(1, greatest(0, new.attempts - (new.lesson_id like 'exam:%')::integer));
   else
     v_added := least(20, greatest(0, new.attempts - old.attempts));
   end if;

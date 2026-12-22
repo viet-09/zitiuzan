@@ -33,6 +33,16 @@ test('v72: the gate is the hard one from the spec and small samples never meet i
   assert.ok(small.retention.ci, 'a sample still gets an honest interval');
 });
 
+test('v72: measured days are the learner\'s own calendar days', (t) => {
+  const zone = process.env.TZ;
+  t.after(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; });
+  process.env.TZ = 'Asia/Ho_Chi_Minh';
+  const measured = (at) => calibrationReport({ diagnostics: diagnostics({}, '2026-12-20'), now: new Date(at) })
+    .gate.criteria.find((c) => c.id === 'measuredDays').have;
+  assert.equal(measured('2026-12-20T23:00:00+07:00'), 0);
+  assert.equal(measured('2026-12-21T06:00:00+07:00'), 1); // still 20/12 in UTC
+});
+
 test('v72: only all four criteria together meet the gate, and even then nothing is retuned', () => {
   const full = calibrationReport({
     diagnostics: diagnostics({ 1: { n: 120, c: 112 }, '4-7': { n: 100, c: 90 }, '15-30': { n: 50, c: 44 }, '31+': { n: 40, c: 34 } }),

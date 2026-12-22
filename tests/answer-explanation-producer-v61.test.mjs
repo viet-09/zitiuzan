@@ -684,6 +684,38 @@ function realData() {
   });
 }
 
+/** Day 7 tests the whole week: d1–d6 of the same week are the pool. */
+const weekOf = (byId, lessonId) =>
+  /d7$/.test(lessonId)
+    ? [1, 2, 3, 4, 5, 6]
+        .map((d) => byId.get(`${lessonId.slice(0, -1)}${d}`))
+        .filter(Boolean)
+        .map((l) => ({
+          lessonId: l.lessonId,
+          content: l.content,
+          vietnamese: l.content.vietnamese,
+          kanjiWordVietnamese: l.content.kanjiWordVietnamese,
+        }))
+    : undefined;
+
+test('producer: a card names the word the answer reads as, not one that only shares its letters', () => {
+  const { byId } = realData().find(({ categoryId }) => categoryId === 'kanji');
+  const explain = (lessonId, questionIndex) => {
+    const { content } = byId.get(lessonId);
+    return explainBookQuestion({
+      categoryId: 'kanji', lessonId, questionIndex, content, question: content.practice[questionIndex], weekContents: weekOf(byId, lessonId),
+    });
+  };
+  // 虫に刺されてかゆい: the passive of 刺す, not the 刺さる printed beside it.
+  assert.equal(explain('k5d4', 3).knowledge.title, '刺す');
+  assert.equal(explain('k7d3', 4).knowledge.title, '含む');
+  // 「超（とっきゅう）」 holds きゅう, but 旧 has nothing to do with it.
+  assert.equal(explain('k6d7', 22), null);
+  // 材料をよく混ぜます。 asks how 混ぜます is read: 材料 is only the word before it.
+  assert.equal(explain('k7d7', 7).tier, 'locator');
+  assert.match(explain('k7d7', 7).evidence.text, /混/);
+});
+
 test('producer coverage: Vietnamese glosses align with cards, flattened words and patterns', () => {
   for (const { categoryId, lessons } of realData()) {
     for (const { lessonId, content } of lessons) {
@@ -722,18 +754,7 @@ test('producer coverage: strong explanations and locators over all 1974 book que
       unverified: 0,
     });
     for (const { lessonId, content } of lessons) {
-      // Day 7 tests the whole week: d1–d6 of the same week are the pool.
-      const weekContents = /d7$/.test(lessonId)
-        ? [1, 2, 3, 4, 5, 6]
-            .map((d) => byId.get(`${lessonId.slice(0, -1)}${d}`))
-            .filter(Boolean)
-            .map((l) => ({
-              lessonId: l.lessonId,
-              content: l.content,
-              vietnamese: l.content.vietnamese,
-              kanjiWordVietnamese: l.content.kanjiWordVietnamese,
-            }))
-        : undefined;
+      const weekContents = weekOf(byId, lessonId);
       const questions = content.practice || content.questions || [];
       questions.forEach((question, questionIndex) => {
         total += 1;

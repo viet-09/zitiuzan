@@ -21,6 +21,8 @@
 //   v60: "real" is stored only for a sitting exam-fetch started for this learner and exam
 //   and no answer was shown during (exam_sitting_verdict); otherwise "practice", with
 //   mode_note saying why. Without 20261221090000_exam_sittings the client's mode stands.
+//   The attempt is stored under the sitting's id, so the same hand-in sent again (its answer
+//   was lost on the way) gets that attempt back instead of a second one.
 //   estimate (v57) is the JLPT-style 0–60 / 0–180 estimate computed HERE from the
 //   graded answers (_shared/exam-score.js) and stored with the attempt; the client
 //   never supplies it. Questions may carry `weight` (or their part) in exam_content.
@@ -35,7 +37,7 @@
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (auto-injected).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
-import { MODE_NOTES, UNANSWERED_LABEL, cleanSittingId, storedExamMode } from '../_shared/exam-rules.js';
+import { MODE_NOTES, UNANSWERED_LABEL, attemptForClient, cleanSittingId, storedExamMode } from '../_shared/exam-rules.js';
 import { cleanSectionMs, questionWeight, scaledEstimate } from '../_shared/exam-score.js';
 import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
 import { readJsonBody } from '../_shared/proxy-request.js';
@@ -138,6 +140,16 @@ Deno.serve(async (req) => {
   const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+
+  /** The answer to a real hand-in already stored under its sitting's id, or null. */
+  const storedAnswer = async () => {
+    if (claimedMode !== 'real' || !sittingId) return null;
+    const { data: stored } = await serviceClient.from('exam_attempts').select('*').eq('id', sittingId).eq('user_id', user.id).maybeSingle();
+    // Under a real sitting's id, "practice" was stored for one reason only.
+    return stored && jsonResponse({ ...attemptForClient(stored), ...(stored.mode === 'practice' ? { mode_note: MODE_NOTES.checked } : {}) });
+  };
+  const again = await storedAnswer();
+  if (again) return again;
 
   const { data: examRow, error: examErr } = await serviceClient
     .from('exam_content')
@@ -250,6 +262,8 @@ Deno.serve(async (req) => {
     } catch { /* v59 database: the client's mode stands */ }
   }
   const { mode, note } = storedExamMode(claimedMode, verdict as 'clean' | 'checked' | 'unknown' | null);
+  // Only an id this server issued to this learner, never one the client made up.
+  if (verdict === 'clean' || verdict === 'checked') Object.assign(attempt, { id: sittingId });
   const v57Columns = { estimate, mode, section_ms: sectionMs };
   let { data: inserted, error: insertErr } = await serviceClient
     .from('exam_attempts')
@@ -266,6 +280,9 @@ Deno.serve(async (req) => {
       .single());
   }
   if (insertErr) {
+    // The same hand-in sent twice at once: the other request has just stored it.
+    const twin = insertErr.code === '23505' ? await storedAnswer() : null;
+    if (twin) return twin;
     if (String(insertErr.message ?? '').includes('exam_attempt_rate_limited')) {
       return jsonResponse({ error: 'Bạn đã nộp quá nhiều bài thi trong 24 giờ qua. Vui lòng thử lại sau.' }, 429);
     }

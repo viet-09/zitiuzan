@@ -131,7 +131,7 @@ function onKeyDown(event) {
   const key = event.key;
   const typing = isTyping(event.target);
   if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && key.toLowerCase() === 'k') {
-    if (document.querySelector('[data-learn-search-dialog]')) return;
+    if (dialogOpen()) return;
     event.preventDefault();
     void openQuickSearch({ trigger: document.activeElement });
     return;

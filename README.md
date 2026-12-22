@@ -99,8 +99,8 @@ npm run test:coverage    # test đơn vị kèm độ phủ
 npm run test:e2e         # Playwright (cổng 4173; trên máy dùng Chrome, CI dùng Chromium)
 ```
 
-- **Test đơn vị**: `node --test tests/*.test.mjs`. Gồm cả các ngân sách chất lượng: JS của màn hình đầu < 1,06 MB, tổng CSS < 370 KB, mọi trang tải lười có trong shell đầy đủ `APP_SHELL` (cốt lõi cài ngay, mở rộng tải nền khi mạng phù hợp), mỗi module chỉ một URL (`tests/quality-budgets-v60.test.mjs`); app shell đầy đủ < 2,9 MB, tầng cốt lõi cài ngay < 2,45 MB và gzip < 900 KB (v62) (`tests/sw-caching.test.mjs`).
-- **Test trên Postgres thật** (`tests/*.db.test.mjs`): tự bỏ qua nếu không có biến `SCHEMA_TEST_PG`. Cần một Postgres 14+ trống với quyền superuser; test dựng các vai trò kiểu Supabase, chạy mọi migration theo thứ tự rồi `schema.sql` hai lần:
+- **Test đơn vị**: `node --test tests/*.test.mjs`. Gồm cả các ngân sách chất lượng: JS của màn hình đầu < 1,06 MB, tổng CSS < 370 KB, mọi trang tải lười có trong shell đầy đủ `APP_SHELL` (cốt lõi cài ngay, mở rộng tải nền khi mạng phù hợp), mỗi module chỉ một URL (`tests/quality-budgets-v60.test.mjs`); app shell đầy đủ < 2,95 MB, tầng cốt lõi cài ngay < 2,45 MB và gzip < 900 KB (v62) (`tests/sw-caching.test.mjs`).
+- **Test trên Postgres thật** (`tests/*.db.test.mjs`): CI chạy ở job `database`; trên máy thì tự bỏ qua nếu không có biến `SCHEMA_TEST_PG`. Cần một Postgres 14+ trống với quyền superuser; test dựng các vai trò kiểu Supabase, chạy mọi migration theo thứ tự rồi `schema.sql` hai lần:
 
 ```powershell
 $env:SCHEMA_TEST_PG = 'postgres://postgres@127.0.0.1:5432/postgres'

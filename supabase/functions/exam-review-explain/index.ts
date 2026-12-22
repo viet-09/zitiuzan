@@ -27,8 +27,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0';
 import { hasGeminiKeys, withGeminiModelFallback } from '../_shared/gemini-key-pool.ts';
 import { REQUEST_TIMEOUT_MS, generateContentUrl, geminiHeaders, textFromResponse } from '../_shared/gemini-models.js';
 import { chargeAiBudget, configuredGlobalDailyCap } from '../_shared/ai-budget.js';
-import { buildExplainItems, forClient, rowsToExplain } from '../_shared/exam-rules.js';
-import { attemptEstimate } from '../_shared/exam-score.js';
+import { attemptForClient, buildExplainItems, rowsToExplain } from '../_shared/exam-rules.js';
 import { guardRequest, jsonResponse as respondJson } from '../_shared/http.js';
 import { readJsonBody } from '../_shared/proxy-request.js';
 
@@ -215,20 +214,7 @@ Deno.serve(async (req) => {
     .filter((r: Record<string, unknown>) => !r.explanation && !r.explain_attempted);
 
   // Already explained (or nothing to explain) — return as-is, no Gemini call.
-  if (pending.length === 0) {
-    return jsonResponse({
-      session_id: attempt.id,
-      timestamp: attempt.created_at,
-      jlpt_level: attempt.jlpt_level,
-      source_file: attempt.source_file,
-      score: attempt.score,
-      weakness_tags: attempt.weakness_tags ?? [],
-      detailed_review: forClient(detailedReview),
-      retest_generated: attempt.retest_generated,
-      retest_questions: attempt.retest_questions,
-      ...v57Fields(attempt),
-    });
-  }
+  if (pending.length === 0) return jsonResponse(attemptForClient(attempt));
 
   const last = lastCallByUser.get(user.id) ?? 0;
   if (Date.now() - last < COOLDOWN_MS) {
@@ -262,6 +248,10 @@ Deno.serve(async (req) => {
 
   let weaknessTags: string[] = [];
   let retestQuestions: unknown[] = [];
+  const save = async (patch: Record<string, unknown>) => {
+    const { error } = await serviceClient.from('exam_attempts').update(patch).eq('id', attemptId);
+    if (error) console.error('exam_attempts update failed:', error);
+  };
 
   try {
     const reviewPrompt = [
@@ -296,6 +286,10 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Không thể tạo nhận xét AI lúc này, vui lòng thử lại.' }, 502);
   }
 
+  // Saved before the second call: the runtime may cut that one off, and the learner has
+  // already paid for these explanations.
+  await save({ weakness_tags: weaknessTags, detailed_review: detailedReview });
+
   try {
     const retestCount = Math.min(5, Math.max(3, wrongForAi.length));
     const retestPrompt = [
@@ -308,7 +302,10 @@ Deno.serve(async (req) => {
       retestPrompt,
       RETEST_SCHEMA,
     );
-    retestQuestions = Array.isArray(retestResult.questions) ? retestResult.questions.slice(0, retestCount) : [];
+    // A question without its right answer among four options cannot be graded: left out.
+    retestQuestions = (Array.isArray(retestResult.questions) ? retestResult.questions : [])
+      .filter((q: Record<string, unknown>) => typeof q?.prompt === 'string' && Array.isArray(q.options) && q.options.length === 4 && typeof q.options[q.answerIndex as number] === 'string')
+      .slice(0, retestCount);
   } catch (err) {
     console.error('Retest generation failed:', err);
     // Explanations already succeeded — degrade gracefully, just no retest this time.
@@ -318,36 +315,9 @@ Deno.serve(async (req) => {
     retestQuestions = attempt.retest_questions;
   }
 
-  const { error: updateErr } = await serviceClient
-    .from('exam_attempts')
-    .update({
-      weakness_tags: weaknessTags,
-      detailed_review: detailedReview,
-      retest_generated: retestQuestions.length > 0,
-      retest_questions: retestQuestions.length > 0 ? retestQuestions : null,
-    })
-    .eq('id', attemptId);
-  if (updateErr) console.error('exam_attempts update failed:', updateErr);
+  const retest = { retest_generated: retestQuestions.length > 0, retest_questions: retestQuestions.length > 0 ? retestQuestions : null };
+  // One that failed writes nothing: it could wipe the retest another tab has just stored.
+  if (retest.retest_generated) await save(retest);
 
-  return jsonResponse({
-    session_id: attempt.id,
-    timestamp: attempt.created_at,
-    jlpt_level: attempt.jlpt_level,
-    source_file: attempt.source_file,
-    score: attempt.score,
-    weakness_tags: weaknessTags,
-    detailed_review: forClient(detailedReview),
-    retest_generated: retestQuestions.length > 0,
-    retest_questions: retestQuestions.length > 0 ? retestQuestions : null,
-    ...v57Fields(attempt),
-  });
+  return jsonResponse(attemptForClient({ ...attempt, weakness_tags: weaknessTags, detailed_review: detailedReview, ...retest }));
 });
-
-/** The v57 fields of an attempt: its stored estimate (else one from its score), mode and times. */
-function v57Fields(attempt: Record<string, unknown>) {
-  return {
-    estimate: attemptEstimate(attempt),
-    mode: attempt.mode === 'practice' ? 'practice' : 'real',
-    section_ms: attempt.section_ms && typeof attempt.section_ms === 'object' ? attempt.section_ms : {},
-  };
-}
