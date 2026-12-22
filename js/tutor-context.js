@@ -72,7 +72,7 @@ export function focusFromReview(review, { explanation = '', gloss = '' } = {}) {
   if (!review || typeof review !== 'object') return null;
   return normalizeFocus({
     key: review.key,
-    kind: review.source === 'flashcard' ? 'card' : 'choice',
+    kind: review.source === 'flashcard' && !review.options?.length ? 'card' : 'choice',
     prompt: review.prompt,
     options: review.options,
     chosen: review.lastResult === 'wrong' || review.selectedAnswer ? review.selectedAnswer : '',

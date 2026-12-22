@@ -2,13 +2,14 @@
 // plus the bar a lesson shows while it is a step of today's session.
 import { getBookContent, getLessons, getProgressMap, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=80';
+import { ensureLessonContent } from './book-content.js?v=81';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { addResult, buildStudySession, dueLeftToday, dueTomorrow, sessionStore, withOptionalSteps } from './study-session.js';
 import { PLACEMENT_CATEGORIES, PLACEMENT_WEEKS, pickPlacementQuestions, placementStartWeeks } from './placement.js';
 import { examHistoryStore } from './exam-history.js';
 import { summarizeMastery } from './learning-engine.js';
+import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { bookQuestion } from './book-layout.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, reviewEntry } from './quiz-items.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
@@ -161,9 +162,10 @@ function choiceMarkup(item, selected) {
 function questionMarkup(rawItem, selected, { label, position }) {
   const answered = selected >= 0;
   const item = answered && selected !== rawItem.correctIndex ? explainedRecord(rawItem) : rawItem;
-  const verdict = selected === item.correctIndex ? 'Chính xác — lịch ôn được giãn ra.' : `Chưa đúng. Đáp án in trong sách: ${escapeHtml(plain(item.correctAnswer))}`;
+  const isExam = isExamLessonId(item.lessonId);
+  const verdict = selected === item.correctIndex ? 'Chính xác — lịch ôn được giãn ra.' : `Chưa đúng. Đáp án${isExam ? '' : ' in trong sách'}: ${escapeHtml(plain(item.correctAnswer))}`;
   return `
-    <p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · ${escapeHtml(label)} · ${position}</p>
+    <p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)}${isExam ? ` · ${escapeHtml(examLessonTitle(item.lessonId))}` : ''} · ${escapeHtml(label)} · ${position}</p>
     <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
       <div class="quiz-q-text" lang="ja">${renderFurigana(item.prompt)}</div>
       <div class="quiz-options">${choiceMarkup(item, selected)}</div>

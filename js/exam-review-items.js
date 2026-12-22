@@ -48,6 +48,26 @@ export function findExamQuestion(content, section, part, number) {
 }
 
 /**
+ * An exam card as the question it was made from, for every place that asks one: the options, the right one, and
+ * the question alone as its prompt. The stored card keeps its text (front: question and numbered options; back: the
+ * right one first), which the server and older versions know. Null when it cannot be asked away from the paper: a
+ * 読解 or 文章の文法 question needs its text.
+ */
+export function examCardQuestion(card) {
+  if (!isExamLessonId(card?.lessonId)) return null;
+  const id = parseQuestionId(String(card.key || '').slice(card.lessonId.length + 1));
+  const type = id && mondaiType(id.section, id.part);
+  if (!type || type.category === 'reading' || type.key === 'text-grammar') return null;
+  const lines = String(card.prompt || '').split('\n');
+  const options = lines.pop().split(/　(?=\(\d\) )/).map((option) => option.replace(/^\(\d\) /, ''));
+  const [answer, ...back] = String(card.correctAnswer || '').split('\n');
+  const correctIndex = Number(/^\((\d)\) /.exec(answer)?.[1]) - 1;
+  if (!lines.length || options.length < 2 || options[correctIndex] !== answer.slice(4)) return null;
+  // The last line of the back names the sitting; what stands between is the explanation.
+  return { ...card, prompt: lines.join('\n'), options, correctIndex, correctAnswer: options[correctIndex], explanation: back.slice(0, -1).join('\n') };
+}
+
+/**
  * The cards to record for a graded attempt.
  * @param {{ review: { detailed_review?: Array<Record<string, unknown>> }, content: object, level: string,
  *   sitting: string, existingKeys?: Set<string>, limit?: number }} input

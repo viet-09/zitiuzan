@@ -22,7 +22,7 @@ Kỹ thuật: HTML/CSS/JavaScript ES modules thuần, **không có bước build
 
 **Thi thử và tiến bộ**
 - **Thi thử** (`#/exam`): chế độ Thi thật (giờ như đề thật, nghe một lần) và Luyện (dừng, nghe lại, xem đáp án từng câu). Điểm ước tính kiểu JLPT (0–60 mỗi phần, tổng 180, đỗ khi ≥ 90 và không phần nào dưới 19) do máy chủ tính; kết quả theo từng dạng 問題, "Ôn lại các câu sai", biểu đồ điểm và dự đoán đỗ thận trọng.
-- **Luyện theo dạng** (`#/exam/drill`): 14 dạng câu của 言語知識・読解, mỗi bộ là một 問題 của một đề thật (2–12 câu, vài phút), chấm ngay từng câu. Đề cũ ra trước, để dành đề mới cho thi thử; câu sai thành thẻ ôn.
+- **Luyện theo dạng** (`#/exam/drill`): 14 dạng câu của 言語知識・読解, mỗi bộ là một 問題 của một đề thật (2–12 câu, vài phút), chấm ngay từng câu. Đề cũ ra trước, để dành đề mới cho thi thử. Câu từ vựng, ngữ pháp làm sai (cả khi thi thử) được Ôn tập, Phiên học và Sổ lỗi sai hỏi lại với đủ bốn lựa chọn như trong đề.
 - **Thống kê** (`#/stats`): bản đồ ngày học 16 tuần, mức sẵn sàng thi từng kỹ năng (nói rõ "Chưa đủ dữ liệu" khi thiếu), báo cáo tuần Thứ Hai–Chủ Nhật so với cùng số ngày tuần trước.
 - **Hồ sơ** (`#/profile`): tên, ảnh đại diện, thú cưng đồng hành, chuỗi ngày học có "ngày nghỉ", 24 thành tích gắn với việc học thật. **Bảng xếp hạng** (`#/leaderboard`).
 

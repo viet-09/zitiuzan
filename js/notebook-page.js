@@ -7,7 +7,7 @@
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=80';
+import { ensureLessonContent } from './book-content.js?v=81';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -15,9 +15,10 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=80';
+import { recordPetMemory } from './pet.js?v=81';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
+import { isRecallCard } from './learning-engine.js';
 import { focusFromReview, mistakeFromEntry, openTutorSheet } from './tutor-context.js';
 import { aiPracticeSection, handleAiPracticeClick } from './ai-practice.js';
 import {
@@ -87,7 +88,7 @@ function kanjiLinks(entry) {
 function itemMarkup(entry) {
   if (entry.review?.source === 'listening-mark') return listeningItemMarkup(entry);
   const { review } = entry;
-  const isCard = review.source === 'flashcard';
+  const isCard = isRecallCard(review);
   const chosen = !isCard && review.lastResult === 'wrong' && review.selectedAnswer
     ? `<span class="nb-item__chosen">Lần gần nhất bạn chọn: <span lang="ja">${renderFurigana(review.selectedAnswer)}</span></span>` : '';
   const badges = [
@@ -101,7 +102,7 @@ function itemMarkup(entry) {
       <button type="button" class="learn-link" data-nb-tutor="${escapeHtml(entry.key)}">Hỏi gia sư về lỗi này</button>
     </div>` : '';
   const listModel = isExamLessonId(entry.lessonId) || isCard ? null : deriveExplanationForReview(review);
-  const explanation = isExamLessonId(entry.lessonId) || isCard ? '' : renderReviewExplanation(listModel?.source === 'locator' ? review : withDerivedExplanation(review, listModel), { chosenAnswer: '' });
+  const explanation = isCard ? '' : renderReviewExplanation(listModel?.source === 'locator' ? review : withDerivedExplanation(review, listModel), { chosenAnswer: '' });
   const learned = entry.learned ? `
     <p class="nb-item__learned"><span>Đã thuộc${entry.learnedAt && dayKey(new Date(entry.learnedAt)) ? ` ngày ${shortDate(dayKey(new Date(entry.learnedAt)))}` : ''}</span>
       <button type="button" class="learn-link" data-nb-restore="${escapeHtml(entry.key)}">Đưa lại vào sổ</button></p>` : '';
@@ -433,7 +434,7 @@ export function renderNotebook(root, param = '') {
   const drillBody = () => {
     const item = drill.queue[drill.index];
     const position = `Câu ${drill.index + 1}/${drill.queue.length}`;
-    const eyebrow = `<p class="eyebrow">${escapeHtml(SKILL_NAME[item.categoryId] || item.categoryId)} · ${drill.mode === 'clinic' ? 'Phiên sửa mục cứng đầu' : drill.mode === 'cram' ? 'Luyện thêm (cram)' : 'Sổ lỗi sai'}${item.retry ? ' · hỏi lại' : ''}</p>`;
+    const eyebrow = `<p class="eyebrow">${escapeHtml(SKILL_NAME[item.categoryId] || item.categoryId)}${isExamLessonId(item.lessonId) ? ` · ${escapeHtml(examLessonTitle(item.lessonId))}` : ''} · ${drill.mode === 'clinic' ? 'Phiên sửa mục cứng đầu' : drill.mode === 'cram' ? 'Luyện thêm (cram)' : 'Sổ lỗi sai'}${item.retry ? ' · hỏi lại' : ''}</p>`;
     const answered = Boolean(drill.answer);
     const next = answered ? `<button type="button" class="complete-modal-btn review-next" data-nb-next>${drill.index >= drill.queue.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo'}</button>` : '';
     const streak = drill.mode === 'cram'

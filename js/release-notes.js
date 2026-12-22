@@ -6,6 +6,9 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 81, date: '2026-12-23', notes: [
+    'Câu sai trong đề thi quay lại với đủ bốn lựa chọn như trong đề, không còn phải tự chấm.',
+  ] },
   { v: 80, date: '2026-12-22', notes: [
     'Luyện theo dạng: làm riêng từng phần của đề thật, vài phút một bộ, chấm ngay từng câu.',
     'Sau bài thi thử, bấm vào dạng còn yếu là luyện được ngay bằng đề thật.',

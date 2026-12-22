@@ -4,21 +4,21 @@
 
 import { getLessons, getProgressMap, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { buildMiniTest, buildWeaknessProfile, calculateReadiness, formatWeaknessContext, getContextReviews, getLegacyReviews } from './learning-engine.js';
+import { buildMiniTest, buildWeaknessProfile, calculateReadiness, formatWeaknessContext, getContextReviews, getLegacyReviews, isRecallCard } from './learning-engine.js';
 import { CLEAR_AFTER, buildNotebook, notebookStore, summarizeNotebook } from './mistake-notebook.js';
 import { examHistoryStore } from './exam-history.js';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { captureDashboardState } from './dashboard.js';
 import { CATEGORY_NAME } from './session-page.js';
-import { recordPetMemory } from './pet.js?v=80';
+import { recordPetMemory } from './pet.js?v=81';
 import { dueKanjiWordReviews } from './kanji-due.js';
 import { dueGrammarReviews } from './grammar-due.js';
 import { dueVocabReviews } from './vocab-due.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
 import { explainedRecord } from './explanation-derive.js';
 import { escapeHtml } from './html.js';
-import { isExamLessonId } from './exam-review-items.js';
+import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 
 
 function readiness() {
@@ -84,7 +84,7 @@ const examCardMarkup = () => `<section class="notebook-card exam-card" aria-labe
 
 export function renderReview(root) {
   const contextLessons = () => [...new Map(getContextReviews(learningState.getReviews()).map((review) => [review.lessonId, review])).values()];
-  const examCards = () => learningState.getDueReviews().filter((review) => isExamLessonId(review.lessonId)).length;
+  const examCards = () => learningState.getDueReviews().filter((review) => isExamLessonId(review.lessonId) && isRecallCard(review)).length;
   const contextMarkup = () => {
     const cards = examCards();
     const exam = cards ? `<section class="context-review-list"><h2 class="subheading">Câu sai trong đề thi</h2><p>${cards} câu đến hạn ôn.</p><button type="button" class="study-btn" data-review-practice>Luyện đến khi thuộc</button></section>` : '';
@@ -172,7 +172,7 @@ export function renderReview(root) {
           <span>Câu ${index + 1}/${questions.length}</span>
         </header>
         <progress class="review-session__progress" max="${questions.length}" value="${index + (answered ? 1 : 0)}" aria-label="Tiến độ mini-test"></progress>
-        <p class="eyebrow">${escapeHtml(CATEGORY_NAME[question.categoryId] || question.categoryId)} · ôn đến hạn</p>
+        <p class="eyebrow">${escapeHtml(CATEGORY_NAME[question.categoryId] || question.categoryId)}${isExamLessonId(question.lessonId) ? ` · ${escapeHtml(examLessonTitle(question.lessonId))}` : ''} · ôn đến hạn</p>
         <h1 class="section-heading" data-route-heading>Mini-test điểm yếu</h1>
         <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
           <div class="quiz-q-text" lang="ja">${renderFurigana(question.prompt)}</div>

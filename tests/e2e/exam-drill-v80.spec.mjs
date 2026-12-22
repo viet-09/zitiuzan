@@ -135,18 +135,17 @@ test('leaving in the middle and coming back finds the same set, half done; the s
   await expect(page.locator('[data-drill-about]')).toContainText('Đề 2014-07');
   await option(page, 1, 1).click();
   await expect(verdicts(page)).toHaveCount(1);
-  await page.evaluate(() => { location.hash = '#/review'; });
-  await page.locator('a[href="#/exam/drill"]').click();
+  await page.evaluate(() => { location.hash = '#/exam/drill'; });
   await page.locator('a[href="#/exam/drill/kanji-reading"]').click();
   await expect(page.locator('[data-drill-about]')).toContainText('Đề 2014-07');
   await expect(verdicts(page)).toHaveCount(1);
   expect(state.fetched).toEqual(['2014-07']);
 });
 
-test('a wrong exam answer that is due is offered on Hôm nay and Ôn tập, and never opens a lesson that does not exist', async ({ page }) => {
+test('a due exam card that needs its passage is offered on Hôm nay and Ôn tập, and never opens a lesson that does not exist', async ({ page }) => {
   await setUp(page, 'account');
   await page.addInitScript(() => localStorage.setItem('n2_reviews_v1', JSON.stringify([{
-    key: 'exam:N2-2012-12:vocab_grammar:問題1:2', lessonId: 'exam:N2-2012-12', categoryId: 'kanji', prompt: '新しい《規則》を覚える。\n(1) きそく　(2) きぞく', correctAnswer: '(1) きそく',
+    key: 'exam:N2-2012-12:reading:問題10:55', lessonId: 'exam:N2-2012-12', categoryId: 'reading', prompt: '筆者の考えはどれか。\n(1) 一　(2) 二', correctAnswer: '(1) 一',
     source: 'flashcard', attempts: 1, lapses: 1, lastResult: 'wrong', dueAt: '2026-01-01T00:00:00.000Z', lastReviewedAt: '2025-12-31T00:00:00.000Z',
   }])));
   await page.goto('/');
@@ -162,8 +161,9 @@ test('a wrong exam answer that is due is offered on Hôm nay and Ôn tập, and 
   const due = page.locator('.context-review-list', { hasText: 'Câu sai trong đề thi' });
   await expect(due).toContainText('1 câu đến hạn ôn');
   await expect(page.locator('[data-review-lesson]')).toHaveCount(0);
+  await expect(page.locator('.exam-card a[href="#/exam/drill"]')).toBeVisible();
   await due.getByRole('button').click();
-  await expect(page.locator('.notebook-drill')).toContainText('規則');
+  await expect(page.locator('.notebook-drill')).toContainText('筆者の考え');
 });
 
 for (const width of [360, 390, 768, 1440]) {

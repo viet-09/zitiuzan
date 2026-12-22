@@ -335,8 +335,13 @@ function reviewPriority(review, nowTimestamp) {
 }
 
 export function reviewRequiresLesson(review) {
+  // An exam card read as its question (js/exam-review-items.js examCardQuestion) has all it needs.
+  if (isExamLessonId(review?.lessonId) && review.correctIndex >= 0) return false;
   return ['reading', 'listening'].includes(review?.categoryId) || review?.source !== 'lesson-book' || review.correctIndex === -1;
 }
+
+/** A card the learner marks themself after seeing its back. */
+export const isRecallCard = (review) => review?.source === 'flashcard' && reviewRequiresLesson(review);
 
 /** A card made from an exam question names the sitting it came from, which is no lesson to open. */
 const opensLesson = (review) => reviewRequiresLesson(review) && !isExamLessonId(review.lessonId);
@@ -407,7 +412,7 @@ export function formatWeaknessContext(profile) {
   const items = Array.isArray(profile?.top) ? profile.top : [];
   if (!items.length) return '';
   return items.map((review, index) => {
-    if (review.source === 'flashcard') return `${index + 1}. Thẻ tự đánh giá cần ôn: ${review.prompt}. Không suy ra lỗi thi.`;
+    if (isRecallCard(review)) return `${index + 1}. Thẻ tự đánh giá cần ôn: ${review.prompt}. Không suy ra lỗi thi.`;
     const mistakes = Math.max(1, Number(review?.lapses) || 0);
     const dueLabel = review?.due ? 'đang đến hạn ôn' : 'đang theo dõi';
     return `${index + 1}. [${review?.categoryId || 'N2'}] ${review?.prompt || 'Câu hỏi'} → đáp án đúng: ${review?.correctAnswer || '(chưa có)'}; ${mistakes} lần sai; ${review.lastResult === 'correct' ? 'lần gần nhất đã đúng' : 'lần gần nhất sai'}; ${dueLabel}.`;

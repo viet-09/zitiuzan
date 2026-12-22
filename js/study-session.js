@@ -2,7 +2,7 @@
 // ordering, choose-all and written questions in their printed form), due recall cards,
 // lessons that need their passage or audio, the next lessons of the plan, then a summary. Every step comes from the learner's own records or the
 // curriculum; a step with nothing behind it is left out, never padded.
-import { buildDailyPlan, buildMiniTest, getDueReviews, isPracticeForm, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
+import { buildDailyPlan, buildMiniTest, getDueReviews, isPracticeForm, isRecallCard, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 import { RECENT_MISTAKE_DAYS, newLessonAllowance, planReviewLoad, visibleReviews } from './review-load.js';
 import { dueKanjiWordReviews } from './kanji-due.js';
 import { dueGrammarReviews } from './grammar-due.js';
@@ -52,7 +52,7 @@ export function buildStudySession({ lessons, progress = {}, reviews: allReviews 
   const dueRecords = getDueReviews((reviews || []).filter(isRetentionEvidence), now);
   // v57: a card missed last time first (then the longest overdue), so a mistake comes back
   // the next day even when more cards are due than the session can ask.
-  const cards = dueRecords.filter((review) => review.source === 'flashcard' && review.prompt && review.correctAnswer)
+  const cards = dueRecords.filter((review) => isRecallCard(review) && review.prompt && review.correctAnswer)
     .sort((a, b) => Number(a.lastResult === 'correct') - Number(b.lastResult === 'correct'))
     .slice(0, Math.max(5, Math.round(budget / 2)))
     .map((review) => ({ reviewKey: review.key, lessonId: review.lessonId, categoryId: review.categoryId, prompt: review.prompt, correctAnswer: review.correctAnswer, lastResult: review.lastResult === 'correct' ? 'correct' : 'wrong' }));

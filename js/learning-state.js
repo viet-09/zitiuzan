@@ -1,5 +1,6 @@
 import { writeDurably } from './account-storage.js';
 import { recoverReview } from './review-recovery.js';
+import { examCardQuestion, isExamLessonId } from './exam-review-items.js';
 import { getBookContent, getSettings } from './store.js';
 import { normalizeScheduler } from './review-load.js';
 import { applyAnswerKeyMigration, getDueReviews, recordReviewResult } from './learning-engine.js';
@@ -8,6 +9,9 @@ export const REVIEW_STORAGE_KEY = 'n2_reviews_v1';
 export const BOOKMARK_STORAGE_KEY = 'n2_bookmarks_v1';
 export const REVIEW_RECORDED_EVENT = 'n2:review-recorded';
 export const REVIEW_CAPACITY = 6000;
+
+/** A stored record as the app asks it. */
+const readReview = (row) => examCardQuestion(row) || recoverReview(row, getBookContent);
 
 function readJSON(storage, key, fallback) {
   try {
@@ -39,7 +43,7 @@ export function createLearningState(storage = globalThis.localStorage, { schedul
     return Array.isArray(value) ? value.filter((item) => item && typeof item === 'object') : [];
   };
   // Keep original rows intact until a learner submits a fresh answer.
-  const getReviews = () => getStoredReviews().map(row => recoverReview(row, getBookContent));
+  const getReviews = () => getStoredReviews().map(readReview);
   const getBookmarks = () => {
     const value = readJSON(storage, BOOKMARK_STORAGE_KEY, []);
     return Array.isArray(value)
@@ -71,9 +75,13 @@ export function createLearningState(storage = globalThis.localStorage, { schedul
     recordReview(input) {
       const reviews = getStoredReviews();
       const index = reviews.findIndex((item) => item.key === String(input?.key || ''));
-      const previous = index >= 0 ? recoverReview(reviews[index], getBookContent) : null;
-      const next = recordReviewResult(previous, { scheduler: scheduler(), ...(input || {}) });
-      if (index >= 0) reviews[index] = next;
+      const stored = reviews[index];
+      const isExamCard = isExamLessonId(stored?.lessonId);
+      const previous = stored ? (isExamCard ? stored : recoverReview(stored, getBookContent)) : null;
+      // An exam card is asked as a question but kept as the card it is: other devices and versions read the same text.
+      const { prompt, options, correctIndex, correctAnswer, explanation, ...answer } = input || {};
+      const next = recordReviewResult(previous, { scheduler: scheduler(), ...(isExamCard && answer.source === 'mini-test' ? answer : input) });
+      if (stored) reviews[index] = next;
       else reviews.push(next);
       writeJSON(storage, REVIEW_STORAGE_KEY, reviews.sort((a, b) => (Date.parse(b.lastReviewedAt) || 0) - (Date.parse(a.lastReviewedAt) || 0)).slice(0, REVIEW_CAPACITY));
       if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {

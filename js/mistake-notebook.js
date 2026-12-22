@@ -14,7 +14,7 @@
 // row itself; a record the old scheduler wrote last is read from its interval, which that
 // scheduler only grew 1 → 3 → 7 days on spaced right answers.
 
-import { isPracticeForm, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
+import { isPracticeForm, isRecallCard, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 
 export const NOTEBOOK_STORAGE_KEY = 'n2_mistake_notebook_v1';
 export const NOTEBOOK_CHANGED_EVENT = 'n2:notebook-changed';
@@ -134,7 +134,7 @@ export function restoreItem(notebook, key, now = new Date()) {
 
 /** How an item can be practised away from its lesson: 'choice', 'form', 'card' or '' (only in the lesson). */
 export function drillKind(review) {
-  if (review?.source === 'flashcard') return review.prompt && review.correctAnswer ? 'card' : '';
+  if (isRecallCard(review)) return review.prompt && review.correctAnswer ? 'card' : '';
   if (isPracticeForm(review)) return 'form';
   if (reviewRequiresLesson(review)) return '';
   const options = Array.isArray(review?.options) ? review.options.filter(Boolean) : [];

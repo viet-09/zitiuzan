@@ -289,6 +289,16 @@
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v81 — Câu sai trong đề thi được hỏi lại bằng 4 lựa chọn
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V81_SPEC.md`. Chỉ đổi web.
+- Trước đây câu sai của đề thi thành thẻ lật rồi tự chấm "Đã nhớ / Chưa nhớ". Giờ Ôn tập, Phiên học, Sổ lỗi sai và Luyện thêm hỏi lại đúng câu đó với đủ bốn lựa chọn, ghi rõ đề nào, và hiện giải thích của thẻ khi sai. Câu 読解 và 文章の文法 vẫn là thẻ vì cần đoạn văn.
+- **Dữ liệu không đổi:** thẻ lưu trên máy và máy chủ giữ nguyên chữ; app chỉ đọc nó thành câu hỏi (`examCardQuestion`, `js/exam-review-items.js`) và ghi lại lịch ôn. Máy chạy bản cũ đọc thẻ như trước.
+- `npm run check` 1.328 test, 1.266 đạt, 0 lỗi, 62 bỏ qua (test CSDL, chạy trong CI); version v81. E2E toàn bộ 469 test: 467 đạt ngay; 2 đỏ là test của v80 còn chờ nút "Luyện đến khi thuộc" cho câu mà v81 hỏi thẳng, đã sửa test theo hành vi mới và chạy lại đạt. Core 2.361.721/2.450.000 (gzip 820.460/900.000), toàn shell 2.873.136/2.950.000.
+- Đã xem ảnh câu hỏi ở Ôn tập, Phiên học và danh sách Sổ lỗi sai ở 360/390/768/1440 px, sáng và tối.
+- Chưa kiểm chứng: thiết bị thật; đáp án của các thẻ tạo từ đề có đáp án sai đã biết vẫn sai cho tới khi dữ liệu production được sửa (chờ chủ dự án duyệt, xem `docs/EXAM_SOURCE_AUDIT.md`).
+- Rollback: revert commit v81 rồi `node scripts/bump-version.mjs`; không cần chuyển đổi dữ liệu.
+
 ### v80 — Luyện theo dạng từ đề thật, app nhẹ hơn 85 KB
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-22. Spec: `docs/V80_SPEC.md`. Chỉ đổi web: không đổi schema, không deploy lại function (`_shared/exam-score.js` đổi phần chỉ web dùng, hai bản vẫn giống hệt nhau).
