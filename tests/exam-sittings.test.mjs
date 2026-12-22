@@ -136,15 +136,19 @@ test('the same hand-in sent again gets the stored attempt back, not a second one
   const first = await handIn('clean', { mode: 'real', sitting_id: SITTING_ID });
   assert.equal(first.client.log.insert[0].row.id, SITTING_ID, 'stored under the id this server issued');
   assert.equal((await handIn('checked', { mode: 'real', sitting_id: SITTING_ID })).client.log.insert[0].row.id, SITTING_ID);
-  // An id the server does not know: the database picks one.
-  assert.equal((await handIn('unknown', { mode: 'real', sitting_id: SITTING_ID })).client.log.insert[0].row.id, undefined);
+  // v90: handed in more than 12 hours after its start (or with an id this server never gave), it is
+  // stored as practice, under the id it came with: sent again, it was stored twice.
+  const late = (await handIn('unknown', { mode: 'real', sitting_id: SITTING_ID })).client.log.insert[0].row;
+  assert.deepEqual([late.id, late.mode], [SITTING_ID, 'practice']);
+  // Without a sitting record (a v59 database) a real one never takes the client's id.
+  assert.equal((await handIn(null, { mode: 'real', sitting_id: SITTING_ID })).client.log.insert[0].row.id, undefined);
   // v86: a practice sheet has an id of its own, made on the device: it counts for nothing.
   const practice = (await handIn(null, { mode: 'practice', sitting_id: SITTING_ID })).client.log.insert[0].row;
   assert.deepEqual([practice.id, practice.mode], [SITTING_ID, 'practice']);
   assert.equal((await handIn(null, { mode: 'practice' })).client.log.insert[0].row.id, undefined, 'an older client sends none');
 
   const stored = { ...first.client.log.insert[0].row, created_at: '2026-12-19T00:00:00Z' };
-  for (const [mode, row, note] of [['real', stored, undefined], ['real', { ...stored, mode: 'practice' }, MODE_NOTES.checked], ['practice', { ...stored, mode: 'practice' }, undefined]]) {
+  for (const [mode, row, note] of [['real', stored, undefined], ['real', { ...stored, mode: 'practice' }, MODE_NOTES.again], ['practice', { ...stored, mode: 'practice' }, undefined]]) {
     const client = fakeClient({ rows: { exam_content: { content }, exam_attempts: row } });
     const res = await loadEdgeFunction('exam-review', { createClient: () => client })(post({ level: 'N2', sitting: '2024-07', answers: [], mode, sitting_id: SITTING_ID }));
     const again = await res.json();

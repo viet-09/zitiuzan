@@ -74,6 +74,7 @@ const initialExamState = () => ({
   examList: [],
   listLoading: false,
   listError: '',
+  picking: '',      // the paper being fetched ("N2:2010-07"): one at a time
   level: '',
   sitting: '',
   content: null,
@@ -380,13 +381,17 @@ async function restoreFromSession(snapshot, token) {
 }
 
 async function pickExam(level, sitting, token) {
+  state.picking = `${level}:${sitting}`;
   state.listError = '';
+  paint();
   try {
     // v60: a real sitting starts on the server, which hands back its id (exam-review
     // stores the sheet as real only with it; an older server sends none).
     const real = state.pickMode !== 'practice';
-    const data = await invokeExamFn('exam-fetch', real ? { level, sitting, start: 'real' } : { level, sitting });
-    if (token !== mountToken) return;
+    const data = await invokeExamFn('exam-fetch', real ? { level, sitting, start: 'real' } : { level, sitting })
+      .finally(() => { if (token === mountToken) state.picking = ''; });
+    // v90: the learner left, or opened something else meanwhile: no clock starts behind their back.
+    if (token !== mountToken || !rootEl || state.view !== 'picker' || state.submitting) return;
     validateExam(data, level, sitting);
     clearExamSession();
     state.level = level;
@@ -969,7 +974,7 @@ function renderPicker() {
     : `<div class="exam-picker-grid">${state.examList.map((e) => `
         <button type="button" class="exam-pick-btn" data-action="pick-exam" data-level="${esc(e.level)}" data-sitting="${esc(e.sitting)}">
           <span class="exam-pick-level">${esc(e.level)}</span>
-          <span class="exam-pick-sitting">${esc(e.sitting)}</span>
+          <span class="exam-pick-sitting">${state.picking === `${e.level}:${e.sitting}` ? 'Đang mở…' : esc(e.sitting)}</span>
         </button>`).join('')}</div>`;
 
   const historyBody = state.history.length === 0
@@ -1002,6 +1007,7 @@ function renderPicker() {
       </a>
       ${renderModePicker()}
       ${state.listError ? `<p class="dash-empty-state" role="alert">${esc(state.listError)}</p>` : ''}
+      ${state.picking ? `<p class="sr-only" role="status">Đang mở đề ${esc(state.picking.replace(':', ' '))}…</p>` : ''}
       ${listBody}
       ${state.historyError ? '<p role="status">Chưa đồng bộ được lịch sử thi. Dữ liệu đã lưu trên máy vẫn được giữ.</p>' : ''}
       ${progress}
@@ -1111,6 +1117,23 @@ function sectionProgress(section) {
     }
   }
   return { total, done };
+}
+
+/** What handing in now would leave open. In practice moving on closes nothing, and the last part hands in every section. */
+function leftOpen() {
+  const practice = state.mode === 'practice';
+  const open = { unanswered: 0, flagged: 0 };
+  if (practice && state.phaseIndex < PHASES.length - 1) return open;
+  for (const section of state.content?.sections || []) {
+    if (!practice && !PHASES[state.phaseIndex].sectionIds.includes(section.id)) continue;
+    for (const part of section.parts) {
+      for (const q of part.questions) {
+        if (!questionAnswered(section.id, part.part, q.number)) open.unanswered += 1;
+        if (state.flags.has(qKey(section.id, part.part, q.number))) open.flagged += 1;
+      }
+    }
+  }
+  return open;
 }
 
 /** The 問題 number out of a part label like "問題12", else its position. */
@@ -1237,12 +1260,7 @@ function renderTaking() {
   const msLeft = state.paused
     ? Number(state.phaseRemaining?.[state.phaseIndex] ?? PHASES[state.phaseIndex].durationMs)
     : state.phaseDeadline - Date.now();
-  // Practice: the last hand-in covers every section (the learner may have gone back).
-  const openInSitting = practice && isLastPhase
-    ? sections.reduce((sum, s) => sum + sectionProgress(s).total - sectionProgress(s).done, 0)
-    : Math.max(0, totalQuestions - totalAnswered);
-  const unanswered = practice && !isLastPhase ? 0 : openInSitting;
-  const flagged = visibleSections.reduce((sum, section) => sum + section.parts.reduce((partSum, part) => partSum + part.questions.filter((q) => state.flags.has(qKey(section.id, part.part, q.number))).length, 0), 0);
+  const { unanswered, flagged } = leftOpen();
   const armed = state.advanceArmed && (unanswered > 0 || flagged > 0) && !state.submitting && !state.submitPending;
   const advanceLabel = state.submitting ? 'Đang chấm bài…'
     : armed ? `Còn ${unanswered} câu chưa làm · ${flagged} câu đã đánh dấu · bấm lần nữa để ${isLastPhase ? 'nộp bài' : 'nộp phần này'}`
@@ -1459,7 +1477,7 @@ function onRootClick(event) {
   if (event.target.closest('[data-action="exam-add-review"]')) { addWrongToReview(); return; }
   const pick = event.target.closest('[data-action="pick-exam"]');
   if (pick) {
-    if (state.submitting) return; // the sheet being graded lands on this screen
+    if (state.submitting || state.picking) return; // the sheet being graded, or the paper on its way, lands on this screen
     const [level, sitting] = [pick.getAttribute('data-level'), pick.getAttribute('data-sitting')];
     // A new sitting takes the unfinished one's place: asked first, like "Bỏ bài này".
     if (unfinishedSitting() && !state.discardArmed) {
@@ -1604,11 +1622,7 @@ function onRootClick(event) {
   }
   const advance = event.target.closest('[data-action="exam-advance"]');
   if (advance) {
-    const practice = state.mode === 'practice';
-    const lastPhase = state.phaseIndex >= PHASES.length - 1;
-    const visible = (state.content?.sections || []).filter((section) => (practice && lastPhase) || PHASES[state.phaseIndex].sectionIds.includes(section.id));
-    const unanswered = practice && !lastPhase ? 0 : visible.reduce((sum, section) => { const { total, done } = sectionProgress(section); return sum + total - done; }, 0);
-    const flagged = visible.reduce((sum, section) => sum + section.parts.reduce((partSum, part) => partSum + part.questions.filter((q) => state.flags.has(qKey(section.id, part.part, q.number))).length, 0), 0);
+    const { unanswered, flagged } = leftOpen();
     if ((unanswered > 0 || flagged > 0) && !state.advanceArmed && !state.submitting && !state.submitPending) {
       state.advanceArmed = true;
       const top = advance.classList.contains('exam-advance-top');
@@ -1663,9 +1677,13 @@ export function renderExam(root) {
     }, 0);
   });
   const cleanup = () => {
-    clearTimer();
     // Late history and grading responses must not repaint the next route.
     rootEl = null;
+    // v90: as the page promises, a practice clock stops when the learner leaves it (a real one runs on),
+    // and how far the recording had played is kept.
+    pauseSitting();
+    persistSession();
+    clearTimer();
     // The recording left with this page: coming back, a press plays it on from there.
     state.audioStarted = false;
     state.audioInterrupted = false;
@@ -1696,6 +1714,7 @@ export function renderExam(root) {
 
   if (state.discardArmed) state.listError = ''; // the question asked before leaving
   state.discardArmed = false;
+  state.picking = '';
   paint();
   if (state.view === 'picker') {
     if (state.examList.length === 0) void loadExamList(token);

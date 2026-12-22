@@ -48,7 +48,10 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('n2_bookmarks_v1')))).toEqual(['r1d1', 'l2d2']);
     await box.locator('[data-data-undo]').click();
     await expect(box.locator('[data-data-status]')).toContainText('Đã hoàn tác');
+    await expect(box.locator('[data-data-undo]')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('n2_bookmarks_v1') || '')).not.toContain('l2d2');
+    // An installed app has no reload button of its own.
+    await expect(box.locator('[data-data-reload]')).toBeVisible();
     expect((await box.locator('[data-data-export="json"]').boundingBox()).height).toBeGreaterThanOrEqual(44);
     await noOverflow(page);
   });

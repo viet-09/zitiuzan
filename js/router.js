@@ -236,14 +236,19 @@ export function isRouteActive(name, param = null, epoch = null) {
   return epoch == null || epoch === _renderEpoch;
 }
 
+let lastTap = 0;
+
 /**
  * For what a tap opens once its code has loaded: `fn` runs only if the learner is still on the
- * page they tapped on. Call it in the tap, around what `.then()` gets.
+ * page they tapped on and has tapped nothing else to open meanwhile (Chrome may finish the second
+ * import() of a module still loading before the first). Call it in the tap, around what `.then()` gets.
  */
 export function ifStillHere(fn) {
   const here = () => location.hash || '#/'; // no hash is the dashboard too: signing in fills it in
   const tapped = here();
-  return (value) => (here() === tapped ? fn(value) : null);
+  lastTap += 1;
+  const tap = lastTap;
+  return (value) => (tap === lastTap && here() === tapped ? fn(value) : null);
 }
 
 /**

@@ -221,17 +221,46 @@ create table if not exists public.learning_reviews (
 create index if not exists learning_reviews_user_due_idx
   on public.learning_reviews (user_id, due_at);
 
+-- The newest answer to a card stands. One from a device whose clock is off is filed at the time it
+-- was really given.
+-- See supabase/migrations/20261223150000_review_clock.sql.
 create or replace function public.keep_newest_learning_review() returns trigger
 language plpgsql set search_path = public, pg_temp as $$
+declare
+  v_off interval := interval '0';
 begin
-  if new.last_reviewed_at < old.last_reviewed_at then return old; end if;
-  new.updated_at := now();
+  -- Every app version sends the time its own clock shows as updated_at: as far as that is off, the
+  -- time of the answer is off too.
+  if tg_op = 'INSERT' and auth.uid() = new.user_id then
+    if new.updated_at - now() not between interval '-5 minutes' and interval '5 minutes' then
+      v_off := new.updated_at - now();
+    end if;
+    new.updated_at := now();
+  end if;
+  -- Still ahead: the clock was put right after the answer, which counts as given now.
+  if new.last_reviewed_at - v_off > now() + interval '5 minutes' then
+    v_off := new.last_reviewed_at - now();
+  end if;
+  if v_off <> interval '0' then
+    new.due_at := new.due_at - v_off;
+    new.last_reviewed_at := date_trunc('milliseconds', new.last_reviewed_at - v_off);
+    -- The memory state belongs to the answer with the same time (cardFor in js/review-sync.js).
+    if new.fsrs ? 'at' then
+      new.fsrs := jsonb_set(new.fsrs, '{at}', to_jsonb(to_char(new.last_reviewed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')));
+    end if;
+  end if;
+  if tg_op = 'UPDATE' then
+    -- One stored with such a time before this migration gives way too.
+    if new.last_reviewed_at < old.last_reviewed_at and old.last_reviewed_at <= now() + interval '5 minutes' then return old; end if;
+    new.updated_at := now();
+  end if;
   return new;
 end;
 $$;
+
 drop trigger if exists learning_reviews_keep_newest on public.learning_reviews;
 create trigger learning_reviews_keep_newest
-  before update on public.learning_reviews
+  before insert or update on public.learning_reviews
   for each row execute function public.keep_newest_learning_review();
 revoke all on function public.keep_newest_learning_review() from public, anon, authenticated;
 

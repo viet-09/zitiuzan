@@ -146,8 +146,7 @@ Deno.serve(async (req) => {
   const storedAnswer = async () => {
     if (!sittingId) return null;
     const { data: stored } = await serviceClient.from('exam_attempts').select('*').eq('id', sittingId).eq('user_id', user.id).maybeSingle();
-    // A real sheet was stored as practice for one reason only.
-    return stored && jsonResponse({ ...attemptForClient(stored), ...(claimedMode === 'real' && stored.mode === 'practice' ? { mode_note: MODE_NOTES.checked } : {}) });
+    return stored && jsonResponse({ ...attemptForClient(stored), ...(claimedMode === 'real' && stored.mode === 'practice' ? { mode_note: MODE_NOTES.again } : {}) });
   };
   const again = await storedAnswer();
   if (again) return again;
@@ -263,9 +262,9 @@ Deno.serve(async (req) => {
     } catch { /* v59 database: the client's mode stands */ }
   }
   const { mode, note } = storedExamMode(claimedMode, verdict as 'clean' | 'checked' | 'unknown' | null);
-  // A real sheet takes only an id this server issued to this learner. A practice one keeps the id
-  // its device made: it proves nothing, it only lets the same hand-in be recognised.
-  if (sittingId && (claimedMode === 'practice' || verdict === 'clean' || verdict === 'checked')) Object.assign(attempt, { id: sittingId });
+  // Stored as real, it takes only an id this server issued to this learner. One stored as practice
+  // keeps the id it came with: that proves nothing, it only lets the same hand-in be recognised.
+  if (sittingId && (mode === 'practice' || verdict === 'clean')) Object.assign(attempt, { id: sittingId });
   const v57Columns = { estimate, mode, section_ms: sectionMs };
   let { data: inserted, error: insertErr } = await serviceClient
     .from('exam_attempts')

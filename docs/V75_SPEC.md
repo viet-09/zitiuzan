@@ -1,5 +1,7 @@
 # v75 — Import/export dữ liệu học của chính người học
 
+> Từ v90 nhập là gộp từng mục, và hoàn tác chỉ gỡ những gì lần nhập đã ghi (`docs/V90_SPEC.md`). Mục 4 dưới đây tả cách cũ.
+
 Trạng thái: triển khai trên `codex/v67-v76-upgrades` sau v74. Không migration/Edge Function, không dữ liệu production.
 
 ## Phạm vi và hợp đồng dữ liệu

@@ -28,6 +28,8 @@ Trạng thái mọi ô hiện tại: **Chưa test thiết bị thật**.
 | 10 | Resume sau khi OS giết app: đang học bài/phiên/thi thử → mở lại đúng chỗ, câu đã trả lời còn, đồng hồ thi đúng luật | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
 | 11 | Hai thiết bị cùng tài khoản: học trên điện thoại → PC thấy FSRS/sổ lỗi/activity/resume mới; sửa đồng thời hai máy không mất dữ liệu | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
 | 12 | Hiệu năng thực địa: LCP/INP/CLS dashboard/phiên/bài/thi trên mạng di động; cuộn bài dài, mở tra cứu, chuyển câu | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
+| 13 | Cỡ chữ Rất lớn trong Cài đặt, cộng cỡ chữ lớn của hệ điều hành (v89) → không tràn ngang, mọi nút chạm được; chạm ô chọn, ô ngày thi, ô tìm giáo trình (v90) → trang không phóng to | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
+| 14 | Chuông → gửi một góp ý (v79) → `npm run feedback` đọc được, trả lời xong thì người gửi thấy câu trả lời dưới chuông | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
 
 ## Việc production chỉ đọc (chưa làm ở v67 này)
 

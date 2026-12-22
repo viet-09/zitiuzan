@@ -45,7 +45,8 @@ export function storedExamMode(claimed, verdict) {
 /** What the learner is told when a real hand-in was stored as practice. */
 export const MODE_NOTES = Object.freeze({
   checked: 'Bài này được lưu là bài luyện vì đã xem đáp án trong lúc thi thật.',
-  unverified: 'Bài này được lưu là bài luyện vì máy chủ không ghi nhận lúc bắt đầu bài thi thật này.',
+  unverified: 'Bài này được lưu là bài luyện vì nộp sau hơn 12 giờ kể từ lúc bắt đầu, hoặc máy chủ không ghi nhận lúc bắt đầu bài thi thật này.',
+  again: 'Bài này đã được lưu là bài luyện: đã xem đáp án trong lúc thi thật, nộp sau hơn 12 giờ kể từ lúc bắt đầu, hoặc máy chủ không ghi nhận lúc bắt đầu.',
 });
 
 /** At most this many wrong answers are explained per attempt. */

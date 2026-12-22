@@ -6,6 +6,12 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 90, date: '2026-12-23', notes: [
+    'Nhập dữ liệu từ file giờ gộp vào những gì bạn đang có. Hoàn tác không còn xoá câu và dấu trang bạn lưu sau đó.',
+    'Thi thử: câu đánh dấu mà làm đúng được ghi là đúng, và đồng hồ bài luyện dừng khi bạn sang trang khác.',
+    'Máy có đồng hồ chạy sai không còn làm lệch lịch ôn trên máy khác.',
+    'iPhone không còn phóng to trang khi bạn chạm vào ô chọn hoặc ô ngày.',
+  ] },
   { v: 89, date: '2026-12-23', notes: [
     'Cài đặt có thêm Cỡ chữ: Vừa, Lớn hoặc Rất lớn. Mỗi máy nhớ lựa chọn riêng.',
     'Chữ furigana to hơn, các nút nhỏ trên điện thoại dễ chạm hơn.',

@@ -46,7 +46,7 @@ Các đợt thay đổi phía máy chủ theo từng bản: `docs/OPERATIONS.md`
 | Thư mục / file | Nội dung |
 |---|---|
 | `index.html`, `sw.js`, `manifest.webmanifest` | Trang duy nhất, service worker (app shell `APP_SHELL`, cache ảnh và dữ liệu), manifest PWA |
-| `js/` | ~136 ES module. `app.js` là điểm vào; `router.js` + `route-loader.js` tải lười từng trang (`lesson.js`, `exam.js`, `tutor.js`, `voice.js`, `review.js`, `session-page.js`, `stats-page.js`, `profile-page.js`, `notebook-page.js`, `kanji-drills.js`, `grammar-drills.js`, `vocab-drills.js`, `leaderboard.js`). Các mô hình thuần (không DOM) có test riêng: `fsrs.js`, `learning-engine.js`, `readiness.js`, `weekly-report.js`, `achievements.js`, `exam-score.js`, `study-plan.js`, `local-days.js`, `jp-compare.js`, `furigana.js`, `kanji-study.js`, `grammar-study.js`, `vocab-study.js`… |
+| `js/` | ~140 ES module. `app.js` là điểm vào; `router.js` + `route-loader.js` tải lười từng trang (`lesson.js`, `exam.js`, `tutor.js`, `voice.js`, `review.js`, `session-page.js`, `stats-page.js`, `profile-page.js`, `notebook-page.js`, `kanji-drills.js`, `grammar-drills.js`, `vocab-drills.js`, `leaderboard.js`). Các mô hình thuần (không DOM) có test riêng: `fsrs.js`, `learning-engine.js`, `readiness.js`, `weekly-report.js`, `achievements.js`, `exam-score.js`, `study-plan.js`, `local-days.js`, `jp-compare.js`, `furigana.js`, `kanji-study.js`, `grammar-study.js`, `vocab-study.js`… |
 | `css/` | `styles.css`, `ux.css`, `learning.css` (nạp từ `index.html`), `app-health.css` (nạp khi cần) |
 | `vendor/supabase.js` | `@supabase/supabase-js` đóng gói bằng `npm run build:vendor`, bỏ phần realtime và storage vì app không dùng |
 | `data/lessons.json` | Mục lục 233 bài |

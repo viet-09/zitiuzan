@@ -27,31 +27,53 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Baseline hiện tại — v60
+## Hiện trạng — v90 (2026-12-23)
 
-- 233 bài thuộc 5 kỹ năng; phiên học hằng ngày, FSRS, sổ lỗi sai, thi thử, gia sư AI/voice, thống kê, hồ sơ/pet, bảng xếp hạng.
-- PWA, offline app shell, đồng bộ theo tài khoản, resume bài thi và hàng đợi offline theo chủ sở hữu.
-- Vanilla HTML/CSS/JavaScript ES modules, không build app chính; Vercel + Supabase Postgres/Edge Functions.
-- Test đơn vị/schema/security/content, Playwright e2e với backend giả, axe và overflow sweep, ngân sách chất lượng JS/CSS/app shell.
-- Điểm cần cải thiện cho người đang học: giải thích sau câu sai còn mỏng; tải đầu/precache trên điện thoại còn nặng; dashboard/pet chưa luôn đưa ra một bước tiếp theo duy nhất; một số luồng bài dài/thi thử còn ma sát trên màn hình nhỏ; tìm kiếm có thể tải nhiều dữ liệu và xếp hạng chưa đủ chính xác.
+- 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
+- PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
+- HTML/CSS/JavaScript ES modules thuần, không build; Vercel + Supabase Postgres và Edge Functions.
+- Mỗi lần push chạy test đơn vị, test CSDL trên Postgres 17 thật, Playwright với máy chủ giả, quét axe, tràn ngang và cỡ nút, ngân sách dung lượng.
+- Còn chờ:
+  - Đáp án sai ở 12 đề trên production: bản sửa có chốt kiểm tra đã sẵn sàng, cần chủ dự án duyệt (`docs/EXAM_SOURCE_AUDIT.md`).
+  - 902 câu của chín đề từ 2021-12 chưa có nguồn để đối chiếu.
+  - Thiết bị thật: `docs/DEVICE_VERIFICATION.md`.
 
-## Lộ trình phiên bản đề xuất
+## Các phiên bản đã phát hành
 
-| Phiên bản | Chủ đề | Giá trị cho người đang học | Trạng thái |
-|---|---|---|---|
-| v61 | Giải thích tức thì sau câu sai | Hiểu vì sao đúng/sai ngay trong phiên học, ôn tập và bài học; nối thẳng tới sổ lỗi/gia sư | Đã code + đã vá producer/tích hợp, chờ CI: `docs/V61_SPEC.md` |
-| v62 | Nhẹ và ổn định hơn trên điện thoại | Giảm precache/tải đầu, tìm kiếm không tải toàn bộ corpus khi mới focus, kiểm chứng PWA trên thiết bị thật | Đã code, chờ CI: `docs/V62_SPEC.md` |
-| v63 | Một bước học tiếp theo | Dashboard “Today mode”, pet coach theo learning engine, bài dài có mục lục/tiến độ cục bộ | Đã code, chờ CI: `docs/V63_SPEC.md` |
-| v64 | Thi thử ít ma sát hơn | Đánh dấu câu, điều hướng phần/câu trên điện thoại, furigana mặc định phù hợp chế độ thi, xem lại lỗi rõ hơn | Đã code, chờ CI: `docs/V64_SPEC.md` |
-| v65 | Nghe và phát âm bền hơn | TTS dự phòng có cache/quota, gói audio offline theo bài khi người học chủ động tải | Đã code, chờ CI: `docs/V65_SPEC.md` |
-| v66 | Chất lượng nội dung và tìm kiếm | Đo tỉ lệ lỗi gloss/cách đọc, sửa theo tần suất, xếp hạng tìm kiếm tiếng Việt/Nhật chính xác hơn | Đã code, chờ CI: `docs/V66_SPEC.md` |
-| v67 | Kiểm chứng thực địa (phần làm được) + đo lường tối thiểu | Ma trận thiết bị thật trung thực chưa test; chẩn đoán local true retention/lỗi lặp/hoàn thành phiên + export ẩn danh; vá TTS muộn, bàn phím ảo, tải nền optional shell | Đã code local, chưa push/deploy: `docs/V67_SPEC.md`, `docs/DEVICE_VERIFICATION.md` |
-| v68 | Leech clinic | Phiên ngắn sửa mục cứng đầu có lý do, explanation v61, giữ lịch/hạ nhịp/tạm gác gợi ý có hạn, pet gợi ý sau ôn đến hạn | Đã code local, chưa push/deploy: `docs/V68_SPEC.md` |
-| v69 | Cram tách SRS | Luyện thêm 5/10 câu từ mục cứng đầu/sổ lỗi/kỹ năng/bài/tuần, không ghi FSRS/notebook/activity | Đã code local, chưa push/deploy: `docs/V69_SPEC.md` |
-| v70 | Authored explanations đọc/nghe | Giải thích tiếng Việt có kiểm chứng chéo cho câu chỉ có locator, qua enrichment optional | Đã code local, chưa push/deploy: `docs/V70_SPEC.md` |
-| v71 | Confusable pairs | Thẻ tương phản duyệt tay + bằng chứng cá nhân lặp lại local | Đã code local, chưa push/deploy: `docs/V71_SPEC.md` |
-| v72 | Cổng hiệu chỉnh readiness/SRS | Cổng dữ liệu cứng + calibration mô tả, không đổi FSRS/readiness | Đã code local, chưa push/deploy: `docs/V72_SPEC.md` |
-| Sau v72 | Shadowing → sentence mining → import/export → hiệu năng/offline packs | Ưu tiên người học đã đăng nhập; mỗi bản spec → test → code | Kế hoạch: `docs/AFTER_V66.md` |
+| Phiên bản | Chủ đề |
+|---|---|
+| v61 | Giải thích ngay sau câu sai |
+| v62 | Nhẹ và ổn định hơn trên điện thoại |
+| v63 | Một bước học tiếp theo |
+| v64 | Thi thử ít ma sát hơn |
+| v65 | Nghe và phát âm bền hơn, tải audio theo bài |
+| v66 | Chất lượng nội dung và tìm kiếm |
+| v67 | Chẩn đoán trên máy, ma trận thiết bị thật |
+| v68 | Phiên sửa mục cứng đầu |
+| v69 | Luyện thêm không đổi lịch ôn |
+| v70 | Giải thích có kiểm chứng cho Đọc và Nghe |
+| v71 | Cặp dễ nhầm |
+| v72 | Cổng dữ liệu cho hiệu chỉnh lịch ôn và mức sẵn sàng |
+| v73 | Phiên nhại theo có cấu trúc |
+| v74 | Lưu câu kèm ngữ cảnh |
+| v75 | Xuất và nhập dữ liệu học |
+| v76 | Hiệu năng vòng 2, gói offline theo tuần |
+| v77 | Audit toàn repo: sửa lỗi, bỏ mã thừa |
+| v78 | Hai lỗi giao diện CI của v77 bắt được |
+| v79 | Chuông báo bản mới và góp ý trong app |
+| v80 | Luyện theo dạng từ đề thật, app nhẹ hơn 85 KB |
+| v81 | Câu sai trong đề thi được hỏi lại bằng 4 lựa chọn |
+| v82 | Báo câu sai ngay tại câu hỏi |
+| v83 | Thời gian mỗi câu theo từng 問題 |
+| v84 | Phiên học: một kế hoạch, và vài câu đề thật |
+| v85 | Câu đã lưu và nhại theo đi theo tài khoản |
+| v86 | Cả sổ lỗi sai đi theo tài khoản |
+| v87 | Chạm một từ trong câu để tra ngay |
+| v88 | Tiến bộ theo từng dạng câu |
+| v89 | Cỡ chữ, furigana to hơn, nút đủ 44 px |
+| v90 | Soát lại toàn bộ thay đổi từ v77 |
+
+v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77 và v78 chỉ sửa lỗi nên không có).
 
 ## Chi tiết backlog
 
@@ -289,6 +311,22 @@
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v90 — Soát lại toàn bộ thay đổi từ v77
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V90_SPEC.md`. Migration 14 (`20261223150000_review_clock.sql`), deploy lại `exam-review`.
+- **Nhập và hoàn tác** (`js/data-transfer.js`): nhập gộp từng mục, bản mới hơn thắng; hoàn tác chỉ trả lại mục còn đúng như lần nhập đã ghi. Trước đó cả hai chép đè cả mục, và dấu trang, câu đã lưu, tự đánh giá nhại theo vắng mặt bị xoá trên mọi máy của tài khoản.
+- **Đồng hồ máy chạy sai:** máy chủ so giờ app gửi kèm (`updated_at`) với giờ của nó rồi tính lại giờ của câu trả lời, cho cả máy chạy sớm lẫn chạy chậm. Production ngày 2026-12-23 không có câu trả lời nào mang giờ tương lai.
+- **Đồng bộ:** hàng đợi gửi bản mới hơn; điểm nghe chép cao nhất quay lại tài khoản khi máy giữ nó được mở.
+- **Phòng thi:** câu đánh dấu làm đúng được ghi là đúng; đồng hồ luyện dừng khi rời trang và chỗ nghe được lưu; chạm hai lần khi đề đang tải không xoá bài; phần cuối nhắc đủ câu chưa làm và câu đánh dấu; bài Thi thật nộp sau 12 giờ gửi lại không lưu hai lần.
+- **Mở bằng cách chạm** (`ifStillHere`): chạm hai từ hoặc hai chữ Hán liên tiếp khi phần tra còn đang tải thì chỉ cái chạm sau được mở; trước đó Chrome có lúc cho hiện cái chạm trước.
+- **Điện thoại:** ô nhập có chữ từ 16 px nên iPhone không phóng to trang; ô mẫu giao diện không tràn ở 360 px. Lượt quét 360 px kiểm thêm cỡ chữ của ô nhập.
+- `npm run check` 1.413 test, 1.338 đạt, 0 lỗi, 75 bỏ qua (test CSDL, chạy trong CI); validate 0 cảnh báo, version v90. E2E toàn bộ: 506/507 ở lượt đầy đủ (10,3 phút, 5 worker). Test đỏ là lỗi thật ở mục "Mở bằng cách chạm"; sửa xong, test đó chạy lặp 20/20 và 159/159 test có mở bằng cách chạm đạt. Core 2.410.407/2.450.000 (gzip 841.111/900.000), toàn shell 2.928.673/2.950.000.
+- Đã xem ảnh Cài đặt, nhập và hoàn tác, trang Hôm nay, ngày thi, tìm giáo trình, gia sư, nghe chép, thú cưng và phần xem lại bài thi ở 360 và 390 px, sáng và tối.
+- Một người soát độc lập đọc lại toàn bộ thay đổi: 6 điểm (1 nặng, 3 vừa, 2 nhẹ), đều đã sửa. Lượt soát lại chỉ ra cách sửa giờ ở phía app sai khi đồng hồ vừa được chỉnh đúng, nên việc này chuyển sang máy chủ.
+- Chưa kiểm chứng: iPhone thật (phóng to khi chạm), hai máy thật có giờ lệch nhau.
+- Biết mà chưa sửa: xem mục cùng tên trong spec.
+- Rollback: `supabase/rollback/20261223_review_clock.sql`, revert commit v90 rồi `node scripts/bump-version.mjs`, deploy lại `exam-review`. Bản cũ không đọc được bản sao lưu nhập kiểu mới và không hoàn tác được nó.
+
 ### v89 — Dễ đọc và dễ chạm hơn trên điện thoại
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V89_SPEC.md`. Chỉ đổi web: không đổi schema, không deploy function.
@@ -312,6 +350,7 @@
 - Đã xem ảnh trang chọn dạng (có và chưa có kết quả) và phần Thi thử của Thống kê ở 360/390/768/1440 px, sáng và tối.
 - Chưa kiểm chứng: thiết bị thật; lịch sử thi của tài khoản thật trên production. Sáu đề có đáp án sai chưa sửa trên production làm lệch vài câu ở dạng tương ứng.
 - Rollback: revert commit v88 rồi `node scripts/bump-version.mjs`. Bản cũ bỏ qua trường `types`.
+
 ### v87 — Chạm một từ trong câu để tra ngay
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V87_SPEC.md`. Chỉ đổi web.
@@ -323,6 +362,7 @@
 - Đã xem ảnh khung tra từ, bản dịch, lời thoại và đầu trang ở 360/390/768/1440 px, sáng và tối.
 - Chưa kiểm chứng: chạm trên điện thoại thật và VoiceOver/TalkBack thật (VoiceOver chạm vào giữa câu nên có thể mở khung của từ ở giữa; trong khung có nút dịch câu).
 - Rollback: revert commit v87 rồi `node scripts/bump-version.mjs`; không đụng dữ liệu.
+
 ### v86 — Sổ lỗi sai đi trọn theo tài khoản, và các điểm nhỏ còn lại từ lần audit
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V86_SPEC.md`. Đổi web, cơ sở dữ liệu (`20261223120000_notebook_items.sql`) và hai Edge Function (`exam-review`, `exam-review-explain`).

@@ -179,6 +179,7 @@ export const ADAPTERS = Object.freeze([
     // Item times are when the track was last practised, on this device's clock.
     intrinsicTimes: true,
     readItems: storedItems(DICTATION_STORAGE_KEY, dictationSyncItems),
+    ahead: (mine, theirs) => Array.isArray(theirs?.v) && (mine.v[0] > theirs.v[0] || mine.v[1] > theirs.v[1]),
     applyItems: (ctx, items) => {
       const stored = readStoredJSON(ctx.storage, DICTATION_STORAGE_KEY, null);
       const records = isPlainObject(stored?.items) ? { v: 1, items: { ...stored.items } } : { v: 1, items: {} };
@@ -191,7 +192,8 @@ export const ADAPTERS = Object.freeze([
         const localT = Date.parse(local?.t) || 0;
         const best = Math.max(clampScore(local?.best), clampScore(item.v[0]));
         const n = Math.max(countOf(local?.n), countOf(item.v[1]));
-        const at = Math.max(localT, t);
+        // Better than what came: a second later than it, so the account takes this one back.
+        const at = Math.max(localT, best > clampScore(item.v[0]) || n > countOf(item.v[1]) ? t + 1_000 : t);
         if (local && localT === at && clampScore(local.best) === best && countOf(local.n) === n) continue;
         records.items[key] = { ...(local || { lines: {} }), t: new Date(at).toISOString(), n, best };
         changed.push(key);

@@ -48,7 +48,9 @@ test('v75: round trip into a clean store, preview, backup and undo', () => {
   applyImport(parsed.data, target);
   for (const [key, value] of Object.entries(file.data)) {
     // The exam card comes without its question; with no copy here, it waits for the account's own.
-    assert.deepEqual(JSON.parse(target.getItem(key)), key === 'n2_reviews_v1' ? value.slice(0, 1) : value, key);
+    // Since v90 the file joins what is here instead of replacing it.
+    const expected = { n2_reviews_v1: () => value.slice(0, 1), n2_progress_v2: () => ({ old: true, ...value }) }[key]?.() ?? value;
+    assert.deepEqual(JSON.parse(target.getItem(key)), expected, key);
   }
   assert.equal(undoImport(target), true);
   assert.deepEqual(JSON.parse(target.getItem('n2_progress_v2')), { old: true });

@@ -343,7 +343,10 @@ export function applyDocument(doc, slot, ctx) {
       if (!isPlainObject(entry.s)) continue;
       if (adapter.applyItems(ctx, entry.s)) changedKeys.push(adapter.key);
       const signatures = {};
-      for (const [id, item] of Object.entries(adapter.readItems(ctx))) signatures[id] = itemSignature(adapter, item);
+      for (const [id, item] of Object.entries(adapter.readItems(ctx))) {
+        // What is better here than in the account stays unseen, so it goes out next.
+        if (!adapter.ahead?.(item, entry.s[id])) signatures[id] = itemSignature(adapter, item);
+      }
       slot.seen[adapter.key] = signatures;
     } catch (error) {
       ctx.failed = true;
@@ -514,6 +517,12 @@ function adoptStoredOffset(slot) {
   if (runtime.offsetKnown) return;
   const stored = Number(slot?.offset);
   if (Number.isFinite(stored) && Math.abs(stored) < 365 * 86_400_000) runtime.offset = Math.round(stored);
+}
+
+/** Now on the server's clock, as far as this device has learnt it (js/sync.js). */
+export function serverNow(userId) {
+  if (!runtime.offsetKnown) adoptStoredOffset(loadStore(storageOf()).users[userId]);
+  return nowOnServerClock();
 }
 
 function isMissingRpc(error, status) {

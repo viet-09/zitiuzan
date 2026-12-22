@@ -315,7 +315,7 @@ summary.settings-group__title::after { content: '▾'; position: absolute; top: 
 [open] > summary.settings-group__title::after { transform: rotate(180deg); }
 .settings-group__hint { margin: 8px 0 10px; color: var(--text-muted); font: 500 .82rem/1.5 var(--font-sans); }
 .theme-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.theme-option { position: relative; display: grid; gap: 6px; justify-items: center; padding: 10px 6px 8px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); cursor: pointer; font: 600 .8rem/1.2 var(--font-sans); text-align: center; }
+.theme-option { position: relative; display: grid; gap: 6px; justify-items: center; align-content: start; padding: 10px 6px 8px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); cursor: pointer; font: 600 .8rem/1.2 var(--font-sans); text-align: center; }
 .theme-option input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .theme-option:has(input:checked) { border-color: var(--accent-red); box-shadow: inset 0 0 0 1px var(--accent-red); color: var(--accent-red); }
 .theme-option:has(input:focus-visible) { outline: 2px solid var(--accent-red); outline-offset: 2px; }
@@ -862,3 +862,11 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
   font: 700 .95rem/1.3 var(--font-sans);
 }
 .exam-review-group[open] > summary { margin-bottom: 10px; }
+
+/* v90 · An iPhone zooms the page into a field whose text is under 16px, and leaves it zoomed. */
+@media (max-width: 720px), (pointer: coarse) {
+  select,
+  .curriculum-search input,
+  [data-plan-date-input],
+  [data-reminder-time] { font-size: 1rem !important; }
+}

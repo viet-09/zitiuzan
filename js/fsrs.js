@@ -135,8 +135,8 @@ export function compactCard(card) {
   return { s: round(card.s), d: round(card.d), reps: card.reps, lapses: card.lapses, run: card.run || 0, state: card.state, at: card.at };
 }
 
-// FNV-1a: a stable, cheap hash for the fuzz below.
-function hash(text) {
+/** FNV-1a: a stable, cheap hash (the fuzz below, js/data-transfer.js). */
+export function hash(text) {
   let value = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) {
     value ^= text.charCodeAt(i);

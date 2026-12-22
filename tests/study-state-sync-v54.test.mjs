@@ -96,14 +96,14 @@ test('a track from another device is laid over this one: best and attempts never
   } } }, slot, ctxFor(storage));
   assert.deepEqual(changed, ['dictation']);
   const items = records(storage).items;
-  assert.deepEqual([items['l2d2|cd1/24.mp3'].best, items['l2d2|cd1/24.mp3'].n, items['l2d2|cd1/24.mp3'].t], [80, 5, '2026-12-18T09:00:00.000Z']);
+  assert.deepEqual([items['l2d2|cd1/24.mp3'].best, items['l2d2|cd1/24.mp3'].n, items['l2d2|cd1/24.mp3'].t], [80, 5, '2026-12-18T09:00:01.000Z']);
   assert.deepEqual(items['l2d2|cd1/24.mp3'].lines['1.0'], [80, 1, 80], 'the per-line record of this device is kept');
   assert.deepEqual([items['l3d1|cd1/30.mp3'].best, items['l3d1|cd1/30.mp3'].n], [100, 1]);
   assert.equal(items['l3d1|bad'], undefined, 'a malformed value is not written');
-  // What was applied is not sent back as an edit of this device.
+  // What was applied is not sent back as an edit of this device; since v90 a better record is.
   slot.pending = {};
   captureChanges(slot, ctxFor(storage), 1_800_000_000_000);
-  assert.equal(slot.pending.dictation, undefined);
+  assert.deepEqual(slot.pending.dictation.s, { 'l2d2|cd1/24.mp3': { t: Date.parse('2026-12-18T09:00:01Z'), v: [80, 5] } });
   // The same document again changes nothing.
   assert.deepEqual(applyDocument({ dictation: { t: 10, s: { 'l3d1|cd1/30.mp3': { t: Date.parse('2026-12-18T10:00:00Z'), v: [100, 1] } } } }, slot, ctxFor(storage)), []);
 });

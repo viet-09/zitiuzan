@@ -32,3 +32,9 @@ export const smallTargets = (page) => page.evaluate((min) => {
   }
   return [...found];
 }, MIN);
+
+/** v90: the fields on screen whose text is under 16px: an iPhone zooms the page into them, and leaves it zoomed. */
+export const smallFields = (page) => page.evaluate(() => [...document.querySelectorAll('select, textarea, input')]
+  .filter((el) => !['checkbox', 'radio', 'range', 'file', 'hidden'].includes(el.type) && el.checkVisibility({ visibilityProperty: true }))
+  .map((el) => [parseFloat(getComputedStyle(el).fontSize), `${el.localName}${el.id ? `#${el.id}` : ''} “${el.getAttribute('aria-label') || el.closest('label')?.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) || el.name}”`])
+  .filter(([size]) => size < 16).map(([size, name]) => `${size.toFixed(1)}px ${name}`));

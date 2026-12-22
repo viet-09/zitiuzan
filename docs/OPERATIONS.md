@@ -60,8 +60,9 @@ Một project mới chỉ cần `node scripts/apply-schema.mjs` (đã gồm tấ
 | 11 | `20261222150000_feedback.sql` | v79 | Bảng `app_feedback`: học viên gửi góp ý, đọc góp ý của mình; chỉ máy chủ ghi trạng thái và câu trả lời | `FEEDBACK (20261222150000): OK` | `20261222_feedback.sql` |
 | 12 | `20261223090000_study_items.sql` | v85 | `user_study_items` + `merge_study_items()`: câu đã lưu và tự đánh giá Nhại theo, mỗi mục một dòng, mỗi lần đồng bộ chỉ gửi và nhận phần thay đổi; trình duyệt không đọc hay ghi thẳng bảng | `STUDY ITEMS (20261223090000): OK` | `20261223_study_items.sql` |
 | 13 | `20261223120000_notebook_items.sql` | v86 | Sổ lỗi sai chuyển từ tài liệu `user_study_state` sang `user_study_items`, mỗi câu một dòng (trước chỉ 400 câu mới nhất của mỗi máy); `merge_study_state()` bỏ qua khoá `notebook`; chỉ mục `study_sessions (user_id, started_at)` | `NOTEBOOK ITEMS (20261223120000): OK` | `20261223_notebook_items.sql` (đưa 400 câu mới nhất về lại tài liệu; chạy trước rollback 12) |
+| 14 | `20261223150000_review_clock.sql` | v90 | `keep_newest_learning_review()` xét cả thẻ mới: máy gửi có đồng hồ lệch quá 5 phút thì giờ của câu trả lời được tính lại theo giờ máy chủ (trước đó máy chạy sớm thắng mọi câu trả lời sau trên các máy khác cho tới khi giờ ấy đến). Độ lệch lấy từ `updated_at` mà app gửi kèm | `REVIEW CLOCK (20261223150000): OK` | `20261223_review_clock.sql` |
 
-v54, v55, v56 và v59 không có migration. Migration 13 cần migration 12 và 5. Migration 8 cần migration 6, migration 9 cần migration 3, migration 11 cần migration 2 (hàm `limit_rows_per_user`). Sau migration 10 không chạy lại riêng migration 2 được nữa (nó đặt giới hạn trên bốn bảng đã xoá); chạy `schema.sql`. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
+v54, v55, v56 và v59 không có migration. Migration 13 cần migration 12 và 5, migration 14 cần migration 3. Migration 8 cần migration 6, migration 9 cần migration 3, migration 11 cần migration 2 (hàm `limit_rows_per_user`). Sau migration 10 không chạy lại riêng migration 2 được nữa (nó đặt giới hạn trên bốn bảng đã xoá); chạy `schema.sql`. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
 
 ### Edge Functions
 
@@ -72,7 +73,7 @@ Cả 7 function đều qua `_shared/http.js` (chỉ trả lời trang của app:
 | `gemini-proxy` | Gia sư, giải thích từ/câu, luyện nói (mode trong `_shared/tutor-modes.js`); máy chủ tự dựng prompt từ sách; cache lời giải thích dùng chung; `mode: 'status'` đọc số lượt còn lại | có |
 | `mint-live-token` | Token Gemini Live dùng một lần cho hội thoại giọng nói (`js/live.js`) | có |
 | `exam-fetch` | Phát đề thi thử từ `exam_content` đã bỏ đáp án | không |
-| `exam-review` | Chấm bài nộp theo đáp án trên máy chủ, tính điểm ước tính, lưu `exam_attempts` (từ v83 `section_ms` có thêm `m1`…`m14`: mili giây của 問題1–14 ở Thi thật). Nộp lại cùng một mã phiên thì nhận lại lần chấm đã lưu, bài luyện cũng vậy (v86) | không |
+| `exam-review` | Chấm bài nộp theo đáp án trên máy chủ, tính điểm ước tính, lưu `exam_attempts` (từ v83 `section_ms` có thêm `m1`…`m14`: mili giây của 問題1–14 ở Thi thật). Nộp lại cùng một mã phiên thì nhận lại lần chấm đã lưu, bài luyện cũng vậy (v86), cả bài Thi thật nộp sau hơn 12 giờ (v90) | không |
 | `exam-check` | Chế độ Luyện: đáp án của một câu đã chọn (`consume_exam_checks`, 300 lần / ngày Tokyo) | không |
 | `exam-review-explain` | Giải thích chi tiết bài thi đã chấm (chỉ câu sai, khi học viên bấm). Đã giải thích mà thiếu bài luyện củng cố thì chỉ soạn phần đó (v86) | có |
 | `lesson-review-quiz` | Bộ "Ôn lại" dùng chung cho mỗi bài (`lesson_review_quiz`) | có |

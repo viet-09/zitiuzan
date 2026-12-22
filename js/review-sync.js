@@ -88,6 +88,9 @@ export function reviewFromRow(row) {
   };
 }
 
+/** A stamp further ahead of the server's clock than this was made by a clock that runs ahead. */
+const CLOCK_SLACK_MS = 5 * 60_000;
+
 function reviewedAt(review) {
   const timestamp = Date.parse(review?.lastReviewedAt);
   return Number.isFinite(timestamp) ? timestamp : 0;
@@ -99,6 +102,10 @@ function reviewedAt(review) {
  * database without the v51 columns, the previous due date) is kept. An answer given on
  * another device was given to the item as this one still has it: its due date here is the
  * previous one, which is how the daily limit knows a review was done (js/review-load.js).
+ * As many attempts here: the same answer with its time put right, or both devices answered.
+ * An answer of this device stamped after `now` (the server's clock, when it is known) would beat
+ * every later one until that time comes, so the account's copy stands: the server has put its
+ * time right (20261223150000_review_clock).
  */
 const sameQuestion = (a, b) => text(a?.prompt) === text(b?.prompt)
   && text(a?.correctAnswer, 1000) === text(b?.correctAnswer, 1000)
@@ -114,17 +121,20 @@ function rescueLocalExplanation(winner, loser) {
   return next;
 }
 
-export function mergeReviewCollections(localReviews, remoteReviews) {
+export function mergeReviewCollections(localReviews, remoteReviews, now = Infinity) {
+  const local = Array.isArray(localReviews) ? localReviews : [];
   const merged = new Map();
-  for (const review of [...(Array.isArray(localReviews) ? localReviews : []), ...(Array.isArray(remoteReviews) ? remoteReviews : [])]) {
+  for (const [index, review] of [...local, ...(Array.isArray(remoteReviews) ? remoteReviews : [])].entries()) {
     const key = text(review?.key, 240);
     if (!key) continue;
     const current = merged.get(key);
+    const at = reviewedAt(review);
+    const currentAt = index >= local.length && reviewedAt(current) > now + CLOCK_SLACK_MS ? 0 : reviewedAt(current);
     if (!current) merged.set(key, { ...review, key });
-    else if (reviewedAt(review) > reviewedAt(current)) {
-      merged.set(key, rescueLocalExplanation({ ...review, key, prevDueAt: review.prevDueAt || current.dueAt || '' }, current));
+    else if (at > currentAt) {
+      merged.set(key, rescueLocalExplanation({ ...review, key, prevDueAt: review.prevDueAt || (review.attempts === current.attempts ? current.prevDueAt : current.dueAt) || '' }, current));
     }
-    else if (reviewedAt(review) === reviewedAt(current)) {
+    else if (at === currentAt) {
       const next = rescueLocalExplanation({ ...review, key }, current);
       if (!next.fsrs && current.fsrs) next.fsrs = current.fsrs;
       if (!next.prevDueAt && current.prevDueAt) next.prevDueAt = current.prevDueAt;

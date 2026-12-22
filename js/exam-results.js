@@ -167,23 +167,25 @@ function optionList(question, userAnswer, correctAnswer) {
   }).join('')}</ol>`;
 }
 
-function wrongItem(row, content, flagged = false) {
+function reviewItem(row, content, flagged = false) {
   const id = parseQuestionId(row.question_id);
   const found = id && content ? findExamQuestion(content, id.section, id.part, id.number) : null;
   const prompt = String(found?.question?.prompt ?? '').trim();
   // The options with the right one and the learner's marked, when the question is loaded.
-  const options = found && !found.question?.audioOnly ? optionList(found.question, row.user_answer, row.correct_answer) : '';
+  // A right answer comes without a key: it is the one the learner gave.
+  const options = found && !found.question?.audioOnly ? optionList(found.question, row.user_answer, row.is_correct ? row.user_answer : row.correct_answer) : '';
   const where = id ? `${SECTION_LABEL_JA[id.section] || id.section} ${id.part} · câu ${id.number}` : String(row.question_id ?? '');
   return `
     <article class="exam-review-item">
       <div class="exam-review-id" lang="ja">${flagged ? '⚑ ' : ''}${esc(where)}${flagged ? ' · đã đánh dấu' : ''}</div>
       ${prompt ? `<p class="exam-review-prompt" lang="ja">${renderFurigana(prompt)}</p>` : found?.question?.audioOnly ? '<p class="exam-review-prompt">🎧 Câu nghe không in trên đề.</p>' : ''}
-      ${options ? `${options}<p class="exam-answer-legend">✓ đáp án đúng · ✗ bạn chọn</p>` : `
+      ${row.is_correct ? `${options}<p class="exam-answer-legend">✓ Bạn trả lời đúng${options ? '' : `: <span lang="ja">${esc(row.user_answer)}</span>`}</p>
+    </article>` : `${options ? `${options}<p class="exam-answer-legend">✓ đáp án đúng · ✗ bạn chọn</p>` : `
       <div class="correction-original">Bạn chọn: <span lang="ja">${esc(row.user_answer)}</span></div>
       ${row.correct_answer ? `<div class="correction-fixed">Đáp án đúng: <span lang="ja">${esc(row.correct_answer)}</span></div>` : ''}`}
       ${renderAnswerExplanation({ isCorrect: false, correctAnswer: row.correct_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '' })}
       <p class="exam-review-tutor">${tutorLinkMarkup({ focus: focusFromExamRow(row, found?.question || null, where), origin: 'exam' })}</p>
-    </article>`;
+    </article>`}`;
 }
 
 function reviewList(review, content, flaggedKeys = [], resultFilter = 'wrong') {
@@ -195,9 +197,9 @@ function reviewList(review, content, flaggedKeys = [], resultFilter = 'wrong') {
     : resultFilter === 'wrong-flagged'
       ? all.filter((row) => !row.is_correct && flagged.has(keyOf(row)))
       : all.filter((row) => !row.is_correct);
-  const wrong = rows.filter(rowAnswered);
-  const blank = resultFilter === 'wrong' ? rows.filter((row) => !rowAnswered(row)) : [];
-  if (!rows.length) return '<p class="dash-empty-state">🎉 Làm đúng hết! Không có câu nào cần xem lại.</p>';
+  const answered = rows.filter(rowAnswered);
+  const blank = rows.filter((row) => !rowAnswered(row));
+  if (!rows.length) return `<p class="dash-empty-state">${resultFilter === 'wrong' ? '🎉 Làm đúng hết! Không có câu nào cần xem lại.' : 'Không có câu nào trong bộ lọc này.'}</p>`;
   const blankHtml = blank.length ? `
     <details class="exam-blank">
       <summary>Câu bỏ trống (${blank.length})</summary>
@@ -207,29 +209,30 @@ function reviewList(review, content, flaggedKeys = [], resultFilter = 'wrong') {
         return `<li lang="ja">${esc(id ? `${SECTION_LABEL_JA[id.section] || id.section} ${id.part} · ${id.number}` : row.question_id)}</li>`;
       }).join('')}</ul>
     </details>` : '';
-  return `${wrong.length ? wrongGroups(wrong, content, flagged, keyOf) : '<p class="dash-empty-state">Không có câu nào trong bộ lọc này.</p>'}${blankHtml}`;
+  return `${reviewGroups(answered, content, flagged, keyOf)}${blankHtml}`;
 }
 
-/** v58: more wrong answers than this come grouped by section, the first group open. */
+/** v58: more answers than this come grouped by section, the first group open. */
 export const WRONG_GROUP_AFTER = 8;
 
 /**
- * The wrong answers, in exam order. A few are listed as they are; more (on a phone a sitting
+ * The answers to look at again, in exam order. A few are listed as they are; more (on a phone a sitting
  * with 50 wrong answers was a page 18 000 px long) come in one group per section, the first
  * open and the others one tap away.
  */
-function wrongGroups(wrong, content, flagged = new Set(), keyOf = () => '') {
-  if (wrong.length <= WRONG_GROUP_AFTER) return wrong.map((row) => wrongItem(row, content, flagged.has(keyOf(row)))).join('');
+function reviewGroups(answered, content, flagged, keyOf) {
+  if (answered.length <= WRONG_GROUP_AFTER) return answered.map((row) => reviewItem(row, content, flagged.has(keyOf(row)))).join('');
+  const what = answered.some((row) => row.is_correct) ? 'câu' : 'câu sai';
   const groups = new Map();
-  for (const row of wrong) {
+  for (const row of answered) {
     const section = parseQuestionId(row.question_id)?.section || '';
     if (!groups.has(section)) groups.set(section, []);
     groups.get(section).push(row);
   }
   return [...groups.entries()].map(([section, rows], index) => `
     <details class="exam-review-group"${index === 0 ? ' open' : ''}>
-      <summary><span lang="ja">${esc(SECTION_LABEL_JA[section] || section || 'Khác')}</span> · ${rows.length} câu sai</summary>
-      ${rows.map((row) => wrongItem(row, content, flagged.has(keyOf(row)))).join('')}
+      <summary><span lang="ja">${esc(SECTION_LABEL_JA[section] || section || 'Khác')}</span> · ${rows.length} ${what}</summary>
+      ${rows.map((row) => reviewItem(row, content, flagged.has(keyOf(row)))).join('')}
     </details>`).join('');
 }
 
@@ -274,9 +277,10 @@ export function renderResults({ review, content = null, meta, history = [], revi
   const wrongCount = wrongRows.length;
   const tags = Array.isArray(review?.weakness_tags) && review.weakness_tags.length
     ? `<div class="exam-weakness-tags">${review.weakness_tags.map((tag) => `<span class="tag-chip">${esc(tag)}</span>`).join('')}</div>` : '';
+  const filter = flaggedKeys.length ? resultFilter : 'wrong'; // a past attempt keeps no flags
   const added = ui.reviewAdded;
   const reviewAction = added
-    ? `<p class="exam-review-added" role="status">${added.count ? `Đã thêm ${added.count} câu vào Ôn tập và Sổ lỗi sai.` : 'Các câu sai đã có trong Ôn tập.'}${added.skippedAudio ? ` ${added.skippedAudio} câu nghe không in trên đề nên không thành thẻ.` : ''} <a class="learn-link" href="#/mistakes">Mở Sổ lỗi sai</a></p>`
+    ? `<p class="exam-review-added" role="status">${added.count ? `Đã thêm ${added.count} câu vào Ôn tập và Sổ lỗi sai.` : added.existing ? 'Các câu sai đã có trong Ôn tập.' : 'Không có câu nào thành thẻ ôn được.'}${added.skippedAudio ? ` ${added.skippedAudio} câu nghe không in trên đề nên không thành thẻ.` : ''} <a class="learn-link" href="#/mistakes">Mở Sổ lỗi sai</a></p>`
     : wrongCount ? `<button type="button" class="complete-modal-btn" data-action="exam-add-review"${content ? '' : ' disabled'}>Ôn lại các câu sai (${wrongCount})</button>${content ? '' : '<small class="exam-review-wait">Đang tải đề để tạo thẻ ôn…</small>'}` : '';
   const retest = review?.retest_generated && Array.isArray(review.retest_questions) && review.retest_questions.length
     ? `<button type="button" class="study-btn" data-action="exam-start-retest">Làm bài luyện tập củng cố (${review.retest_questions.length} câu)</button>` : '';
@@ -311,10 +315,10 @@ export function renderResults({ review, content = null, meta, history = [], revi
       ${tags}
       <section class="exam-review-section" aria-labelledby="exam-review-title">
         <h3 class="subheading" id="exam-review-title">Xem lại câu sai</h3>
-        <div class="exam-result-filters" role="group" aria-label="Lọc câu xem lại">
-          ${[['wrong','Tất cả câu sai'],['flagged','Đã đánh dấu'],['wrong-flagged','Sai và đã đánh dấu']].map(([value,label]) => `<button type="button" class="study-btn${resultFilter === value ? ' is-active' : ''}" data-result-filter="${value}" aria-pressed="${resultFilter === value}">${label}</button>`).join('')}
-        </div>
-        <div class="exam-review-list">${reviewList(review, content, flaggedKeys, resultFilter)}</div>
+        ${flaggedKeys.length ? `<div class="exam-result-filters" role="group" aria-label="Lọc câu xem lại">
+          ${[['wrong','Tất cả câu sai'],['flagged','Đã đánh dấu'],['wrong-flagged','Sai và đã đánh dấu']].map(([value,label]) => `<button type="button" class="study-btn${filter === value ? ' is-active' : ''}" data-result-filter="${value}" aria-pressed="${filter === value}">${label}</button>`).join('')}
+        </div>` : ''}
+        <div class="exam-review-list">${reviewList(review, content, flaggedKeys, filter)}</div>
       </section>
       <div class="exam-results__progress">
         ${renderExamProgress(history, { headingId: 'exam-results-progress' })}

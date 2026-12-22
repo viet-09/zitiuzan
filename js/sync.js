@@ -20,14 +20,14 @@ import { readStreakStatus, statusFromServer, writeStreakStatus } from './streak.
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl, sanitizeProfileName } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
-import { ensureLessonContent } from './book-content.js?v=89';
+import { ensureLessonContent } from './book-content.js?v=90';
 import { examHistoryStore, fetchExamHistory } from './exam-history.js';
 import { migrateLegacyStorage, STORAGE_CLEARED_EVENT, STORAGE_OWNER_KEY, writeDurably } from './account-storage.js';
 import { learningState, REVIEW_CAPACITY } from './learning-state.js';
 import { mergeReviewCollections, reviewFromRow, reviewToRow } from './review-sync.js';
 import { applyAnswerKeyMigration } from './learning-engine.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
-import { flushStudyState, noteCloudSync, onAppReturn, pullStudyState, redrawIfIdle, studyStatePendingCount } from './study-state-sync.js';
+import { flushStudyState, noteCloudSync, onAppReturn, pullStudyState, redrawIfIdle, serverNow, studyStatePendingCount } from './study-state-sync.js';
 import { activityLog } from './activity-log.js';
 
 const COMPLETION_QUEUE_KEY = 'n2_completion_queue_v1';
@@ -227,6 +227,7 @@ const reviewRows = (reviews, userId, updatedAt) => reviews.map((review) => ({
 
 /** One upsert (one row is sent as an object, as before); against a database without the v51 columns it is sent again without them. */
 async function upsertReviewRows(sb, reviews, userId) {
+  // This device's own clock, right or wrong: the server reads from it how far the answers' times are off.
   const updatedAt = new Date().toISOString();
   const send = (rows) => sb.from('learning_reviews').upsert(rows.length === 1 ? rows[0] : rows, { onConflict: 'user_id,review_key' });
   let rows = reviewRows(reviews, userId, updatedAt);
@@ -314,10 +315,14 @@ export async function flushReviewQueue(userId) {
   if (!mine.length) return 0;
   const ownerChanged = () => localStorage.getItem(STORAGE_OWNER_KEY) !== userId;
   if (ownerChanged()) return mine.length;
-  // The stored record is the latest answer; the queued copy stands in when it
-  // has gone (capacity). Read once, not once per queued item.
+  // The stored record is the latest answer; the queued copy stands in when it has gone
+  // (capacity) or is older (the answer did not fit in storage). Read once, not once per item.
   const stored = new Map(learningState.getStoredReviews().map((row) => [row.key, row]));
-  const sent = await pushReviewsRemote(mine.map((item) => stored.get(item.review?.key) || item.review), userId, { shouldStop: ownerChanged });
+  const latest = ({ review }) => {
+    const row = stored.get(review?.key);
+    return row && !(Date.parse(row.lastReviewedAt) < Date.parse(review.lastReviewedAt)) ? row : review;
+  };
+  const sent = await pushReviewsRemote(mine.map(latest), userId, { shouldStop: ownerChanged });
   const succeeded = new Set(mine.filter((item) => sent.has(item.review?.key)).map((item) => JSON.stringify(item)));
   const pending = readReviewQueue().filter((item) => !succeeded.has(JSON.stringify(item)));
   writeReviewQueue(pending);
@@ -668,7 +673,7 @@ export async function pullFromCloud(userId) {
     const remote = (reviewsRes.data || []).map(reviewFromRow);
     // Cloud rows written before the answer-key verification are migrated like local ones,
     // and every record the migration changed is pushed back so other devices agree.
-    const { reviews: merged, changed } = applyAnswerKeyMigration(mergeReviewCollections(learningState.getStoredReviews(), remote), REVIEW_KEY_MIGRATIONS);
+    const { reviews: merged, changed } = applyAnswerKeyMigration(mergeReviewCollections(learningState.getStoredReviews(), remote, serverNow(userId)), REVIEW_KEY_MIGRATIONS);
     learningState.replaceReviews(merged);
     // This account's record is now on this device: the first-run card may judge it (js/onboarding.js).
     if (progressRes.data && !progressRes.error) setSettings({ cloudSynced: true });

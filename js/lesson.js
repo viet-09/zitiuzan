@@ -35,13 +35,13 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=89';
-import { openKanjiSheet } from './kanji-sheet.js?v=89';
-import { announceLessonCompleted } from './pet.js?v=89';
+import { openKanjiWritingPad } from './kanji-writing.js?v=90';
+import { openKanjiSheet } from './kanji-sheet.js?v=90';
+import { announceLessonCompleted } from './pet.js?v=90';
 import { currentStreakView } from './streak-view.js';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=89';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=90';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 import { speakButton, spokenWord, stopSpeech } from './speech.js';
 import { escapeHtml } from './html.js';
@@ -1066,9 +1066,9 @@ export function renderLesson(root, id) {
       const word = event.target.closest('ruby');
       if (!word && !left) openSentenceExplanation(button);
       else if (word && !(left && wordPanel.ruby === word)) {
-        const { openWordPanel } = await import('./word-lookup.js');
-        wordPanel?.close(); // a second tap while the module was loading
-        if (word.isConnected) wordPanel = openWordPanel(word, { lessonId: id, categoryId: findLesson(id)?.category?.id });
+        void import('./word-lookup.js').then(ifStillHere(({ openWordPanel }) => {
+          if (word.isConnected) wordPanel = openWordPanel(word, { lessonId: id, categoryId: findLesson(id)?.category?.id });
+        }));
       }
     }
     else if (action === 'practice-kanji') {

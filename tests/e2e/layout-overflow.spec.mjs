@@ -7,7 +7,7 @@ import { setUp } from './support/fixture-account.mjs';
 import { installFakeSpeech } from './support/speech.mjs';
 import { HISTORY, routeExam, startSitting, takeToResults } from './support/exam-fixture.mjs';
 import { fakeAudio, LESSON as LISTENING_LESSON } from './support/listening.mjs';
-import { smallTargets } from './support/targets.mjs';
+import { smallFields, smallTargets } from './support/targets.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
@@ -200,6 +200,8 @@ for (const { width, text = '' } of [{ width: 360 }, { width: 360, text: 'larger'
         if (overflow > 0) failures.push(`${route.name}: ${overflow}px wider than the viewport\n    ${offenders.join('\n    ')}`);
         const small = width === 360 && !text ? await smallTargets(page) : [];
         if (small.length) failures.push(`${route.name}: too small for a thumb\n    ${small.join('\n    ')}`);
+        const fields = width === 360 && !text ? await smallFields(page) : [];
+        if (fields.length) failures.push(`${route.name}: an iPhone zooms into\n    ${fields.join('\n    ')}`);
       }
       await context.close();
     }

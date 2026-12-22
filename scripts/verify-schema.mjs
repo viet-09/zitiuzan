@@ -349,6 +349,20 @@ function reportNotebookItems(state) {
   process.exitCode = 1;
 }
 
+// 20261223150000_review_clock (v90): the trigger sees new answers too, not only changed ones.
+const reviewClockQuery = `json_build_object(
+    'corrects_new_answers', exists (select 1 from pg_trigger
+      where tgrelid = to_regclass('public.learning_reviews') and tgname = 'learning_reviews_keep_newest' and (tgtype & 4) = 4)
+  )`;
+
+function reportReviewClock(state) {
+  const ok = state?.corrects_new_answers === true;
+  console.log('REVIEW CLOCK (20261223150000):', ok ? 'OK' : 'PROBLEMS');
+  if (ok) return;
+  console.log('  - apply supabase/migrations/20261223150000_review_clock.sql');
+  process.exitCode = 1;
+}
+
 function reportAiTutor(state) {
   const problems = aiTutorProblems(state);
   console.log('AI TUTOR (20261220120000):', problems.length ? 'PROBLEMS' : 'OK');
@@ -393,7 +407,8 @@ const verificationQuery = `
     'exam_cards', ${examCardsQuery},
     'feedback', ${feedbackQuery},
     'study_items', ${studyItemsQuery},
-    'notebook_items', ${notebookItemsQuery}
+    'notebook_items', ${notebookItemsQuery},
+    'review_clock', ${reviewClockQuery}
   ) as verification;
 `;
 
@@ -420,6 +435,7 @@ if (env.SUPABASE_PAT) {
   reportFeedback(row?.verification?.feedback);
   reportStudyItems(row?.verification?.study_items);
   reportNotebookItems(row?.verification?.notebook_items);
+  reportReviewClock(row?.verification?.review_clock);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -472,5 +488,7 @@ if (env.SUPABASE_PAT) {
   reportStudyItems(studyItems.rows[0].state);
   const notebookItems = await client.query(`select ${notebookItemsQuery} as state;`);
   reportNotebookItems(notebookItems.rows[0].state);
+  const reviewClock = await client.query(`select ${reviewClockQuery} as state;`);
+  reportReviewClock(reviewClock.rows[0].state);
   await client.end();
 }
