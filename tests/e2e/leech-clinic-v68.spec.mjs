@@ -26,7 +26,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     }, row);
     await setUp(page, 'account');
     await page.goto('/#/mistakes');
-    const card = page.locator('.notebook-clinic');
+    const card = page.locator('section[aria-labelledby="nb-clinic-title"]');
     await expect(card).toContainText('Phiên sửa mục cứng đầu');
     await expect(card).toContainText('Sai 5 lần');
     await card.locator('[data-nb-clinic]').click();
@@ -46,7 +46,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     await page.locator('[data-nb-next]').click();
     await expect(page.locator('.notebook-result')).toContainText('chưa có nghĩa là đã thuộc');
     await page.locator('[data-nb-exit]').click();
-    await expect(page.locator('.notebook-clinic')).toContainText('Tạm gác');
+    await expect(page.locator('section[aria-labelledby="nb-clinic-title"]')).toContainText('Tạm gác');
     await page.locator('[data-nb-clinic-undo]').click();
     await expect(page.locator('[data-nb-clinic]')).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
