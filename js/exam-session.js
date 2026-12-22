@@ -126,8 +126,8 @@ export function toSessionSnapshot(state) {
     // v58: a real sitting's listening plays once — how far the current part has played
     // (seconds), so a reload resumes there instead of replaying the part from its start.
     ...(state.mode !== 'practice' && cleanAudioTime(state.audioTime) > 0 ? { audioTime: cleanAudioTime(state.audioTime) } : {}),
-    // v60: a real sitting keeps the id the server started it with across a reload.
-    ...(state.mode !== 'practice' && cleanSittingId(state.sittingId) ? { sittingId: cleanSittingId(state.sittingId) } : {}),
+    // v60: a sitting keeps its id across a reload (a real one's comes from the server).
+    ...(cleanSittingId(state.sittingId) ? { sittingId: cleanSittingId(state.sittingId) } : {}),
     // Set when a submission failed (offline, 429): the answers wait here,
     // past the deadline if need be, until they are submitted.
     ...(state.submitPending ? { submitPending: true } : {}),
@@ -237,7 +237,7 @@ export function practiceFromSnapshot(snapshot) {
     checks: new Map(cleanChecks(snapshot?.checks)),
     sectionMs: cleanSectionMs(snapshot?.sectionMs),
     audioTime: mode === 'practice' ? 0 : cleanAudioTime(snapshot?.audioTime),
-    sittingId: mode === 'practice' ? '' : cleanSittingId(snapshot?.sittingId),
+    sittingId: cleanSittingId(snapshot?.sittingId),
   };
 }
 

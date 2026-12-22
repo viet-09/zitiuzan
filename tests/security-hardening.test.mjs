@@ -40,7 +40,7 @@ test('exam-review-explain never hands the key of a correct or blank answer to th
   const source = read('supabase/functions/exam-review-explain/index.ts');
   assert.match(source, /import \{ attemptForClient, buildExplainItems, rowsToExplain \} from '\.\.\/_shared\/exam-rules\.js';/);
   const answers = [...source.matchAll(/return jsonResponse\((?!\{ error)(\w+)?/g)].map((match) => match[1]);
-  assert.deepEqual(answers, ['attemptForClient', 'attemptForClient'], 'every answer goes through the shared filter (tests/exam-rules.test.mjs)');
+  assert.deepEqual([...new Set(answers)], ['attemptForClient'], 'every answer goes through the shared filter (tests/exam-rules.test.mjs)');
   // Only answered-and-wrong rows are explained, and only the rows actually
   // sent may receive the model's answer.
   assert.match(source, /const pending = rowsToExplain\(detailedReview\)/);

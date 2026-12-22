@@ -124,12 +124,16 @@ export async function routeExam(page, { oldServer = false, checks = 'ok', histor
     if (checks === 'missing' || oldServer) return route.fulfill({ status: 404, json: { error: 'Requested function was not found' } });
     return route.fulfill({ json: { check: { question_id: `${body.section}:${body.part}:${body.number}`, gradable: true, is_correct: body.selectedIndex === KEY, correct_index: KEY, remaining: 299 } } });
   });
+  // The first answer comes without a retest (its AI call failed); asked again, that is all it adds.
+  let explained = 0;
   await page.route(`${SUPABASE}/functions/v1/exam-review-explain`, (route) => {
     const body = route.request().postDataJSON() || {};
+    explained += 1;
+    const retest = explained > 1 ? { retest_generated: true, retest_questions: [{ prompt: '新しい問題', options: ['ア', 'イ', 'ウ', 'エ'], answerIndex: 1, explanation: '' }] } : {};
     const graded = grade({ answers: log.reviews.at(-1)?.answers || [] }, { withEstimate: !oldServer });
     graded.detailed_review = graded.detailed_review.map((row) => (!row.is_correct && row.answered
       ? { ...row, explanation: 'Giải thích: chọn đáp án đầu tiên.', remediation_rule: 'Nhớ quy tắc.' } : row));
-    return route.fulfill({ json: { ...graded, session_id: body.attempt_id, weakness_tags: ['Đọc kanji'] } });
+    return route.fulfill({ json: { ...graded, session_id: body.attempt_id, weakness_tags: ['Đọc kanji'], ...retest } });
   });
   await page.route(`${SUPABASE}/rest/v1/exam_attempts**`, (route) => {
     const url = new URL(route.request().url());

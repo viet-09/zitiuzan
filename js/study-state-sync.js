@@ -20,8 +20,9 @@ import { CONFIG_CACHE_KEY, SESSION_STORAGE_KEY, getClient, storedSessionUser } f
 import { getSettings, setSettings } from './store.js';
 import { isPreview } from './preview-mode.js';
 import { STORAGE_OWNER_KEY, STUDY_STATE_CHANGED_EVENT, STUDY_STATE_STORAGE_KEY, onBeforeAccountClear, writeDurably } from './account-storage.js';
-import { ADAPTERS, DICTATION_SYNC_KEYS, dispatch, isPlainObject, jsonText, readStoredJSON } from './study-state-adapters.js';
+import { ADAPTERS, dispatch, isPlainObject, jsonText, readStoredJSON } from './study-state-adapters.js';
 import { NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
+import { DICTATION_CHANGED_EVENT } from './dictation-records.js';
 import { relativeTimeVi } from './resume.js';
 import { navigate } from './router.js';
 import {
@@ -30,7 +31,7 @@ import {
 import { addDays, dayKey } from './local-days.js';
 import { goalProgress } from './daily-goal.js';
 
-export { ADAPTERS, DICTATION_SYNC_KEYS, DICTATION_SYNC_LIMIT, SYNCED_KEYS, readExamDrills } from './study-state-adapters.js';
+export { ADAPTERS, DICTATION_SYNC_LIMIT, SYNCED_KEYS, readExamDrills } from './study-state-adapters.js';
 
 export const STUDY_SYNC_STATUS_EVENT = 'n2:study-sync-status';
 /** Dispatched after state from another device was written to this one ({ keys }). */
@@ -202,10 +203,10 @@ export function withoutAcknowledged(pending, sent) {
 // --- finding and applying changes ---
 
 const ROW_KEYS = new Set(ADAPTERS.filter((adapter) => adapter.rows).map((adapter) => adapter.key));
-const pendingWhere = (slot, isRow) => Object.fromEntries(Object.entries(slot?.pending || {}).filter(([key]) => ROW_KEYS.has(key) === isRow));
+const keysWhere = (entries, isRow) => Object.fromEntries(Object.entries(entries || {}).filter(([key]) => ROW_KEYS.has(key) === isRow));
 /** A learner's unsent changes to the one document, and to the sets kept a row an item. */
-const docPending = (slot) => pendingWhere(slot, false);
-const rowPending = (slot) => pendingWhere(slot, true);
+const docPending = (slot) => keysWhere(slot?.pending, false);
+const rowPending = (slot) => keysWhere(slot?.pending, true);
 
 function itemSignature(adapter, item) {
   if (item.sig) return item.sig;
@@ -233,13 +234,22 @@ function sameSignatures(a, b) {
  * slot.pending (stamped `now`, on the server's clock). A key seen for the first time on
  * this device seeds what it holds with an old time (1, or its own time), so it fills the
  * account's document without overriding a choice another device made. Returns the keys
- * that changed; `report.dirty` tells whether the slot changed at all (worth writing).
+ * that changed; `report.dirty` tells whether the slot changed at all (worth writing), and
+ * `report.read` holds the sets that were compared: given back as ctx.settled with the same
+ * slot, one that is still the same object is not compared again.
  */
 export function captureChanges(slot, ctx, now, report = {}) {
   const changedKeys = [];
   slot.pending ||= {};
   slot.seen ||= {};
   report.dirty = false;
+  report.read = new Map();
+  // v86: the notebook left the document for rows of its own, so every device sends it whole once.
+  if (!slot.notebookRows) {
+    slot.notebookRows = true;
+    delete slot.seen.notebook;
+    report.dirty = true;
+  }
   const rebaseline = slot.format !== SLOT_FORMAT && Object.keys(slot.seen).length > 0;
   if (slot.format !== SLOT_FORMAT) {
     slot.format = SLOT_FORMAT;
@@ -274,6 +284,10 @@ export function captureChanges(slot, ctx, now, report = {}) {
         continue;
       }
       const items = adapter.readItems(ctx);
+      if (ctx.settled?.get(key) === items) {
+        report.read.set(key, items);
+        continue;
+      }
       const signatures = {};
       for (const [id, item] of Object.entries(items)) signatures[id] = itemSignature(adapter, item);
       const previous = isPlainObject(slot.seen[key]) ? slot.seen[key] : null;
@@ -292,6 +306,7 @@ export function captureChanges(slot, ctx, now, report = {}) {
         changedKeys.push(key);
       }
       see(key, signatures);
+      report.read.set(key, items);
     } catch (error) {
       console.warn(`[study-state] ${key} not read:`, error?.message || error);
     }
@@ -352,11 +367,12 @@ export function readStudyStateStore(storage = globalThis.localStorage) {
  * like fresh edits of its own.
  */
 const unsaved = { storage: null, raw: undefined, store: null };
+function recordText(storage) {
+  try { return storage?.getItem(STUDY_STATE_STORAGE_KEY) ?? null; } catch { return null; /* blocked */ }
+}
 function loadStore(storage) {
   if (unsaved.store && unsaved.storage === storage) {
-    let raw = null;
-    try { raw = storage?.getItem(STUDY_STATE_STORAGE_KEY) ?? null; } catch { /* blocked */ }
-    if (raw === unsaved.raw) return unsaved.store;
+    if (recordText(storage) === unsaved.raw) return unsaved.store;
     Object.assign(unsaved, { storage: null, raw: undefined, store: null });
   }
   return readStudyStateStore(storage);
@@ -380,8 +396,7 @@ function slotFor(store, userId) {
 }
 
 function writeStore(storage, store) {
-  let before = null;
-  try { before = storage?.getItem(STUDY_STATE_STORAGE_KEY) ?? null; } catch { /* blocked */ }
+  const before = recordText(storage);
   if (writeDurably(storage, STUDY_STATE_STORAGE_KEY, JSON.stringify(store))) {
     Object.assign(unsaved, { storage: null, raw: undefined, store: null });
     return true;
@@ -467,18 +482,27 @@ export function studyStatePendingCount(userId) {
   return Object.keys(docPending(slot)).length + rows + activityUnsentCount(slot);
 }
 
+/**
+ * The record as the last check left it, and the sets it read. While neither text changes there
+ * is nothing to compare: a check runs after every click, and the notebook can hold 3,000 entries.
+ */
+let lastCheck = null;
+
 /** Records the other changes as they stand now; returns the keys that changed. */
 export function captureStudyState(userId = runtime.activeUserId) {
   if (!canSyncFor(userId)) return [];
   const storage = storageOf();
-  const store = loadStore(storage);
+  const again = !unsaved.store && lastCheck?.storage === storage && lastCheck.userId === userId
+    && lastCheck.raw === recordText(storage) ? lastCheck : null;
+  const store = again ? again.store : loadStore(storage);
   const others = JSON.stringify(Object.keys(store.users));
   const slot = slotFor(store, userId);
   adoptStoredOffset(slot);
   const report = {};
-  const changed = captureChanges(slot, context(), nowOnServerClock(), report);
+  const changed = captureChanges(slot, { ...context(), settled: again?.read }, nowOnServerClock(), report);
   // Nothing new (the usual case after a click): no write of the whole record.
-  if (report.dirty || others !== JSON.stringify(Object.keys(store.users))) writeStore(storage, store);
+  const kept = !(report.dirty || others !== JSON.stringify(Object.keys(store.users))) || writeStore(storage, store);
+  lastCheck = kept && !unsaved.store ? { storage, userId, raw: recordText(storage), store, read: report.read } : null;
   return changed;
 }
 
@@ -698,7 +722,7 @@ async function runCycle(userId, { reason = 'sync', force = false } = {}) {
   // the server's answer and sent next time instead of being overwritten.
   captureChanges(slot, context(), nowOnServerClock());
   slot.pending = withoutAcknowledged(slot.pending, sent);
-  const changedKeys = applyDocument(mergeDocs(doc, docPending(slot)), slot, context());
+  const changedKeys = applyDocument(keysWhere(mergeDocs(doc, docPending(slot)), false), slot, context());
   slot.syncedAt = Date.now();
   writeStore(storage, store);
   setStatus({ state: Object.keys(docPending(slot)).length ? 'pending' : 'synced', error: '' });
@@ -1092,7 +1116,7 @@ export function installStudyStateSync({ storage } = {}) {
   if (signedIn?.id && canSyncFor(signedIn.id)) runtime.activeUserId = signedIn.id;
   window.addEventListener(STUDY_STATE_CHANGED_EVENT, scheduleCheck);
   window.addEventListener(NOTEBOOK_CHANGED_EVENT, (event) => { if (!event.detail?.synced) scheduleCheck(); });
-  window.addEventListener(DICTATION_SYNC_KEYS.event, (event) => { if (!event.detail?.synced) scheduleCheck(); });
+  window.addEventListener(DICTATION_CHANGED_EVENT, (event) => { if (!event.detail?.synced) scheduleCheck(); });
   // Study time and answers go out at most once a minute (and when the page is hidden).
   window.addEventListener(ACTIVITY_CHANGED_EVENT, (event) => {
     if (event.detail?.kind !== 'remote' && !runtime.activityMissing) scheduleActivityPush();

@@ -96,7 +96,9 @@ function reviewedAt(review) {
 /**
  * Latest-review-wins merge used after login and after reconnecting offline work. When
  * both sides hold the same answer, what only this device keeps (the FSRS card on a
- * database without the v51 columns, the previous due date) is kept.
+ * database without the v51 columns, the previous due date) is kept. An answer given on
+ * another device was given to the item as this one still has it: its due date here is the
+ * previous one, which is how the daily limit knows a review was done (js/review-load.js).
  */
 const sameQuestion = (a, b) => text(a?.prompt) === text(b?.prompt)
   && text(a?.correctAnswer, 1000) === text(b?.correctAnswer, 1000)
@@ -119,7 +121,9 @@ export function mergeReviewCollections(localReviews, remoteReviews) {
     if (!key) continue;
     const current = merged.get(key);
     if (!current) merged.set(key, { ...review, key });
-    else if (reviewedAt(review) > reviewedAt(current)) merged.set(key, rescueLocalExplanation({ ...review, key }, current));
+    else if (reviewedAt(review) > reviewedAt(current)) {
+      merged.set(key, rescueLocalExplanation({ ...review, key, prevDueAt: review.prevDueAt || current.dueAt || '' }, current));
+    }
     else if (reviewedAt(review) === reviewedAt(current)) {
       const next = rescueLocalExplanation({ ...review, key }, current);
       if (!next.fsrs && current.fsrs) next.fsrs = current.fsrs;

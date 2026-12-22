@@ -2,7 +2,7 @@
 // to the learner's other devices, a row an item (js/study-state-sync.js, public.user_study_items):
 // every request carries only what changed, and brings only what changed since the last one. The
 // server is scripted with the rules of 20261223090000_study_items; tests/study-items.db.test.mjs
-// runs the real function.
+// runs the real function. Since v86 the mistake notebook travels the same way.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -71,6 +71,10 @@ function on(storage) {
 const syncOn = async (storage, options) => { on(storage); return sync.syncStudyState(USER.id, options); };
 const cards = (storage) => createMinedStore(storage);
 const sentence = (text, extra = {}) => ({ kind: 'sentence', text, lessonId: 'r1d1', categoryId: 'reading', ...extra });
+const mistakes = (count, from = 0) => Object.fromEntries(Array.from({ length: count }, (_, i) => (
+  [`k1d1:q${from + i}`, { s: 0, w: 1, t: new Date(1.7e12 + (from + i) * 60_000).toISOString(), c: null }])));
+const withNotebook = (items, extra = {}) => deviceStorage({ n2_mistake_notebook_v1: JSON.stringify({ v: 1, items }), ...extra });
+const notebookOf = (storage) => JSON.parse(storage.getItem('n2_mistake_notebook_v1')).items;
 const later = () => new Promise((resolve) => { setTimeout(resolve, 3); });
 
 // --- saved sentences -----------------------------------------------------------------------
@@ -342,4 +346,39 @@ test('the migration is mirrored in schema.sql, and opens nothing but the functio
 
 test('the stored key names stay as they were, so nothing saved before v85 is lost', () => {
   assert.deepEqual([MINED_KEY, SHADOWING_SESSION_KEY, STUDY_STATE_STORAGE_KEY], ['n2_mined_sentences_v1', 'n2_shadowing_session_v1', 'n2_study_state_v1']);
+});
+
+// --- the mistake notebook (v86) ------------------------------------------------------------
+
+test('the whole mistake notebook follows the account, not only its newest entries', async () => {
+  reset();
+  const [phone, laptop] = [withNotebook(mistakes(1500)), withNotebook(mistakes(10, 2000))];
+  for (const device of [phone, laptop, phone]) await syncOn(device);
+  for (const device of [phone, laptop]) assert.equal(Object.keys(notebookOf(device)).length, 1510);
+  assert.equal(remote.doc.notebook, undefined, 'none of it in the one document');
+  // An answer on the laptop: one entry goes out, one comes in.
+  await later();
+  laptop.setItem('n2_mistake_notebook_v1', JSON.stringify({ v: 1, items: { ...notebookOf(laptop), 'k1d1:q7': { s: 1, w: 1, t: new Date().toISOString(), c: null } } }));
+  await syncOn(laptop);
+  assert.deepEqual(sentItems(remote.requests.at(-1), 'notebook'), ['k1d1:q7']);
+  await syncOn(phone);
+  assert.deepEqual(Object.keys(remote.answers.at(-1).notebook.s), ['k1d1:q7']);
+  assert.equal(notebookOf(phone)['k1d1:q7'].s, 1);
+});
+
+test('a device coming from v85 sends its whole notebook once', async () => {
+  reset();
+  const items = mistakes(600);
+  const synced = Object.fromEntries(Object.entries(items).slice(-400).map(([key, { s, w, t }]) => [key, { t: Date.parse(t), v: [s, w, 0] }]));
+  const seen = Object.fromEntries(Object.entries(synced).map(([key, { t, v }]) => [key, JSON.stringify([t, v])]));
+  const phone = withNotebook(items, { [STUDY_STATE_STORAGE_KEY]: JSON.stringify({ v: 1, users: { [USER.id]: { format: sync.SLOT_FORMAT, seen: { notebook: seen }, pending: {} } } }) });
+  // Until the migration runs, the document still holds what v85 kept there, some of it from a
+  // device this one has not met: that comes with the rows, and is not taken for sent.
+  remote.doc = { notebook: { t: 2e12, s: { ...synced, 'v1d1:q0': { t: 1.7e12, v: [0, 1, 0] } } } };
+  await syncOn(phone);
+  assert.equal(remote.rows.size, 600);
+  assert.equal(notebookOf(phone)['v1d1:q0'], undefined);
+  const { length } = remote.requests;
+  await syncOn(phone);
+  assert.deepEqual(remote.requests.slice(length).map(({ changes }) => changes), [{}], 'and only once');
 });

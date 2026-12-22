@@ -257,15 +257,14 @@ test('v58: a real sitting keeps how far the listening has played, so a reload ca
   assert.equal('audioTime' in toSessionSnapshot({ ...base, mode: 'practice', audioTime: 50 }), false);
 });
 
-test('v60: a real sitting keeps its server-issued id across a reload; practice and forged ids keep none', async () => {
+test('v60: a sitting keeps its id across a reload, a practice one too (v86); a forged one is dropped', async () => {
   const { toSessionSnapshot, practiceFromSnapshot, cleanSittingId } = await import('../js/exam-session.js');
   const id = '6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5';
   const base = { userId: 'u1', level: 'N2', sitting: '2019-12', answers: [['reading:問題10:55', 1]] };
   const real = toSessionSnapshot({ ...base, mode: 'real', sittingId: id.toUpperCase() });
   assert.equal(real.sittingId, id);
   assert.equal(practiceFromSnapshot(real).sittingId, id);
-  assert.equal(toSessionSnapshot({ ...base, mode: 'practice', sittingId: id }).sittingId, undefined);
-  assert.equal(practiceFromSnapshot({ ...real, mode: 'practice' }).sittingId, '');
+  assert.equal(practiceFromSnapshot(toSessionSnapshot({ ...base, mode: 'practice', sittingId: id })).sittingId, id);
   assert.equal(toSessionSnapshot({ ...base, mode: 'real', sittingId: 'x\'; drop' }).sittingId, undefined);
   assert.equal(practiceFromSnapshot({ ...real, sittingId: '<b>' }).sittingId, '');
   assert.equal(cleanSittingId(42), '');

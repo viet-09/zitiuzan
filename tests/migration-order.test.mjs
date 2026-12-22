@@ -24,12 +24,23 @@ const APPLIED = [
   '20261222120000_drop_unused_tables.sql',
   '20261222150000_feedback.sql',
   '20261223090000_study_items.sql',
+  '20261223120000_notebook_items.sql',
 ];
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('migrations sort in the order production got them, and each has a line in docs/OPERATIONS.md', () => {
   const dir = new URL('../supabase/migrations/', import.meta.url);
   assert.deepEqual(readdirSync(dir).filter((name) => name.endsWith('.sql')).sort(), APPLIED);
-  const operations = readFileSync(new URL('../docs/OPERATIONS.md', import.meta.url), 'utf8');
+  const operations = read('docs/OPERATIONS.md');
   // The table starts with the v48 one; the earlier ones are named together above it.
   for (const name of APPLIED.slice(APPLIED.indexOf('20261218090000_abuse_limits.sql'))) assert.ok(operations.includes(`| \`${name}\` |`), name);
+});
+
+test('schema.sql carries every statement of the migrations since v85, word for word', () => {
+  const schema = read('supabase/schema.sql');
+  for (const name of APPLIED.slice(APPLIED.indexOf('20261223090000_study_items.sql'))) {
+    const blocks = read(`supabase/migrations/${name}`).split(/\n\n+/).map((block) => block.replace(/^(--.*\n)+/, '').trim()).filter((block) => block && !block.startsWith('--'));
+    assert.ok(blocks.length > 1, name);
+    for (const block of blocks) assert.ok(schema.includes(block), `${name}: schema.sql lacks\n${block.slice(0, 200)}`);
+  }
 });

@@ -15,7 +15,8 @@
 //          answers: [{ section, part, number, selectedIndex }],
 //          mode?: "real" | "practice",            (v57; default "real")
 //          section_ms?: { vocab_grammar, reading, listening },  (v57; time spent, informational)
-//          sitting_id?: uuid }                    (v60; the id exam-fetch issued for a real sitting)
+//          sitting_id?: uuid }                    (v60; the id exam-fetch issued for a real sitting;
+//                                                  v86: a practice sheet's own, made on the device)
 // Response: { session_id, timestamp, jlpt_level, source_file, score, detailed_review,
 //             estimate, mode, section_ms, mode_note? }
 //   v60: "real" is stored only for a sitting exam-fetch started for this learner and exam
@@ -141,12 +142,12 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  /** The answer to a real hand-in already stored under its sitting's id, or null. */
+  /** The answer to a hand-in already stored under its sitting's id, or null. */
   const storedAnswer = async () => {
-    if (claimedMode !== 'real' || !sittingId) return null;
+    if (!sittingId) return null;
     const { data: stored } = await serviceClient.from('exam_attempts').select('*').eq('id', sittingId).eq('user_id', user.id).maybeSingle();
-    // Under a real sitting's id, "practice" was stored for one reason only.
-    return stored && jsonResponse({ ...attemptForClient(stored), ...(stored.mode === 'practice' ? { mode_note: MODE_NOTES.checked } : {}) });
+    // A real sheet was stored as practice for one reason only.
+    return stored && jsonResponse({ ...attemptForClient(stored), ...(claimedMode === 'real' && stored.mode === 'practice' ? { mode_note: MODE_NOTES.checked } : {}) });
   };
   const again = await storedAnswer();
   if (again) return again;
@@ -262,8 +263,9 @@ Deno.serve(async (req) => {
     } catch { /* v59 database: the client's mode stands */ }
   }
   const { mode, note } = storedExamMode(claimedMode, verdict as 'clean' | 'checked' | 'unknown' | null);
-  // Only an id this server issued to this learner, never one the client made up.
-  if (verdict === 'clean' || verdict === 'checked') Object.assign(attempt, { id: sittingId });
+  // A real sheet takes only an id this server issued to this learner. A practice one keeps the id
+  // its device made: it proves nothing, it only lets the same hand-in be recognised.
+  if (sittingId && (claimedMode === 'practice' || verdict === 'clean' || verdict === 'checked')) Object.assign(attempt, { id: sittingId });
   const v57Columns = { estimate, mode, section_ms: sectionMs };
   let { data: inserted, error: insertErr } = await serviceClient
     .from('exam_attempts')
@@ -291,7 +293,7 @@ Deno.serve(async (req) => {
   }
 
   // The id is spent: it cannot make a second hand-in real.
-  if (sittingId) {
+  if (claimedMode === 'real' && sittingId) {
     try {
       await serviceClient.rpc('close_exam_sitting', { p_user_id: user.id, p_id: sittingId });
     } catch { /* best effort */ }

@@ -5,53 +5,15 @@
 // picked up again after ten minutes fetches what the laptop did. Since v85 also the sentences
 // saved on either (user_study_items). Real app and Supabase SDK.
 import { test, expect, devices } from './support/test.mjs';
+import { createStudyServer } from './support/study-server.mjs';
 
 test.use({ serviceWorkers: 'block' });
 
 const SUPABASE = 'https://fixture.supabase.co';
 const user = { id: 'learner-v53', aud: 'authenticated', role: 'authenticated', email: 'v53@example.com', user_metadata: {}, app_metadata: {} };
 
-function createServer() {
-  const server = { doc: {}, activity: new Map(), lessons: new Set(), activityMissing: false };
-  const newer = (a, b) => !a || b.t > a.t || (b.t === a.t && JSON.stringify(b.v ?? null) > JSON.stringify(a.v ?? null));
-  server.merge = (changes) => {
-    const now = Date.now();
-    for (const [key, entry] of Object.entries(changes || {})) {
-      const t = Math.min(entry.t, now);
-      if (entry.s) {
-        const items = { ...(server.doc[key]?.s || {}) };
-        for (const [id, item] of Object.entries(entry.s)) {
-          const next = { t: Math.min(item.t, now), v: item.v ?? null };
-          if (newer(items[id], next)) items[id] = next;
-        }
-        server.doc[key] = { t: Math.max(t, server.doc[key]?.t || 0), s: items };
-      } else if (newer(server.doc[key], { t, v: entry.v ?? null })) {
-        server.doc[key] = { t, v: entry.v ?? null };
-      }
-    }
-    return { doc: server.doc, now };
-  };
-  // merge_study_items (v85): a row an item; a device gets what changed after its cursor.
-  server.items = new Map();
-  server.mergeItems = ({ p_changes: changes = {}, p_since: since = 0 }) => {
-    const stamp = Math.max(Date.now(), (server.stamp || 0) + 1);
-    for (const [kind, { s }] of Object.entries(changes)) {
-      for (const [item, { t, v = null }] of Object.entries(s)) {
-        if (!newer(server.items.get(item), { t, v })) continue;
-        server.items.set(item, { kind, item, t, v, stamp });
-        server.stamp = stamp;
-      }
-    }
-    const doc = {};
-    for (const row of server.items.values()) {
-      if (row.stamp > since && row.stamp !== stamp) (doc[row.kind] ||= { t: row.t, s: {} }).s[row.item] = { t: row.t, v: row.v };
-    }
-    return { doc, now: Date.now(), cursor: server.stamp || 0 };
-  };
-  server.rows = () => [...server.activity.values()];
-  server.merges = 0;
-  return server;
-}
+const createServer = () => Object.assign(createStudyServer(), { merges: 0, activity: new Map(), lessons: new Set(), activityMissing: false });
+const logged = (server) => [...server.activity.values()];
 
 async function signedIn(page, server) {
   const errors = [];
@@ -88,7 +50,7 @@ async function signedIn(page, server) {
     if (request.method() !== 'GET') return route.fulfill({ json: [] });
     if (table === 'user_activity_days') {
       if (server.activityMissing) return route.fulfill({ status: 404, json: { code: '42P01', message: 'relation "public.user_activity_days" does not exist' } });
-      return route.fulfill({ json: server.rows().map(({ log_id, day, data }) => ({ log_id, day, data })) });
+      return route.fulfill({ json: logged(server).map(({ log_id, day, data }) => ({ log_id, day, data })) });
     }
     if (table === 'learning_progress') return route.fulfill({ json: [...server.lessons].map((lesson_id) => ({ lesson_id })) });
     if (table === 'user_profiles') return route.fulfill({ json: [{ display_name: 'Learner', avatar_type: 'preset', avatar_data: 'fox', streak: 0 }] });
@@ -141,8 +103,8 @@ test('a day on a phone and a laptop: Thống kê adds both up once, and "Đồng
     await studied(phone, 1200);
     await hide(phone); // into the pocket: the page-close keepalive carries today's minutes
     // (The app's own time tracker adds a few real seconds on top.)
-    await expect.poll(() => server.rows().map((row) => Math.floor(row.data.s / 60)), { timeout: 15_000 }).toEqual([20]);
-    const phoneLog = server.rows()[0].log_id;
+    await expect.poll(() => logged(server).map((row) => Math.floor(row.data.s / 60)), { timeout: 15_000 }).toEqual([20]);
+    const phoneLog = logged(server)[0].log_id;
 
     // Lunch, on the laptop: the phone's minutes are on Thống kê, said to be every device's.
     const laptop = await laptopContext.newPage();
@@ -157,7 +119,7 @@ test('a day on a phone and a laptop: Thống kê adds both up once, and "Đồng
     await complete.click({ timeout: 10_000 });
     await expect.poll(() => [...server.lessons], { timeout: 15_000 }).toEqual(['k1d2']);
     await hide(laptop);
-    await expect.poll(() => server.rows().filter((row) => row.log_id !== phoneLog).map((row) => [Math.floor(row.data.s / 60), row.data.l]), { timeout: 15_000 })
+    await expect.poll(() => logged(server).filter((row) => row.log_id !== phoneLog).map((row) => [Math.floor(row.data.s / 60), row.data.l]), { timeout: 15_000 })
       .toEqual([[10, ['k1d2']]]);
     await show(laptop);
     await laptop.evaluate(() => { location.hash = '#/stats'; });
@@ -186,7 +148,7 @@ test('a day on a phone and a laptop: Thống kê adds both up once, and "Đồng
     await phone.keyboard.press('Escape');
     await phone.evaluate(() => { location.hash = '#/stats'; });
     await expect(heatmapSummary(phone)).toContainText('tổng 30 phút, 1 bài');
-    expect(server.rows()).toHaveLength(2);
+    expect(logged(server)).toHaveLength(2);
     expect(phoneErrors).toEqual([]);
     expect(laptopErrors).toEqual([]);
   } finally {
@@ -210,8 +172,8 @@ test('a sentence saved on the phone is reviewed on the laptop, and each open lis
     await save.click();
     await expect(save).toHaveText('Đã lưu ✓');
     await hide(phone); // into the pocket at once: the page-close request carries it
-    await expect.poll(() => server.items.size, { timeout: 15_000 }).toBe(1);
-    const [{ v: card }] = server.items.values();
+    await expect.poll(() => server.rows.size, { timeout: 15_000 }).toBe(1);
+    const [{ v: card }] = server.rows.values();
 
     const laptop = await laptopContext.newPage();
     const laptopErrors = await signedIn(laptop, server);
@@ -234,7 +196,7 @@ test('a sentence saved on the phone is reviewed on the laptop, and each open lis
     await expect(onPhone).toContainText('1 thẻ · 0 đến hạn ôn');
     await onPhone.locator('[data-mined-delete]').click();
     await syncNow(phone);
-    expect([...server.items.values()].map(({ v }) => v)).toEqual([null]);
+    expect([...server.rows.values()].map(({ v }) => v)).toEqual([null]);
     await laptop.locator('[data-route-heading]').click();
     await syncNow(laptop);
     await expect(onLaptop).toContainText('Bấm “Lưu câu”');

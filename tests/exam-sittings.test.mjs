@@ -132,18 +132,21 @@ test('exam-review stores "real" only for a clean sitting, spends its id, and say
   assert.ok(!practice.client.log.rpc.some((call) => call.name === 'exam_sitting_verdict'));
 });
 
-test('the same real hand-in sent again gets the stored attempt back, not a second one', async () => {
+test('the same hand-in sent again gets the stored attempt back, not a second one', async () => {
   const first = await handIn('clean', { mode: 'real', sitting_id: SITTING_ID });
   assert.equal(first.client.log.insert[0].row.id, SITTING_ID, 'stored under the id this server issued');
   assert.equal((await handIn('checked', { mode: 'real', sitting_id: SITTING_ID })).client.log.insert[0].row.id, SITTING_ID);
-  // An id the server does not know, or a practice sitting: the database picks one.
+  // An id the server does not know: the database picks one.
   assert.equal((await handIn('unknown', { mode: 'real', sitting_id: SITTING_ID })).client.log.insert[0].row.id, undefined);
-  assert.equal((await handIn('clean', { mode: 'practice', sitting_id: SITTING_ID })).client.log.insert[0].row.id, undefined);
+  // v86: a practice sheet has an id of its own, made on the device: it counts for nothing.
+  const practice = (await handIn(null, { mode: 'practice', sitting_id: SITTING_ID })).client.log.insert[0].row;
+  assert.deepEqual([practice.id, practice.mode], [SITTING_ID, 'practice']);
+  assert.equal((await handIn(null, { mode: 'practice' })).client.log.insert[0].row.id, undefined, 'an older client sends none');
 
   const stored = { ...first.client.log.insert[0].row, created_at: '2026-12-19T00:00:00Z' };
-  for (const [row, note] of [[stored, undefined], [{ ...stored, mode: 'practice' }, MODE_NOTES.checked]]) {
+  for (const [mode, row, note] of [['real', stored, undefined], ['real', { ...stored, mode: 'practice' }, MODE_NOTES.checked], ['practice', { ...stored, mode: 'practice' }, undefined]]) {
     const client = fakeClient({ rows: { exam_content: { content }, exam_attempts: row } });
-    const res = await loadEdgeFunction('exam-review', { createClient: () => client })(post({ level: 'N2', sitting: '2024-07', answers: [], mode: 'real', sitting_id: SITTING_ID }));
+    const res = await loadEdgeFunction('exam-review', { createClient: () => client })(post({ level: 'N2', sitting: '2024-07', answers: [], mode, sitting_id: SITTING_ID }));
     const again = await res.json();
     assert.equal(again.session_id, SITTING_ID);
     assert.deepEqual(plain(again.score), plain(first.data.score), 'the first grade stands');

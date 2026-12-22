@@ -70,13 +70,6 @@ const ctxFor = (storage, offset = 0) => ({ storage, settings: { get: getSettings
 
 // --- Nghe chép records ------------------------------------------------------------------------
 
-test('the dictation key mirrors js/dictation.js (the sync module does not load the scorer)', () => {
-  assert.ok(sync.SYNCED_KEYS.includes('dictation'));
-  assert.equal(sync.DICTATION_SYNC_KEYS.storage, dictation.DICTATION_STORAGE_KEY);
-  assert.equal(sync.DICTATION_SYNC_KEYS.event, dictation.DICTATION_CHANGED_EVENT);
-  assert.equal(sync.DICTATION_SYNC_KEYS.capacity, dictation.DICTATION_CAPACITY);
-});
-
 test('a track practised on this device goes out as [best, attempts] at the time it was practised', () => {
   const storage = createFakeStorage();
   const at = new Date('2026-12-18T09:00:00Z');

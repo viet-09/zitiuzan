@@ -19,7 +19,7 @@ import { minedMessage, minedStore } from './mined-store.js';
 import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor, popoverMarkup } from './transcript-tools.js';
 import { getBookContent, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=85';
+import { ensureLessonContent } from './book-content.js?v=86';
 import { renderFurigana } from './furigana.js';
 import { getCurrentRoute, ROUTE_CHANGED_EVENT } from './router.js';
 import { renderAudioTrack } from './quiz-items.js';

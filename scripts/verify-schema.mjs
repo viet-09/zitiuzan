@@ -334,6 +334,21 @@ function reportStudyItems(state) {
   process.exitCode = 1;
 }
 
+// 20261223120000_notebook_items (v86): the mistake notebook is in rows, none of it in a document.
+const notebookItemsQuery = `json_build_object(
+    'document_takes_notebook', coalesce((select prosrc not like '%p_changes - ''notebook''%' from pg_proc where oid = to_regprocedure('public.merge_study_state(jsonb)')), true),
+    'documents_with_notebook', (select count(*) from public.user_study_state where doc ? 'notebook'),
+    'has_sessions_index', to_regclass('public.study_sessions_user_started_idx') is not null
+  )`;
+
+function reportNotebookItems(state) {
+  const ok = state?.document_takes_notebook === false && Number(state.documents_with_notebook) === 0 && state.has_sessions_index === true;
+  console.log('NOTEBOOK ITEMS (20261223120000):', ok ? 'OK' : 'PROBLEMS');
+  if (ok) return;
+  console.log('  - apply supabase/migrations/20261223120000_notebook_items.sql:', JSON.stringify(state));
+  process.exitCode = 1;
+}
+
 function reportAiTutor(state) {
   const problems = aiTutorProblems(state);
   console.log('AI TUTOR (20261220120000):', problems.length ? 'PROBLEMS' : 'OK');
@@ -377,7 +392,8 @@ const verificationQuery = `
     'exam_sittings', ${examSittingsQuery},
     'exam_cards', ${examCardsQuery},
     'feedback', ${feedbackQuery},
-    'study_items', ${studyItemsQuery}
+    'study_items', ${studyItemsQuery},
+    'notebook_items', ${notebookItemsQuery}
   ) as verification;
 `;
 
@@ -403,6 +419,7 @@ if (env.SUPABASE_PAT) {
   reportExamCards(row?.verification?.exam_cards);
   reportFeedback(row?.verification?.feedback);
   reportStudyItems(row?.verification?.study_items);
+  reportNotebookItems(row?.verification?.notebook_items);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -453,5 +470,7 @@ if (env.SUPABASE_PAT) {
   reportFeedback(feedback.rows[0].state);
   const studyItems = await client.query(`select ${studyItemsQuery} as state;`);
   reportStudyItems(studyItems.rows[0].state);
+  const notebookItems = await client.query(`select ${notebookItemsQuery} as state;`);
+  reportNotebookItems(notebookItems.rows[0].state);
   await client.end();
 }

@@ -4,9 +4,10 @@
 // document; a set that can outgrow it (`rows`) has a row an item (public.user_study_items).
 
 import { writeDurably } from './account-storage.js';
+import { DICTATION_CAPACITY, DICTATION_CHANGED_EVENT, DICTATION_STORAGE_KEY } from './dictation-records.js';
 import { normalizeListeningRate, normalizeRecentSearch, readLearningPrefs, updateLearningPrefs } from './learning-prefs.js';
 import {
-  NOTEBOOK_CHANGED_EVENT, NOTEBOOK_STORAGE_KEY, NOTEBOOK_SYNC_LIMIT, mergeNotebookItems, normalizeNotebook, notebookSyncItems,
+  NOTEBOOK_CHANGED_EVENT, NOTEBOOK_STORAGE_KEY, mergeNotebookItems, normalizeNotebook, notebookSyncItems,
 } from './mistake-notebook.js';
 import { BOOKMARK_STORAGE_KEY } from './learning-state.js';
 import { normalizeScheduler } from './review-load.js';
@@ -70,8 +71,9 @@ export function dispatch(type, detail) {
 }
 
 /**
- * A set as its store holds it, worked out again only when the stored text changed: this runs
- * after every click, and a store can hold thousands of entries.
+ * A set as its store holds it, worked out again only when the stored text changed, with what
+ * each item is compared by (`sig`): this runs after every click, and a store can hold
+ * thousands of entries.
  */
 function storedItems(key, build) {
   let memo = null;
@@ -81,8 +83,10 @@ function storedItems(key, build) {
     if (memo?.storage === storage && memo.raw === raw) return memo.items;
     let value = null;
     try { value = JSON.parse(raw); } catch { /* unreadable: empty */ }
-    memo = { storage, raw, items: Object.freeze(build(value)) };
-    return memo.items;
+    const items = build(value);
+    for (const item of Object.values(items)) item.sig ||= jsonText([item.t, item.v]);
+    memo = { storage, raw, items: Object.freeze(items) };
+    return items;
   };
 }
 
@@ -94,13 +98,10 @@ function store(ctx, key, value) {
 }
 
 /**
- * Nghe chép records (js/dictation.js, n2_dictation_v1), mirrored here so this always-loaded
- * module does not load the scorer: tests/study-state-sync-v54.test.mjs keeps them equal.
- * Per track the account keeps [best score, attempts] and when it was last practised; the
- * per-line scores stay on the device that made them (they would not fit the document).
+ * Nghe chép records: per track the account keeps [best score, attempts] and when it was last
+ * practised; the per-line scores stay on the device that made them (they would not fit the
+ * document). The newest this many tracks travel (every track of the book fits, a few KB).
  */
-export const DICTATION_SYNC_KEYS = Object.freeze({ storage: 'n2_dictation_v1', event: 'n2:dictation-changed', capacity: 300 });
-/** Tracks that travel: the newest this many (every track of the book fits, a few KB). */
 export const DICTATION_SYNC_LIMIT = 120;
 const clampScore = (value) => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
 const countOf = (value) => Math.max(0, Math.floor(Number(value) || 0));
@@ -155,17 +156,18 @@ export const ADAPTERS = Object.freeze([
   {
     key: 'notebook',
     kind: 'set',
+    rows: true, // since v86: the document had room for the newest 400 entries
     tombstones: false,
     // Item times are the entries' own (the last answer), on this device's clock.
     intrinsicTimes: true,
-    readItems: storedItems(NOTEBOOK_STORAGE_KEY, (value) => notebookSyncItems(value, NOTEBOOK_SYNC_LIMIT)),
+    readItems: storedItems(NOTEBOOK_STORAGE_KEY, notebookSyncItems),
     applyItems: (ctx, items) => {
       const local = {};
       // Server times to this device's clock.
       for (const [key, item] of Object.entries(items)) local[key] = { t: item.t - ctx.offset, v: item.v };
       const { notebook, changed } = mergeNotebookItems(normalizeNotebook(readStoredJSON(ctx.storage, NOTEBOOK_STORAGE_KEY, null)), local);
       if (!changed.length) return false;
-      writeDurably(ctx.storage, NOTEBOOK_STORAGE_KEY, JSON.stringify(notebook));
+      store(ctx, NOTEBOOK_STORAGE_KEY, notebook);
       dispatch(NOTEBOOK_CHANGED_EVENT, { synced: true, keys: changed });
       return true;
     },
@@ -176,9 +178,9 @@ export const ADAPTERS = Object.freeze([
     tombstones: false,
     // Item times are when the track was last practised, on this device's clock.
     intrinsicTimes: true,
-    readItems: storedItems(DICTATION_SYNC_KEYS.storage, dictationSyncItems),
+    readItems: storedItems(DICTATION_STORAGE_KEY, dictationSyncItems),
     applyItems: (ctx, items) => {
-      const stored = readStoredJSON(ctx.storage, DICTATION_SYNC_KEYS.storage, null);
+      const stored = readStoredJSON(ctx.storage, DICTATION_STORAGE_KEY, null);
       const records = isPlainObject(stored?.items) ? { v: 1, items: { ...stored.items } } : { v: 1, items: {} };
       const changed = [];
       for (const [key, item] of Object.entries(items)) {
@@ -196,12 +198,12 @@ export const ADAPTERS = Object.freeze([
       }
       if (!changed.length) return false;
       const keys = Object.keys(records.items);
-      if (keys.length > DICTATION_SYNC_KEYS.capacity) {
+      if (keys.length > DICTATION_CAPACITY) {
         keys.sort((a, b) => (Date.parse(records.items[b].t) || 0) - (Date.parse(records.items[a].t) || 0))
-          .slice(DICTATION_SYNC_KEYS.capacity).forEach((key) => { delete records.items[key]; });
+          .slice(DICTATION_CAPACITY).forEach((key) => { delete records.items[key]; });
       }
-      writeDurably(ctx.storage, DICTATION_SYNC_KEYS.storage, JSON.stringify(records));
-      dispatch(DICTATION_SYNC_KEYS.event, { synced: true, keys: changed });
+      writeDurably(ctx.storage, DICTATION_STORAGE_KEY, JSON.stringify(records));
+      dispatch(DICTATION_CHANGED_EVENT, { synced: true, keys: changed });
       return true;
     },
   },

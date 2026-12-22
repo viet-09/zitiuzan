@@ -1,37 +1,16 @@
 // v52: the study state follows the learner. Two browser contexts are two devices of one
-// learner against one shared fixture server (merge_study_state as the database merges:
-// newest time per key, sets item by item). Also: a database without the migration, and
-// offline then online. Real app and Supabase SDK; nothing leaves the test.
+// learner against one shared fixture server (support/study-server.mjs). Also: a database
+// without the migration, and offline then online. Real app and Supabase SDK; nothing leaves
+// the test.
 import { test, expect } from './support/test.mjs';
+import { createStudyServer } from './support/study-server.mjs';
 
 test.use({ serviceWorkers: 'block' });
 
 const SUPABASE = 'https://fixture.supabase.co';
 const user = { id: 'learner-v52', aud: 'authenticated', role: 'authenticated', email: 'v52@example.com', user_metadata: {}, app_metadata: {} };
 
-/** The account's document, merged as public.study_state_merge does. */
-function createRemote() {
-  const remote = { doc: {}, missing: false, offline: false, requests: 0 };
-  const newer = (a, b) => !a || b.t > a.t || (b.t === a.t && JSON.stringify(b.v ?? null) > JSON.stringify(a.v ?? null));
-  remote.merge = (changes) => {
-    const now = Date.now();
-    for (const [key, entry] of Object.entries(changes || {})) {
-      const t = Math.min(entry.t, now);
-      if (entry.s) {
-        const items = { ...(remote.doc[key]?.s || {}) };
-        for (const [id, item] of Object.entries(entry.s)) {
-          const next = { t: Math.min(item.t, now), v: item.v ?? null };
-          if (newer(items[id], next)) items[id] = next;
-        }
-        remote.doc[key] = { t: Math.max(t, remote.doc[key]?.t || 0), s: items };
-      } else if (newer(remote.doc[key], { t, v: entry.v ?? null })) {
-        remote.doc[key] = { t, v: entry.v ?? null };
-      }
-    }
-    return { doc: remote.doc, now };
-  };
-  return remote;
-}
+const createRemote = () => Object.assign(createStudyServer(), { missing: false, offline: false, requests: 0 });
 
 async function signedIn(page, remote) {
   const errors = [];
@@ -52,6 +31,7 @@ async function signedIn(page, remote) {
       }
       return route.fulfill({ json: remote.merge(request.postDataJSON()?.p_changes) });
     }
+    if (url.pathname === '/rest/v1/rpc/merge_study_items' && !remote.missing) return route.fulfill({ json: remote.mergeItems(request.postDataJSON()) });
     if (url.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({ json: [] });
     const table = url.pathname.split('/').pop();
     if (request.method() !== 'GET') return route.fulfill({ json: [] });
@@ -89,7 +69,7 @@ test('a bookmark, Sổ lỗi sai progress and the resume point made on one devic
     }, learnedAt);
     await a.mouse.wheel(0, 900);
     await expect.poll(() => remote.doc.bookmarks?.s?.k1d1?.v, { timeout: 20_000 }).toBe(1);
-    await expect.poll(() => remote.doc.notebook?.s?.['k1d1:q0']?.v?.[2], { timeout: 20_000 }).toBe(Date.parse(learnedAt) / 1000);
+    await expect.poll(() => remote.item('notebook', 'k1d1:q0')?.v[2], { timeout: 20_000 }).toBe(Date.parse(learnedAt) / 1000);
     await expect.poll(() => remote.doc.resume?.v?.lessonId, { timeout: 20_000 }).toBe('k1d1');
     expect(errorsA).toEqual([]);
 
@@ -98,7 +78,7 @@ test('a bookmark, Sổ lỗi sai progress and the resume point made on one devic
     await b.goto('/');
     await expect(b.locator('.resume-card')).toContainText('trên máy tính khác');
     await expect.poll(() => stored(b, 'n2_bookmarks_v1')).toEqual(['k1d1']);
-    expect((await stored(b, 'n2_mistake_notebook_v1')).items['k1d1:q0'].c).toBe(learnedAt);
+    await expect.poll(async () => (await stored(b, 'n2_mistake_notebook_v1'))?.items['k1d1:q0']?.c).toBe(learnedAt);
     await b.evaluate(() => { location.hash = '#/lesson/k1d1'; });
     await expect(b.locator('[data-action="bookmark"]')).toHaveAttribute('aria-pressed', 'true');
     // Removed on the laptop: the phone hears of it when it comes back to the tab.

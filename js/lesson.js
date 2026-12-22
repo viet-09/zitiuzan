@@ -9,6 +9,7 @@ import {
   clearTutorHistory,
   isDone,
   getLessons,
+  PROGRESS_PULLED_EVENT,
 } from './store.js';
 import { ifStillHere, navigate, getCurrentRoute, isRouteActive } from './router.js';
 import { getLessonReturnRoute } from './dashboard.js';
@@ -25,6 +26,7 @@ import {
   aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, passageSegments, readingBlocks, readingIntro, splitBilingualIntro,
 } from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
+import { STUDY_STATE_APPLIED_EVENT } from './study-state-sync.js';
 import { LEGACY_EXPLAIN_SYSTEM, lessonContentForTutor } from './tutor-prompt.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { startLessonTimer } from './study-time.js';
@@ -33,13 +35,13 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=85';
-import { openKanjiSheet } from './kanji-sheet.js?v=85';
-import { announceLessonCompleted } from './pet.js?v=85';
+import { openKanjiWritingPad } from './kanji-writing.js?v=86';
+import { openKanjiSheet } from './kanji-sheet.js?v=86';
+import { announceLessonCompleted } from './pet.js?v=86';
 import { currentStreakView } from './streak-view.js';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=85';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=86';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 import { speakButton, spokenWord, stopSpeech } from './speech.js';
 import { escapeHtml } from './html.js';
@@ -1021,23 +1023,18 @@ export function renderLesson(root, id) {
     }
     else if (action === 'toggle-complete' || action === 'finish-complete') {
       const found = findLesson(id);
-      const result = await toggleLessonCompletion({ lessonId: id, categoryId: found?.category?.id || '' });
+      const result = await toggleLessonCompletion({ lessonId: id, categoryId: found?.category?.id || '', done: button.getAttribute('aria-pressed') !== 'true' });
       if (result.requiresAuth) return;
       const done = isDone(id);
-      paintCompletion(button.closest('.lesson-page'), done);
-      // The session bar's way out follows the mark ("Đã học xong" only while it is unmarked).
-      button.closest('.lesson-page')?.querySelectorAll('[data-session-bar]').forEach((bar) => { bar.outerHTML = sessionLessonBar(id, { done }); });
+      paintMarks();
       if (done) announceLessonCompleted({ id, done, streak: currentStreakView().value });
       // From the closing card, the next lesson is the natural next stop.
       if (done && action === 'finish-complete') button.closest('[data-lesson-finish]')?.querySelector('.lesson-finish__next')?.focus({ preventScroll: true });
     }
     else if (action === 'open-lesson' && button.dataset.lessonId) navigate(`#/lesson/${encodeURIComponent(button.dataset.lessonId)}`);
     else if (action === 'bookmark') {
-      const saved = learningState.toggleBookmark(id);
-      button.classList.toggle('is-saved', saved);
-      button.setAttribute('aria-pressed', String(saved));
-      button.setAttribute('aria-label', saved ? 'Bỏ lưu bài học' : 'Lưu bài học');
-      button.textContent = saved ? '★' : '☆';
+      learningState.toggleBookmark(id);
+      paintMarks();
     }
     else if (action === 'view-book') void openBookViewer(button);
     else if (QUIZ_ACTIONS.has(action)) handleQuiz(action, button, id, findLesson(id)?.category?.id || '');
@@ -1200,10 +1197,29 @@ export function renderLesson(root, id) {
     });
   };
 
+  /** The learned mark and the bookmark as the record has them now, wherever the change came from. */
+  function paintMarks() {
+    const page = root.querySelector('.lesson-page');
+    const done = isDone(id);
+    if (page?.querySelector('[data-action="toggle-complete"]')?.getAttribute('aria-pressed') !== String(done)) {
+      paintCompletion(page, done);
+      // The session bar's way out follows the mark ("Đã học xong" only while it is unmarked).
+      page?.querySelectorAll('[data-session-bar]').forEach((bar) => { bar.outerHTML = sessionLessonBar(id, { done }); });
+    }
+    const saved = learningState.isBookmarked(id);
+    const star = page?.querySelector('[data-action="bookmark"]');
+    if (!star) return;
+    star.classList.toggle('is-saved', saved);
+    star.setAttribute('aria-pressed', String(saved));
+    star.setAttribute('aria-label', saved ? 'Bỏ lưu bài học' : 'Lưu bài học');
+    star.textContent = saved ? '★' : '☆';
+  }
+
   const onScroll = () => updateLessonNavCurrent(root.querySelector('.lesson-page'));
   root.addEventListener('click', onClick);
   root.addEventListener('keydown', handleQuizKeydown);
   window.addEventListener('scroll', onScroll, { passive: true });
+  for (const type of [PROGRESS_PULLED_EVENT, STUDY_STATE_APPLIED_EVENT]) window.addEventListener(type, paintMarks);
 
   // The book payload is fetched per category on demand (see js/book-content.js),
   // so the first paint may not have this lesson's body yet. lessons.json carries
@@ -1228,6 +1244,7 @@ export function renderLesson(root, id) {
   return {
     cleanup() {
       window.removeEventListener('scroll', onScroll);
+      for (const type of [PROGRESS_PULLED_EVENT, STUDY_STATE_APPLIED_EVENT]) window.removeEventListener(type, paintMarks);
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', handleQuizKeydown);
       closePopup();

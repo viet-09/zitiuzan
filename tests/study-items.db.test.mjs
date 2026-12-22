@@ -151,6 +151,37 @@ test('6,000 rows a learner: the oldest removals make room, then the oldest mista
   await merge(B, set('savedSentences', { other: { t: 1, v: 1 } }));
 });
 
+test('v86: the notebook moves from the document to rows, where every device finds it, and back on a rollback', { skip }, async () => {
+  await reset();
+  const migration = ctx.read('supabase/migrations/20261223120000_notebook_items.sql');
+  const verify = /const notebookItemsQuery = `([\s\S]*?)`;/.exec(ctx.read('scripts/verify-schema.mjs'))[1];
+  const state = async () => (await ctx.db.query(`select ${verify} as state`)).rows[0].state;
+  const document = async () => (await ctx.db.query(`select doc from public.user_study_state where user_id = '${A}'`)).rows[0].doc;
+  const mergeState = (changes) => ctx.as('authenticated', A, (q) => q('select public.merge_study_state($1::jsonb)', [JSON.stringify(changes)]), { commit: true });
+  const rate = { t: 5, v: 1.25 };
+  await ctx.db.query('insert into public.user_study_state (user_id, doc) values ($1, $2)', [A, { listeningRate: rate, notebook: { t: 30, s: {
+    'k1d1:q0': { t: 10, v: [0, 1, 0] }, 'k1d1:q1': { t: 30, v: [2, 1, 0] }, 'k1d1:q2': { t: 20, v: null } } } }]);
+  // This device has asked before the move, and answered one of the entries since.
+  const { cursor } = await merge(A, set('notebook', { 'k1d1:q0': { t: 25, v: [1, 1, 0] } }));
+  assert.deepEqual(await state(), { document_takes_notebook: false, documents_with_notebook: 1, has_sessions_index: true });
+  await ctx.db.query(migration);
+  assert.deepEqual(await state(), { document_takes_notebook: false, documents_with_notebook: 0, has_sessions_index: true });
+  assert.deepEqual(await document(), { listeningRate: rate });
+  assert.deepEqual((await merge(A, {}, cursor)).doc.notebook.s, { 'k1d1:q1': { t: 30, v: [2, 1, 0] } }, 'the newer answer stands, and what moved is new to it');
+  // A device still on v85 puts its notebook in the document: only the rest is taken.
+  await mergeState({ notebook: { t: 40, s: { 'k1d1:q9': { t: 40, v: [0, 1, 0] } } }, listeningRate: { t: 40, v: 0.75 } });
+  assert.deepEqual(await document(), { listeningRate: { t: 40, v: 0.75 } });
+  await ctx.db.query(migration);
+  assert.equal((await ctx.db.query(`select count(*)::int as n from public.user_study_items where kind = 'notebook'`)).rows[0].n, 2);
+  // Back to v85: the document holds the newest entries again, and takes new ones.
+  await ctx.db.query(ctx.read('supabase/rollback/20261223_notebook_items.sql'));
+  assert.deepEqual((await document()).notebook, { t: 30, s: { 'k1d1:q0': { t: 25, v: [1, 1, 0] }, 'k1d1:q1': { t: 30, v: [2, 1, 0] } } });
+  await mergeState({ notebook: { t: 50, s: { 'k1d1:q9': { t: 50, v: [0, 1, 0] } } } });
+  assert.equal(Object.keys((await document()).notebook.s).length, 3);
+  await ctx.db.query(migration);
+  assert.equal((await state()).documents_with_notebook, 0);
+});
+
 test('it goes with the account, runs again cleanly, is found by verify-schema, and the rollback removes it', { skip }, async () => {
   await ctx.db.query(`delete from auth.users where id = '${B}'`);
   assert.equal((await ctx.db.query(`select count(*)::int as n from public.user_study_items where user_id = '${B}'`)).rows[0].n, 0);

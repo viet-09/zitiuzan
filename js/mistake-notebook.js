@@ -249,22 +249,10 @@ export function requeueAfterMistake(queue, index, { gap = 3, alreadyRequeued = f
 
 // --- across devices (js/study-state-sync.js) ---
 
-/** Entries that follow the account: the newest this many (a few dozen KB at most). */
-export const NOTEBOOK_SYNC_LIMIT = 400;
-
-/**
- * The newest entries as synced items: { key: { t: last answer (ms), v: [streak, wrong count,
- * learned at in seconds or 0] } }.
- */
-export function notebookSyncItems(notebook, limit = NOTEBOOK_SYNC_LIMIT) {
-  const entries = Object.entries(normalizeNotebook(notebook).items)
-    .sort(([keyA, a], [keyB, b]) => time(b.t) - time(a.t) || (keyA < keyB ? -1 : 1))
-    .slice(0, Math.max(0, limit));
-  const items = {};
-  for (const [key, entry] of entries) {
-    items[key] = { t: time(entry.t), v: [entry.s, entry.w, entry.c ? Math.floor(time(entry.c) / 1000) : 0] };
-  }
-  return items;
+/** The entries as synced items: { key: { t: last answer (ms), v: [streak, wrong count, learned at in seconds or 0] } }. */
+export function notebookSyncItems(notebook) {
+  return Object.fromEntries(Object.entries(normalizeNotebook(notebook).items).map(([key, entry]) => (
+    [key, { t: time(entry.t), v: [entry.s, entry.w, entry.c ? Math.floor(time(entry.c) / 1000) : 0] }])));
 }
 
 /** One synced item back into an entry, or null when it is malformed. */

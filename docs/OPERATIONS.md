@@ -17,7 +17,7 @@ Yêu cầu: Node.js 24+, Python 3 để phục vụ static site trong E2E, Chrom
 - `npm run check` = test đơn vị (`node --test tests/*.test.mjs`) + kiểm tra cú pháp + `validate:data` + `check:version`. Test đơn vị gồm cả các ngân sách chất lượng (`tests/quality-budgets-v60.test.mjs`: JS màn hình đầu < 975 KB, CSS < 370 KB, mọi trang tải lười có trong shell đầy đủ `APP_SHELL` (cốt lõi cài ngay, mở rộng tải nền khi mạng phù hợp), mỗi module một URL) và app shell đầy đủ < 2,95 MB, tầng cốt lõi cài ngay < 2,45 MB và gzip < 900 KB (v62) (`tests/sw-caching.test.mjs`). Nâng một ngân sách thì ghi lý do ngay cạnh con số.
 - `tests/*.db.test.mjs` chạy trên Postgres thật và tự bỏ qua khi không có `SCHEMA_TEST_PG`. Mỗi file dựng một database tạm với các vai trò kiểu Supabase (`anon`, `authenticated`, `service_role`, `auth.uid()`), chạy **mọi migration theo thứ tự rồi `schema.sql` hai lần**, đúng như khi vận hành, rồi kiểm tra RLS và RPC. CI chạy nhóm này ở job `database` (Postgres cùng phiên bản lớn với production; khi Supabase nâng phiên bản thì đổi số trong `ci.yml`).
 - Người học sẽ nhận ra thay đổi thì thêm một mục vào `js/release-notes.js` (số bản, ngày, 1–4 câu ngắn): chuông ở đầu trang sáng chấm đỏ cho tới khi họ mở xem. Không có gì đáng báo thì thôi, chuông không sáng.
-- E2E: mọi spec import `test` từ `tests/e2e/support/test.mjs` (backend giả, không chạm máy chủ thật). `a11y-sweep.spec.mjs` quét axe mọi trang ở 360px và 1440px, sáng và tối (lỗi serious/critical là trượt); `layout-overflow.spec.mjs` bắt mọi trang cuộn ngang ở 360/390/430/768px và mọi bài ở 360px.
+- E2E: mọi spec import `test` từ `tests/e2e/support/test.mjs` (backend giả, không chạm máy chủ thật). `a11y-sweep.spec.mjs` quét axe mọi trang ở 360px và 1440px, sáng và tối (lỗi serious/critical là trượt); `layout-overflow.spec.mjs` bắt mọi trang cuộn ngang ở 360/390/430/768px và mọi bài ở 360px. CI chia bộ này làm ba phần chạy song song (job `e2e`).
 
 ## Supabase
 
@@ -59,8 +59,9 @@ Một project mới chỉ cần `node scripts/apply-schema.mjs` (đã gồm tấ
 | 10 | `20261222120000_drop_unused_tables.sql` | v77 | Xoá bốn bảng không ai dùng: `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages`. Một bảng còn dữ liệu thì dừng, không xoá bảng nào | danh sách `tables` không còn bốn tên này | `20261222_drop_unused_tables.sql` (tạo lại bốn bảng trống) |
 | 11 | `20261222150000_feedback.sql` | v79 | Bảng `app_feedback`: học viên gửi góp ý, đọc góp ý của mình; chỉ máy chủ ghi trạng thái và câu trả lời | `FEEDBACK (20261222150000): OK` | `20261222_feedback.sql` |
 | 12 | `20261223090000_study_items.sql` | v85 | `user_study_items` + `merge_study_items()`: câu đã lưu và tự đánh giá Nhại theo, mỗi mục một dòng, mỗi lần đồng bộ chỉ gửi và nhận phần thay đổi; trình duyệt không đọc hay ghi thẳng bảng | `STUDY ITEMS (20261223090000): OK` | `20261223_study_items.sql` |
+| 13 | `20261223120000_notebook_items.sql` | v86 | Sổ lỗi sai chuyển từ tài liệu `user_study_state` sang `user_study_items`, mỗi câu một dòng (trước chỉ 400 câu mới nhất của mỗi máy); `merge_study_state()` bỏ qua khoá `notebook`; chỉ mục `study_sessions (user_id, started_at)` | `NOTEBOOK ITEMS (20261223120000): OK` | `20261223_notebook_items.sql` (đưa 400 câu mới nhất về lại tài liệu; chạy trước rollback 12) |
 
-v54, v55, v56 và v59 không có migration. Migration 8 cần migration 6, migration 9 cần migration 3, migration 11 cần migration 2 (hàm `limit_rows_per_user`). Sau migration 10 không chạy lại riêng migration 2 được nữa (nó đặt giới hạn trên bốn bảng đã xoá); chạy `schema.sql`. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
+v54, v55, v56 và v59 không có migration. Migration 13 cần migration 12 và 5. Migration 8 cần migration 6, migration 9 cần migration 3, migration 11 cần migration 2 (hàm `limit_rows_per_user`). Sau migration 10 không chạy lại riêng migration 2 được nữa (nó đặt giới hạn trên bốn bảng đã xoá); chạy `schema.sql`. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
 
 ### Edge Functions
 
@@ -71,9 +72,9 @@ Cả 7 function đều qua `_shared/http.js` (chỉ trả lời trang của app:
 | `gemini-proxy` | Gia sư, giải thích từ/câu, luyện nói (mode trong `_shared/tutor-modes.js`); máy chủ tự dựng prompt từ sách; cache lời giải thích dùng chung; `mode: 'status'` đọc số lượt còn lại | có |
 | `mint-live-token` | Token Gemini Live dùng một lần cho hội thoại giọng nói (`js/live.js`) | có |
 | `exam-fetch` | Phát đề thi thử từ `exam_content` đã bỏ đáp án | không |
-| `exam-review` | Chấm bài nộp theo đáp án trên máy chủ, tính điểm ước tính, lưu `exam_attempts` (từ v83 `section_ms` có thêm `m1`…`m14`: mili giây của 問題1–14 ở Thi thật) | không |
+| `exam-review` | Chấm bài nộp theo đáp án trên máy chủ, tính điểm ước tính, lưu `exam_attempts` (từ v83 `section_ms` có thêm `m1`…`m14`: mili giây của 問題1–14 ở Thi thật). Nộp lại cùng một mã phiên thì nhận lại lần chấm đã lưu, bài luyện cũng vậy (v86) | không |
 | `exam-check` | Chế độ Luyện: đáp án của một câu đã chọn (`consume_exam_checks`, 300 lần / ngày Tokyo) | không |
-| `exam-review-explain` | Giải thích chi tiết bài thi đã chấm (chỉ câu sai, khi học viên bấm) | có |
+| `exam-review-explain` | Giải thích chi tiết bài thi đã chấm (chỉ câu sai, khi học viên bấm). Đã giải thích mà thiếu bài luyện củng cố thì chỉ soạn phần đó (v86) | có |
 | `lesson-review-quiz` | Bộ "Ôn lại" dùng chung cho mỗi bài (`lesson_review_quiz`) | có |
 
 ### Secret (`supabase secrets set NAME=value --project-ref <ref>`)
@@ -340,6 +341,8 @@ Triển khai production từ thư mục gốc:
 ```powershell
 npx vercel --prod
 ```
+
+**Bản thứ hai ở GitHub Pages:** repo này đang bật Pages, nên GitHub cũng xuất bản nó ở `https://viet-09.github.io/zitiuzan/`. Đăng nhập, AI và chấm thi không chạy ở đó (Edge Function chỉ trả lời origin của app), nên từ v86 `js/boot.js` chuyển người vào đó sang trang chính, giữ nguyên trang đang mở. Muốn tắt hẳn: Settings → Pages → Unpublish site.
 
 Sau deploy, kiểm tra `https://zitiuzan.vercel.app/`: CSP, manifest, service worker, cổng đăng nhập Google bắt buộc, hoàn thành bài, leaderboard, audio và Edge Functions.
 

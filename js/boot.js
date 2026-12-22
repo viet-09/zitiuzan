@@ -6,10 +6,13 @@
 //  · A tab that chose "Xem thử" and holds no session will show the preview
 //    bar once the app has checked the account; <html data-preview-boot> keeps
 //    its height free meanwhile, so the page does not jump down when it lands.
+//  · The copy that GitHub Pages publishes of this repository sends its visitors to the
+//    real site: sign-in, AI and exam grading do not work there.
 //  · Starts the web fonts without blocking the first render: a stylesheet
 //    inserted by script does not hold up painting, and font-display: swap shows
 //    the fallback stack (system serif / sans / Japanese) until they arrive.
 (function () {
+  if (window.location.hostname === 'viet-09.github.io') window.location.replace('https://zitiuzan.vercel.app/' + window.location.hash);
   var root = document.documentElement;
   var dark = false;
   try {

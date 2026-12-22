@@ -283,6 +283,9 @@ export function renderResults({ review, content = null, meta, history = [], revi
   // One request explains what fits in a prompt; the button stays while some of the 30 wrong
   // answers the server explains per attempt (MAX_EXPLAINED_QUESTIONS) are still waiting.
   const canExplain = wrongRows.slice(0, 30).some((row) => !row.explanation && !row.explain_attempted);
+  // Explained, but the second AI call gave no retest: it can be asked for by itself.
+  const ask = canExplain ? 'Nhờ AI giải thích câu sai'
+    : !review?.retest_generated && wrongRows.some((row) => row.explanation) ? 'Nhờ AI soạn bài luyện tập củng cố' : '';
   return `
     <section class="exam-page exam-results">
       <h2 class="sr-only" data-route-heading>Kết quả thi thử</h2>
@@ -300,7 +303,7 @@ export function renderResults({ review, content = null, meta, history = [], revi
       ${mondaiTable(breakdown, timesOf(review))}
       <section class="exam-results__actions" aria-label="Việc tiếp theo">
         ${reviewAction}
-        ${canExplain ? `<button type="button" class="study-btn" data-action="exam-view-detail"${ui.explainLoading ? ' disabled' : ''}>${ui.explainLoading ? 'Đang tạo nhận xét…' : 'Nhờ AI giải thích câu sai'}</button>` : ''}
+        ${ask ? `<button type="button" class="study-btn" data-action="exam-view-detail"${ui.explainLoading ? ' disabled' : ''}>${ui.explainLoading ? 'AI đang soạn…' : ask}</button>` : ''}
         ${retest}
       </section>
       ${ui.explainError ? `<p class="dash-empty-state" role="alert">${esc(ui.explainError)}</p>` : ''}

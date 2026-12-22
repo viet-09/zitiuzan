@@ -12,7 +12,7 @@ import {
 } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { navigate, rememberOpenDetails } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=85';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=86';
 import { toggleLessonCompletion } from './completion.js';
 import {
   buildDailyPlan,
@@ -31,7 +31,7 @@ import {
 import { learningState } from './learning-state.js';
 import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
-import { ensureAllBookContent } from './book-content.js?v=85';
+import { ensureAllBookContent } from './book-content.js?v=86';
 import { sessionStore } from './study-session.js';
 import { hasNoEvidence, stepDetail, todaysPlan } from './session-plan.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
@@ -792,6 +792,7 @@ function bindEvents(data) {
     const result = await toggleLessonCompletion({
       lessonId: id,
       categoryId: item.closest('.category-block')?.getAttribute('data-cat-id') || '',
+      done: completionButton.getAttribute('aria-pressed') !== 'true',
     });
     if (result.requiresAuth) return;
     const done = result.done;

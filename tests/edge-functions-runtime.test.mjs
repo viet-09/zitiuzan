@@ -236,6 +236,33 @@ test('exam-review-explain keeps the explanations before it asks for the retest, 
   assert.deepEqual(failing.log.update.map(({ row }) => Object.keys(row)), [['weakness_tags', 'detailed_review']]);
 });
 
+test('exam-review-explain gives a retest that never came, by itself, and says so when it fails again', async () => {
+  const content = { sections: [{ id: 'v', parts: [{ part: '問題1', questions: [{ number: 1, prompt: '問', options: ['正', '誤'], answerIndex: 0 }] }] }] };
+  const explained = { question_id: 'v:問題1:1', is_correct: false, answered: true, user_answer: '誤', correct_answer: '正', explanation: 'E', remediation_rule: 'R', explain_attempted: true };
+  const attempt = { id: 'a1', jlpt_level: 'N2', source_file: '2024-07', detailed_review: [explained], weakness_tags: ['trợ từ'], retest_generated: false, retest_questions: null, created_at: 'now' };
+  const ask = async (row, reply) => {
+    const client = fakeClient({ rows: { exam_attempts: row, exam_content: { content } }, rpc: budgetOk });
+    const fetch = recordingFetch(reply);
+    const res = await loadEdgeFunction('exam-review-explain', { createClient: () => client, fetch })(post({ attempt_id: '00000000-0000-4000-8000-0000000000a1' }));
+    return { res, data: await res.json(), fetch, updates: client.log.update.map(({ row: patch }) => Object.keys(patch)) };
+  };
+  const good = await ask(attempt, () => geminiReply({ questions: [{ prompt: '新', options: ['a', 'b', 'c', 'd'], answerIndex: 1, explanation: '' }] }));
+  assert.equal(good.fetch.calls.length, 1, 'the explanations are not made again');
+  assert.match(good.fetch.calls[0].body.contents[0].parts[0].text, /trợ từ/);
+  assert.deepEqual(good.data.retest_questions.map((q) => q.prompt), ['新']);
+  assert.equal(good.data.detailed_review[0].explanation, 'E');
+  assert.deepEqual(good.data.weakness_tags, ['trợ từ']);
+  assert.deepEqual(good.updates, [['retest_generated', 'retest_questions']]);
+
+  const failed = await ask(attempt, () => new Response('overloaded', { status: 503 }));
+  assert.equal(failed.res.status, 502);
+  assert.deepEqual(failed.updates, []);
+  // With its retest, or with nothing explained, there is nothing to ask for.
+  for (const row of [{ ...attempt, retest_generated: true, retest_questions: [] }, { ...attempt, detailed_review: [{ ...explained, explanation: '' }] }]) {
+    assert.equal((await ask(row, () => geminiReply({}))).fetch.calls.length, 0);
+  }
+});
+
 // ── lesson-review-quiz ───────────────────────────────────────────────────────
 
 const previousSet = Array.from({ length: 12 }, (_, i) => ({ prompt: `旧${i}`, options: ['a', 'b', 'c'], answerIndex: 0 }));

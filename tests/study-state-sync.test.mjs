@@ -25,7 +25,6 @@ setOnline(true);
 const sync = await import('../js/study-state-sync.js');
 const { STUDY_STATE_STORAGE_KEY } = await import('../js/account-storage.js');
 const { normalizeScheduler } = await import('../js/review-load.js');
-const { notebookSyncItems } = await import('../js/mistake-notebook.js');
 const { getSettings } = await import('../js/store.js');
 
 const { mergeEntry, mergeDocs, boundChanges, withoutAcknowledged, captureChanges, applyDocument, ADAPTERS } = sync;
@@ -140,7 +139,7 @@ test('first sight seeds what the device holds with an old time; later changes ar
   assert.deepEqual(slot.pending, {}, 'nothing changed, nothing to send');
 });
 
-test('the notebook syncs its newest entries with their own answer times, corrected to the server clock', () => {
+test('the notebook syncs its entries with their own answer times, corrected to the server clock', () => {
   const at = '2026-12-10T10:00:00.000Z';
   const storage = deviceStorage(USER, { n2_mistake_notebook_v1: JSON.stringify({ v: 1, items: {
     'k1d1:q0': { s: 3, w: 2, t: at, c: at },
@@ -149,10 +148,6 @@ test('the notebook syncs its newest entries with their own answer times, correct
   const slot = { seen: {} };
   captureChanges(slot, ctxFor(storage, 500), 1);
   assert.deepEqual(slot.pending.notebook.s['k1d1:q0'], { t: Date.parse(at) + 500, v: [3, 2, Math.floor(Date.parse(at) / 1000)] });
-  // At most the newest NOTEBOOK_SYNC_LIMIT entries.
-  const many = { v: 1, items: Object.fromEntries(Array.from({ length: 450 }, (_, i) => [`x:${i}`, { s: 0, w: 1, t: new Date(1e12 + i * 1000).toISOString(), c: null }])) };
-  assert.equal(Object.keys(notebookSyncItems(many)).length, 400);
-  assert.ok(notebookSyncItems(many)['x:449'] && !notebookSyncItems(many)['x:0']);
 });
 
 test('applying the account document: sets add and remove, the notebook only moves forward, values are checked, nothing echoes back', () => {
@@ -208,12 +203,10 @@ test('applying the account document: sets add and remove, the notebook only move
 
 // --- the runtime: two devices of one learner -------------------------------------------
 
-test('a bookmark and notebook progress made on one device appear on the other, and a removal follows', async () => {
+test('a bookmark made on one device appears on the other, and a removal follows', async () => {
   resetRemote();
   const phone = device(deviceStorage());
   phone.storage.setItem('n2_bookmarks_v1', '["k1d1"]');
-  const learnedAt = new Date(Math.floor(Date.now() / 1000) * 1000 - 60_000).toISOString();
-  phone.storage.setItem('n2_mistake_notebook_v1', JSON.stringify({ v: 1, items: { 'k1d1:q0': { s: 3, w: 1, t: learnedAt, c: learnedAt } } }));
   await sync.syncStudyState(USER.id);
   assert.deepEqual(Object.keys(remote.doc.bookmarks.s), ['k1d1']);
   assert.deepEqual(pendingOf(phone.storage), {}, 'confirmed changes leave the queue');
@@ -222,7 +215,6 @@ test('a bookmark and notebook progress made on one device appear on the other, a
   const laptop = device(deviceStorage(USER, { n2_bookmarks_v1: '["g2d1"]' }));
   await sync.pullStudyState(USER.id);
   assert.deepEqual(json(laptop.storage, 'n2_bookmarks_v1'), ['g2d1', 'k1d1'], 'a set merges: nothing of either device is lost');
-  assert.equal(json(laptop.storage, 'n2_mistake_notebook_v1').items['k1d1:q0'].c, learnedAt);
 
   // The laptop removes k1d1; the phone hears of it.
   laptop.storage.setItem('n2_bookmarks_v1', '["g2d1"]');

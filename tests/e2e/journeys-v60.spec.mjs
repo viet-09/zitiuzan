@@ -177,7 +177,7 @@ test('a real sitting carries the id the server started it with, through a reload
   await expect(page.locator('.exam-results')).toContainText('Chế độ luyện');
 });
 
-test('practice starts no sitting and sends no id', async ({ page }) => {
+test('practice starts no sitting; its sheet carries an id of its own', async ({ page }) => {
   await setUp(page, 'account');
   const log = {};
   await routeExam(page, { log });
@@ -188,6 +188,7 @@ test('practice starts no sitting and sends no id', async ({ page }) => {
   await answerSome(page);
   await handIn(page);
   expect(fetches.filter((body) => body.sitting).every((body) => body.start === undefined)).toBe(true);
-  expect(log.reviews.at(-1).sitting_id).toBeUndefined();
+  // v86: a sheet handed in twice (the first answer lost) is one attempt.
+  expect(log.reviews.at(-1).sitting_id).toMatch(/^[0-9a-f]{8}-[0-9a-f-]{27}$/);
   await expect(page.locator('.exam-results__notice')).toHaveCount(0);
 });

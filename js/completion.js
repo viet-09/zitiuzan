@@ -7,7 +7,9 @@ import { activityLog } from './activity-log.js';
 
 const service = createCompletionService({
   // The activity log dates each completion (the progress map stores no date).
-  toggleLocal: (lessonId) => activityLog.noteLessonToggle(lessonId, toggleDone(lessonId)),
+  // A page can be behind the record (marked in another tab, or by the account's own data since):
+  // toggling would then undo the mark its button offers to make.
+  toggleLocal: (lessonId, wanted) => (isDone(lessonId) === wanted ? wanted : activityLog.noteLessonToggle(lessonId, toggleDone(lessonId))),
   // The locally persisted session: completing a lesson offline still counts,
   // into this learner's queue, and syncs when the connection is back.
   getCurrentUser: currentUser,

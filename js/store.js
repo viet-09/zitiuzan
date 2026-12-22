@@ -290,9 +290,13 @@ function writeProgressMap(map) {
   writeJSON(STORAGE.progress, map);
 }
 
+/** Dispatched on window when the account's marks replaced this device's: a page drawn before shows them. */
+export const PROGRESS_PULLED_EVENT = 'n2:progress-pulled';
+
 /** Replace the entire done-map. Used by sync layer after pulling from cloud. */
 export function writeProgressMapExternal(map) {
   writeProgressMap(map && typeof map === 'object' ? map : {});
+  globalThis.window?.dispatchEvent?.(new CustomEvent(PROGRESS_PULLED_EVENT));
 }
 
 export function isDone(id) {

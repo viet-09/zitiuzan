@@ -6,11 +6,12 @@ export function createCompletionService({
   writeStreak: persistStreak,
 }) {
   return {
-    async toggle({ lessonId, categoryId }) {
+    /** `done`, when given, is the state the pressed control promised: a mark already in it stays. */
+    async toggle({ lessonId, categoryId, done: wanted }) {
       const user = await getCurrentUser();
       if (!user) return { done: false, synced: false, requiresAuth: true };
 
-      const done = toggleLocal(lessonId);
+      const done = toggleLocal(lessonId, wanted);
 
       const mutation = { lessonId, categoryId, done };
       try {

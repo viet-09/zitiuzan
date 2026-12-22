@@ -149,7 +149,7 @@ test('a blank question is listed without any key; a wrong one shows both answers
 
 test('the AI button stays while a wrong answer the server would explain is waiting', () => {
   const wrong = (count, state = () => ({})) => Array.from({ length: count }, (_, i) => row(`v:問題1:${i + 1}`, { is_correct: false, answered: true, user_answer: 'a', correct_answer: 'b', ...state(i) }));
-  const offers = (rows) => renderResults({ review: { score: review.score, detailed_review: rows }, meta: { level: 'N2', sitting: '2019-12' } }).includes('data-action="exam-view-detail"');
+  const offers = (rows) => /data-action="exam-view-detail"[^>]*>Nhờ AI giải thích/.test(renderResults({ review: { score: review.score, detailed_review: rows }, meta: { level: 'N2', sitting: '2019-12' } }));
   const done = { explanation: 'vì…' };
   assert.equal(offers(wrong(3)), true);
   assert.equal(offers(wrong(3, (i) => (i < 2 ? done : {}))), true, 'the first request did not fit them all');

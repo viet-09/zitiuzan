@@ -289,6 +289,21 @@
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v86 — Sổ lỗi sai đi trọn theo tài khoản, và các điểm nhỏ còn lại từ lần audit
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V86_SPEC.md`. Đổi web, cơ sở dữ liệu (`20261223120000_notebook_items.sql`) và hai Edge Function (`exam-review`, `exam-review-explain`).
+- **Sổ lỗi sai:** trước đây chỉ 400 câu mới nhất trong tối đa 3.000 câu sang máy kia. Giờ mỗi câu là một dòng trong `user_study_items` như câu đã lưu, nên đi đủ. Mỗi máy gửi trọn sổ của nó một lần khi lên v86.
+- **Hạn mức ôn mỗi ngày** tính cả phần đã ôn trên máy khác.
+- **Nộp bài luyện hai lần** (mất phản hồi rồi nộp lại) chỉ lưu một lần làm.
+- **Bài luyện tập củng cố** bị thiếu vì lần gọi AI thứ hai lỗi thì có nút xin riêng, tốn một lượt AI.
+- **Lỗi có từ trước v84, tìm ra khi chạy test của v85:** mở thẳng một bài đã học thì nút vẫn ghi "Đánh dấu đã học", bấm vào lại bỏ dấu. Giờ nút tự vẽ lại khi dữ liệu tài khoản về, và chỉ làm đúng điều đang ghi.
+- Kiểm tra thay đổi sau mỗi lần bấm không so lại phần chưa đổi: từ 7 lần xuống 0,06 lần thời gian đọc cuốn sổ 3.000 câu.
+- Bản web thừa ở GitHub Pages tự chuyển sang trang chính. CI chạy test đơn vị một lần và chia test trình duyệt cho ba máy.
+- `npm run check` 1.370 test, 1.300 đạt, 0 lỗi, 70 bỏ qua (test CSDL, chạy trong CI); version v86. `npm run test:e2e` 482/483 đạt; test còn lại ghim quy tắc cũ (bài luyện không gửi mã), đã sửa theo quy tắc mới và đạt khi chạy lại. Core 2.384.877/2.450.000 (gzip 831.622/900.000), toàn shell 2.894.570/2.950.000.
+- Đã xem ảnh trang kết quả thi với nút mới ở 360/390/768/1440 px, sáng và tối.
+- Chưa kiểm chứng: hai máy thật cùng một tài khoản trên production; một lượt gọi AI thật cho nút xin bài củng cố.
+- Rollback: revert commit v86 rồi `node scripts/bump-version.mjs`; cơ sở dữ liệu thì chạy `supabase/rollback/20261223_notebook_items.sql` (đưa 400 câu mới nhất của mỗi người về chỗ cũ); deploy lại hai hàm từ mã cũ.
+
 ### v85 — Câu đã lưu và nhại theo đi theo tài khoản
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V85_SPEC.md`. Đổi web và cơ sở dữ liệu (`20261223090000_study_items.sql`); không đổi Edge Function.

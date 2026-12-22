@@ -104,6 +104,7 @@ test('checking after a click with nothing changed reads the stores and writes no
   const cost = median(spent.check) / median(spent.read);
   assert.equal(writes, 0, 'no storage write when nothing changed');
   // About 1; 8 when every check works the notebook's items out again.
+  if (process.env.SHOW_COST) console.log('COST', cost.toFixed(2));
   assert.ok(cost < 5, `a check costs ${cost.toFixed(1)} times reading the notebook`);
   storage.setItem('n2_bookmarks_v1', '["k1d1","k2d2"]');
   writes = 0;

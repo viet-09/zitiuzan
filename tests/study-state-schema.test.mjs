@@ -24,11 +24,12 @@ test('every statement of the migration is mirrored in schema.sql, function bodie
   const statements = migration.split('\n').filter((line) => /^(alter|create|revoke|grant|drop) /.test(line));
   assert.ok(statements.length >= 15);
   for (const line of statements) assert.ok(schema.includes(line), `schema.sql lacks: ${line}`);
-  for (const name of ['merge_study_state', 'get_leaderboard', 'get_leaderboard_avatar']) {
+  for (const name of ['get_leaderboard', 'get_leaderboard_avatar']) {
     assert.equal(fnBody(schema, name), fnBody(migration, name), `${name} differs`);
   }
-  // study_state_merge is redefined by 20261219180000_activity_sync.sql; schema.sql holds that one.
+  // Two are redefined by later migrations; schema.sql holds those.
   assert.equal(fnBody(schema, 'study_state_merge'), fnBody(read('supabase/migrations/20261219180000_activity_sync.sql'), 'study_state_merge'));
+  assert.equal(fnBody(schema, 'merge_study_state'), fnBody(read('supabase/migrations/20261223120000_notebook_items.sql'), 'merge_study_state'));
   // schema.sql defines the leaderboard once, after the rest-day column it reads.
   assert.equal(schema.split('create or replace function public.get_leaderboard(').length, 2);
   assert.ok(schema.indexOf('add column if not exists streak_frozen_through') < schema.indexOf('create or replace function public.get_leaderboard('));

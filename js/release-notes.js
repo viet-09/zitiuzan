@@ -6,6 +6,12 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 86, date: '2026-12-23', notes: [
+    'Cả Sổ lỗi sai theo tài khoản sang máy khác, không còn chỉ 400 câu mới nhất.',
+    'Số mục ôn mỗi ngày tính chung cho mọi máy: ôn trên điện thoại rồi thì máy tính chỉ giao phần còn lại.',
+    'Sửa lỗi bài đã học có lúc vẫn ghi "Đánh dấu đã học", và bấm vào thì mất dấu.',
+    'Nộp lại bài luyện đề sau khi mất mạng chỉ tính một lần. Thiếu bài luyện tập củng cố thì xin lại được.',
+  ] },
   { v: 85, date: '2026-12-23', notes: [
     'Câu bạn đã lưu và lịch ôn của chúng giờ theo tài khoản sang mọi máy, xoá ở máy này thì máy kia cũng xoá.',
     'Tự đánh giá khi nhại theo cũng theo tài khoản. Bản ghi âm vẫn chỉ nằm trên máy bạn.',

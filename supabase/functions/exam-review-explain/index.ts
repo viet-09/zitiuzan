@@ -12,7 +12,8 @@
 //
 // Auth: Supabase verifies the Authorization JWT automatically. Anonymous → 401.
 // Idempotent: if the attempt was already explained (or has nothing wrong to
-// explain), returns the existing row without calling Gemini again.
+// explain), returns the existing row without calling Gemini again. Explained but
+// without its retest (that call failed), only the retest is made (v86).
 //
 // Only questions the learner ANSWERED and got wrong are explained, at most
 // MAX_EXPLAINED_QUESTIONS of them and within MAX_EXPLAIN_PROMPT_CHARS of prompt
@@ -163,6 +164,30 @@ const RETEST_SCHEMA = {
   required: ['questions'],
 };
 
+/** New questions on the learner's weak points, or none: the explanations stand without them. */
+async function makeRetest(level: string, tags: string[], wrong: Array<Record<string, unknown>>): Promise<unknown[]> {
+  try {
+    const retestCount = Math.min(5, Math.max(3, wrong.length));
+    const retestPrompt = [
+      `Điểm yếu cần luyện: ${tags.join(', ') || '(xem câu sai dưới đây)'}`,
+      'Câu sai gốc để tham khảo phong cách/độ khó (không lặp lại nguyên câu):',
+      JSON.stringify(wrong.slice(0, 8).map((w) => ({ prompt: w.prompt, options: w.options }))),
+    ].join('\n');
+    const retestResult = await callGemini(
+      `Bạn là người soạn đề JLPT ${level}. Soạn ${retestCount} câu hỏi trắc nghiệm MỚI (tiếng Nhật, 4 lựa chọn, đúng 1 đáp án) nhắm đúng vào các điểm yếu đã cho — không sao chép câu gốc. Mỗi câu có explanation ngắn bằng tiếng Việt giải thích đáp án đúng. Trả về JSON đúng schema.`,
+      retestPrompt,
+      RETEST_SCHEMA,
+    );
+    // A question without its right answer among four options cannot be graded: left out.
+    return (Array.isArray(retestResult.questions) ? retestResult.questions : [])
+      .filter((q: Record<string, unknown>) => typeof q?.prompt === 'string' && Array.isArray(q.options) && q.options.length === 4 && typeof q.options[q.answerIndex as number] === 'string')
+      .slice(0, retestCount);
+  } catch (err) {
+    console.error('Retest generation failed:', err);
+    return [];
+  }
+}
+
 Deno.serve(async (req) => {
   // CORS for the app's own origins only, POST only (_shared/http.js).
   const refused = guardRequest(req);
@@ -213,12 +238,16 @@ Deno.serve(async (req) => {
   const pending = rowsToExplain(detailedReview)
     .filter((r: Record<string, unknown>) => !r.explanation && !r.explain_attempted);
 
-  // Already explained (or nothing to explain) — return as-is, no Gemini call.
-  if (pending.length === 0) return jsonResponse(attemptForClient(attempt));
+  // Explained, but the retest never came (that call failed or was cut off): it is made by itself.
+  const explained = rowsToExplain(detailedReview).filter((r: Record<string, unknown>) => r.explanation);
+  const retestOnly = pending.length === 0 && explained.length > 0 && !attempt.retest_generated;
+
+  // Nothing left to make — return as-is, no Gemini call.
+  if (pending.length === 0 && !retestOnly) return jsonResponse(attemptForClient(attempt));
 
   const last = lastCallByUser.get(user.id) ?? 0;
   if (Date.now() - last < COOLDOWN_MS) {
-    return jsonResponse({ error: 'Cooldown active, please wait a moment' }, 429);
+    return jsonResponse({ error: 'Vừa nhờ AI xong, vui lòng đợi vài giây rồi thử lại.' }, 429);
   }
   lastCallByUser.set(user.id, Date.now());
 
@@ -238,7 +267,7 @@ Deno.serve(async (req) => {
   // Bounded in count and in characters; `explainedIds` is what made it in, and
   // the only rows the model's answer may write to. Rows that did not fit are
   // left pending for the next request, which sends the next batch.
-  const { items: wrongForAi, ids: explainedIds, json: wrongJson } = buildExplainItems(pending, byId);
+  const { items: wrongForAi, ids: explainedIds, json: wrongJson } = buildExplainItems(retestOnly ? explained : pending, byId);
   if (wrongForAi.length === 0) return jsonResponse({ error: 'Không tìm thấy câu cần giải thích trong đề.' }, 422);
 
   // Durable per-learner + shared daily budget; fails closed. Charged only
@@ -246,12 +275,19 @@ Deno.serve(async (req) => {
   const budget = await chargeAiBudget(serviceClient, user.id, { globalMax: AI_GLOBAL_DAILY_CALLS });
   if (!budget.ok) return jsonResponse({ error: budget.message, reason: budget.reason }, budget.status);
 
-  let weaknessTags: string[] = [];
-  let retestQuestions: unknown[] = [];
+  let weaknessTags: string[] = Array.isArray(attempt.weakness_tags) ? attempt.weakness_tags.map(String) : [];
   const save = async (patch: Record<string, unknown>) => {
     const { error } = await serviceClient.from('exam_attempts').update(patch).eq('id', attemptId);
     if (error) console.error('exam_attempts update failed:', error);
   };
+
+  if (retestOnly) {
+    const questions = await makeRetest(attempt.jlpt_level, weaknessTags, wrongForAi);
+    if (!questions.length) return jsonResponse({ error: 'Chưa soạn được bài luyện tập củng cố, vui lòng thử lại sau.' }, 502);
+    const made = { retest_generated: true, retest_questions: questions };
+    await save(made);
+    return jsonResponse(attemptForClient({ ...attempt, ...made }));
+  }
 
   try {
     const reviewPrompt = [
@@ -279,8 +315,7 @@ Deno.serve(async (req) => {
       ? reviewResult.weaknessTags.map((tag: unknown) => String(tag).slice(0, 200))
       : [];
     // A later batch adds to what an earlier one diagnosed.
-    const earlierTags = Array.isArray(attempt.weakness_tags) ? attempt.weakness_tags.map(String) : [];
-    weaknessTags = [...new Set([...earlierTags, ...freshTags])].slice(0, 10);
+    weaknessTags = [...new Set([...weaknessTags, ...freshTags])].slice(0, 10);
   } catch (err) {
     console.error('AI review generation failed:', err);
     return jsonResponse({ error: 'Không thể tạo nhận xét AI lúc này, vui lòng thử lại.' }, 502);
@@ -290,26 +325,7 @@ Deno.serve(async (req) => {
   // already paid for these explanations.
   await save({ weakness_tags: weaknessTags, detailed_review: detailedReview });
 
-  try {
-    const retestCount = Math.min(5, Math.max(3, wrongForAi.length));
-    const retestPrompt = [
-      `Điểm yếu cần luyện: ${weaknessTags.join(', ') || '(xem câu sai dưới đây)'}`,
-      'Câu sai gốc để tham khảo phong cách/độ khó (không lặp lại nguyên câu):',
-      JSON.stringify(wrongForAi.slice(0, 8).map((w) => ({ prompt: w.prompt, options: w.options }))),
-    ].join('\n');
-    const retestResult = await callGemini(
-      `Bạn là người soạn đề JLPT ${attempt.jlpt_level}. Soạn ${retestCount} câu hỏi trắc nghiệm MỚI (tiếng Nhật, 4 lựa chọn, đúng 1 đáp án) nhắm đúng vào các điểm yếu đã cho — không sao chép câu gốc. Mỗi câu có explanation ngắn bằng tiếng Việt giải thích đáp án đúng. Trả về JSON đúng schema.`,
-      retestPrompt,
-      RETEST_SCHEMA,
-    );
-    // A question without its right answer among four options cannot be graded: left out.
-    retestQuestions = (Array.isArray(retestResult.questions) ? retestResult.questions : [])
-      .filter((q: Record<string, unknown>) => typeof q?.prompt === 'string' && Array.isArray(q.options) && q.options.length === 4 && typeof q.options[q.answerIndex as number] === 'string')
-      .slice(0, retestCount);
-  } catch (err) {
-    console.error('Retest generation failed:', err);
-    // Explanations already succeeded — degrade gracefully, just no retest this time.
-  }
+  let retestQuestions = await makeRetest(attempt.jlpt_level, weaknessTags, wrongForAi);
   // A later batch whose retest failed keeps the one an earlier batch wrote.
   if (retestQuestions.length === 0 && Array.isArray(attempt.retest_questions)) {
     retestQuestions = attempt.retest_questions;

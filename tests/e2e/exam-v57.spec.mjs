@@ -405,7 +405,7 @@ test.describe('results', () => {
     await expect(page.locator('.exam-results')).toHaveCount(0);
   });
 
-  test('the AI explanation keeps the estimate and adds the reasons', async ({ page }) => {
+  test('the AI explanation keeps the estimate and adds the reasons; a retest that did not come can be asked for', async ({ page }) => {
     await setUp(page, 'account');
     await routeExam(page);
     await page.goto('/#/exam');
@@ -415,7 +415,9 @@ test.describe('results', () => {
     await expect(page.locator('.answer-explanation').first()).toContainText('Giải thích');
     await expect(page.locator('.exam-weakness-tags')).toContainText('Đọc kanji');
     await expect(page.locator('.exam-verdict__score strong')).toHaveText(total);
-    await expect(page.locator('[data-action="exam-view-detail"]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Nhờ AI soạn bài luyện tập củng cố' }).click();
+    await page.getByRole('button', { name: 'Làm bài luyện tập củng cố (1 câu)' }).click();
+    await expect(page.locator('[data-retest]')).toContainText('新しい問題');
   });
 });
 

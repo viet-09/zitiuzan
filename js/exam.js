@@ -104,7 +104,7 @@ const initialExamState = () => ({
   explainError: '',
   // v57
   mode: 'real',             // the sitting being taken
-  sittingId: '',            // v60: real mode: the id exam-fetch started the sitting with
+  sittingId: '',            // v60: the id exam-fetch started a real sitting with; practice: this device's own
   pickMode: readModePreference(), // the choice on the picker
   phaseRemaining: null,     // practice: [ms, ms] left per phase while not running
   paused: false,            // practice: clock stopped, questions hidden
@@ -396,7 +396,8 @@ async function pickExam(level, sitting, token) {
     // than signed by exam-fetch — see js/audio-source.js.
     state.audioUrls = examAudioUrls(level, sitting);
     resetForNewExam(state.pickMode);
-    state.sittingId = state.mode === 'real' ? cleanSittingId(data.sitting_id) : '';
+    // v86: a practice sheet has an id too, so one handed in twice is stored once.
+    state.sittingId = cleanSittingId(state.mode === 'real' ? data.sitting_id : globalThis.crypto?.randomUUID?.());
     state.activeSectionId = firstSectionIdForPhase(0);
     state.view = 'taking';
     claimSitting();
@@ -687,8 +688,8 @@ async function submitExam(token, auto = false) {
       level: sitting.level, sitting: sitting.sitting, answers,
       // v57, informational: an older server ignores both.
       mode: sitting.mode, section_ms: { ...sitting.sectionMs },
-      // v60: without it a v60 server stores the sheet as practice.
-      ...(sitting.mode !== 'practice' && sitting.sittingId ? { sitting_id: sitting.sittingId } : {}),
+      // v60: without it the server stores a real sheet as practice.
+      ...(sitting.sittingId ? { sitting_id: sitting.sittingId } : {}),
     });
     // The exam is graded and recorded — the resume snapshot is spent, even if
     // the learner has already moved on to another page.

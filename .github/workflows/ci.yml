@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -21,10 +21,27 @@ jobs:
       - run: npm ci
       - run: npm run build:vendor
       - run: git diff --exit-code -- vendor/supabase.js
-      - run: npm run check
+      # `npm run check`, with the unit tests run once, for coverage too.
       - run: npm run test:coverage
+      - run: npm run check:static
+
+  # The browser tests, a third on each of three machines.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npx playwright test --shard=${{ matrix.shard }}/3
 
   # The migrations, policies and functions on a real Postgres. `verify` has none, so there
   # these files skip themselves. Keep the major version the same as production's.
