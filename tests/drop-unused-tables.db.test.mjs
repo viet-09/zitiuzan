@@ -69,7 +69,9 @@ test('a row in one table keeps all four; empty, they go; the rollback brings the
 
     await db.query(schema);
     assert.deepEqual(await left(), []);
-    await db.query(read('supabase/rollback/20261219_security_hardening.sql')); // it names the tables too
+    // Rollbacks run newest first. The older one names the four tables too.
+    await db.query(read('supabase/rollback/20261222_feedback.sql'));
+    await db.query(read('supabase/rollback/20261219_security_hardening.sql'));
   } finally {
     await close();
   }
