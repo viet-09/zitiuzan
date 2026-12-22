@@ -1,10 +1,10 @@
 // js/settings-dialog.js — "Cài đặt": the app's own settings.
-// Appearance (Sáng / Tối / Theo hệ thống), Lịch ôn, the sync line with "Đồng bộ ngay"
+// Appearance (Sáng / Tối / Theo hệ thống), text size, Lịch ôn, the sync line with "Đồng bộ ngay"
 // (also on the profile page: syncStatusMarkup / wireSyncStatus), the first-run guide,
 // and the way into the AI settings, which js/gemini.js owns and loads only when asked for.
 
 import { activateModalDialog } from './modal-dialog.js';
-import { getThemeChoice, setThemeChoice } from './theme.js';
+import { getTextSize, getThemeChoice, setTextSize, setThemeChoice } from './theme.js';
 import { isPreview } from './preview-mode.js';
 import { restartOnboarding } from './onboarding.js';
 import { getSettings, setSettings } from './store.js';
@@ -19,6 +19,7 @@ const THEME_OPTIONS = Object.freeze([
   { value: 'dark', label: 'Tối', jp: '夜' },
   { value: 'system', label: 'Theo hệ thống', jp: '自動' },
 ]);
+const TEXT_SIZES = Object.freeze({ normal: 'Vừa', large: 'Lớn', larger: 'Rất lớn' });
 
 let active = null;
 
@@ -56,7 +57,7 @@ function speechMarkup() {
 
 // --- "Đồng bộ": one calm line, a manual button, and plain words when it cannot sync ---
 
-const SYNC_HINT = 'Dấu trang, Sổ lỗi sai, câu đã lưu, chỗ đang học dở, thời gian học trong Thống kê, tốc độ nghe và cài đặt học tập theo tài khoản sang mọi máy. Giao diện sáng/tối giữ riêng từng máy.';
+const SYNC_HINT = 'Dấu trang, Sổ lỗi sai, câu đã lưu, chỗ đang học dở, thời gian học trong Thống kê, tốc độ nghe và cài đặt học tập theo tài khoản sang mọi máy. Giao diện và cỡ chữ giữ riêng từng máy.';
 const SYNC_HINT_LOCAL = 'Bài đã học và lịch ôn đã theo tài khoản. Dấu trang, Sổ lỗi sai và cài đặt học tập hiện được lưu trên máy này.';
 
 /** The sync panel (closed, its summary says where the sync stands), or '' in preview or signed out. */
@@ -232,6 +233,17 @@ export function openAppSettings() {
           </div>
           <span class="sr-only" id="app-settings-theme-hint">Tự đổi sáng hoặc tối theo điện thoại hay máy tính của bạn.</span>
         </fieldset>
+        <fieldset class="settings-group">
+          <legend class="settings-group__title"><span lang="ja">文字</span> · Cỡ chữ</legend>
+          <div class="theme-options">
+            ${Object.entries(TEXT_SIZES).map(([value, label]) => `
+              <label class="theme-option">
+                <input type="radio" name="app-text-size" value="${value}"${getTextSize() === value ? ' checked' : ''} data-text-size>
+                <span class="theme-option__sample" lang="ja" aria-hidden="true">あ</span>
+                <span class="theme-option__label">${label}</span>
+              </label>`).join('')}
+          </div>
+        </fieldset>
         ${schedulerMarkup(normalizeScheduler(getSettings().scheduler))}
         ${syncStatusMarkup()}
         ${speechMarkup()}
@@ -274,6 +286,11 @@ export function openAppSettings() {
       live.textContent = message;
       const hint = overlay.querySelector('.settings-summary__hint');
       if (hint) hint.textContent = schedulerSummary(next);
+      return;
+    }
+    if (event.target.matches('[data-text-size]')) {
+      setTextSize(event.target.value);
+      live.textContent = `Cỡ chữ: ${TEXT_SIZES[event.target.value]}`;
       return;
     }
     if (!event.target.matches('[data-theme-choice]')) return;

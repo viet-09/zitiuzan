@@ -6,6 +6,11 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 89, date: '2026-12-23', notes: [
+    'Cài đặt có thêm Cỡ chữ: Vừa, Lớn hoặc Rất lớn. Mỗi máy nhớ lựa chọn riêng.',
+    'Chữ furigana to hơn, các nút nhỏ trên điện thoại dễ chạm hơn.',
+    'Giáo trình hiện đủ tên bài thay vì cắt giữa chừng.',
+  ] },
   { v: 88, date: '2026-12-23', notes: [
     'Luyện theo dạng: mỗi dạng cho biết bạn đúng bao nhiêu trong khoảng 10 câu mới nhất, và trước đó là bao nhiêu.',
     'Kết quả thi thử cũng được tính vào từng dạng, cả các dạng của phần Nghe.',

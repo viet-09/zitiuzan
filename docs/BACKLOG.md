@@ -289,6 +289,18 @@
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v89 — Dễ đọc và dễ chạm hơn trên điện thoại
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V89_SPEC.md`. Chỉ đổi web: không đổi schema, không deploy function.
+- **Cỡ chữ** trong Cài đặt: Vừa, Lớn (112,5%), Rất lớn (125%), lưu theo máy (`n2_text_size_v1`), áp dụng trước khung hình đầu (`js/boot.js`, `js/theme.js`). 79 cỡ chữ ghi cứng bằng px đổi sang rem; đầu trang, thanh dưới, biểu tượng trong nút tròn và chữ biểu đồ giữ nguyên.
+- **Furigana** bằng nửa chữ gốc và không nhỏ hơn 8 px (trước: 6–8 px).
+- **Vùng chạm** 44 × 44 px cho hơn 40 loại nút và link. Lượt quét `layout-overflow.spec.mjs` giờ kiểm cả cỡ nút ở 360 px và chạy thêm một lượt ở cỡ Rất lớn trên khoảng 60 màn hình.
+- Sửa kèm: tên bài trong Giáo trình không còn bị cắt; từ tiếng Anh không bị bẻ giữa chữ; mục gập trong Cài đặt có mũi tên; hộp Luyện nghe sâu hết sát lề; cáo ở mép trái không đè chữ; "Câu đã lưu" ghi ngày kiểu 8/1; Thống kê giữ chỗ đọc của trình đọc màn hình khi dữ liệu máy khác về; hai nút đầu trang trên điện thoại về đúng cỡ (lỗi CSS từ v67).
+- `npm run check` 1.382 test, 1.312 đạt, 0 lỗi, 70 bỏ qua (test CSDL, chạy trong CI); validate 0 cảnh báo, version v89. E2E toàn bộ: 500/503 ở lượt đầy đủ (11,0 phút, 5 worker); 3 test đỏ là hai quy tắc CSS mới của v89 (nút Phát tiếp trong thanh giờ thi thấp 32 px, dải số câu cao 114 px), đã sửa và chạy lại cùng các test phòng thi và cỡ chữ: 69/69. Core 2.407.744/2.450.000 (gzip 840.106/900.000), toàn shell 2.920.360/2.950.000.
+- Đã xem ảnh 17 màn hình ở 360 px (cỡ Vừa và Rất lớn), và các màn hình chính ở 390/768/1440 px, sáng và tối.
+- Chưa kiểm chứng: iPhone và Android thật, kể cả cỡ chữ của hệ điều hành cộng với Cỡ chữ của app.
+- Rollback: revert commit v89 rồi `node scripts/bump-version.mjs`. Khoá `n2_text_size_v1` còn lại trên máy là vô hại.
+
 ### v88 — Tiến bộ theo từng dạng câu
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V88_SPEC.md`. Chỉ đổi web: không đổi schema, không deploy function.

@@ -36,6 +36,7 @@ Kỹ thuật: HTML/CSS/JavaScript ES modules thuần, **không có bước build
 - Tiến độ, lịch ôn, Sổ lỗi sai, câu đã lưu, cài đặt, thời gian học, kết quả nghe chép và tự đánh giá nhại theo đồng bộ theo tài khoản giữa các máy; mất mạng vẫn học được và tự đồng bộ khi có mạng.
 - Kế hoạch, thống kê, mục tiêu ngày, mức sẵn sàng và báo cáo tuần tính theo **ngày lịch của máy** (học lúc 23:00 Chủ Nhật ở Việt Nam vẫn thuộc tuần đó); riêng chuỗi ngày học do máy chủ tính theo giờ Tokyo.
 - Lần đầu dùng có 3 bước làm quen (ngày thi, số phút mỗi ngày, kiểm tra đầu vào). Chế độ "Xem thử" không lưu gì.
+- **Giao diện và cỡ chữ** trong Cài đặt: sáng, tối hoặc theo hệ thống; chữ Vừa, Lớn (112,5%) hoặc Rất lớn (125%). Mỗi máy giữ lựa chọn riêng.
 - **Chuông thông báo** ở đầu trang: bản mới có gì, form gửi lỗi hoặc góp ý, và kết quả từng góp ý (Đã nhận / Đã sửa / Không sửa, kèm câu trả lời). Chấm đỏ khi có bản mới hoặc có trả lời mới. Dưới lời giải của mỗi câu làm sai có "Báo câu này": mở form với mã câu ghi sẵn. Người vận hành đọc và trả lời bằng `npm run feedback`.
 
 Các đợt thay đổi phía máy chủ theo từng bản: `docs/OPERATIONS.md`.
@@ -111,7 +112,7 @@ $env:SCHEMA_TEST_PG = 'postgres://postgres@127.0.0.1:5432/postgres'
 node --test tests/*.db.test.mjs
 ```
 
-- **E2E**: mọi `tests/e2e/*.spec.mjs` import `test` từ `tests/e2e/support/test.mjs` — fixture này trả lời `config.json` bằng một backend giả, nên không test nào chạm được máy chủ thật (`tests/e2e-isolation.test.mjs` kiểm tra). Có quét axe ở mọi trang (360px và 1440px, sáng và tối: `a11y-sweep.spec.mjs`) và kiểm tra không trang nào cuộn ngang ở 360/390/430/768px (`layout-overflow.spec.mjs`). Trong môi trường không ra được Internet, lỗi tải `fonts.googleapis.com` là bình thường.
+- **E2E**: mọi `tests/e2e/*.spec.mjs` import `test` từ `tests/e2e/support/test.mjs` — fixture này trả lời `config.json` bằng một backend giả, nên không test nào chạm được máy chủ thật (`tests/e2e-isolation.test.mjs` kiểm tra). Có quét axe ở mọi trang (360px và 1440px, sáng và tối: `a11y-sweep.spec.mjs`) và kiểm tra ở mọi trang: không cuộn ngang ở 360/390/430/768px và ở cỡ chữ Rất lớn, mọi nút đủ 44 × 44 px để chạm (`layout-overflow.spec.mjs`). Trong môi trường không ra được Internet, lỗi tải `fonts.googleapis.com` là bình thường.
 
 ## Triển khai
 

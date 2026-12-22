@@ -1,4 +1,4 @@
-// js/theme.js — light / dark appearance.
+// js/theme.js — light / dark appearance, and the text size (v89).
 // The choice ('light' | 'dark' | 'system') is a device preference kept in
 // localStorage (not account data: a phone and a laptop may want different
 // ones). js/boot.js applies it before first paint; this module keeps it
@@ -58,6 +58,29 @@ export function setThemeChoice(choice) {
   return applyTheme(safe);
 }
 
+/** "Cỡ chữ", a device preference like the theme. Every text is sized in rem, so <html data-text> (css/styles.css) moves them all. */
+export const TEXT_SIZE_STORAGE_KEY = 'n2_text_size_v1';
+const textSize = (value) => (['large', 'larger'].includes(value) ? value : 'normal');
+
+export function getTextSize() {
+  try { return textSize(localStorage.getItem(TEXT_SIZE_STORAGE_KEY)); } catch { return 'normal'; }
+}
+
+function applyTextSize(size = getTextSize()) {
+  const root = document.documentElement;
+  if (size === 'normal') delete root.dataset.text;
+  else root.dataset.text = size;
+}
+
+export function setTextSize(value) {
+  const size = textSize(value);
+  try {
+    if (size === 'normal') localStorage.removeItem(TEXT_SIZE_STORAGE_KEY);
+    else localStorage.setItem(TEXT_SIZE_STORAGE_KEY, size);
+  } catch { /* storage blocked: the choice lasts for this page */ }
+  applyTextSize(size);
+}
+
 let installed = false;
 export function installTheme() {
   if (installed || typeof window === 'undefined') return;
@@ -67,7 +90,10 @@ export function installTheme() {
   const follow = () => { if (getThemeChoice() === 'system') applyTheme('system'); };
   query?.addEventListener?.('change', follow);
   // Another tab changed the choice.
-  window.addEventListener('storage', (event) => { if (event.key === THEME_STORAGE_KEY) applyTheme(); });
+  window.addEventListener('storage', (event) => {
+    if (event.key === THEME_STORAGE_KEY) applyTheme();
+    if (event.key === TEXT_SIZE_STORAGE_KEY) applyTextSize();
+  });
 }
 
 installTheme();

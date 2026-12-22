@@ -90,7 +90,8 @@ Flat top hairline; active tab shows a 3px vermillion top bar + vermillion text; 
 - Transition `all .14s cubic-bezier(.2,.7,.2,1)`. Buttons `:active{transform:translateY(1px)}`. Ghost/underline buttons: animate an underline via `background-image:linear-gradient` with `background-size:0 2px→100% 2px`.
 - `:focus-visible{outline:2px solid var(--accent-red);outline-offset:2px}` on all interactive elements.
 - Keep `@keyframes n2-spin` and `n2-pulse`. Add `@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}`.
-- All touch targets ≥44px. Keep `body.furigana-off rt{display:none}`. Keep `.hidden{display:none!important}` and `.text-muted`.
+- Size text in `rem`, so it follows "Cỡ chữ" (v89). `px` only for text in a box of fixed size: masthead, tab bar, a sign in a round button, chart labels (`tests/text-size-v89.test.mjs`).
+- All touch targets ≥44px, checked on every screen by `layout-overflow.spec.mjs`; where room is short, draw the button small and extend its area with `::after`. Keep `body.furigana-off rt{display:none}`. Keep `.hidden{display:none!important}` and `.text-muted`.
 - `@media (max-width:600px)`: masthead title smaller, stats 1-col, lessons-grid 1-col, topic-grid 1-col, reduce paddings. Never allow horizontal body scroll.
 
 ## 8. Definition of done

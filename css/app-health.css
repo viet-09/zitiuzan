@@ -22,7 +22,7 @@
 .app-health__text span { color: var(--text-muted, #6C665B); font: 500 .8rem/1.4 var(--font-sans, system-ui, sans-serif); }
 .app-health__actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .app-health__btn {
-  min-height: 40px; padding: 0 12px; border: 1px solid var(--border-dark, #141210); border-radius: var(--radius, 3px);
+  min-height: 44px; padding: 0 12px; border: 1px solid var(--border-dark, #141210); border-radius: var(--radius, 3px);
   background: transparent; color: var(--text-primary, #141210); font: 700 .85rem/1 var(--font-sans, system-ui, sans-serif);
   cursor: pointer;
 }

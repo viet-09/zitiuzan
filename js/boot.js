@@ -1,8 +1,8 @@
 // js/boot.js — runs before first paint: a classic, blocking script in <head>
 // (the CSP allows no inline script), so it must stay tiny.
 //  · Resolves the saved appearance choice, or the system's, onto
-//    <html data-theme> so the page never flashes the wrong theme. js/theme.js
-//    owns the choice after that.
+//    <html data-theme> so the page never flashes the wrong theme, and the text
+//    size onto <html data-text>. js/theme.js owns both choices after that.
 //  · A tab that chose "Xem thử" and holds no session will show the preview
 //    bar once the app has checked the account; <html data-preview-boot> keeps
 //    its height free meanwhile, so the page does not jump down when it lands.
@@ -16,6 +16,8 @@
   var root = document.documentElement;
   var dark = false;
   try {
+    var size = window.localStorage.getItem('n2_text_size_v1');
+    if (size === 'large' || size === 'larger') root.setAttribute('data-text', size);
     var choice = window.localStorage.getItem('n2_theme_v1');
     dark = choice === 'dark' || (choice !== 'light' && !!window.matchMedia
       && window.matchMedia('(prefers-color-scheme: dark)').matches);

@@ -41,6 +41,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     await expect(box.locator('[data-mined-done]')).toBeVisible();
     expect(await page.evaluate(() => ['n2_reviews_v1', 'n2_mistake_notebook_v1', 'n2_activity_log_v1'].map((k) => localStorage.getItem(k)))).toEqual(before);
     await box.locator('[data-mined-exit]').click();
+    await expect(box.locator('.nb-clinic-list small')).toHaveText(/ · ôn \d{1,2}\/\d{1,2}$/); // a day, not 2026-01-08
     await box.locator('[data-mined-delete]').click();
     await expect(box).toContainText('Đã xóa một thẻ');
     await box.locator('[data-mined-undo]').click();

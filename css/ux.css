@@ -160,7 +160,7 @@
 .preview-bar__btn:hover { background: var(--bg-card); color: var(--text-primary); }
 .preview-bar__btn:focus-visible { outline-color: var(--bg-card); }
 /* A 36px pill inside a 44px bar; the bar row itself extends the target. */
-.preview-bar__btn::after { content: ''; position: absolute; inset: -4px -2px; }
+.preview-bar__btn::after { content: ''; position: absolute; inset: -5px -2px; }
 .preview-bar__btn { position: relative; }
 :root[data-preview='true'] body { padding-top: 0; }
 
@@ -310,6 +310,9 @@
 .settings-group { border: 0; padding: 0 0 18px; margin: 0 0 18px; border-bottom: 1px solid var(--border-color); min-width: 0; }
 .settings-group:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
 .settings-group__title { display: block; margin-bottom: 10px; font: 700 .74rem/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: .1em; color: var(--text-muted); }
+summary.settings-group__title { position: relative; margin: -14px 0 -4px; padding: 14px 24px 14px 0; cursor: pointer; list-style: none; } /* 44px for a thumb */
+summary.settings-group__title::after { content: '▾'; position: absolute; top: calc(50% - .5em); right: 2px; font-size: 1rem; line-height: 1; }
+[open] > summary.settings-group__title::after { transform: rotate(180deg); }
 .settings-group__hint { margin: 8px 0 10px; color: var(--text-muted); font: 500 .82rem/1.5 var(--font-sans); }
 .theme-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .theme-option { position: relative; display: grid; gap: 6px; justify-items: center; padding: 10px 6px 8px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); cursor: pointer; font: 600 .8rem/1.2 var(--font-sans); text-align: center; }
@@ -317,6 +320,9 @@
 .theme-option:has(input:checked) { border-color: var(--accent-red); box-shadow: inset 0 0 0 1px var(--accent-red); color: var(--accent-red); }
 .theme-option:has(input:focus-visible) { outline: 2px solid var(--accent-red); outline-offset: 2px; }
 .theme-option__swatch { display: grid; place-items: center; width: 100%; max-width: 92px; aspect-ratio: 16 / 10; border: 1px solid var(--border-dark); border-radius: 3px; font: 900 1.1rem/1 var(--font-jp); }
+.theme-option__sample { font: 700 1.2rem/1.75rem var(--font-jp); }
+[value='large'] + .theme-option__sample { font-size: 1.5rem; }
+[value='larger'] + .theme-option__sample { font-size: 1.8rem; }
 .theme-option__swatch--light { background: #F6F3EC; color: #141210; }
 .theme-option__swatch--dark { background: #151412; color: #EDE7DB; }
 .theme-option__swatch--system { background: linear-gradient(135deg, #F6F3EC 0 50%, #151412 50% 100%); color: #C52620; }
@@ -719,24 +725,24 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
 /* ===
    v50 · Mock exam on a phone: the answer sheet was a 5-column block that took
    half the first screen before question 1. Below 600px it is one scrollable
-   row of 36px cells, so the questions start right under the timer.
+   row of 44px cells, so the questions start right under the timer.
    === */
 @media (max-width: 600px) {
-  .exam-tracker { max-width: none; padding: 8px 8px 6px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; }
+  .exam-tracker { max-width: none; padding: 6px 8px 4px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; }
   .exam-tracker-title { display: none; }
   .exam-tracker-summary { margin: 2px 0 0; }
   .exam-tracker-attention { grid-column: 2; grid-row: 1; margin: 0; padding-inline: 10px; }
-  .exam-tracker-grid { grid-column: 1 / -1; margin-top: 6px; }
+  .exam-tracker-grid { grid-column: 1 / -1; margin-top: 4px; }
   .exam-tracker-grid {
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: 36px;
+    grid-auto-columns: 44px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     padding-bottom: 4px;
   }
-  .exam-tracker-cell { width: 36px; height: 36px; scroll-snap-align: start; }
+  .exam-tracker-cell { width: 44px; height: 44px; scroll-snap-align: start; }
 }
 /* On a phone the lesson toolbar is one row: "←" (named "Quay lại") left, tools right,
    so the lesson title starts ~60px higher. */
@@ -826,7 +832,9 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
   gap: 4px 8px;
   box-shadow: 0 6px 10px -8px rgba(0, 0, 0, .35);
   }
-  .exam-page .exam-timer-bar .exam-advance-top { min-height: 32px; padding: 4px 10px; }
+  /* The bar stays on screen, so its buttons stay low: 32px to look at, 44px for a thumb ("Phát tiếp" stands out). */
+  .exam-page .exam-timer-bar button:not(.exam-audio-resume) { position: relative; min-height: 32px; padding: 4px 10px; }
+  .exam-page .exam-timer-bar button:not(.exam-audio-resume)::after { content: ''; position: absolute; inset: -7px 0; }
 }
 @media (max-width: 720px) {
   .exam-page .quiz-question { scroll-margin-top: 110px; }

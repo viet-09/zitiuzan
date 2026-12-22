@@ -11,8 +11,8 @@ import {
   getContextualPetAdvice,
   getPetBounds,
   getPetStatePath,
-} from './pet-companion-state.js?v=88';
-import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=88';
+} from './pet-companion-state.js?v=89';
+import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=89';
 
 const POSITION_STORAGE_KEY = 'n2_pet_position_v1';
 const BOTTOM_INSET = 74;
@@ -22,8 +22,9 @@ const EDGE_GAP = 8;
 // Below the desktop rail breakpoint (css: min-width 1100px) the bottom tab bar is
 // shown and pages have no spare margin, so the fox keeps to the strip above it.
 const TAB_BAR_LAYOUT = '(max-width: 1099px)';
-// Keep the resting sprite inside the page gutter, clear of options and labels.
-const PEEK_WIDTH = 12;
+// Keep the resting sprite inside the page gutter, clear of options and labels: its snout
+// reaches 7px further than this, and the text starts at 14px.
+const PEEK_WIDTH = 7;
 
 // How long a looping action runs before the scheduler picks the next one.
 // One-shot clips (look, play, cheer, settle, wake) end themselves.

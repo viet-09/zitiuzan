@@ -1,11 +1,13 @@
-// Phone and tablet layout: no route may scroll sideways, and the sign-in gate
-// must not shift while it settles (fonts, the preview bar, the fox).
+// Phone and tablet layout: no route may scroll sideways, at the largest text size either (v89), every
+// control is big enough for a thumb, and the sign-in gate must not shift while it settles (fonts, the
+// preview bar, the fox).
 import { test, expect } from './support/test.mjs';
 import fs from 'node:fs';
 import { setUp } from './support/fixture-account.mjs';
 import { installFakeSpeech } from './support/speech.mjs';
 import { HISTORY, routeExam, startSitting, takeToResults } from './support/exam-fixture.mjs';
 import { fakeAudio, LESSON as LISTENING_LESSON } from './support/listening.mjs';
+import { smallTargets } from './support/targets.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
@@ -175,8 +177,8 @@ async function sidewaysOverflow(page) {
   });
 }
 
-for (const width of [360, 390, 430, 768]) {
-  test(`no route scrolls sideways at ${width}px`, async ({ browser }) => {
+for (const { width, text = '' } of [{ width: 360 }, { width: 360, text: 'larger' }, { width: 390 }, { width: 430 }, { width: 768 }]) {
+  test(`no route scrolls sideways at ${width}px${text ? ' with the largest text' : ''}`, async ({ browser }) => {
     test.setTimeout(240_000);
     const failures = [];
     for (const mode of ['gate', 'preview', 'fresh', 'account']) {
@@ -184,6 +186,7 @@ for (const width of [360, 390, 430, 768]) {
       const context = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
       const page = await context.newPage();
       await setUp(page, mode);
+      if (text) await page.addInitScript((size) => localStorage.setItem('n2_text_size_v1', size), text);
       await installFakeSpeech(page);
       await fakeAudio(page);
       await stubTutor(page);
@@ -195,6 +198,8 @@ for (const width of [360, 390, 430, 768]) {
         await page.waitForTimeout(150);
         const { overflow, offenders } = await sidewaysOverflow(page);
         if (overflow > 0) failures.push(`${route.name}: ${overflow}px wider than the viewport\n    ${offenders.join('\n    ')}`);
+        const small = width === 360 && !text ? await smallTargets(page) : [];
+        if (small.length) failures.push(`${route.name}: too small for a thumb\n    ${small.join('\n    ')}`);
       }
       await context.close();
     }

@@ -2,7 +2,7 @@
 // plus the bar a lesson shows while it is a step of today's session.
 import { getBookContent, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=88';
+import { ensureLessonContent } from './book-content.js?v=89';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { addResult, dueLeftToday, dueTomorrow, sessionStore } from './study-session.js';

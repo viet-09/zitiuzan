@@ -430,7 +430,7 @@ function paintStats(root) {
       <header class="stats-page__head">
         <a class="back-btn" href="#/"><span aria-hidden="true">←</span> Hôm nay</a>
         <p class="eyebrow"><span lang="ja">学習記録</span> · Thống kê học tập</p>
-        <h1 class="stats-page__title" data-route-heading>Nhịp học của bạn</h1>
+        <h1 class="stats-page__title" data-route-heading tabindex="-1">Nhịp học của bạn</h1>
         <p class="stats-page__lede" data-activity-scope="${scope.everyDevice ? 'account' : 'device'}">${escapeHtml(scope.lede)}</p>
       </header>
       <dl class="stats-summary">

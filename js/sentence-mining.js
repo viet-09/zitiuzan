@@ -74,7 +74,7 @@ export function mountMinedPanel(host) {
       ${due.length ? `<div class="lp-actions"><button type="button" class="complete-modal-btn" data-mined-start>Ôn ${Math.min(due.length, 10)} thẻ đến hạn</button></div>` : ''}
       <ul class="nb-clinic-list">${items.slice(-8).reverse().map((item) => `<li>
         <span lang="ja">${renderFurigana(item.word ? `${item.word} — ${item.text}` : item.text)}</span>
-        <small>${escapeHtml(sourceText(item))}${item.dueDay ? ` · ôn ${escapeHtml(item.dueDay)}` : ''}</small>
+        <small>${escapeHtml(sourceText(item))}${item.dueDay ? ` · ôn ${item.dueDay.split('-').slice(1).reverse().map(Number).join('/')}` : ''}</small>
         ${item.track && lessonAudioUrl(item.track) ? `<button type="button" class="learn-link" data-mined-play="${escapeHtml(item.id)}">Nghe đoạn</button>` : ''}
         <a class="learn-link" href="#/lesson/${encodeURIComponent(item.lessonId)}">Mở bài gốc</a>
         <button type="button" class="learn-link" data-mined-delete="${escapeHtml(item.id)}">Xóa</button></li>`).join('')}</ul>
