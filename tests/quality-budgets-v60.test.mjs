@@ -17,8 +17,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const size = (file) => fs.statSync(path.join(root, file)).size;
 
-/** First-screen JS, bytes uncompressed: 1.01 MB at v60 (of it 216 KB the vendored Supabase client). */
-export const FIRST_SCREEN_JS_BUDGET = 1_060_000;
+/** First-screen JS, bytes uncompressed: 1.01 MB at v60; v80 dropped 85 KB of the vendored Supabase client. */
+export const FIRST_SCREEN_JS_BUDGET = 975_000;
 /** All stylesheets, bytes uncompressed: 352 KB at v60. */
 export const CSS_BUDGET = 370_000;
 
@@ -46,10 +46,20 @@ const entry = index.match(/<script type="module" src="([^"]+)"/)[1].split('?')[0
 const classicScripts = [...index.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1].split('?')[0]);
 const staticGraph = graph(entry, [STATIC_IMPORT]);
 
-test('v60 budget: the first screen loads at most 1.06 MB of JavaScript (uncompressed)', () => {
+test('v60 budget: the first screen loads at most 975 KB of JavaScript (uncompressed)', () => {
   assert.ok(staticGraph.has('vendor/supabase.js'), 'the import graph is followed through ../ paths');
   const bytes = [...staticGraph, ...classicScripts].reduce((sum, file) => sum + size(file), 0);
   assert.ok(bytes < FIRST_SCREEN_JS_BUDGET, `first-screen JS is ${bytes} bytes (budget ${FIRST_SCREEN_JS_BUDGET})`);
+});
+
+test('v80: the vendored Supabase client has what the app uses and leaves out realtime and storage', async () => {
+  assert.ok(size('vendor/supabase.js') < 135_000, `${size('vendor/supabase.js')} bytes: rebuild it with npm run build:vendor`);
+  const { createClient } = await import('../vendor/supabase.js');
+  const client = createClient('https://fixture.supabase.co', 'key', { auth: { persistSession: false, autoRefreshToken: false } });
+  for (const used of [client.from, client.rpc, client.functions.invoke, client.auth.getSession, client.auth.signInWithOAuth]) assert.equal(typeof used, 'function');
+  // The client tells realtime about every new token and every sign-out.
+  assert.doesNotThrow(() => { client._handleTokenChanged('SIGNED_IN', 'CLIENT', 'token'); client._handleTokenChanged('SIGNED_OUT', 'CLIENT'); });
+  assert.throws(() => client.channel('x'), TypeError);
 });
 
 /** The routes app.js loads on first visit: [specifier, module file]. */
