@@ -2,17 +2,18 @@
 // Loads lesson data, wires the header/nav controls, and starts the hash router.
 
 import { setLessons, setTutorContext } from './store.js';
-import { mountPet } from './pet.js?v=78';
-import { initRouter, navigate } from './router.js';
+import { mountPet } from './pet.js?v=79';
+import { ifStillHere, initRouter, navigate } from './router.js';
 import { initFuriganaToggle } from './furigana.js';
 import { openAppSettings as openSettings } from './settings-dialog.js';
 import { renderDashboard, renderCurriculum } from './dashboard.js';
 import { lazyRoute } from './route-loader.js';
-import { ensureLessonContent } from './book-content.js?v=78';
+import { ensureLessonContent } from './book-content.js?v=79';
 import { accountRoute, mountPreviewBar } from './auth-gate.js';
 import { clearExamSession, isSessionResumable, readExamSession, setExamSessionOwner } from './exam-session.js';
 import { installStudyFeatures } from './feature-runtime.js';
 import { installAppHealth } from './app-health.js';
+import { paintBell } from './release-notes.js';
 import { installLearningFeatures } from './learning-features.js';
 import {
     markProfilePromptSeen,
@@ -29,7 +30,7 @@ import { currentStreakView, installStreakRefresh } from './streak-view.js';
 import { STREAK_UPDATED_EVENT } from './streak.js';
 import { REVIEW_RECORDED_EVENT, learningState } from './learning-state.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
-import { mountAppViewportFit } from './viewport-fit.js?v=78';
+import { mountAppViewportFit } from './viewport-fit.js?v=79';
 import { installStudyStateSync, redrawIfIdle } from './study-state-sync.js';
 
 // Routes past the first screen load their code on first visit (js/route-loader.js);
@@ -103,6 +104,16 @@ function wireSettingsButton() {
     if (!btn) return;
     btn.addEventListener('click', () => {
         openSettings();
+    });
+}
+
+function wireNoticesButton() {
+    const btn = document.getElementById('btn-notices');
+    if (!btn) return;
+    paintBell(btn);
+    btn.addEventListener('click', () => {
+        import('./notices.js').then(ifStillHere(({ openNotices }) => openNotices({ trigger: btn })))
+            .catch((error) => console.warn('[notices] could not open:', error?.message || error));
     });
 }
 
@@ -206,6 +217,7 @@ async function bootstrap() {
     setCurrentDate();
     initFuriganaToggle();
     wireSettingsButton();
+    wireNoticesButton();
     wireBottomNav();
     wireAccountButton();
     wirePetWidget();

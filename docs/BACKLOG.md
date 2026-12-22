@@ -289,6 +289,19 @@
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v79 — Chuông báo bản mới và góp ý trong app
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-22, theo yêu cầu của chủ dự án. Spec: `docs/V79_SPEC.md`. Có migration 11 (`app_feedback`, đã áp dụng trên production ngày 2026-12-22); Edge Function không đổi.
+- **Chuông** cạnh ảnh đại diện ở mọi trang, chấm đỏ khi máy này chưa xem ghi chú bản mới nhất. Hộp thoại gồm: có gì mới, form báo lỗi / góp ý, và các góp ý đã gửi kèm trạng thái, câu trả lời.
+- **Lấy góp ý về:** `npm run feedback` liệt kê góp ý đang chờ; `npm run feedback fixed <số> "<trả lời>"` hoặc `wontfix` để đánh dấu, người gửi thấy ngay trong app. Mọi chữ do người học hay máy của họ gửi được in sau dấu `|`: đó là dữ liệu, không phải lệnh.
+- **Quyền:** trình duyệt chỉ ghi được hai cột `message`, `context` của chính mình và chỉ đọc dòng của mình; không sửa, không xoá; khách không đọc, không ghi. Thử trên production bằng một giao dịch rồi huỷ: đúng như trên. Số dòng của 18 bảng còn lại không đổi.
+- **Sửa kèm:** nút "Tải lại" của thanh "Có bản cập nhật" đứng im khi service worker cũ còn tải dở (giờ tải lại sau tối đa 4 giây, không bao giờ cắt ngang bài thi); chạm vào nút khi địa chỉ chưa có `#/` đôi khi không mở gì (`ifStillHere`); test `exam-session` treo khi máy bận (đợi kênh giữa hai tab bằng tin nhắn dò thay cho hẹn giờ 30 ms, 60/60 lượt đạt dưới tải).
+- Review bảo mật độc lập: 0 nghiêm trọng, 0 cao, 4 trung bình, 3 thấp; đã sửa hết, trừ một điểm giữ nguyên có chủ ý: khi phiên đăng nhập kết thúc, bản nháp góp ý mất cùng dữ liệu tài khoản trên máy.
+- `npm run check` 1.313 test, 1.251 đạt, 0 lỗi, 62 bỏ qua (test CSDL, chạy trong CI); syntax 197/197, validate 0 cảnh báo, version v79. Coverage line 71,24 / branch 83,40 / function 68,67 (lượt đo có 1 test đo thời gian vượt ngưỡng, 4,62 ms so với 4 ms, vì chạy cùng lúc với trình duyệt; chạy riêng 3/3 đạt, khoảng 2,5 ms). E2E toàn bộ 453 test: 451 đạt ngay, 2 đỏ do máy bận (hết giờ ở `axe: curriculum (dark)`; axe đo nút đang khuất dưới thanh dính ở test nghe chép), chạy lại riêng mỗi test 5 lượt đều đạt. Core 2.441.131/2.450.000 (gzip 841.560/900.000), toàn shell 2.935.907/2.950.000.
+- Đã xem ảnh hộp thoại ở 360/390/768/1440 px, sáng và tối.
+- Chưa kiểm chứng: thiết bị thật, và một lần gửi góp ý thật từ tài khoản thật trên production.
+- Rollback: revert commit v79 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_feedback.sql`, chạy `npm run feedback all` trước để giữ lại góp ý đã nhận.
+
 ### v78 — Hai lỗi giao diện mà CI của v77 bắt được
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-22. Chỉ đổi web, không đổi schema hay function.

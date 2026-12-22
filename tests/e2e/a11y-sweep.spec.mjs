@@ -43,6 +43,8 @@ export const SCENARIOS = [
   { name: 'onboarding', mode: 'fresh', path: '/', ready: async (page) => { await expect(page.locator('#onboarding')).toBeVisible(); } },
   { name: 'settings dialog', mode: 'account', path: '/', ready: heading('Hôm nay học gì?'),
     open: async (page) => { await page.locator('#btn-settings').click(); await dialog('Cài đặt')(page); } },
+  { name: 'notices dialog', mode: 'account', path: '/', ready: heading('Hôm nay học gì?'),
+    open: async (page) => { await page.locator('#btn-notices').click(); await expect(page.locator('.feedback-item')).toBeVisible(); } },
   { name: 'curriculum', mode: 'account', path: '/#/curriculum', ready: async (page) => {
     await expect(page.locator('.curriculum-browser, .curriculum-page').first()).toBeVisible();
   } },

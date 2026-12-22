@@ -38,7 +38,8 @@ export async function setUp(page, mode) {
     const table = url.pathname.split('/').pop();
     const rows = mode === 'fresh'
       ? { user_profiles: [{ display_name: '', avatar_type: 'fox', streak: 0 }] }
-      : { learning_progress: [{ lesson_id: 'k1d1' }, { lesson_id: 'g1d1' }], user_profiles: [{ display_name: 'Learner', avatar_type: 'fox', streak: 3 }] };
+      : { learning_progress: [{ lesson_id: 'k1d1' }, { lesson_id: 'g1d1' }], user_profiles: [{ display_name: 'Learner', avatar_type: 'fox', streak: 3 }],
+        app_feedback: [{ id: 1, message: 'Chữ bị che', status: 'fixed', reply: 'Đã sửa ở v79', created_at: '2026-12-20T05:00:00Z' }] };
     return route.fulfill({ json: rows[table] || [] });
   });
   if (mode === 'account' || mode === 'fresh') {

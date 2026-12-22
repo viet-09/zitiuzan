@@ -13,6 +13,7 @@ Các nhãn dưới đây là nguồn chuẩn để tránh cùng một hành đ�
 | Trợ giúp theo một câu sai | Hỏi gia sư về lỗi này |
 | Mở nội dung sách gốc | Xem trang sách |
 | Mở lớp giáo trình thứ hai | Xem toàn bộ giáo trình |
+| Lỗi hoặc ý kiến người học gửi | Góp ý (kết quả: Đã nhận / Đã sửa / Không sửa) |
 
 Quy tắc ngôn ngữ:
 

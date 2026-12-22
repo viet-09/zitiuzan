@@ -82,12 +82,18 @@
 .settings-btn__icon { font-size: 15px; line-height: 1; }
 :root[data-preview='true'] .account-avatar-btn .profile-avatar { opacity: .85; }
 
-/* Chat routes keep only the brand line: the avatar sits on it, centred. */
-:root:is([data-route='tutor'], [data-route='voice']) .masthead-bar { min-height: 36px; align-items: center; padding-right: 48px; }
-:root:is([data-route='tutor'], [data-route='voice']) .account-avatar-btn { top: 50%; transform: translateY(-50%); }
+/* v79: the bell, beside the avatar on every page; its dot means an unread release note (js/release-notes.js). */
+.notice-bell { position: absolute; z-index: 60; top: 6px; right: 56px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-primary); cursor: pointer; }
+.notice-bell:hover { color: var(--accent-red); }
+.notice-bell[data-unseen]::after { content: ''; position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; border: 2px solid var(--bg-page); border-radius: 50%; background: var(--accent-red); }
+
+/* Chat routes keep only the brand line: the bell and the avatar sit on it, centred. */
+:root:is([data-route='tutor'], [data-route='voice']) .masthead-bar { min-height: 36px; align-items: center; padding-right: 92px; }
+:root:is([data-route='tutor'], [data-route='voice']) :is(.account-avatar-btn, .notice-bell) { top: 50%; transform: translateY(-50%); }
 
 @media (max-width: 600px) {
   .account-avatar-btn { top: 2px; right: 4px; }
+  .notice-bell { top: 2px; right: 48px; }
   .masthead-bar { row-gap: 2px; }
   /* Under 420px the date gives way to the brand; it is not something to act on. */
 }
@@ -316,6 +322,23 @@
 .theme-option__swatch--dark { background: #151412; color: #EDE7DB; }
 .theme-option__swatch--system { background: linear-gradient(135deg, #F6F3EC 0 50%, #151412 50% 100%); color: #C52620; }
 .app-settings .study-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* v79: what is new, and feedback (js/notices.js). */
+.release-note h4 { font: 900 1.15rem/1.25 var(--font-display); }
+.release-note h4 span { color: var(--text-muted); font: 500 .8rem/1 var(--font-sans); }
+.release-note ul { margin: 6px 0 0; padding-inline-start: 1.15em; font-size: 1rem; line-height: 1.5; }
+.release-note li + li { margin-top: 4px; }
+.release-earlier summary { padding: 14px 0; font: 600 .85rem/1.2 var(--font-sans); cursor: pointer; }
+.release-earlier .release-note { margin-bottom: 14px; }
+.feedback-form label { display: block; margin-bottom: 8px; font: 600 .92rem/1.4 var(--font-sans); }
+.feedback-form textarea { display: block; width: 100%; padding: 10px 12px; border: 1px solid var(--border-dark); border-radius: var(--radius); background: var(--bg-page); color: var(--text-primary); font: 400 1rem/1.5 var(--font-serif); resize: vertical; }
+.feedback-form .settings-group__hint { overflow-wrap: anywhere; }
+.feedback-form__send { display: flex; align-items: center; gap: 12px; }
+.feedback-list { margin: 0; padding: 0; list-style: none; }
+.feedback-item { padding: 10px 0; border-top: 1px solid var(--border-color); font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+.feedback-item p { white-space: pre-line; }
+.feedback-item:first-child { padding-top: 0; border-top: 0; }
+.feedback-item__answer { margin-top: 4px; color: var(--text-muted); font: 500 .85rem/1.5 var(--font-sans); }
 
 /* --- Loading skeletons & route errors --- */
 .route-skeleton { display: grid; gap: 14px; padding: 8px 0 40px; }

@@ -232,8 +232,9 @@ export function isRouteActive(name, param = null, epoch = null) {
  * page they tapped on. Call it in the tap, around what `.then()` gets.
  */
 export function ifStillHere(fn) {
-  const { hash } = location;
-  return (value) => (location.hash === hash ? fn(value) : null);
+  const here = () => location.hash || '#/'; // no hash is the dashboard too: signing in fills it in
+  const tapped = here();
+  return (value) => (here() === tapped ? fn(value) : null);
 }
 
 /**

@@ -6,8 +6,10 @@
 //    sitting is on screen the bar waits, so a deploy never interrupts an exam.
 // 2. Errors. An uncaught error or rejected promise shows one non-blocking
 //    toast, "Có lỗi, thử tải lại", at most once every 30 s and three times per
-//    page. "Báo lỗi" copies a short diagnostic (app version, screen, error
-//    message, time) with nothing personal in it. Nothing is sent anywhere.
+//    page. "Báo lỗi" opens the feedback form (js/notices.js) with the error
+//    ready to send. A visitor without an account gets a short diagnostic to
+//    paste instead (app version, screen, error message, time). Neither carries
+//    anything personal, and nothing is sent until the learner taps "Gửi".
 // 3. Full storage. When the browser refuses to store progress that has not
 //    synced yet (js/account-storage.js announces it), a gentle warning says it
 //    is kept for now and asks the learner to get online.
@@ -17,6 +19,7 @@
 
 import { isExamSittingActive } from './exam-session.js';
 import { STORAGE_QUOTA_EVENT } from './account-storage.js';
+import { isPreview } from './preview-mode.js';
 
 /** sw.js looks for this cache to know a page can offer updates. */
 export const UPDATE_UI_CACHE = 'n2-update-ui';
@@ -26,6 +29,8 @@ export const ERROR_TOAST_MAX_PER_PAGE = 3;
 export const UPDATE_CHECK_INTERVAL_MS = 30 * 60_000;
 const QUOTA_TOAST_INTERVAL_MS = 5 * 60_000;
 const DEFER_RECHECK_MS = 15_000;
+/** How long "Tải lại" waits for the new worker to take over before it reloads anyway. */
+const TAKEOVER_WAIT_MS = 4_000;
 
 // ---
 // Pure helpers
@@ -64,6 +69,16 @@ export function scrubMessage(message, max = 300) {
     .trim()
     .slice(0, max);
 }
+
+/** Where an error happened: the first frames of its stack, without the site's address. */
+export function errorWhere(stack, origin = '') {
+  return String(stack || '').split('\n').filter((line) => /:\d+:\d+/.test(line)).slice(0, 3)
+    .map((line) => line.trim().replaceAll(`${origin}/`, '')).join(' < ');
+}
+
+let lastError = '';
+/** The last uncaught error of this page load: its screen, message and place in the code, or ''. */
+export const lastErrorReport = () => lastError;
 
 /** The text "Báo lỗi" copies. No user id, name, e-mail, storage or URL query. */
 export function buildDiagnostic({ version = '', hash = '', message = '', now = new Date(), online = true, standalone = false } = {}) {
@@ -268,7 +283,7 @@ async function copyText(doc, text) {
   }
 }
 
-function isStandalone(win) {
+export function isStandalone(win) {
   try {
     return Boolean(win.matchMedia?.('(display-mode: standalone)').matches || win.navigator?.standalone);
   } catch {
@@ -278,9 +293,11 @@ function isStandalone(win) {
 
 function installErrorBoundary(win, doc) {
   const gate = createErrorGate();
-  const report = (message, name, filename) => {
+  const report = (message, name, filename, stack) => {
     const online = win.navigator?.onLine !== false;
-    if (shouldIgnoreError({ message, name, filename, origin: win.location?.origin || '', online })) return;
+    const origin = win.location?.origin || '';
+    if (shouldIgnoreError({ message, name, filename, origin, online })) return;
+    lastError = `${routeLabel(win.location?.hash)} ${scrubMessage(message)} @ ${scrubMessage(errorWhere(stack, origin)) || '?'}`;
     if (!gate.allow()) return;
     const diagnostic = () => buildDiagnostic({
       version: appVersion(doc), hash: win.location?.hash, message, now: new Date(), online, standalone: isStandalone(win),
@@ -292,7 +309,15 @@ function installErrorBoundary(win, doc) {
       timeout: 20_000,
       actions: [
         ['Tải lại', () => win.location.reload(), true],
-        ['Báo lỗi', async (button) => {
+        ['Báo lỗi', async (button, el) => {
+          if (!isPreview()) {
+            try {
+              const { openNotices } = await import('./notices.js');
+              el.remove(); // it would lie over the dialog
+              openNotices({ report: 'App báo có lỗi.' });
+              return;
+            } catch { /* the form did not load: copy the diagnostic instead */ }
+          }
           const ok = await copyText(doc, diagnostic());
           button.textContent = ok ? 'Đã chép' : 'Không chép được';
         }],
@@ -302,11 +327,11 @@ function installErrorBoundary(win, doc) {
   win.addEventListener('error', (event) => {
     // Resource load failures (an <img>, a <script>) bubble here with no error object.
     if (!event.error && event.target && event.target !== win) return;
-    report(errorMessage(event.error) || event.message || '', event.error?.name || '', event.filename || '');
+    report(errorMessage(event.error) || event.message || '', event.error?.name || '', event.filename || '', event.error?.stack);
   });
   win.addEventListener('unhandledrejection', (event) => {
     const reason = event.reason;
-    report(errorMessage(reason), reason?.name || '', '');
+    report(errorMessage(reason), reason?.name || '', '', reason?.stack);
   });
 }
 
@@ -332,8 +357,15 @@ function installUpdatePrompt(win, doc) {
 
   let reloading = false;
   let requested = false;
+  const isBusy = () => isExamSittingActive({ doc, hash: win.location?.hash || '' });
+  const reload = () => {
+    // An exam may have started since the tap; the offer comes back after it.
+    if (reloading || isBusy()) return;
+    reloading = true;
+    win.location.reload();
+  };
   const controller = createUpdateController({
-    isBusy: () => isExamSittingActive({ doc, hash: win.location?.hash || '' }),
+    isBusy,
     show: () => {
       toast(doc, {
         kind: 'update',
@@ -343,7 +375,10 @@ function installUpdatePrompt(win, doc) {
           ['Tải lại', (button) => {
             button.disabled = true;
             requested = true;
-            if (!controller.accept()) win.location.reload();
+            // The browser keeps the old worker until its downloads end, minutes on a slow network.
+            // It reads code from the network first, so a plain reload brings the new version too.
+            if (controller.accept()) win.setTimeout(reload, TAKEOVER_WAIT_MS);
+            else reload();
           }, true],
           ['Để sau', () => controller.dismiss()],
         ],
@@ -355,9 +390,7 @@ function installUpdatePrompt(win, doc) {
   sw.addEventListener('controllerchange', () => {
     // Only the learner's click reloads; the very first install also changes
     // the controller (clients.claim) and must not.
-    if (!requested || reloading) return;
-    reloading = true;
-    win.location.reload();
+    if (requested) reload();
   });
 
   const watch = (registration) => {

@@ -88,3 +88,4 @@ for (const rel of TARGET_FILES) {
 }
 
 console.log(`Done! All target files synchronized at v=${targetVersion}.`);
+console.log('If learners will notice this release, add its note to js/release-notes.js: that lights the bell.');
