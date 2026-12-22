@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   MINED_KEY, MINED_LIMIT, minedId, normalizeMined, createMinedStore, dueMined,
-} from '../js/sentence-mining.js';
+} from '../js/mined-store.js';
 import { USER_SCOPED_STORAGE_KEYS } from '../js/account-storage.js';
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
@@ -49,14 +49,14 @@ test('v74: caps, junk, delete/restore and the simple recall schedule', () => {
   assert.equal(s2.list().length, 1, 'restore is idempotent');
 });
 
-test('v74: local account-scoped, optional shell, never FSRS/AI/server', () => {
+test('v74: account-scoped, the panel in the optional shell, never FSRS/AI', () => {
   assert.ok(USER_SCOPED_STORAGE_KEYS.includes(MINED_KEY));
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.ok(!sw.slice(sw.indexOf('CORE_SHELL'), sw.indexOf('OPTIONAL_SHELL')).includes('sentence-mining'));
   assert.ok(sw.slice(sw.indexOf('OPTIONAL_SHELL')).includes("'./js/sentence-mining.js'"));
-  const source = fs.readFileSync(new URL('../js/sentence-mining.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(source, /recordReview|gemini|supabase|fetch\(/i);
-  assert.match(source, /chưa đồng bộ/);
+  for (const file of ['sentence-mining', 'mined-store']) {
+    assert.doesNotMatch(fs.readFileSync(new URL(`../js/${file}.js`, import.meta.url), 'utf8'), /recordReview|gemini|supabase|fetch\(/i);
+  }
 });
 
 test('v77: two tabs keep each other\'s cards, and a card that did not fit is not called saved', () => {

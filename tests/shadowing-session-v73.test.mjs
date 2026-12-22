@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {
-  SHADOWING_SESSION_KEY, SESSION_SIZE, RATINGS, planSession, normalizeShadowing,
-  createShadowingStore, sessionSummary,
-} from '../js/shadowing-session.js';
+import { planSession, sessionSummary } from '../js/shadowing-session.js';
+import { SHADOWING_SESSION_KEY, SESSION_SIZE, RATINGS, createShadowingStore, normalizeShadowing } from '../js/shadowing-store.js';
 import { USER_SCOPED_STORAGE_KEYS } from '../js/account-storage.js';
 
 const lines = Array.from({ length: 9 }, (_, i) => ({ id: `l${i}`, text: `文${i}` }));
@@ -61,5 +59,4 @@ test('v73: the session module stays out of the core shell and never uploads, sco
   assert.ok(sw.slice(sw.indexOf('OPTIONAL_SHELL')).includes("'./js/shadowing-session.js'"));
   const source = fs.readFileSync(new URL('../js/shadowing-session.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /fetch\(|XMLHttpRequest|SpeechRecognition|gemini|recordReview|supabase/i);
-  assert.match(source, /chỉ trên máy này/);
 });

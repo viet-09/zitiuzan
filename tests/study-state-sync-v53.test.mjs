@@ -91,14 +91,20 @@ test('checking after a click with nothing changed reads the stores and writes no
   let writes = 0;
   const setItem = storage.setItem.bind(storage);
   storage.setItem = (key, value) => { writes += 1; setItem(key, value); };
-  // The fastest of five batches: the other test files share the machine.
-  const perCheck = Math.min(...Array.from({ length: 5 }, () => {
-    const started = performance.now();
-    for (let i = 0; i < 20; i += 1) assert.deepEqual(sync.captureStudyState(USER.id), []);
-    return (performance.now() - started) / 20;
-  }));
+  // Measured against reading the notebook itself, turn by turn: the other test files share the
+  // machine, so a limit in milliseconds would fail whenever they keep it busy.
+  const notebook = storage.getItem('n2_mistake_notebook_v1');
+  const spent = { check: [], read: [] };
+  const timed = (name, work) => { const started = performance.now(); work(); spent[name].push(performance.now() - started); };
+  for (let i = 0; i < 100; i += 1) {
+    timed('check', () => assert.deepEqual(sync.captureStudyState(USER.id), []));
+    timed('read', () => JSON.parse(notebook));
+  }
+  const median = (times) => times.sort((a, b) => a - b)[times.length / 2];
+  const cost = median(spent.check) / median(spent.read);
   assert.equal(writes, 0, 'no storage write when nothing changed');
-  assert.ok(perCheck < 4, `a check takes ${perCheck.toFixed(2)} ms`);
+  // About 1; 8 when every check works the notebook's items out again.
+  assert.ok(cost < 5, `a check costs ${cost.toFixed(1)} times reading the notebook`);
   storage.setItem('n2_bookmarks_v1', '["k1d1","k2d2"]');
   writes = 0;
   assert.deepEqual(sync.captureStudyState(USER.id), ['bookmarks']);

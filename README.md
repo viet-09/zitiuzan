@@ -12,6 +12,7 @@ Kỹ thuật: HTML/CSS/JavaScript ES modules thuần, **không có bước build
 - **Phiên học hằng ngày** theo thời lượng chọn (15/30/60/90 phút): bài mới, mục đến hạn ôn và các bước ngắn (Từ vựng, Hán tự, Ngữ pháp, Nghe chép, và từ 30 phút trở lên thì vài ngày một lần có vài câu **Đề thật**) chọn theo nhu cầu; không bao giờ dài hơn thời lượng đã chọn. Trang Hôm nay và `#/session` dùng chung một kế hoạch.
 - **Ôn tập FSRS-5**: lịch ôn theo độ nhớ của từng mục, tỉ lệ nhớ mục tiêu 80–95%, giới hạn mục ôn / bài mới mỗi ngày, tồn đọng được chia đều.
 - **Sổ lỗi sai**: gom mọi câu sai (bài học, phiên học, thẻ nhớ, thi thử), "Luyện đến khi thuộc", đánh dấu câu khó. Câu sai hiện giải thích sẵn/bằng chứng nếu dữ liệu có; chưa có thì báo rõ và mời hỏi gia sư, AI không tự chạy.
+- **Câu đã lưu**: "Lưu câu" trong bài đọc và lời thoại bài nghe giữ lại câu kèm ngữ cảnh; ôn trong Sổ lỗi sai theo lịch riêng, không đổi lịch ôn giáo trình.
 - **Tra cứu nhanh** (Ctrl/⌘+K): Hán tự, từ vựng, mẫu ngữ pháp; gõ kanji, kana, romaji, âm Hán Việt hoặc nghĩa tiếng Việt.
 
 **Luyện từng kỹ năng**
@@ -31,7 +32,7 @@ Kỹ thuật: HTML/CSS/JavaScript ES modules thuần, **không có bước build
 - Mọi prompt do máy chủ dựng từ nội dung sách; khoá Gemini chỉ nằm trong `supabase secrets`.
 
 **Dùng ở mọi nơi**
-- Tiến độ, lịch ôn, Sổ lỗi sai, cài đặt, thời gian học và kết quả nghe chép đồng bộ theo tài khoản giữa các máy; mất mạng vẫn học được và tự đồng bộ khi có mạng.
+- Tiến độ, lịch ôn, Sổ lỗi sai, câu đã lưu, cài đặt, thời gian học, kết quả nghe chép và tự đánh giá nhại theo đồng bộ theo tài khoản giữa các máy; mất mạng vẫn học được và tự đồng bộ khi có mạng.
 - Kế hoạch, thống kê, mục tiêu ngày, mức sẵn sàng và báo cáo tuần tính theo **ngày lịch của máy** (học lúc 23:00 Chủ Nhật ở Việt Nam vẫn thuộc tuần đó); riêng chuỗi ngày học do máy chủ tính theo giờ Tokyo.
 - Lần đầu dùng có 3 bước làm quen (ngày thi, số phút mỗi ngày, kiểm tra đầu vào). Chế độ "Xem thử" không lưu gì.
 - **Chuông thông báo** ở đầu trang: bản mới có gì, form gửi lỗi hoặc góp ý, và kết quả từng góp ý (Đã nhận / Đã sửa / Không sửa, kèm câu trả lời). Chấm đỏ khi có bản mới hoặc có trả lời mới. Dưới lời giải của mỗi câu làm sai có "Báo câu này": mở form với mã câu ghi sẵn. Người vận hành đọc và trả lời bằng `npm run feedback`.

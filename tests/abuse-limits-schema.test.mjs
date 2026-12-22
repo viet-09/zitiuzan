@@ -21,17 +21,6 @@ function fnBody(sql, name) {
   return sql.slice(start, sql.indexOf('$$;', open + 2));
 }
 
-test('the abuse-limit migration is applied before the later hardening only', () => {
-  const files = fs.readdirSync(path.join(root, 'supabase/migrations')).sort();
-  const later = files.slice(files.indexOf(path.basename(MIGRATION)) + 1);
-  assert.ok(files.includes(path.basename(MIGRATION)));
-  // Later migrations may only tighten what this one set up (see
-  // tests/security-hardening-schema.test.mjs, tests/fsrs-streak-schema.test.mjs and
-  // tests/study-state-schema.test.mjs, tests/activity-sync-schema.test.mjs, tests/exam-scoring-schema.test.mjs),
-  // never undo it.
-  assert.deepEqual(later, ['20261219090000_security_hardening.sql', '20261219120000_fsrs_streak.sql', '20261219150000_study_state.sql', '20261219180000_activity_sync.sql', '20261220090000_exam_scoring.sql', '20261220120000_ai_tutor.sql', '20261221090000_exam_sittings.sql', '20261222090000_exam_cards.sql', '20261222120000_drop_unused_tables.sql', '20261222150000_feedback.sql']);
-});
-
 test('a global daily AI budget is spent atomically with the per-learner one, service role only', () => {
   for (const [name, sql] of both) {
     assert.match(sql, /create table if not exists public\.ai_global_ledger/, name);

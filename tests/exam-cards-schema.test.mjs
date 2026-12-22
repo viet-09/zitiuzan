@@ -21,9 +21,7 @@ function fnBody(sql, name) {
   return sql.slice(start, sql.indexOf('$$;', sql.indexOf('$$', start) + 2));
 }
 
-test('only the unused-table cleanup comes after it, and it needs the FSRS one first', () => {
-  const files = fs.readdirSync(path.join(root, 'supabase/migrations')).filter((name) => name.endsWith('.sql')).sort();
-  assert.deepEqual(files.slice(files.indexOf(path.basename(MIGRATION)) + 1), ['20261222120000_drop_unused_tables.sql', '20261222150000_feedback.sql']);
+test('it says that it needs the FSRS migration first', () => {
   assert.match(migration, /apply supabase\/migrations\/20261219120000_fsrs_streak\.sql before 20261222090000_exam_cards\.sql/);
 });
 

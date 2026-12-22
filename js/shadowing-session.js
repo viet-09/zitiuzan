@@ -4,24 +4,13 @@
 // the track's own audio (the v65 offline copy when downloaded), and a guided
 // self-rating after listening back. Nothing is scored automatically: speech
 // recognition reliability for Vietnamese learners is unproven on real devices,
-// and a wrong score teaches less than listening to yourself. Ratings and an
-// unfinished session stay on this device, account-scoped, never synced, and
-// never touch FSRS, the notebook or readiness. Optional shell: loaded when
-// "Nhại theo" first opens.
+// and a wrong score teaches less than listening to yourself. What it remembers is
+// js/shadowing-store.js. Optional shell: loaded when "Nhại theo" first opens.
 
 import { escapeHtml } from './html.js';
 import { renderFurigana } from './furigana.js';
 import { playSegmentOnce, setLoop, setRate } from './listening-tools.js';
-
-export const SHADOWING_SESSION_KEY = 'n2_shadowing_session_v1';
-export const SESSION_SIZE = 5;
-const MAX_TRACKS = 120;
-export const RATINGS = Object.freeze([
-  ['hard', 'Còn khó'],
-  ['near', 'Gần được'],
-  ['ok', 'Theo kịp'],
-]);
-const RATING_IDS = new Set(RATINGS.map(([id]) => id));
+import { RATINGS, RATING_IDS, SESSION_SIZE, createShadowingStore } from './shadowing-store.js';
 
 /** Five consecutive lines from the first not yet rated "Theo kịp" (all done: from the start). */
 export function planSession(lines = [], ratings = {}) {
@@ -38,69 +27,6 @@ export function sessionSummary(ids = [], ratings = {}) {
     summary[RATING_IDS.has(rating) ? rating : 'unrated'] += 1;
   }
   return summary;
-}
-
-function normalizeTrack(value) {
-  const track = value && typeof value === 'object' ? value : {};
-  const ratings = {};
-  for (const [id, entry] of Object.entries(track.ratings && typeof track.ratings === 'object' ? track.ratings : {})) {
-    if (Array.isArray(entry) && RATING_IDS.has(entry[0])) ratings[id] = [entry[0], Math.max(0, Number(entry[1]) || 0)];
-  }
-  const ids = Array.isArray(track.current?.ids) ? track.current.ids.filter((id) => typeof id === 'string').slice(0, SESSION_SIZE) : [];
-  return {
-    ratings,
-    current: ids.length ? { ids, index: Math.min(ids.length - 1, Math.max(0, Number(track.current.index) || 0)) } : null,
-    sessions: Math.max(0, Math.floor(Number(track.sessions) || 0)),
-    at: Math.max(0, Number(track.at) || 0),
-  };
-}
-
-export function normalizeShadowing(value) {
-  const tracks = {};
-  const source = value && typeof value === 'object' && value.tracks && typeof value.tracks === 'object' ? value.tracks : {};
-  for (const [key, track] of Object.entries(source)) if (key) tracks[key] = normalizeTrack(track);
-  return { v: 1, tracks };
-}
-
-export function createShadowingStore(storage = globalThis.localStorage) {
-  let cache = null;
-  const read = () => {
-    if (cache) return cache;
-    try { cache = normalizeShadowing(JSON.parse(storage?.getItem(SHADOWING_SESSION_KEY) || 'null')); }
-    catch { cache = normalizeShadowing(null); }
-    return cache;
-  };
-  const write = () => {
-    const state = read();
-    const keys = Object.keys(state.tracks);
-    if (keys.length > MAX_TRACKS) {
-      keys.sort((a, b) => state.tracks[a].at - state.tracks[b].at);
-      for (const key of keys.slice(0, keys.length - MAX_TRACKS)) delete state.tracks[key];
-    }
-    try { storage?.setItem(SHADOWING_SESSION_KEY, JSON.stringify(state)); } catch { /* blocked storage: this tab still works */ }
-  };
-  const track = (key) => read().tracks[key] || normalizeTrack(null);
-  const update = (key, change, at = Date.now()) => {
-    if (!key) return track(key);
-    const next = track(key);
-    change(next);
-    next.at = Math.max(next.at, Number(at) || 0);
-    read().tracks[key] = next;
-    write();
-    return next;
-  };
-  return {
-    read,
-    track,
-    rate: (key, lineId, rating, at = Date.now()) => (RATING_IDS.has(rating)
-      ? update(key, (next) => { next.ratings[lineId] = [rating, Number(at) || 0]; }, at)
-      : track(key)),
-    saveProgress: (key, ids, index) => update(key, (next) => {
-      next.current = ids.length ? { ids: [...ids], index: Math.min(ids.length - 1, Math.max(0, index)) } : null;
-    }),
-    finish: (key) => update(key, (next) => { next.current = null; next.sessions += 1; }),
-    clearTrack: (key) => { delete read().tracks[key]; write(); },
-  };
 }
 
 /**
@@ -132,7 +58,7 @@ export function mountShadowingSession(host, { audio, track, lines = [], announce
       const resume = saved.current && saved.current.ids.some(byId);
       host.innerHTML = `
         <p class="lp-dict__count">Phiên nhại theo ngắn</p>
-        <p class="lp-note">Tối đa ${SESSION_SIZE} câu, lời thoại ẩn trước: nghe, nói theo, ghi âm ở dưới nếu muốn, rồi tự đánh giá. Không chấm tự động; tự đánh giá chỉ trên máy này, chưa đồng bộ.${saved.sessions ? ` Đã xong ${saved.sessions} phiên ở track này.` : ''}</p>
+        <p class="lp-note">Tối đa ${SESSION_SIZE} câu, lời thoại ẩn trước: nghe, nói theo, ghi âm ở dưới nếu muốn, rồi tự đánh giá. Không chấm tự động. Tự đánh giá của bạn theo tài khoản sang mọi máy.${saved.sessions ? ` Đã xong ${saved.sessions} phiên ở track này.` : ''}</p>
         <div class="lp-actions">
           <button type="button" class="study-btn" data-shs-start>${resume ? `Tiếp tục phiên dở (câu ${saved.current.index + 1}/${saved.current.ids.length})` : 'Bắt đầu phiên'}</button>
           ${Object.keys(saved.ratings).length ? '<button type="button" class="study-btn" data-shs-clear>Xóa tiến độ track này</button>' : ''}
@@ -192,7 +118,7 @@ export function mountShadowingSession(host, { audio, track, lines = [], announce
     } else if (target.closest('[data-shs-clear]')) {
       store.clearTrack(track);
       paint();
-      announce('Đã xóa tiến độ shadowing của track này trên máy này.');
+      announce('Đã xóa tiến độ nhại theo của track này.');
     } else if (target.closest('[data-shs-play]')) {
       const bounds = boundsOrTell();
       if (bounds) void playSegmentOnce(audio, bounds);

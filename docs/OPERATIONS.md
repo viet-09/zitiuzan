@@ -58,6 +58,7 @@ Một project mới chỉ cần `node scripts/apply-schema.mjs` (đã gồm tấ
 | 9 | `20261222090000_exam_cards.sql` | v77 | `learning_reviews.lesson_id` nhận cả mã đề thi (`exam:…`), nên thẻ của "Ôn lại các câu sai" đồng bộ được; thẻ vừa tạo chưa tính là câu trả lời trong `study_day_tally` | `EXAM CARDS (20261222090000): OK` | `20261222_exam_cards.sql` |
 | 10 | `20261222120000_drop_unused_tables.sql` | v77 | Xoá bốn bảng không ai dùng: `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages`. Một bảng còn dữ liệu thì dừng, không xoá bảng nào | danh sách `tables` không còn bốn tên này | `20261222_drop_unused_tables.sql` (tạo lại bốn bảng trống) |
 | 11 | `20261222150000_feedback.sql` | v79 | Bảng `app_feedback`: học viên gửi góp ý, đọc góp ý của mình; chỉ máy chủ ghi trạng thái và câu trả lời | `FEEDBACK (20261222150000): OK` | `20261222_feedback.sql` |
+| 12 | `20261223090000_study_items.sql` | v85 | `user_study_items` + `merge_study_items()`: câu đã lưu và tự đánh giá Nhại theo, mỗi mục một dòng, mỗi lần đồng bộ chỉ gửi và nhận phần thay đổi; trình duyệt không đọc hay ghi thẳng bảng | `STUDY ITEMS (20261223090000): OK` | `20261223_study_items.sql` |
 
 v54, v55, v56 và v59 không có migration. Migration 8 cần migration 6, migration 9 cần migration 3, migration 11 cần migration 2 (hàm `limit_rows_per_user`). Sau migration 10 không chạy lại riêng migration 2 được nữa (nó đặt giới hạn trên bốn bảng đã xoá); chạy `schema.sql`. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
 

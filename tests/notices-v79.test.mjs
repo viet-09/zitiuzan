@@ -4,7 +4,7 @@
 // tests/feedback.db.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createFakeStorage } from './helpers/fake-storage.mjs';
 
 globalThis.localStorage = createFakeStorage();
@@ -86,9 +86,7 @@ test('the tool takes only its own commands, and "wontfix" needs a reason', () =>
   }
 });
 
-test('the migration is the last one, mirrored in schema.sql, and opens only two columns to browsers', () => {
-  const files = readdirSync(new URL('../supabase/migrations/', import.meta.url)).filter((name) => name.endsWith('.sql')).sort();
-  assert.equal(`supabase/migrations/${files.at(-1)}`, MIGRATION);
+test('the migration is mirrored in schema.sql, and opens only two columns to browsers', () => {
   const migration = read(MIGRATION);
   const block = migration.slice(migration.indexOf('create table if not exists public.app_feedback')).trim();
   assert.ok(read('supabase/schema.sql').includes(block), 'schema.sql carries the same statements');

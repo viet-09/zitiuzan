@@ -289,6 +289,19 @@
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v85 — Câu đã lưu và nhại theo đi theo tài khoản
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V85_SPEC.md`. Đổi web và cơ sở dữ liệu (`20261223090000_study_items.sql`); không đổi Edge Function.
+- **Câu đã lưu:** thêm, ôn, xoá, hoàn tác đều sang máy kia; bảng đang mở tự vẽ lại, trừ khi đang ôn hoặc đang bấm trong đó. Hai máy cùng ôn một thẻ thì lần ôn sau cùng thắng. Vẫn dừng ở 500 thẻ khi bấm "Lưu câu", nhưng gộp nhiều máy thì không thẻ nào bị bỏ.
+- **Nhại theo:** tự đánh giá đi theo từng câu; phiên đang dở, số phiên và bản ghi âm ở lại máy.
+- **Vì sao có bảng mới:** trạng thái học nằm trong một tài liệu 64 KB gửi trọn sau mỗi lần đổi, mà 500 câu đã khoảng 175 KB. `user_study_items` giữ mỗi mục một dòng; mỗi lần đồng bộ chỉ gửi và nhận phần thay đổi. Trình duyệt chỉ gọi được hàm, không đọc hay ghi thẳng bảng.
+- **Lỗi chặn được trước khi phát hành:** thẻ lưu lúc mất mạng rồi hết phiên đăng nhập thì đã gửi lên nhưng không quay lại máy đó; ba máy gộp hơn 1.000 thẻ thì phần dư bị coi là đã xoá ở mọi máy. Cả hai có test.
+- Gọn hơn: `js/study-state-sync.js` 1.365 → 1.175 dòng (phần đọc/ghi từng loại dữ liệu tách sang `js/study-state-adapters.js`); tám bản chép danh sách migration trong test thành một (`tests/migration-order.test.mjs`); test đo tốc độ so với một việc chuẩn thay vì mili giây, nên không báo nhầm khi máy bận.
+- `npm run check` 1.362 test, 1.293 đạt, 0 lỗi, 69 bỏ qua (test CSDL, chạy trong CI); version v85. `npm run test:e2e`: 480/481 đạt. Test còn lại (nút "✓ Đã học" khi mở thẳng một bài) là lỗi có từ trước: chạy lặp trên v84 cũng trượt 5/32 lần. Nguyên nhân: tiến độ của tài khoản về sau khi trang đã vẽ và trang không vẽ lại nút. Sửa ở v86. Core 2.381.651/2.450.000 (gzip 830.269/900.000), toàn shell 2.891.004/2.950.000.
+- Đã xem ảnh bảng "Câu đã lưu" và ô Nhại theo ở 360/390/768/1440 px, sáng và tối.
+- Chưa kiểm chứng: hai máy thật cùng một tài khoản trên production.
+- Rollback: revert commit v85 rồi `node scripts/bump-version.mjs`; cơ sở dữ liệu thì chạy `supabase/rollback/20261223_study_items.sql` (mất bản trên tài khoản, máy nào vẫn còn bản của máy đó).
+
 ### v84 — Phiên học: một kế hoạch, và vài câu đề thật
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V84_SPEC.md`. Chỉ đổi web; không đổi cơ sở dữ liệu hay Edge Function.

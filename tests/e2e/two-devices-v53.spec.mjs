@@ -2,7 +2,8 @@
 // one fixture server: the study state, every device's activity (user_activity_days), lessons
 // completed (set_lesson_completion / learning_progress). Thống kê adds up both devices without
 // counting anything twice, "Đồng bộ ngay" brings the other device's lessons too, and a phone
-// picked up again after ten minutes fetches what the laptop did. Real app and Supabase SDK.
+// picked up again after ten minutes fetches what the laptop did. Since v85 also the sentences
+// saved on either (user_study_items). Real app and Supabase SDK.
 import { test, expect, devices } from './support/test.mjs';
 
 test.use({ serviceWorkers: 'block' });
@@ -30,6 +31,23 @@ function createServer() {
     }
     return { doc: server.doc, now };
   };
+  // merge_study_items (v85): a row an item; a device gets what changed after its cursor.
+  server.items = new Map();
+  server.mergeItems = ({ p_changes: changes = {}, p_since: since = 0 }) => {
+    const stamp = Math.max(Date.now(), (server.stamp || 0) + 1);
+    for (const [kind, { s }] of Object.entries(changes)) {
+      for (const [item, { t, v = null }] of Object.entries(s)) {
+        if (!newer(server.items.get(item), { t, v })) continue;
+        server.items.set(item, { kind, item, t, v, stamp });
+        server.stamp = stamp;
+      }
+    }
+    const doc = {};
+    for (const row of server.items.values()) {
+      if (row.stamp > since && row.stamp !== stamp) (doc[row.kind] ||= { t: row.t, s: {} }).s[row.item] = { t: row.t, v: row.v };
+    }
+    return { doc, now: Date.now(), cursor: server.stamp || 0 };
+  };
   server.rows = () => [...server.activity.values()];
   server.merges = 0;
   return server;
@@ -49,6 +67,7 @@ async function signedIn(page, server) {
       server.merges += 1;
       return route.fulfill({ json: server.merge(request.postDataJSON()?.p_changes) });
     }
+    if (path === '/rest/v1/rpc/merge_study_items') return route.fulfill({ json: server.mergeItems(request.postDataJSON()) });
     if (path === '/rest/v1/rpc/merge_activity_days') {
       if (server.activityMissing) return route.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Could not find the function public.merge_activity_days' } });
       const { p_log: log, p_days: days } = request.postDataJSON();
@@ -168,6 +187,58 @@ test('a day on a phone and a laptop: Thống kê adds both up once, and "Đồng
     await phone.evaluate(() => { location.hash = '#/stats'; });
     await expect(heatmapSummary(phone)).toContainText('tổng 30 phút, 1 bài');
     expect(server.rows()).toHaveLength(2);
+    expect(phoneErrors).toEqual([]);
+    expect(laptopErrors).toEqual([]);
+  } finally {
+    await phoneContext.close();
+    await laptopContext.close();
+  }
+});
+
+test('a sentence saved on the phone is reviewed on the laptop, and each open list follows the other device', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const server = createServer();
+  const phoneContext = await browser.newContext({ ...devices['iPhone 13'] });
+  const laptopContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const syncNow = (page) => page.evaluate(() => import('/js/study-state-sync.js').then((sync) => sync.syncStudyState()));
+  try {
+    const phone = await phoneContext.newPage();
+    const phoneErrors = await signedIn(phone, server);
+    await phone.goto('/#/lesson/r1d1');
+    const save = phone.locator('[data-mine-save]').first();
+    await expect.poll(() => server.merges).toBeGreaterThan(0);
+    await save.click();
+    await expect(save).toHaveText('Đã lưu ✓');
+    await hide(phone); // into the pocket at once: the page-close request carries it
+    await expect.poll(() => server.items.size, { timeout: 15_000 }).toBe(1);
+    const [{ v: card }] = server.items.values();
+
+    const laptop = await laptopContext.newPage();
+    const laptopErrors = await signedIn(laptop, server);
+    await laptop.goto('/#/mistakes');
+    const onLaptop = laptop.locator('[data-mined-panel]');
+    await expect(onLaptop).toContainText('1 thẻ · 1 đến hạn ôn');
+    await onLaptop.locator('[data-mined-start]').click();
+    await onLaptop.locator('[data-mined-reveal]').click();
+    await onLaptop.locator('[data-mined-rate="1"]').click();
+    await syncNow(laptop);
+    await expect(onLaptop.locator('[data-mined-done]')).toBeVisible(); // still in the review, not drawn over
+    await onLaptop.locator('[data-mined-exit]').click();
+
+    // The phone's open list shows the review without a reload, then removes the card for both.
+    await show(phone);
+    await phone.evaluate(() => { location.hash = '#/mistakes'; });
+    const onPhone = phone.locator('[data-mined-panel]');
+    await expect(onPhone).toContainText('1 thẻ');
+    await syncNow(phone);
+    await expect(onPhone).toContainText('1 thẻ · 0 đến hạn ôn');
+    await onPhone.locator('[data-mined-delete]').click();
+    await syncNow(phone);
+    expect([...server.items.values()].map(({ v }) => v)).toEqual([null]);
+    await laptop.locator('[data-route-heading]').click();
+    await syncNow(laptop);
+    await expect(onLaptop).toContainText('Bấm “Lưu câu”');
+    expect(card.text.length).toBeGreaterThan(9);
     expect(phoneErrors).toEqual([]);
     expect(laptopErrors).toEqual([]);
   } finally {

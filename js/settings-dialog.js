@@ -56,7 +56,7 @@ function speechMarkup() {
 
 // --- "Đồng bộ": one calm line, a manual button, and plain words when it cannot sync ---
 
-const SYNC_HINT = 'Dấu trang, Sổ lỗi sai, chỗ đang học dở, thời gian học trong Thống kê, tốc độ nghe và cài đặt học tập theo tài khoản sang mọi máy. Giao diện sáng/tối giữ riêng từng máy.';
+const SYNC_HINT = 'Dấu trang, Sổ lỗi sai, câu đã lưu, chỗ đang học dở, thời gian học trong Thống kê, tốc độ nghe và cài đặt học tập theo tài khoản sang mọi máy. Giao diện sáng/tối giữ riêng từng máy.';
 const SYNC_HINT_LOCAL = 'Bài đã học và lịch ôn đã theo tài khoản. Dấu trang, Sổ lỗi sai và cài đặt học tập hiện được lưu trên máy này.';
 
 /** The sync panel (closed, its summary says where the sync stands), or '' in preview or signed out. */

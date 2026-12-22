@@ -30,7 +30,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     await page.goto('/#/mistakes');
     const box = page.locator('[data-mined-panel]');
     await expect(box).toContainText('Câu đã lưu');
-    await expect(box).toContainText('chưa đồng bộ');
+    await expect(box).toContainText('theo tài khoản sang mọi máy');
     await expect(box).toContainText('l2d2');
     const before = await page.evaluate(() => ['n2_reviews_v1', 'n2_mistake_notebook_v1', 'n2_activity_log_v1'].map((k) => localStorage.getItem(k)));
     await box.locator('[data-mined-start]').click();

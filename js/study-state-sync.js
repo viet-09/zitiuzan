@@ -2,9 +2,11 @@
 // one small document per learner (public.user_study_state, migration 20261219150000):
 // bookmarks and Sổ lỗi sai progress (sets, merged item by item), "Học tiếp" (with the device
 // it was made on), Lịch ôn settings, session length/focus/placement, the first-run guide's
-// answer, the companion, listening speed and recent searches. Not synced, on purpose: the
-// theme and reminders (per device), the AI model, kanji ink sheets, today's session and an
-// exam in progress, the per-device activity log, caches and AI histories. No secrets.
+// answer, the companion, listening speed and recent searches (js/study-state-adapters.js has
+// one adapter per key). Sets that can outgrow that document — saved sentences, shadowing
+// ratings — have a row an item instead (public.user_study_items, migration 20261223090000).
+// Not synced, on purpose: the theme and reminders (per device), the AI model, kanji ink
+// sheets, today's session and an exam in progress, caches and AI histories. No secrets.
 //
 // A key is a value {t, v} or a set {t, s: {id: {t, v}}} (v null = removed). The server
 // merges newest-t-first and clamps future times to its clock; mergeEntry mirrors it. Modules
@@ -18,19 +20,17 @@ import { CONFIG_CACHE_KEY, SESSION_STORAGE_KEY, getClient, storedSessionUser } f
 import { getSettings, setSettings } from './store.js';
 import { isPreview } from './preview-mode.js';
 import { STORAGE_OWNER_KEY, STUDY_STATE_CHANGED_EVENT, STUDY_STATE_STORAGE_KEY, onBeforeAccountClear, writeDurably } from './account-storage.js';
-import { normalizeListeningRate, normalizeRecentSearch, readLearningPrefs, updateLearningPrefs } from './learning-prefs.js';
-import {
-  NOTEBOOK_CHANGED_EVENT, NOTEBOOK_STORAGE_KEY, NOTEBOOK_SYNC_LIMIT, mergeNotebookItems, normalizeNotebook, notebookSyncItems,
-} from './mistake-notebook.js';
-import { BOOKMARK_STORAGE_KEY } from './learning-state.js';
-import { normalizeScheduler } from './review-load.js';
-import { normalizeResume, relativeTimeVi } from './resume.js';
+import { ADAPTERS, DICTATION_SYNC_KEYS, dispatch, isPlainObject, jsonText, readStoredJSON } from './study-state-adapters.js';
+import { NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
+import { relativeTimeVi } from './resume.js';
 import { navigate } from './router.js';
 import {
   ACTIVITY_CHANGED_EVENT, ACTIVITY_STORAGE_KEY, LOG_ID_PATTERN, activityLog as defaultActivityLog, newLogId, normalizeDay, normalizeLog,
 } from './activity-log.js';
 import { addDays, dayKey } from './local-days.js';
 import { goalProgress } from './daily-goal.js';
+
+export { ADAPTERS, DICTATION_SYNC_KEYS, DICTATION_SYNC_LIMIT, SYNCED_KEYS, readExamDrills } from './study-state-adapters.js';
 
 export const STUDY_SYNC_STATUS_EVENT = 'n2:study-sync-status';
 /** Dispatched after state from another device was written to this one ({ keys }). */
@@ -50,13 +50,12 @@ export const ACTIVITY_FETCH_DAYS = 125;
 const ACTIVITY_PUSH_DELAY_MS = 60_000;
 const ACTIVITY_PULL_EVERY_MS = 10 * 60_000;
 const KEEPALIVE_ACTIVITY_DAYS = 7;
-const STUDY_MINUTE_OPTIONS = [15, 30, 60, 90];
+/** Requests one sync may take to send a large first upload of the sets kept a row an item. */
+const ROW_ROUNDS = 50;
 
 // --- the merge (mirrors public.study_state_merge) ---
 
-const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const KEY_PATTERN = /^[a-z][A-Za-z0-9]{0,31}$/;
-const jsonText = (value) => JSON.stringify(value ?? null);
 const clampTime = (value, now) => Math.min(Math.max(Math.floor(Number(value)) || 0, 0), now);
 const isEntry = (entry) => isPlainObject(entry) && Number.isFinite(Number(entry.t)) && typeof entry.t === 'number';
 const encoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
@@ -200,269 +199,16 @@ export function withoutAcknowledged(pending, sent) {
   return next;
 }
 
-// --- what is synced: one adapter per key ---
+// --- finding and applying changes ---
 
-const settingsValue = (field, normalize, { defaultValue, ...extra } = {}) => ({
-  key: field,
-  kind: 'value',
-  read: (ctx) => {
-    const value = normalize(ctx.settings.get()[field]);
-    return value === undefined || jsonText(value) === jsonText(defaultValue) ? undefined : value;
-  },
-  apply: (ctx, value) => {
-    const next = value == null ? undefined : normalize(value);
-    if (value != null && next === undefined) return false;
-    ctx.settings.set({ [field]: next });
-    return true;
-  },
-  ...extra,
-});
-
-const normalizeStudyMinutes = (value) => (STUDY_MINUTE_OPTIONS.includes(Number(value)) ? Number(value) : undefined);
-const normalizeStudyFocus = (value) => (typeof value === 'string' && /^[A-Za-z0-9_-]{0,32}$/.test(value) ? value : undefined);
-function normalizeStartWeeks(value) {
-  if (!isPlainObject(value)) return undefined;
-  const weeks = {};
-  for (const [category, week] of Object.entries(value).slice(0, 12)) {
-    const number = Number(week);
-    if (/^[a-z]{1,24}$/.test(category) && Number.isInteger(number) && number >= 1 && number <= 99) weeks[category] = number;
-  }
-  return weeks;
-}
-const normalizeOnboarding = (value) => (value === 'done' || value === 'skipped' ? value : undefined);
-const normalizeSchedulerValue = (value) => (isPlainObject(value) ? normalizeScheduler(value) : undefined);
-function normalizePet(value) {
-  const id = /^[A-Za-z0-9_-]{1,40}$/;
-  if (!isPlainObject(value) || !id.test(value.petType || '')) return undefined;
-  return { petType: value.petType, petSkin: id.test(value.petSkin || '') ? value.petSkin : '' };
-}
-const normalizeLessonId = (value) => (typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : '');
-
-function readStoredJSON(storage, key, fallback) {
-  try {
-    const value = JSON.parse(storage?.getItem(key) || 'null');
-    return value ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function dispatch(type, detail) {
-  try {
-    if (typeof window !== 'undefined' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent(type, { detail }));
-  } catch { /* announcing is best effort */ }
-}
-
-const notebookMemo = { storage: null, raw: undefined, items: null };
-
-/**
- * Nghe chép records (js/dictation.js, n2_dictation_v1), mirrored here so this always-loaded
- * module does not load the scorer: tests/study-state-sync-v54.test.mjs keeps them equal.
- * Per track the account keeps [best score, attempts] and when it was last practised; the
- * per-line scores stay on the device that made them (they would not fit the document).
- */
-export const DICTATION_SYNC_KEYS = Object.freeze({ storage: 'n2_dictation_v1', event: 'n2:dictation-changed', capacity: 300 });
-/** Tracks that travel: the newest this many (every track of the book fits, a few KB). */
-export const DICTATION_SYNC_LIMIT = 120;
-const dictationMemo = { storage: null, raw: undefined, items: null };
-const clampScore = (value) => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
-const countOf = (value) => Math.max(0, Math.floor(Number(value) || 0));
-
-function readDictationRecords(storage) {
-  const value = readStoredJSON(storage, DICTATION_SYNC_KEYS.storage, null);
-  return isPlainObject(value?.items) ? value.items : {};
-}
-
-function dictationSyncItems(storage) {
-  let raw = null;
-  try { raw = storage?.getItem(DICTATION_SYNC_KEYS.storage) ?? null; } catch { /* blocked: read as empty */ }
-  if (dictationMemo.storage === storage && dictationMemo.raw === raw) return dictationMemo.items;
-  const rows = [];
-  for (const [key, item] of Object.entries(readDictationRecords(storage))) {
-    const t = Date.parse(item?.t);
-    if (!key.includes('|') || key.length > 160 || !Number.isFinite(t) || t <= 0) continue;
-    rows.push([key, { t, v: [clampScore(item.best), countOf(item.n)] }]);
-  }
-  rows.sort(([a, x], [b, y]) => y.t - x.t || (a < b ? -1 : 1));
-  const items = Object.freeze(Object.fromEntries(rows.slice(0, DICTATION_SYNC_LIMIT)));
-  Object.assign(dictationMemo, { storage, raw, items });
-  return items;
-}
-
-/** Luyện theo dạng (js/exam-drill.js): { "type|sitting": { t: when the set was done, v: [right, questions] } }. */
-export const EXAM_DRILL_STORAGE_KEY = 'n2_exam_drill_v1';
-/** Sets that travel: the newest this many, about 11 KB. */
-const EXAM_DRILL_SYNC_LIMIT = 200;
-const isDrillSet = (key, item) => /^[a-z-]+\|\d{4}-\d{2}$/.test(key) && item?.t > 0
-  && Array.isArray(item.v) && item.v.length === 2 && item.v.every((count) => Number.isInteger(count) && count >= 0);
-
-/** The sets done, newest first; anything malformed is left out. */
-export function readExamDrills(storage = globalThis.localStorage) {
-  const stored = readStoredJSON(storage, EXAM_DRILL_STORAGE_KEY, null);
-  return Object.fromEntries(Object.entries(isPlainObject(stored) ? stored : {})
-    .filter(([key, item]) => isDrillSet(key, item)).sort(([, a], [, b]) => b.t - a.t));
-}
-
-export const ADAPTERS = Object.freeze([
-  {
-    key: 'bookmarks',
-    kind: 'set',
-    tombstones: true,
-    readItems: (ctx) => {
-      const ids = readStoredJSON(ctx.storage, BOOKMARK_STORAGE_KEY, []);
-      const items = {};
-      for (const id of Array.isArray(ids) ? ids : []) if (normalizeLessonId(id)) items[id] = { v: 1 };
-      return items;
-    },
-    applyItems: (ctx, items) => {
-      const stored = readStoredJSON(ctx.storage, BOOKMARK_STORAGE_KEY, []);
-      const current = Array.isArray(stored) ? stored.filter((id) => typeof id === 'string' && id) : [];
-      const added = Object.entries(items).filter(([id, item]) => item.v !== null && normalizeLessonId(id) && !current.includes(id))
-        .sort(([, a], [, b]) => a.t - b.t).map(([id]) => id);
-      const next = [...current.filter((id) => items[id]?.v !== null || !(id in items)), ...added];
-      if (jsonText(next) === jsonText(current)) return false;
-      writeDurably(ctx.storage, BOOKMARK_STORAGE_KEY, JSON.stringify(next));
-      return true;
-    },
-  },
-  {
-    key: 'notebook',
-    kind: 'set',
-    tombstones: false,
-    // Item times are the entries' own (the last answer), on this device's clock.
-    intrinsicTimes: true,
-    // Read after every click: the notebook holds up to 3,000 entries, so the newest are only
-    // worked out again when the stored text changed.
-    readItems: (ctx) => {
-      let raw = null;
-      try { raw = ctx.storage?.getItem(NOTEBOOK_STORAGE_KEY) ?? null; } catch { /* blocked: read as empty */ }
-      if (notebookMemo.storage === ctx.storage && notebookMemo.raw === raw) return notebookMemo.items;
-      let parsed = null;
-      try { parsed = JSON.parse(raw || 'null'); } catch { /* unreadable: empty */ }
-      const items = notebookSyncItems(parsed, NOTEBOOK_SYNC_LIMIT);
-      Object.assign(notebookMemo, { storage: ctx.storage, raw, items: Object.freeze(Object.fromEntries(Object.entries(items).map(([key, item]) => [key, { t: item.t, v: item.v }]))) });
-      return notebookMemo.items;
-    },
-    applyItems: (ctx, items) => {
-      const local = {};
-      // Server times to this device's clock.
-      for (const [key, item] of Object.entries(items)) local[key] = { t: item.t - ctx.offset, v: item.v };
-      const { notebook, changed } = mergeNotebookItems(normalizeNotebook(readStoredJSON(ctx.storage, NOTEBOOK_STORAGE_KEY, null)), local);
-      if (!changed.length) return false;
-      writeDurably(ctx.storage, NOTEBOOK_STORAGE_KEY, JSON.stringify(notebook));
-      dispatch(NOTEBOOK_CHANGED_EVENT, { synced: true, keys: changed });
-      return true;
-    },
-  },
-  {
-    key: 'dictation',
-    kind: 'set',
-    tombstones: false,
-    // Item times are when the track was last practised, on this device's clock.
-    intrinsicTimes: true,
-    readItems: (ctx) => dictationSyncItems(ctx.storage),
-    applyItems: (ctx, items) => {
-      const stored = readStoredJSON(ctx.storage, DICTATION_SYNC_KEYS.storage, null);
-      const records = isPlainObject(stored?.items) ? { v: 1, items: { ...stored.items } } : { v: 1, items: {} };
-      const changed = [];
-      for (const [key, item] of Object.entries(items)) {
-        if (!key.includes('|') || !Array.isArray(item?.v) || item.v.length < 2 || !item.v.slice(0, 2).every(Number.isFinite)) continue;
-        const t = Math.floor(item.t - ctx.offset);
-        if (!(t > 0)) continue;
-        const local = isPlainObject(records.items[key]) ? records.items[key] : null;
-        const localT = Date.parse(local?.t) || 0;
-        const best = Math.max(clampScore(local?.best), clampScore(item.v[0]));
-        const n = Math.max(countOf(local?.n), countOf(item.v[1]));
-        const at = Math.max(localT, t);
-        if (local && localT === at && clampScore(local.best) === best && countOf(local.n) === n) continue;
-        records.items[key] = { ...(local || { lines: {} }), t: new Date(at).toISOString(), n, best };
-        changed.push(key);
-      }
-      if (!changed.length) return false;
-      const keys = Object.keys(records.items);
-      if (keys.length > DICTATION_SYNC_KEYS.capacity) {
-        keys.sort((a, b) => (Date.parse(records.items[b].t) || 0) - (Date.parse(records.items[a].t) || 0))
-          .slice(DICTATION_SYNC_KEYS.capacity).forEach((key) => { delete records.items[key]; });
-      }
-      writeDurably(ctx.storage, DICTATION_SYNC_KEYS.storage, JSON.stringify(records));
-      dispatch(DICTATION_SYNC_KEYS.event, { synced: true, keys: changed });
-      return true;
-    },
-  },
-  {
-    key: 'examDrill',
-    kind: 'set',
-    tombstones: false,
-    intrinsicTimes: true,
-    readItems: (ctx) => Object.fromEntries(Object.entries(readExamDrills(ctx.storage)).slice(0, EXAM_DRILL_SYNC_LIMIT)),
-    applyItems: (ctx, items) => {
-      const sets = readExamDrills(ctx.storage);
-      const newer = Object.entries(items).map(([key, item]) => [key, { t: Math.floor(item.t - ctx.offset), v: item.v }])
-        .filter(([key, item]) => isDrillSet(key, item) && !(sets[key]?.t >= item.t));
-      if (!newer.length) return false;
-      writeDurably(ctx.storage, EXAM_DRILL_STORAGE_KEY, JSON.stringify({ ...sets, ...Object.fromEntries(newer) }));
-      return true;
-    },
-  },
-  settingsValue('resume', (value) => normalizeResume(value) || undefined, {
-    // Made before this device knew the account's document: its own time decides.
-    seedTime: (value) => Date.parse(value.at) || 1,
-  }),
-  settingsValue('scheduler', normalizeSchedulerValue, { defaultValue: normalizeScheduler(null) }),
-  settingsValue('studyMinutes', normalizeStudyMinutes, { defaultValue: 30 }),
-  settingsValue('studyFocus', normalizeStudyFocus, { defaultValue: '' }),
-  settingsValue('startWeeks', normalizeStartWeeks, { defaultValue: {} }),
-  // A finished or skipped guide is never offered again on another device, but a device
-  // that already has an answer of its own (or was asked to show it again) keeps it.
-  // Asking to see the guide again stays on the device that asked (sticky: never sent as a removal).
-  settingsValue('onboarding', normalizeOnboarding, { fillOnly: (ctx) => Boolean(ctx.settings.get().onboarding), sticky: true }),
-  {
-    key: 'pet',
-    kind: 'value',
-    read: (ctx) => {
-      const settings = ctx.settings.get();
-      return settings.petType ? normalizePet({ petType: settings.petType, petSkin: settings.petSkin }) : undefined;
-    },
-    apply: (ctx, value) => {
-      const pet = normalizePet(value);
-      if (!pet) return false;
-      ctx.settings.set({ petType: pet.petType, petSkin: pet.petSkin || undefined });
-      return true;
-    },
-  },
-  {
-    key: 'listeningRate',
-    kind: 'value',
-    read: (ctx) => {
-      const rate = normalizeListeningRate(readLearningPrefs(ctx.storage).listeningRate);
-      return rate === 1 ? undefined : rate;
-    },
-    apply: (ctx, value) => {
-      const rate = value == null ? undefined : normalizeListeningRate(value);
-      if (value != null && rate === undefined) return false;
-      updateLearningPrefs({ listeningRate: rate }, ctx.storage, { announce: false });
-      return true;
-    },
-  },
-  {
-    key: 'recentSearch',
-    kind: 'value',
-    read: (ctx) => {
-      const ids = normalizeRecentSearch(readLearningPrefs(ctx.storage).recentSearch);
-      return ids.length ? ids : undefined;
-    },
-    apply: (ctx, value) => {
-      if (value != null && !Array.isArray(value)) return false;
-      const ids = normalizeRecentSearch(value);
-      updateLearningPrefs({ recentSearch: ids.length ? ids : undefined }, ctx.storage, { announce: false });
-      return true;
-    },
-  },
-]);
-
-export const SYNCED_KEYS = Object.freeze(ADAPTERS.map((adapter) => adapter.key));
+const ROW_KEYS = new Set(ADAPTERS.filter((adapter) => adapter.rows).map((adapter) => adapter.key));
+const pendingWhere = (slot, isRow) => Object.fromEntries(Object.entries(slot?.pending || {}).filter(([key]) => ROW_KEYS.has(key) === isRow));
+/** A learner's unsent changes to the one document, and to the sets kept a row an item. */
+const docPending = (slot) => pendingWhere(slot, false);
+const rowPending = (slot) => pendingWhere(slot, true);
 
 function itemSignature(adapter, item) {
+  if (item.sig) return item.sig;
   return adapter.intrinsicTimes ? jsonText([item.t, item.v]) : jsonText(item.v);
 }
 
@@ -585,6 +331,7 @@ export function applyDocument(doc, slot, ctx) {
       for (const [id, item] of Object.entries(adapter.readItems(ctx))) signatures[id] = itemSignature(adapter, item);
       slot.seen[adapter.key] = signatures;
     } catch (error) {
+      ctx.failed = true;
       console.warn(`[study-state] ${adapter.key} not applied:`, error?.message || error);
     }
   }
@@ -665,6 +412,10 @@ const runtime = {
   activityMissing: false,
   activityMissingUntil: 0,
   activityPulledAt: 0,
+  lastRowsKeepalive: { body: '', at: 0 },
+  rowsMissing: false,
+  rowsMissingUntil: 0,
+  rowsPulledAt: 0,
   installed: false,
 };
 
@@ -701,7 +452,7 @@ export function getStudySyncStatus() {
   if (isPreview()) return { state: 'preview', syncedAt: 0, pending: 0 };
   if (!userId || !canSyncFor(userId)) return { state: 'signed-out', syncedAt: 0, pending: 0 };
   const slot = loadStore(storageOf()).users[userId];
-  const pending = runtime.missing ? 0 : Object.keys(slot?.pending || {}).length + activityUnsentCount(slot);
+  const pending = studyStatePendingCount(userId);
   const syncedAt = Math.max(Number(slot?.syncedAt) || 0, runtime.status.cloudSyncedAt || 0);
   let state = runtime.status.state;
   if (state !== 'syncing' && isOffline()) state = 'offline';
@@ -712,7 +463,8 @@ export function getStudySyncStatus() {
 export function studyStatePendingCount(userId) {
   if (!userId || runtime.missing) return 0;
   const slot = loadStore(storageOf()).users[userId];
-  return Object.keys(slot?.pending || {}).length + activityUnsentCount(slot);
+  const rows = runtime.rowsMissing ? 0 : Object.keys(rowPending(slot)).length;
+  return Object.keys(docPending(slot)).length + rows + activityUnsentCount(slot);
 }
 
 /** Records the other changes as they stand now; returns the keys that changed. */
@@ -749,14 +501,16 @@ function isMissingRpc(error, status) {
 const isRefusal = (error) => ['22023', '54000'].includes(String(error?.code || '')) || /study_state_(invalid|too_large)/.test(String(error?.message || ''));
 const isNetworkFailure = (error, status) => !status || error instanceof TypeError || /fetch|network/i.test(String(error?.message || ''));
 
-async function callMerge(sb, changes) {
+async function callRpc(sb, name, args) {
   try {
-    const { data, error, status } = await sb.rpc('merge_study_state', { p_changes: changes });
+    const { data, error, status } = await sb.rpc(name, args);
     return { data, error, status };
   } catch (error) {
     return { data: null, error, status: 0 };
   }
 }
+
+const callMerge = (sb, changes) => callRpc(sb, 'merge_study_state', { p_changes: changes });
 
 function scheduleRetry() {
   clearTimeout(runtime.timers.retry);
@@ -882,7 +636,7 @@ async function runCycle(userId, { reason = 'sync', force = false } = {}) {
     setStatus({ state: studyStatePendingCount(userId) ? 'pending' : 'synced', error: '' });
     return getStudySyncStatus();
   }
-  const { changes, skipped } = boundChanges(slot.pending);
+  const { changes, skipped } = boundChanges(docPending(slot));
   for (const key of skipped) console.warn(`[study-state] ${key} is too large to sync; it stays on this device`);
   setStatus({ state: 'syncing' });
   const started = Date.now();
@@ -944,19 +698,70 @@ async function runCycle(userId, { reason = 'sync', force = false } = {}) {
   // the server's answer and sent next time instead of being overwritten.
   captureChanges(slot, context(), nowOnServerClock());
   slot.pending = withoutAcknowledged(slot.pending, sent);
-  const changedKeys = applyDocument(mergeDocs(doc, slot.pending), slot, context());
+  const changedKeys = applyDocument(mergeDocs(doc, docPending(slot)), slot, context());
   slot.syncedAt = Date.now();
   writeStore(storage, store);
-  setStatus({ state: Object.keys(slot.pending).length ? 'pending' : 'synced', error: '' });
+  setStatus({ state: Object.keys(docPending(slot)).length ? 'pending' : 'synced', error: '' });
   if (changedKeys.length) {
     dispatch(STUDY_STATE_APPLIED_EVENT, { keys: changedKeys, reason });
     refreshQuietly(changedKeys, reason);
   }
-  if (Object.keys(slot.pending).length) schedulePush();
+  await syncRows(sb, userId, { reason, force });
+  if (!canSyncFor(userId)) return getStudySyncStatus();
+  if (Object.keys(docPending(loadStore(storage).users[userId])).length) schedulePush();
   await syncActivity(sb, userId, { reason, force });
   if (!canSyncFor(userId)) return getStudySyncStatus();
   if (runtime.status.state === 'synced' && studyStatePendingCount(userId)) setStatus({ state: 'pending' });
   return getStudySyncStatus();
+}
+
+// --- the sets kept a row an item (public.user_study_items) ---
+
+/**
+ * Sends what changed in them and takes what other devices changed since this one last asked
+ * (slot.rowsSince, the server's own stamp). A database without merge_study_items leaves them
+ * on each device.
+ */
+async function syncRows(sb, userId, { reason = 'sync', force = false } = {}) {
+  if (runtime.rowsMissing && !force && Date.now() < runtime.rowsMissingUntil) return;
+  const storage = storageOf();
+  let slot = slotFor(loadStore(storage), userId);
+  let { changes } = boundChanges(rowPending(slot));
+  const quick = reason === 'push' || reason === 'activity';
+  if (quick && !Object.keys(changes).length && Date.now() - runtime.rowsPulledAt < VISIBLE_PULL_EVERY_MS) return;
+  const arrived = new Set();
+  for (let round = 0; round < ROW_ROUNDS; round += 1) {
+    const since = Number(slot.rowsSince) || 0;
+    let { data, error, status } = await callRpc(sb, 'merge_study_items', { p_changes: changes, p_since: since });
+    if (error && isRefusal(error)) {
+      // A full account: what it refused stays on this device, what the others have still arrives.
+      console.warn('[study-state] saved items refused by the server:', error.message);
+      ({ data, error, status } = await callRpc(sb, 'merge_study_items', { p_changes: {}, p_since: since }));
+    }
+    if (!canSyncFor(userId)) return;
+    if (error) {
+      runtime.rowsMissing = isMissingRpc(error, status);
+      runtime.rowsMissingUntil = Date.now() + MISSING_RETRY_MS;
+      if (!runtime.rowsMissing) console.warn('[study-state] saved items not synced:', error?.message || error);
+      break;
+    }
+    runtime.rowsMissing = false;
+    runtime.rowsPulledAt = Date.now();
+    const store = loadStore(storage);
+    slot = slotFor(store, userId);
+    const ctx = context();
+    captureChanges(slot, ctx, nowOnServerClock());
+    slot.pending = withoutAcknowledged(slot.pending, changes);
+    // What was just sent is laid down too: after a session that ended, only the queue still had it.
+    const news = mergeDocs(mergeDocs(changes, data?.doc), rowPending(slot));
+    for (const key of applyDocument(news, slot, ctx)) arrived.add(key);
+    // What did not fit in the browser's storage is asked for again next time.
+    if (!ctx.failed) slot.rowsSince = Math.max(since, Number(data?.cursor) || 0);
+    writeStore(storage, store);
+    ({ changes } = boundChanges(rowPending(slot)));
+    if (!Object.keys(changes).length) break;
+  }
+  if (arrived.size) dispatch(STUDY_STATE_APPLIED_EVENT, { keys: [...arrived], reason });
 }
 
 // --- every device's activity (public.user_activity_days) ---
@@ -1249,8 +1054,11 @@ export function flushWithKeepalive(userId = runtime.activeUserId || storedSessio
     }
   };
   const slot = loadStore(storage).users[userId];
-  const { changes } = boundChanges(slot?.pending);
+  const { changes } = boundChanges(docPending(slot));
   const sentState = Object.keys(changes).length ? post('merge_study_state', JSON.stringify({ p_changes: changes }), runtime.lastKeepalive) : false;
+  const { changes: rows } = boundChanges(runtime.rowsMissing ? {} : rowPending(slot));
+  const sentRows = Object.keys(rows).length
+    ? post('merge_study_items', JSON.stringify({ p_changes: rows, p_since: Number(slot.rowsSince) || 0 }), runtime.lastRowsKeepalive) : false;
   // Today's study time is what a closing page most often has not sent yet.
   let sentActivity = false;
   if (!runtime.activityMissing) {
@@ -1268,7 +1076,7 @@ export function flushWithKeepalive(userId = runtime.activeUserId || storedSessio
       }
     } catch { /* best effort */ }
   }
-  return sentState || sentActivity;
+  return sentState || sentRows || sentActivity;
 }
 
 /**
@@ -1329,10 +1137,12 @@ export function resetStudyStateSync({ storage = null, settings = null, adapters 
     activityMissing: false,
     activityMissingUntil: 0,
     activityPulledAt: 0,
+    lastRowsKeepalive: { body: '', at: 0 },
+    rowsMissing: false,
+    rowsMissingUntil: 0,
+    rowsPulledAt: 0,
   });
   Object.assign(unsaved, { storage: null, raw: undefined, store: null });
-  Object.assign(notebookMemo, { storage: null, raw: undefined, items: null });
-  Object.assign(dictationMemo, { storage: null, raw: undefined, items: null });
 }
 
 /** For tests: the offset to the server clock this tab has learnt. */

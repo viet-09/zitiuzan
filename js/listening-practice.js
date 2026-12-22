@@ -15,10 +15,11 @@ import { HEARD_RIGHT, compareDictation, loadReadings, normalizeInput, scoreLabel
 import {
   DICTATION_CHANGED_EVENT, dictationStore, estimateBounds, findTrackBlock, loadTrackTimings, pickSessionLines, trackSummary, trackTiming,
 } from './dictation.js';
+import { minedMessage, minedStore } from './mined-store.js';
 import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor, popoverMarkup } from './transcript-tools.js';
 import { getBookContent, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=84';
+import { ensureLessonContent } from './book-content.js?v=85';
 import { renderFurigana } from './furigana.js';
 import { getCurrentRoute, ROUTE_CHANGED_EVENT } from './router.js';
 import { renderAudioTrack } from './quiz-items.js';
@@ -446,15 +447,13 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
       if (!line) return undefined;
       const word = mine.hasAttribute('data-lp-mine-word') ? popover?.trigger : null;
       const bounds = estimateBounds(line, audio?.duration, { timing: trackTiming(track) });
-      void import('./sentence-mining.js').then(({ minedStore, minedMessage }) => {
-        const { status } = minedStore.add({
-          kind: word ? 'word' : 'sentence', text: line.text, word: word?.dataset.lpWord || '',
-          reading: word?.dataset.lpReading || '', lessonId, categoryId: 'listening', track,
-          lineId: line.id, bounds: bounds ? [bounds.a, bounds.b] : null,
-        });
-        announce(minedMessage(status));
-        if (!word && (status === 'added' || status === 'duplicate')) mine.querySelector('.lp-flag__text').textContent = ' Đã lưu ✓';
-      }).catch(() => announce('Không mở được kho câu đã lưu. Kiểm tra mạng rồi thử lại.'));
+      const { status } = minedStore.add({
+        kind: word ? 'word' : 'sentence', text: line.text, word: word?.dataset.lpWord || '',
+        reading: word?.dataset.lpReading || '', lessonId, categoryId: 'listening', track,
+        lineId: line.id, bounds: bounds ? [bounds.a, bounds.b] : null,
+      });
+      announce(minedMessage(status));
+      if (!word && (status === 'added' || status === 'duplicate')) mine.querySelector('.lp-flag__text').textContent = ' Đã lưu ✓';
       return undefined;
     }
     const flag = target.closest('[data-lp-flag]');

@@ -317,6 +317,23 @@ function reportFeedback(state) {
   process.exitCode = 1;
 }
 
+// 20261223090000_study_items (v85): the browser reaches the table only through merge_study_items.
+const studyItemsQuery = `json_build_object(
+    'has_study_items_table', coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.user_study_items')), false),
+    'has_merge_items_rpc', coalesce(has_function_privilege('authenticated', to_regprocedure('public.merge_study_items(jsonb,bigint)'), 'execute'), false),
+    'browser_can_touch_study_items', coalesce(has_table_privilege('authenticated', to_regclass('public.user_study_items'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+      or coalesce(has_table_privilege('anon', to_regclass('public.user_study_items'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+      or coalesce(has_function_privilege('anon', to_regprocedure('public.merge_study_items(jsonb,bigint)'), 'execute'), false)
+  )`;
+
+function reportStudyItems(state) {
+  const ok = state?.has_study_items_table === true && state.has_merge_items_rpc === true && state.browser_can_touch_study_items === false;
+  console.log('STUDY ITEMS (20261223090000):', ok ? 'OK' : 'PROBLEMS');
+  if (ok) return;
+  console.log('  - apply supabase/migrations/20261223090000_study_items.sql:', JSON.stringify(state));
+  process.exitCode = 1;
+}
+
 function reportAiTutor(state) {
   const problems = aiTutorProblems(state);
   console.log('AI TUTOR (20261220120000):', problems.length ? 'PROBLEMS' : 'OK');
@@ -359,7 +376,8 @@ const verificationQuery = `
     'ai_tutor', ${aiTutorQuery},
     'exam_sittings', ${examSittingsQuery},
     'exam_cards', ${examCardsQuery},
-    'feedback', ${feedbackQuery}
+    'feedback', ${feedbackQuery},
+    'study_items', ${studyItemsQuery}
   ) as verification;
 `;
 
@@ -384,6 +402,7 @@ if (env.SUPABASE_PAT) {
   reportExamSittings(row?.verification?.exam_sittings);
   reportExamCards(row?.verification?.exam_cards);
   reportFeedback(row?.verification?.feedback);
+  reportStudyItems(row?.verification?.study_items);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -432,5 +451,7 @@ if (env.SUPABASE_PAT) {
   reportExamCards(examCards.rows[0].state);
   const feedback = await client.query(`select ${feedbackQuery} as state;`);
   reportFeedback(feedback.rows[0].state);
+  const studyItems = await client.query(`select ${studyItemsQuery} as state;`);
+  reportStudyItems(studyItems.rows[0].state);
   await client.end();
 }

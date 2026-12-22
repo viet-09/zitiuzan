@@ -4,7 +4,7 @@
 
 import { getSettings, setSettings } from './store.js';
 import { buildNextBestAction, isRetentionEvidence } from './learning-engine.js';
-import { renderPetArt } from './pet-art.js?v=84';
+import { renderPetArt } from './pet-art.js?v=85';
 import { renderFurigana } from './furigana.js';
 import { escapeHtml } from './html.js';
 
@@ -380,7 +380,7 @@ export function mountPet(target, options = {}) {
     if (held) mount.querySelector(`[${held}]`)?.focus({ preventScroll: true });
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
-    afterFirstScreen().then(() => import('./pet-companion.js?v=84')).then(({ mountPetCompanion }) => {
+    afterFirstScreen().then(() => import('./pet-companion.js?v=85')).then(({ mountPetCompanion }) => {
       if (destroyed || loadToken !== companionLoadToken || !companionHost?.isConnected) return;
       petCompanionController = mountPetCompanion(companionHost, {
         mount,

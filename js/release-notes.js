@@ -6,6 +6,10 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 85, date: '2026-12-23', notes: [
+    'Câu bạn đã lưu và lịch ôn của chúng giờ theo tài khoản sang mọi máy, xoá ở máy này thì máy kia cũng xoá.',
+    'Tự đánh giá khi nhại theo cũng theo tài khoản. Bản ghi âm vẫn chỉ nằm trên máy bạn.',
+  ] },
   { v: 84, date: '2026-12-23', notes: [
     'Phiên học 30 phút trở lên thỉnh thoảng có vài câu đề thật, chấm ngay từng câu, chọn dạng bạn chưa làm hoặc còn yếu.',
     'Phiên học bắt đầu từ trang Hôm nay giờ có đủ các bước Từ vựng, Hán tự, Ngữ pháp và Nghe chép.',

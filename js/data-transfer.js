@@ -99,7 +99,7 @@ function mergeMined(current, incoming) {
     const prior = byId.get(item.id);
     if (!prior || (Number(item.reviews) || 0) > (Number(prior.reviews) || 0)) byId.set(item.id, item);
   }
-  return { v: 1, items: [...byId.values()].slice(0, 500) };
+  return { v: 1, items: [...byId.values()] };
 }
 
 /**

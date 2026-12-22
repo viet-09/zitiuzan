@@ -7,7 +7,7 @@ import { examHistoryStore } from './exam-history.js';
 import { activityLog } from './activity-log.js';
 import { summarizeMastery } from './learning-engine.js';
 import { LANGUAGE_MONDAI } from './exam-score.js';
-import { readExamDrills } from './study-state-sync.js';
+import { readExamDrills } from './study-state-adapters.js';
 import { addDictationStep, dictationStore } from './dictation-records.js';
 import { buildStudySession, withOptionalSteps } from './study-session.js';
 

@@ -8,7 +8,7 @@
 import { LANGUAGE_MONDAI, mondaiType } from './exam-score.js';
 import { PACE_SECONDS, invokeExamFn, optionButtons, partBodyHtml, secondsText, verdictHtml } from './exam-question.js';
 import { buildExamReviewItems, examLessonId, examReviewKey } from './exam-review-items.js';
-import { EXAM_DRILL_STORAGE_KEY, readExamDrills } from './study-state-sync.js';
+import { EXAM_DRILL_STORAGE_KEY, readExamDrills } from './study-state-adapters.js';
 import { STORAGE_CLEARED_EVENT, announceStudyStateChange } from './account-storage.js';
 import { focusFromExamRow, installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
 import { reportLinkMarkup } from './answer-explanation.js';
