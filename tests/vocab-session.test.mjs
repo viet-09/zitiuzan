@@ -127,8 +127,7 @@ test('the overview says which steps wait for another day', () => {
   assert.match(heldNoteText({ held: ['grammar', 'dictation'] }), /Ngữ pháp, Nghe chép cho ngày khác\. Mục đến hạn/);
   assert.doesNotMatch(heldNoteText({ held: ['dictation'] }), /Mục đến hạn/);
   const page = fs.readFileSync(new URL('../js/session-page.js', import.meta.url), 'utf8');
-  assert.match(page, /step\.kind === 'vocab'/);
-  assert.match(page, /mountVocabStep\(vocabHost, step/);
+  assert.match(page, /import\('\.\/vocab-drills\.js'\)\)\.mountVocabStep/);
 });
 
 test('v57: the optional steps take turns for the first place, so none waits for ever behind fuller ones', () => {

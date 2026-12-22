@@ -1,20 +1,17 @@
 // Screens for the guided session (#/session) and the placement check (#/placement),
 // plus the bar a lesson shows while it is a step of today's session.
-import { getBookContent, getLessons, getProgressMap, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
+import { getBookContent, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=83';
+import { ensureLessonContent } from './book-content.js?v=84';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
-import { addResult, buildStudySession, dueLeftToday, dueTomorrow, sessionStore, withOptionalSteps } from './study-session.js';
+import { addResult, dueLeftToday, dueTomorrow, sessionStore } from './study-session.js';
+import { examStepLabel, hasNoEvidence, stepDetail, todaysPlan } from './session-plan.js';
 import { PLACEMENT_CATEGORIES, PLACEMENT_WEEKS, pickPlacementQuestions, placementStartWeeks } from './placement.js';
-import { examHistoryStore } from './exam-history.js';
-import { summarizeMastery } from './learning-engine.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { bookQuestion } from './book-layout.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, reviewEntry } from './quiz-items.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
-import { activityLog } from './activity-log.js';
-import { addDictationStep, dictationStore } from './dictation.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
 import { explainedRecord } from './explanation-derive.js';
 import { escapeHtml } from './html.js';
@@ -30,35 +27,6 @@ const plain = (text) => String(text ?? '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1')
 const firstLine = (text) => String(text ?? '').split('\n')[0];
 const NEXT_BUTTON = '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>';
 
-/** True when the learner has no graded answer and no finished lesson yet. */
-export function hasNoEvidence() {
-  return !examHistoryStore.get().length && summarizeMastery(learningState.getReviews()).assessed === 0 && !Object.values(getProgressMap()).some(Boolean);
-}
-
-function todaysPlan() {
-  const settings = getSettings();
-  // v53: a 3-minute "Nghe chép" step once a listening lesson is done (js/dictation.js).
-  // v54: a 3-minute "Hán tự" step when kanji words are due (js/kanji-drills.js).
-  // v55: a 3-minute "Ngữ pháp" step when grammar patterns are due (js/grammar-drills.js).
-  // v56: a 3-minute "Từ vựng" step when vocabulary words are due (js/vocab-drills.js); the four
-  // are chosen together by need, a few a day (js/study-session.js withOptionalSteps).
-  const reviews = learningState.getReviews();
-  const plan = buildStudySession({
-    lessons: getLessons(),
-    progress: getProgressMap(),
-    reviews,
-    minutes: settings.studyMinutes,
-    focus: settings.studyFocus,
-    examHistory: examHistoryStore.get(),
-    startWeeks: settings.startWeeks,
-    scheduler: settings.scheduler,
-    lessonsToday: activityLog.today().l.length,
-  });
-  const dictation = addDictationStep(plan, { lessons: getLessons(), progress: getProgressMap(), records: dictationStore.read() })
-    .steps.find((step) => step.kind === 'dictation') || null;
-  return withOptionalSteps(plan, { reviews, scheduler: settings.scheduler, dictation });
-}
-
 /** What the daily limits held back today, said calmly; '' when nothing was. */
 export function loadNoteText(load) {
   if (!load?.deferred) return '';
@@ -66,14 +34,14 @@ export function loadNoteText(load) {
   return `${load.deferred} mục đến hạn vượt giới hạn ôn mỗi ngày nên được để sang ngày mai. Đổi giới hạn trong Cài đặt.`;
 }
 
-const OPTIONAL_NAME = { vocab: 'Từ vựng', kanji: 'Hán tự', grammar: 'Ngữ pháp', dictation: 'Nghe chép' };
+const OPTIONAL_NAME = { vocab: 'Từ vựng', kanji: 'Hán tự', grammar: 'Ngữ pháp', dictation: 'Nghe chép', exam: 'Đề thật' };
 
 /** v56: the optional steps left for another day so the session keeps its length; '' when none. */
 export function heldNoteText(optional) {
   const held = (optional?.held || []).map((kind) => OPTIONAL_NAME[kind]).filter(Boolean);
   const lessons = optional?.room?.lessons?.length || 0;
   if (!held.length && !lessons) return '';
-  const due = (optional.held || []).some((kind) => kind !== 'dictation');
+  const due = (optional.held || []).some((kind) => !['dictation', 'exam'].includes(kind));
   const parts = [];
   if (held.length) parts.push(`Để phiên học không quá dài, hôm nay để dành bước ${held.join(', ')} cho ngày khác.${due ? ' Mục đến hạn của bước đó vẫn nằm trong lịch ôn, không mất đi.' : ''}`);
   // v57: room made for today's optional step in a short session.
@@ -86,22 +54,39 @@ export function stepEyebrow(category, step) {
   return [category && category !== step.title ? category : '', step.title, `khoảng ${step.minutes} phút`].filter(Boolean).join(' · ');
 }
 
-/** The drill steps of a session: their category and heading, and where the drill mounts. */
+/** The drill steps of a session: category and heading, where the drill mounts, its mount, and what the summary lists of a wrong answer. */
 const DRILL_STEPS = {
-  kanji: { category: 'Hán tự', heading: 'Từ Hán tự đến hạn', host: 'kanji-session' },
-  grammar: { category: 'Ngữ pháp', heading: 'Mẫu ngữ pháp đến hạn', host: 'grammar-session' },
-  vocab: { category: 'Từ vựng', heading: 'Từ vựng đến hạn', host: 'vocab-session' },
+  kanji: {
+    category: 'Hán tự', heading: 'Từ Hán tự đến hạn', host: 'kanji-session',
+    load: async () => (await import('./kanji-drills.js')).mountKanjiStep,
+    mistake: ({ word }) => ({ prompt: word.jp, correctAnswer: word.reading, lessonId: word.lessonId }),
+  },
+  grammar: {
+    category: 'Ngữ pháp', heading: 'Mẫu ngữ pháp đến hạn', host: 'grammar-session',
+    load: async () => (await import('./grammar-drills.js')).mountGrammarStep,
+    mistake: ({ pattern }) => ({ prompt: pattern.recall?.prompt || pattern.label, correctAnswer: pattern.meaningVi || pattern.meaningEn, lessonId: pattern.lessonId }),
+  },
+  vocab: {
+    category: 'Từ vựng', heading: 'Từ vựng đến hạn', host: 'vocab-session',
+    load: async () => (await import('./vocab-drills.js')).mountVocabStep,
+    mistake: ({ word }) => ({ prompt: word.jp, correctAnswer: mistakeAnswer(word), lessonId: word.lessonId }),
+  },
+  exam: {
+    category: 'Đề thật', heading: '', host: 'exam-drill',
+    load: async () => (await import('./exam-drill.js')).mountExamStep,
+    mistake: (item) => item,
+  },
 };
 
 /**
- * A drill step (Hán tự, Ngữ pháp, Từ vựng). v57: while it is under way its way out is a quiet
+ * A drill step (Hán tự, Ngữ pháp, Từ vựng, Đề thật). v57: while it is under way its way out is a quiet
  * "Bỏ qua bước này" (a phone walk saw a red "Xong, sang bước tiếp" under every question,
  * one tap from skipping the step); stepDone makes it the next step once every item is answered.
  */
 export function drillStepMarkup(step) {
   const drill = DRILL_STEPS[step.kind];
   return `<p class="eyebrow">${escapeHtml(stepEyebrow(drill.category, step))}</p>
-        <h1 class="section-heading" data-route-heading>${drill.heading}</h1><div class="${drill.host}" data-${drill.host}></div>
+        <h1 class="section-heading" data-route-heading>${escapeHtml(drill.heading || examStepLabel(step))}</h1><div class="${drill.host}" data-${drill.host}></div>
         <div class="review-result__actions"><button type="button" class="study-btn" data-session-skip>Bỏ qua bước này</button></div>`;
 }
 
@@ -127,17 +112,9 @@ function lessonName(lessonId) {
 }
 
 function stepSummary(step) {
-  if (step.kind === 'questions') return `${step.items.length} câu`;
-  if (step.kind === 'cards') return `${step.items.length} thẻ`;
-  if (step.kind === 'dictation') return 'Nghe hiểu · chép lại 3 câu';
-  if (step.kind === 'kanji') return `${step.keys?.length || 0} từ · đọc và chọn đúng chữ`;
-  if (step.kind === 'grammar') return `${step.keys?.length || 0} mẫu · điền chỗ trống, sắp xếp câu`;
-  if (step.kind === 'vocab') return `${step.keys?.length || 0} từ · nghe, gõ và điền vào câu`;
-  if (step.kind === 'lesson') {
-    const { title, category } = lessonName(step.lessonId);
-    return `${CATEGORY_NAME[category] || ''} · <span lang="ja">${renderFurigana(title)}</span>`;
-  }
-  return 'Kết quả và lịch ôn tiếp theo';
+  if (step.kind !== 'lesson') return escapeHtml(stepDetail(step));
+  const { title, category } = lessonName(step.lessonId);
+  return `${CATEGORY_NAME[category] || ''} · <span lang="ja">${renderFurigana(title)}</span>`;
 }
 
 const stepList = (steps, current = -1) => `
@@ -268,9 +245,7 @@ export function renderStudySession(root) {
   let disposed = false;
   let failedKey = '';
   let dictation = null;
-  let kanjiStep = null;
-  let grammarStep = null;
-  let vocabStep = null;
+  let drill = null;
 
   /** Loads the lesson a practice-form question lives in, then repaints if it is still on screen. */
   const loadForm = (item) => {
@@ -339,52 +314,19 @@ export function renderStudySession(root) {
     hydrateLessonAudio(root);
     dictation?.destroy();
     dictation = null;
-    kanjiStep?.destroy();
-    kanjiStep = null;
-    grammarStep?.destroy();
-    grammarStep = null;
-    vocabStep?.destroy();
-    vocabStep = null;
-    const vocabHost = root.querySelector('[data-vocab-session]');
-    if (vocabHost) {
-      void import('./vocab-drills.js').then((module) => {
-        if (disposed || !vocabHost.isConnected) return;
-        vocabStep = module.mountVocabStep(vocabHost, step, {
-          // Words answered earlier in this session (before a reload) are not asked again.
+    drill?.destroy();
+    drill = null;
+    const spec = DRILL_STEPS[step.kind];
+    const host = spec && root.querySelector(`[data-${spec.host}]`);
+    if (host) {
+      void spec.load().then((mount) => {
+        if (disposed || !host.isConnected) return;
+        drill = mount(host, step, {
+          // What was answered earlier in this session (before a reload) is not asked again.
           since: session.startedAt,
           onAnswer: (correct, item) => {
             const current = sessionStore.active();
-            if (current) sessionStore.update({ results: addResult(current.results, { kind: 'question', correct, prompt: item.word.jp, correctAnswer: mistakeAnswer(item.word), lessonId: item.word.lessonId }) });
-          },
-          onDone: () => stepDone(root),
-        });
-      });
-    }
-    const grammarHost = root.querySelector('[data-grammar-session]');
-    if (grammarHost) {
-      void import('./grammar-drills.js').then((module) => {
-        if (disposed || !grammarHost.isConnected) return;
-        grammarStep = module.mountGrammarStep(grammarHost, step, {
-          // Patterns answered earlier in this session (before a reload) are not asked again.
-          since: session.startedAt,
-          onAnswer: (correct, item) => {
-            const current = sessionStore.active();
-            if (current) sessionStore.update({ results: addResult(current.results, { kind: 'question', correct, prompt: item.pattern.recall?.prompt || item.pattern.label, correctAnswer: item.pattern.meaningVi || item.pattern.meaningEn, lessonId: item.pattern.lessonId }) });
-          },
-          onDone: () => stepDone(root),
-        });
-      });
-    }
-    const kanjiHost = root.querySelector('[data-kanji-session]');
-    if (kanjiHost) {
-      void import('./kanji-drills.js').then((module) => {
-        if (disposed || !kanjiHost.isConnected) return;
-        kanjiStep = module.mountKanjiStep(kanjiHost, step, {
-          // Words answered earlier in this session (before a reload) are not asked again.
-          since: session.startedAt,
-          onAnswer: (correct, item) => {
-            const current = sessionStore.active();
-            if (current) sessionStore.update({ results: addResult(current.results, { kind: 'question', correct, prompt: item.word.jp, correctAnswer: item.word.reading, lessonId: item.word.lessonId }) });
+            if (current) sessionStore.update({ results: addResult(current.results, { kind: 'question', correct, ...spec.mistake(item) }) });
           },
           onDone: () => stepDone(root),
         });
@@ -497,7 +439,7 @@ export function renderStudySession(root) {
       setTutorContext({
         category: 'Phiên học hôm nay',
         title: 'Lỗi sai trong phiên học',
-        content: session.results.mistakes.map((item) => `- ${plain(item.prompt)} → đáp án in trong sách: ${plain(item.correctAnswer)}`).join('\n'),
+        content: session.results.mistakes.map((item) => `- ${plain(item.prompt)} → đáp án đúng: ${plain(item.correctAnswer)}`).join('\n'),
         // v58: the server reads these as the learner's recent mistakes (js/tutor-context.js).
         mistakes: session.results.mistakes.slice(0, 5).map((item) => ({ key: item.reviewKey, prompt: item.prompt, correctAnswer: item.correctAnswer, categoryId: item.categoryId })),
         origin: 'session',
@@ -513,9 +455,7 @@ export function renderStudySession(root) {
     cleanup: () => {
       disposed = true;
       dictation?.destroy();
-      kanjiStep?.destroy();
-      grammarStep?.destroy();
-      vocabStep?.destroy();
+      drill?.destroy();
       if (root.onclick === onClick) root.onclick = null;
     },
   };

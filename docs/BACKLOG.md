@@ -289,6 +289,18 @@
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v84 — Phiên học: một kế hoạch, và vài câu đề thật
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V84_SPEC.md`. Chỉ đổi web; không đổi cơ sở dữ liệu hay Edge Function.
+- **Lỗi đã sửa (có từ v53):** nút "Bắt đầu phiên học" ở trang Hôm nay dựng một kế hoạch riêng, không có bốn bước Từ vựng, Hán tự, Ngữ pháp, Nghe chép. Giờ Hôm nay và `#/session` dùng chung `todaysPlan()` trong `js/session-plan.js`.
+- **Bước "Đề thật":** một 問題 của một đề cũ (3–12 câu, 3–7 phút), dạng chưa làm trước, rồi dạng yếu nhất ở hai bộ gần đây. Dùng chung mã, bản ghi và lịch ôn với Luyện theo dạng (`mountExamStep` trong `js/exam-drill.js`).
+- **Chia chỗ, đo bằng mô phỏng 60 ngày:** bước này không chiếm lượt của bốn bước kia; phiên 30 phút có 11–14 lần, lâu nhất 6 ngày; bốn bước kia chờ như cũ; bài mới chậm khoảng 3%. Phiên 15 phút không có, vì đẩy mất bài mới (27 thay vì 35 bài).
+- Gọn hơn: ba khối gắn bước gần giống nhau ở `js/session-page.js` thành một bảng; phần ghi chép của Nghe chép tách sang `js/dictation-records.js` để màn hình đầu không tải bộ so sánh câu.
+- `npm run check` 1.341 test, 1.279 đạt, 0 lỗi, 62 bỏ qua (test CSDL, chạy trong CI); version v84. `npm run test:e2e` 480/480 đạt. Core 2.365.334/2.450.000 (gzip 823.582/900.000), toàn shell 2.881.761/2.950.000.
+- Đã xem ảnh trang Hôm nay, danh sách bước, bước đang làm và lúc xong ở 360/390/768/1440 px, sáng và tối.
+- Chưa kiểm chứng: phiên học thật trên production sau khi đăng nhập.
+- Rollback: revert commit v84 rồi `node scripts/bump-version.mjs`. Bản ghi của người học không đổi dạng.
+
 ### v83 — Nhịp làm bài theo từng 問題
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V83_SPEC.md`. Web và Edge Function `exam-review` (đã deploy); không đổi cấu trúc cơ sở dữ liệu.

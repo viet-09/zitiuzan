@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { KANJI_STEP_MAX, KANJI_STEP_MIN, addKanjiStep, buildStudySession } from '../js/study-session.js';
+import { stepDetail } from '../js/session-plan.js';
 import { WRITING_MODES, writingSummary } from '../js/kanji-writing.js';
 
 const NOW = new Date(2026, 11, 14, 9, 0);
@@ -63,11 +64,11 @@ test('the step asks at most KANJI_STEP_MAX words', () => {
 });
 
 test('the session page shows and mounts the step', () => {
+  // v84: one table of drill steps, mounted in one place.
   const page = fs.readFileSync(new URL('../js/session-page.js', import.meta.url), 'utf8');
-  // v56: the optional steps are chosen together (js/study-session.js withOptionalSteps).
-  assert.match(page, /withOptionalSteps\(plan, \{ reviews, scheduler: settings\.scheduler, dictation \}\)/);
-  assert.match(page, /step\.kind === 'kanji'/);
-  assert.match(page, /mountKanjiStep\(kanjiHost, step/);
+  assert.match(page, /import\('\.\/kanji-drills\.js'\)\)\.mountKanjiStep/);
+  assert.match(page, /drill = mount\(host, step, \{/);
+  assert.match(stepDetail({ kind: 'kanji', keys: ['a', 'b'] }), /^2 từ/);
 });
 
 test('the writing pad offers three modes and sums up how a character went', () => {

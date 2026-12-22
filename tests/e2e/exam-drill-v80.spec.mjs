@@ -188,3 +188,72 @@ for (const width of [360, 390, 768, 1440]) {
     await fits();
   });
 }
+
+// --- v84: a set as a step of the daily session ---
+
+/** A learner with twelve finished lessons: real exam questions join the plan. */
+async function setUpLearner(page) {
+  await setUp(page, 'account');
+  const done = Array.from({ length: 12 }, (_, i) => ({ lesson_id: `${i < 6 ? 'k' : 'v'}1d${(i % 6) + 1}` }));
+  await page.route(`${SUPABASE}/rest/v1/learning_progress*`, (route) => route.fulfill({ json: route.request().method() === 'GET' ? done : [] }));
+}
+const stepNames = (page, list) => page.locator(`${list} li strong`).allTextContents();
+
+test('v84: the Today button starts the plan it shows, real exam questions included; a set counts in the session', async ({ page }) => {
+  await setUpLearner(page);
+  const state = await routeDrill(page);
+  await page.goto('/#/');
+  const preview = page.locator('#learning-hub .session-preview');
+  await expect(preview).toContainText('Đọc Hán tự · câu của đề N2 các năm');
+  const shown = await stepNames(page, '#learning-hub .session-preview');
+  await page.getByRole('button', { name: 'Bắt đầu phiên học' }).click();
+  await expect(page.locator('.review-session__head')).toContainText('Đề thật');
+  const listed = await stepNames(page, '.session-steps');
+  expect(listed.length).toBe(shown.length + 1); // and the summary
+  await expect(page.locator('[data-route-heading]')).toHaveText('Đọc Hán tự');
+  await expect(page.locator('.study-session .eyebrow').first()).toHaveText('Đề thật · khoảng 3 phút');
+  await expect(page.locator('.quiz-question').first()).toBeFocused();
+
+  await option(page, 1, 0).click();
+  await option(page, 2, 2).click();
+  await expect(page.getByRole('button', { name: 'Bỏ qua bước này' })).toBeVisible();
+  await option(page, 3, 0).click();
+  await expect(page.locator('[data-drill-end]')).toContainText('Hết bộ · đúng 2/3 câu');
+  await expect(page.getByRole('button', { name: 'Bộ tiếp theo' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Xong, sang bước tiếp' })).toBeFocused();
+  const { results } = await stored(page, 'n2_study_session_v1');
+  expect([results.answered, results.correct]).toEqual([3, 2]);
+  expect(results.mistakes).toEqual([{ prompt: '2012-12 新しい《規則》を覚える。', correctAnswer: 'きそく', lessonId: 'exam:N2-2012-12' }]);
+
+  // After a reload the finished set is not asked again, and nothing is counted twice.
+  await page.reload();
+  await expect(page.locator('.study-session')).toContainText('Bạn đã làm xong bước này: đúng 2/3 câu.');
+  await page.getByRole('button', { name: 'Xong, sang bước tiếp' }).click();
+  await expect(page.locator('.review-session__head')).toContainText('Bước 2/');
+  expect(state.checks).toHaveLength(3);
+  expect((await stored(page, 'n2_study_session_v1')).results.answered).toBe(3);
+});
+
+test('v84: the step when the questions will not load, when it is skipped, and offline', async ({ page, context }) => {
+  await setUpLearner(page);
+  await routeDrill(page);
+  let refuse = true;
+  await page.route(`${SUPABASE}/functions/v1/exam-fetch`, (route) => (refuse ? route.fulfill({ status: 500, json: {} }) : route.fallback()));
+  await page.goto('/#/session');
+  await page.getByRole('button', { name: 'Bắt đầu phiên học' }).click();
+  await expect(page.locator('.study-session')).toContainText('Chưa tải được câu hỏi. Kiểm tra mạng rồi thử lại.');
+  refuse = false;
+  await page.getByRole('button', { name: 'Thử lại' }).click();
+  await expect(page.locator('.quiz-question')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Bỏ qua bước này' }).click();
+  await expect(page.locator('.review-session__head')).toContainText('Bước 2/');
+  expect(await stored(page, 'n2_exam_drill_v1')).toBeNull();
+
+  // The questions come from the server, so a plan made without a connection has no such step.
+  await page.evaluate(() => { localStorage.removeItem('n2_study_session_v1'); location.hash = '#/'; });
+  await expect(page.locator('#learning-hub .session-preview')).toContainText('Đề thật');
+  await context.setOffline(true);
+  await page.evaluate(() => { location.hash = '#/session'; });
+  await expect(page.locator('.session-steps')).toBeVisible();
+  await expect(page.locator('.session-steps')).not.toContainText('Đề thật');
+});

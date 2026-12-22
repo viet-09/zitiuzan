@@ -100,7 +100,7 @@ export function buildStudySession({ lessons, progress = {}, reviews: allReviews 
 /** v54: the session's "Hán tự" step asks at least this many due words, at most KANJI_STEP_MAX. */
 export const KANJI_STEP_MIN = 3;
 export const KANJI_STEP_MAX = 8;
-/** Every optional step (Hán tự, Ngữ pháp, Từ vựng, Nghe chép) takes about 3 minutes. */
+/** Every due step (Hán tự, Ngữ pháp, Từ vựng) takes about 3 minutes. */
 const OPTIONAL_STEP_MINUTES = 3;
 
 /**
@@ -172,8 +172,10 @@ export function addVocabStep(plan, { reviews = [], now = new Date(), scheduler =
 
 // --- v56: the optional steps, together ---
 
-/** The 3-minute steps a session may add to its plan, in the order they rotate. */
-export const OPTIONAL_STEP_KINDS = Object.freeze(['vocab', 'kanji', 'grammar', 'dictation']);
+/** The short steps a session may add to its plan, in the order they take turns. */
+const TURN_KINDS = ['vocab', 'kanji', 'grammar', 'dictation'];
+/** v84: real exam questions take nobody's turn: they come by need, a set every few days. */
+export const OPTIONAL_STEP_KINDS = Object.freeze([...TURN_KINDS, 'exam']);
 /** How strongly the "Nghe chép" step asks for a place: it has no due cards behind it. */
 export const DICTATION_NEED = 0.45;
 const STEP_MAX = { vocab: VOCAB_STEP_MAX, kanji: KANJI_STEP_MAX, grammar: GRAMMAR_STEP_MAX };
@@ -192,35 +194,37 @@ function dayNumber(day) {
 
 /**
  * How much each optional step is needed today: a due step by its share of a full step (each
- * of its `mistakes` counts half again), the dictation at DICTATION_NEED; plus a small turn of the day
+ * of its `mistakes` counts half again), the dictation at DICTATION_NEED, the exam questions at the
+ * need they come with; plus a small turn of the day
  * (at most 0.3) so that steps needed alike take turns from one day to the next.
  */
 export function stepScore(step, day = '', mistakes = 0) {
-  const kindIndex = OPTIONAL_STEP_KINDS.indexOf(step.kind);
-  const need = step.kind === 'dictation' ? DICTATION_NEED
+  const kindIndex = TURN_KINDS.indexOf(step.kind);
+  const need = step.kind === 'dictation' ? DICTATION_NEED : step.kind === 'exam' ? step.need
     : ((step.keys?.length || 0) + 0.5 * mistakes) / (STEP_MAX[step.kind] || 8);
-  const turn = kindIndex < 0 ? 0 : ((kindIndex + dayNumber(day)) % OPTIONAL_STEP_KINDS.length) / (OPTIONAL_STEP_KINDS.length - 1);
+  const turn = kindIndex < 0 ? 0 : ((kindIndex + dayNumber(day)) % TURN_KINDS.length) / (TURN_KINDS.length - 1);
   return Math.round((need + 0.3 * turn) * 1000) / 1000;
 }
 
 /**
- * v56: the day's optional 3-minute steps (Từ vựng, Hán tự, Ngữ pháp, Nghe chép) chosen
+ * v56: the day's optional steps (Từ vựng, Hán tự, Ngữ pháp, Nghe chép, v84 Đề thật) chosen
  * together, so a session never grows by twelve minutes because everything is due at once:
  *   · each step that applies is a candidate (the due steps as addVocabStep/addKanjiStep/
- *     addGrammarStep build them; `dictation` is the step js/dictation.js addDictationStep
- *     made, or null);
+ *     addGrammarStep build them; `dictation` is the step js/dictation-records.js
+ *     addDictationStep made and `exam` the one js/session-plan.js examStep made, or null);
  *   · the highest stepScore go first, at most optionalStepCap(plan.minutes), each only while
  *     the session keeps its length with MIN_LESSON_MINUTES for every lesson (a due step's
  *     cards leave the recall step, which gives some of its time back);
  *   · v57: a turn of the day takes the first place (see below), so no step waits for ever;
  *   · v57: the first step is made room for when it does not fit: known questions and recall
  *     cards wait for tomorrow (mistakes never do), then the last new lessons; a step that
- *     still does not fit waits;
+ *     still does not fit waits; v84: room is made for the exam questions too, or their longer
+ *     step would never fit second (a 60-day simulation at 30 minutes: 2 days in 54);
  *   · a due step that is left out leaves its cards in the recall step, so nothing due is lost;
  *   · lesson minutes are worked out again for the time that is left.
  * The plan carries `optional: { cap, chosen: [kind], held: [kind], room: { questions, cards, lessons } }`.
  */
-export function withOptionalSteps(plan, { reviews = [], now = new Date(), scheduler = null, dictation = null } = {}) {
+export function withOptionalSteps(plan, { reviews = [], now = new Date(), scheduler = null, dictation = null, exam = null } = {}) {
   if (!plan || !Array.isArray(plan.steps)) return plan;
   const base = { ...plan, steps: plan.steps.filter((step) => !OPTIONAL_STEP_KINDS.includes(step.kind)) };
   const options = { reviews, now, scheduler };
@@ -228,6 +232,7 @@ export function withOptionalSteps(plan, { reviews = [], now = new Date(), schedu
     addVocabStep(base, options), addKanjiStep(base, options), addGrammarStep(base, options),
   ].map((probe, i) => probe.steps.find((step) => step.kind === ['vocab', 'kanji', 'grammar'][i])).filter(Boolean);
   if (dictation?.kind === 'dictation') candidates.push(dictation);
+  if (exam?.kind === 'exam') candidates.push(exam);
   const wrong = new Set((Array.isArray(reviews) ? reviews : []).filter((review) => review?.lastResult && review.lastResult !== 'correct').map((review) => review.key));
   const ranked = candidates.map((step) => ({ step, score: stepScore(step, plan.day, (step.keys || []).filter((key) => wrong.has(key)).length) }))
     .sort((a, b) => b.score - a.score || OPTIONAL_STEP_KINDS.indexOf(a.step.kind) - OPTIONAL_STEP_KINDS.indexOf(b.step.kind));
@@ -245,7 +250,7 @@ export function withOptionalSteps(plan, { reviews = [], now = new Date(), schedu
   // next one), so a day with fewer candidates does not shift whose turn it is.
   const turn = cap >= 2 ? day : day % 2 ? Math.floor(day / 2) : -1;
   const offeredKinds = new Set(candidates.map((step) => step.kind));
-  const turnKind = turn < 0 ? '' : OPTIONAL_STEP_KINDS.map((_, i) => OPTIONAL_STEP_KINDS[(turn + i) % OPTIONAL_STEP_KINDS.length]).find((kind) => offeredKinds.has(kind)) || '';
+  const turnKind = turn < 0 ? '' : TURN_KINDS.map((_, i) => TURN_KINDS[(turn + i) % TURN_KINDS.length]).find((kind) => offeredKinds.has(kind)) || '';
   const byNeed = ranked.map((entry) => entry.step);
   const turnStep = byNeed.find((step) => step.kind === turnKind);
   const queue = turnStep ? [turnStep, ...byNeed.filter((step) => step !== turnStep)] : byNeed;
@@ -253,7 +258,7 @@ export function withOptionalSteps(plan, { reviews = [], now = new Date(), schedu
     if (chosen.length >= cap) break;
     let trial = placeOptionalStep(next, step);
     const made = { questions: 0, cards: 0, lessons: [] };
-    if (!chosen.length && overBudget(trial, budget) > 0) trial = makeRoom(trial, budget, made);
+    if ((!chosen.length || step.kind === 'exam') && overBudget(trial, budget) > 0) trial = makeRoom(trial, budget, made);
     if (overBudget(trial, budget) > 0) continue;
     next = trial;
     chosen.push(step);

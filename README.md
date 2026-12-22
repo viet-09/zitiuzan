@@ -9,7 +9,7 @@ Kỹ thuật: HTML/CSS/JavaScript ES modules thuần, **không có bước build
 **Học theo sách**
 - 233 bài theo đúng cấu trúc 5 cuốn (Hán tự 56, Từ vựng 56, Ngữ pháp 56, Đọc hiểu 42, Nghe hiểu 23). Mỗi bài có furigana, nghĩa tiếng Việt, bài tập 練習 với đáp án đối chiếu từ sách đáp án, ảnh trang sách gốc (WebP) và nút 🔊 đọc bằng giọng tiếng Nhật có sẵn trên máy.
 - Trang **Hôm nay**: một nút chính "Bắt đầu phiên học", thẻ "Học tiếp" mở đúng chỗ đang học dở, kế hoạch đếm ngược tới ngày thi JLPT, mục tiêu hằng ngày, thẻ mức sẵn sàng thi và tóm tắt tuần trước.
-- **Phiên học hằng ngày** theo thời lượng chọn (15/30/60/90 phút): bài mới, mục đến hạn ôn và các bước ngắn (Từ vựng, Hán tự, Ngữ pháp, Nghe chép) chọn theo nhu cầu; không bao giờ dài hơn thời lượng đã chọn.
+- **Phiên học hằng ngày** theo thời lượng chọn (15/30/60/90 phút): bài mới, mục đến hạn ôn và các bước ngắn (Từ vựng, Hán tự, Ngữ pháp, Nghe chép, và từ 30 phút trở lên thì vài ngày một lần có vài câu **Đề thật**) chọn theo nhu cầu; không bao giờ dài hơn thời lượng đã chọn. Trang Hôm nay và `#/session` dùng chung một kế hoạch.
 - **Ôn tập FSRS-5**: lịch ôn theo độ nhớ của từng mục, tỉ lệ nhớ mục tiêu 80–95%, giới hạn mục ôn / bài mới mỗi ngày, tồn đọng được chia đều.
 - **Sổ lỗi sai**: gom mọi câu sai (bài học, phiên học, thẻ nhớ, thi thử), "Luyện đến khi thuộc", đánh dấu câu khó. Câu sai hiện giải thích sẵn/bằng chứng nếu dữ liệu có; chưa có thì báo rõ và mời hỏi gia sư, AI không tự chạy.
 - **Tra cứu nhanh** (Ctrl/⌘+K): Hán tự, từ vựng, mẫu ngữ pháp; gõ kanji, kana, romaji, âm Hán Việt hoặc nghĩa tiếng Việt.

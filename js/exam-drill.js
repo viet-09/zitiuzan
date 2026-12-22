@@ -1,12 +1,13 @@
 // js/exam-drill.js — "Luyện theo dạng" (v80): one 問題 of one past sitting at a time, marked answer by answer.
 //
 // #/exam/drill lists the 14 question types of 言語知識・読解; #/exam/drill/<type> opens the next set of one.
+// v84: a set is also a step of the daily session (mountExamStep; js/session-plan.js examStep picks its type).
 // The oldest sitting not done yet comes first, so the newer ones stay unseen for a mock exam. The key never
 // leaves the server: exam-check marks one answered question at a time (300 a learner a day).
 
 import { LANGUAGE_MONDAI, mondaiType } from './exam-score.js';
 import { PACE_SECONDS, invokeExamFn, optionButtons, partBodyHtml, secondsText, verdictHtml } from './exam-question.js';
-import { buildExamReviewItems, examReviewKey } from './exam-review-items.js';
+import { buildExamReviewItems, examLessonId, examReviewKey } from './exam-review-items.js';
 import { EXAM_DRILL_STORAGE_KEY, readExamDrills } from './study-state-sync.js';
 import { STORAGE_CLEARED_EVENT, announceStudyStateChange } from './account-storage.js';
 import { focusFromExamRow, installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
@@ -53,6 +54,8 @@ export function findMondai(content, type) {
 // The open set stays in memory, so leaving the page and coming back loses nothing.
 let set = null;
 let page = null;
+/** While the set is a step of the daily session: { onAnswer, onDone }. */
+let step = null;
 let sittings = null;
 const contents = new Map();
 globalThis.addEventListener?.(STORAGE_CLEARED_EVENT, () => { set = null; });
@@ -122,10 +125,10 @@ function endMarkup() {
   const right = graded.filter((answer) => answer.check.is_correct).length;
   return `<h2 class="subheading">Hết bộ · đúng ${right}/${graded.length} câu</h2>
     <p>Bạn làm trong ${secondsText(Math.max(1, Math.round(set.ms / 1000)))}. Nhịp nên giữ khi thi: khoảng ${secondsText(set.part.questions.length * PACE_SECONDS[set.type])}.</p>
-    <div class="exam-resume-actions">
+    ${step ? '' : `<div class="exam-resume-actions">
       <button type="button" class="complete-modal-btn" data-drill-next>Bộ tiếp theo</button>
       <a class="study-btn" href="${type.href}">Luyện trong sách</a>
-    </div>`;
+    </div>`}`;
 }
 
 function saveSet() {
@@ -157,6 +160,7 @@ function record(question, answer) {
 
 async function choose(question, selected) {
   const current = set;
+  const asStep = step;
   const key = keyOf(question);
   if (current.answers.get(key)?.busy || current.answers.get(key)?.check) return;
   current.answers.set(key, { selected, busy: true });
@@ -173,13 +177,17 @@ async function choose(question, selected) {
   }
   if (set !== current) return; // signed out, or another type was opened meanwhile
   current.answers.set(key, answer);
-  if (answer.check?.gradable) record(question, answer);
+  if (answer.check?.gradable) {
+    record(question, answer);
+    asStep?.onAnswer(answer.check.is_correct, { prompt: question.prompt, correctAnswer: question.options[answer.check.correct_index], lessonId: examLessonId(LEVEL, current.sitting) });
+  }
   paintCard(question);
   if (!answer.check || !isDone()) return;
   pause();
   saveSet();
   const end = page?.querySelector('[data-drill-end]');
   if (end) end.innerHTML = endMarkup();
+  if (asStep === step) step?.onDone();
 }
 
 function paintSet(type) {
@@ -189,9 +197,11 @@ function paintSet(type) {
     ${set.part.instructionJa ? `<p class="exam-part-instruction" lang="ja">${renderFurigana(set.part.instructionJa)}</p>` : ''}
     ${partBodyHtml(set.part, type.key, questionCard)}
     <section class="exam-drill__end" data-drill-end role="status"></section>`;
+  if (step) page.querySelector('.quiz-question').focus({ preventScroll: true });
   resume();
 }
 
+/** The page of one question type. */
 function renderSet(root, type) {
   root.innerHTML = `
     <section class="exam-page exam-drill">
@@ -203,9 +213,14 @@ function renderSet(root, type) {
       </header>
       <div data-drill-body></div>
     </section>`;
-  page = root.querySelector('.exam-drill');
-  const mounted = page;
-  page.addEventListener('click', (event) => {
+  return openSet(root.querySelector('.exam-drill'), type);
+}
+
+/** Runs a set of `type` in `host` (its [data-drill-about] and [data-drill-body]): the one left open, else the next. Returns the cleanup. */
+function openSet(host, type, asStep = null) {
+  page = host;
+  step = asStep;
+  host.addEventListener('click', (event) => {
     if (event.target.closest('[data-drill-next]')) { set = null; navigate(location.hash); return; }
     const button = event.target.closest('[data-action="quiz-option"]');
     const question = button && set?.part.questions.find((item) => keyOf(item) === button.dataset.key);
@@ -217,12 +232,12 @@ function renderSet(root, type) {
   else {
     set = null;
     loadSet(type.key).then((loaded) => {
-      if (page !== mounted) return;
+      if (page !== host) return;
       set = loaded;
       if (set) paintSet(type);
       else page.querySelector('[data-drill-about]').textContent = 'Chưa có đề nào cho dạng này.';
     }, () => {
-      if (page !== mounted) return;
+      if (page !== host) return;
       page.querySelector('[data-drill-about]').textContent = 'Chưa tải được câu hỏi. Kiểm tra mạng rồi thử lại.';
       page.querySelector('[data-drill-body]').innerHTML = '<button type="button" class="study-btn" data-drill-next>Thử lại</button>';
     });
@@ -231,7 +246,20 @@ function renderSet(root, type) {
     pause();
     document.removeEventListener('visibilitychange', onVisibility);
     page = null;
+    step = null;
   };
+}
+
+/** The "Đề thật" step of the daily session: one set, with no way on from it. `since` is when the session began. */
+export function mountExamStep(host, { type: key }, { onAnswer, onDone, since }) {
+  const done = Object.entries(readExamDrills()).find(([id, item]) => id.startsWith(`${key}|`) && item.t >= Date.parse(since));
+  if (done) {
+    host.innerHTML = `<p role="status">Bạn đã làm xong bước này: đúng ${done[1].v.join('/')} câu. Sang bước tiếp nhé.</p>`;
+    onDone();
+    return { destroy() {} };
+  }
+  host.innerHTML = '<p class="exam-picker-sub" data-drill-about role="status">Đang tải câu hỏi…</p><div data-drill-body></div>';
+  return { destroy: openSet(host, LANGUAGE_MONDAI.find((entry) => entry.key === key), { onAnswer, onDone }) };
 }
 
 function renderHub(root) {

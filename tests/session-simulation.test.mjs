@@ -42,6 +42,8 @@ test('60 days: no optional step waits for ever', (t) => {
     t.diagnostic(`${minutes} min seed ${seed}: ${Object.entries(waits).map(([kind, w]) => `${kind} ${w.chosen}/${w.offered} (longest wait ${w.longest})`).join(', ')}`);
     for (const [kind, { offered, chosen, longest }] of Object.entries(waits)) {
       if (offered < 10) continue;
+      // v84: real exam questions come by need, about twice a week and at least once.
+      if (kind === 'exam') { assert.ok(chosen >= offered / 7 && longest <= 7, `${minutes} min: exam ${chosen} of ${offered} days, waited ${longest}`); continue; }
       assert.ok(chosen >= offered / (minutes <= 15 ? 8 : 5), `${minutes} min: ${kind} ${chosen} of ${offered} days`);
       assert.ok(longest <= (minutes <= 15 ? 9 : 5), `${minutes} min: ${kind} waited ${longest} days`);
     }

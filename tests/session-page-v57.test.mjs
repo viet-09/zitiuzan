@@ -11,7 +11,7 @@ test('a drill step names itself once (not "Từ vựng · Từ vựng"), the dic
 });
 
 test('while a drill step is under way its way out is quiet ("Bỏ qua bước này"); it becomes the next step once done', () => {
-  for (const kind of ['vocab', 'kanji', 'grammar']) {
+  for (const kind of ['vocab', 'kanji', 'grammar', 'exam']) {
     const html = drillStepMarkup({ kind, title: 'x', minutes: 3 });
     assert.match(html, /<button type="button" class="study-btn" data-session-skip>Bỏ qua bước này<\/button>/u, kind);
     assert.doesNotMatch(html, /complete-modal-btn/u, kind);

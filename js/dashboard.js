@@ -12,7 +12,7 @@ import {
 } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { navigate, rememberOpenDetails } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=83';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=84';
 import { toggleLessonCompletion } from './completion.js';
 import {
   buildDailyPlan,
@@ -31,13 +31,13 @@ import {
 import { learningState } from './learning-state.js';
 import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
-import { ensureAllBookContent } from './book-content.js?v=83';
-import { buildStudySession, sessionStore } from './study-session.js';
+import { ensureAllBookContent } from './book-content.js?v=84';
+import { sessionStore } from './study-session.js';
+import { hasNoEvidence, stepDetail, todaysPlan } from './session-plan.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
 import { renderOnboarding } from './onboarding.js';
 import { getResume, installResumeTracking, openResume, relativeTimeVi, resumePlaceLabel, resumeTarget } from './resume.js';
 import { requireAccount } from './auth-gate.js';
-import { activityLog } from './activity-log.js';
 import { currentStreakView } from './streak-view.js';
 import { streakStatMarkup } from './streak.js';
 import { isPreview } from './preview-mode.js';
@@ -50,11 +50,6 @@ import { clinicStore, visibleClinicCandidates } from './leech-clinic.js';
 installResumeTracking();
 // v59: achievements are checked after study, in a module loaded only then.
 installAchievementWatch();
-
-/** Nothing recorded yet: no exam, no answer with evidence, no finished lesson. */
-function hasNoEvidence() {
-  return !examHistoryStore.get().length && summarizeMastery(learningState.getReviews()).assessed === 0 && !Object.values(getProgressMap()).some(Boolean);
-}
 
 const dashboardState = {
   activeCategory: 'all',
@@ -273,7 +268,7 @@ function renderLearningHub(data) {
   const focus = settings.studyFocus || '';
   const plan = buildDailyPlan({ lessons: data, progress, reviews, examHistory, maxItems: 3, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
   const activeSession = sessionStore.active();
-  const session = activeSession || todaysSession(data);
+  const session = activeSession || todaysPlan();
   const sessionSteps = session.steps.filter((step) => step.kind !== 'summary');
   const weaknessProfile = buildWeaknessProfile(reviews, { limit: 3 });
   const miniTest = buildMiniTest(reviews, { limit: 5, includeRetention: true });
@@ -307,8 +302,7 @@ function renderLearningHub(data) {
   });
   const stepLabel = (step) => (step.kind === 'lesson'
     ? `<strong>${escapeHtml(CATEGORY_SHORT[findLesson(step.lessonId)?.category?.id] || step.title)}</strong><span lang="ja">${renderFurigana(findLesson(step.lessonId)?.lesson?.title || '')}</span>`
-    // The drill steps (Từ vựng, Hán tự, Ngữ pháp, Nghe chép) have no items of their own.
-    : `<strong>${escapeHtml(step.title)}</strong>${step.items ? `<span>${step.items.length} ${step.kind === 'cards' ? 'thẻ' : 'câu'}</span>` : ''}`);
+    : `<strong>${escapeHtml(step.title)}</strong><span>${escapeHtml(stepDetail(step))}</span>`);
 
   const measured = readiness.measuredCategories > 0;
   const unmeasured = Object.keys(readiness.byCategory)
@@ -411,23 +405,13 @@ function renderLearningHub(data) {
   bindLearningHub(data, hub);
 }
 
-/** Today's session plan, as the hub shows it and #/session would build it. */
-function todaysSession(data) {
-  const settings = getSettings();
-  return buildStudySession({
-    lessons: data, progress: getProgressMap(), reviews: learningState.getReviews(), examHistory: examHistoryStore.get(),
-    minutes: settings.studyMinutes, focus: settings.studyFocus || '', startWeeks: settings.startWeeks,
-    scheduler: settings.scheduler, lessonsToday: activityLog.today().l.length,
-  });
-}
-
 function bindLearningHub(data, hub) {
   hub.onclick = (event) => {
     // The hub already shows the plan: "Bắt đầu phiên học" starts it, straight into step 1
     // (the #/session overview repeated the same list and asked again, below the fold on a phone).
     // In preview the session page asks for an account instead.
     if (event.target.closest('[data-session-begin]') && !isPreview() && !sessionStore.active()) {
-      sessionStore.start(todaysSession(data));
+      sessionStore.start(todaysPlan());
       navigate('#/session');
       return;
     }

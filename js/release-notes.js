@@ -6,6 +6,10 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 84, date: '2026-12-23', notes: [
+    'Phiên học 30 phút trở lên thỉnh thoảng có vài câu đề thật, chấm ngay từng câu, chọn dạng bạn chưa làm hoặc còn yếu.',
+    'Phiên học bắt đầu từ trang Hôm nay giờ có đủ các bước Từ vựng, Hán tự, Ngữ pháp và Nghe chép.',
+  ] },
   { v: 83, date: '2026-12-23', notes: [
     'Kết quả thi thử cho biết ở mỗi dạng câu hỏi bạn mất bao lâu một câu, so với nhịp nên giữ, và dạng nào chậm nhất. Chỉ đo ở chế độ Thi thật.',
     'Sửa lỗi trang Hôm nay không mở được khi đang học dở một phiên có bước Từ vựng, Hán tự, Ngữ pháp hoặc Nghe chép.',

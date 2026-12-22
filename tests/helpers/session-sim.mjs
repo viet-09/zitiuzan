@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { buildStudySession, withOptionalSteps } from '../../js/study-session.js';
 import { recordReviewResult } from '../../js/learning-engine.js';
 import { addDictationStep } from '../../js/dictation.js';
+import { examStep } from '../../js/session-plan.js';
 
 export const lessons = JSON.parse(fs.readFileSync(new URL('../../data/lessons.json', import.meta.url), 'utf8'));
 
@@ -41,13 +42,14 @@ export function simulate({ minutes = 30, days = 60, seed = 1, accuracy = 0.75, o
   const random = seededRandom(seed * 7919 + minutes);
   const reviews = new Map();
   const progress = {};
+  const drills = {};
   const log = [];
   for (let d = 0; d < days; d += 1) {
     const now = new Date(2027, 0, 4 + d, 9, 0);
     const list = [...reviews.values()];
     const plan = buildStudySession({ lessons, progress, reviews: list, minutes, now });
     const dictation = addDictationStep(plan, { lessons, progress }).steps.find((step) => step.kind === 'dictation') || null;
-    const session = withOptionalSteps(plan, { reviews: list, now, dictation });
+    const session = withOptionalSteps(plan, { reviews: list, now, dictation, exam: examStep({ drills, progress, minutes, now }) });
     onDay?.({ d, now, reviews: list, plan, session });
     const asked = new Set();
     const wrong = [];
@@ -66,6 +68,8 @@ export function simulate({ minutes = 30, days = 60, seed = 1, accuracy = 0.75, o
       else if (['vocab', 'kanji', 'grammar'].includes(step.kind)) for (const key of step.keys) answer(key, { grade: 'good' });
       else if (step.kind === 'lesson' && step.phase === 'context') {
         for (const row of [...reviews.values()].filter((entry) => entry.lessonId === step.lessonId && entry.source === 'lesson-book' && Date.parse(entry.dueAt) <= now.getTime() + 86_400_000)) answer(row.key);
+      } else if (step.kind === 'exam') {
+        drills[`${step.type}|day-${d}`] = { t: later.getTime(), v: [Math.round(random() * 5), 5] };
       } else if (step.kind === 'lesson' && step.phase === 'new' && !progress[step.lessonId]) {
         progress[step.lessonId] = true;
         for (const row of lessonRecords(step.lessonId, random, later)) reviews.set(row.key, row);
@@ -101,7 +105,7 @@ export function mistakesComeBack(days, { horizon = 14 } = {}) {
 /** For each optional step: the longest run of days it could have come and did not. */
 export function longestWait(days) {
   const waits = {};
-  for (const kind of ['vocab', 'kanji', 'grammar', 'dictation']) {
+  for (const kind of ['vocab', 'kanji', 'grammar', 'dictation', 'exam']) {
     let run = 0;
     let longest = 0;
     let offered = 0;

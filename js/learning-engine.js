@@ -560,7 +560,7 @@ export function buildTodayGuidance({ dueCount = 0, repeatedMistakes = 0, weakest
     weakestCategory: weakestCategory || '',
     tomorrow,
     week,
-    reason: parts.length ? `Ưu tiên ôn vì có ${parts.join(', ')}.` : 'Không có mục ôn đang chờ, nên bước tiếp theo là bài mới trong lộ trình.',
+    reason: parts.length ? `Ưu tiên ôn vì có ${parts.join(', ')}.` : 'Không có mục ôn đang chờ, nên hôm nay học bài mới trong lộ trình.',
     forecastText: `Hôm nay ${counts[0] || due} mục · Ngày mai ${tomorrow} mục · 7 ngày tới ${week} mục.`,
     advice: tomorrow >= 25
       ? 'Ngày mai khá nhiều mục ôn; hãy ôn phần đến hạn trước khi thêm bài mới.'
