@@ -14,6 +14,9 @@ import { currentStreakView } from './streak-view.js';
 import { restDayBadge } from './streak.js';
 import { activitySyncAvailable, getStudySyncStatus } from './study-state-sync.js';
 import { examHistoryStore } from './exam-history.js';
+import { typeProgress, typeResults } from './type-progress.js';
+import { readExamDrills } from './study-state-adapters.js';
+import { LANGUAGE_MONDAI } from './exam-score.js';
 import { renderExamProgress } from './exam-chart.js';
 import { renderLikelihood } from './exam-results.js';
 import { progressInputs, readinessFrom, renderReadinessSection, renderWeeklySection, shareReport, weeklyFrom } from './progress-views.js';
@@ -235,6 +238,19 @@ function renderForecast(forecast, { plan, recall, scheduler }) {
 
 // --- mock exams (v57) ---
 
+/** v88: the strongest and the weakest question type over the latest answers, with the way to all of them. */
+function renderTypeLine(history) {
+  const results = typeResults({ drills: readExamDrills(), history });
+  if (!results.length) return '';
+  const known = LANGUAGE_MONDAI.map((type) => ({ ...type, ...typeProgress(results, type.key).recent }))
+    .filter(({ total }) => total >= 5).sort((a, b) => b.right / b.total - a.right / a.total);
+  const [best, worst] = [known[0], known.at(-1)];
+  const name = ({ label, right, total }) => `<strong>${escapeHtml(label)}</strong> (đúng ${right}/${total})`;
+  return `${known.length > 1 && best.right / best.total > worst.right / worst.total
+    ? `<p class="stats-section__summary">Theo dạng câu, gần đây bạn chắc nhất ở ${name(best)}, yếu nhất ở ${name(worst)}.</p>` : ''}
+      <p><a class="learn-link" href="#/exam/drill">Xem tiến bộ từng dạng câu</a></p>`;
+}
+
 /** The mock exam's estimated scores over attempts and the pass estimate, from the cached history. */
 function renderExamSection(reviews, now) {
   const history = examHistoryStore.get();
@@ -247,6 +263,7 @@ function renderExamSection(reviews, now) {
         ${renderExamProgress(history, { headingId: 'stats-exam-progress', headingLevel: 3, title: 'Các lần thi gần đây' })}
         ${history.length ? renderLikelihood(history, { reviews, now, headingLevel: 3 }) : ''}
       </div>
+      ${renderTypeLine(history)}
       <a class="study-btn stats-exam__cta" href="#/exam">${history.length ? 'Làm thêm một đề' : 'Làm đề thi thử'}</a>
     </section>`;
 }

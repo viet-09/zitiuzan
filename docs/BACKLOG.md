@@ -289,6 +289,17 @@
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v88 — Tiến bộ theo từng dạng câu
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V88_SPEC.md`. Chỉ đổi web: không đổi schema, không deploy function.
+- **Một nguồn kết quả cho mỗi dạng** (`js/type-progress.js`): các bộ ở Luyện theo dạng và các lần thi thử gộp lại theo thời gian. Mỗi dạng hiện kết quả của khoảng 10 câu mới nhất và khoảng 10 câu ngay trước đó, thay cho tỉ lệ tính từ trước tới nay.
+- **Trang Luyện theo dạng:** nút dẫn tới dạng nên luyện tiếp và lý do; mỗi thẻ có vạch 0–100% với hai chấm; thêm nhóm 聴解 khi có kết quả thi thử. Trang tự cập nhật tại chỗ khi dữ liệu tài khoản về sau lúc vẽ. Hết một bộ thì nói dạng đó đang ở đâu so với trước. Thống kê nêu dạng chắc nhất và yếu nhất.
+- **Phiên học:** bước "Đề thật" chọn dạng theo cùng nguồn, nên một lần thi thử cũng được tính.
+- Bộ nhớ tạm lịch sử thi thử thêm `types` (số đúng và số đã trả lời của mỗi dạng, không có đề hay đáp án); mục bị sửa tay thì bỏ phần đó.
+- `npm run check` 1.380 test, 1.310 đạt, 0 lỗi, 70 bỏ qua (test CSDL, chạy trong CI); validate 0 cảnh báo, version v88. E2E toàn bộ: 494/494 đạt. Core 2.404.469/2.450.000 (gzip 839.076/900.000), toàn shell 2.917.045/2.950.000.
+- Đã xem ảnh trang chọn dạng (có và chưa có kết quả) và phần Thi thử của Thống kê ở 360/390/768/1440 px, sáng và tối.
+- Chưa kiểm chứng: thiết bị thật; lịch sử thi của tài khoản thật trên production. Sáu đề có đáp án sai chưa sửa trên production làm lệch vài câu ở dạng tương ứng.
+- Rollback: revert commit v88 rồi `node scripts/bump-version.mjs`. Bản cũ bỏ qua trường `types`.
 ### v87 — Chạm một từ trong câu để tra ngay
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Spec: `docs/V87_SPEC.md`. Chỉ đổi web.

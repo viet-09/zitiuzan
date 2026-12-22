@@ -3,53 +3,10 @@
 import { test, expect } from './support/test.mjs';
 import { setUp } from './support/fixture-account.mjs';
 import { SUPABASE } from './support/exam-fixture.mjs';
+import { option, routeDrill } from './support/exam-drill.mjs';
 
 test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
-const q = (number, prompt, options, extra = {}) => ({ number, prompt, options, ...extra });
-
-/** What exam-fetch serves for a sitting: its year is in every question, no key anywhere. */
-const content = (sitting) => ({
-  level: 'N2', sitting,
-  sections: [
-    { id: 'vocab_grammar', nameJa: '言語知識', parts: [
-      { part: '問題1', instructionJa: '＿＿の言葉の読み方として最もよいものを選びなさい。', questions: [
-        q(1, `${sitting} {拡張|かくちょう}工事が始まった。`, ['かくちょう', 'かくちょ', 'こうちょう', 'こうちょ']),
-        q(2, `${sitting} 新しい《規則》を覚える。`, ['きそく', 'きぞく', 'ぎそく', 'ぎぞく']),
-        q(3, `${sitting} 《湿気》が多い。`, ['しっけ', 'しつけ', 'しっき', 'しつき']),
-      ] },
-    ] },
-    { id: 'reading', nameJa: '読解', parts: [
-      { part: '問題10', instructionJa: '次の文章を読んで、後の問いに答えなさい。',
-        passages: [{ id: 'p1', text: '本文A。日本の夏は暑い。' }, { id: 'p2', text: '本文B。冬は寒い。' }],
-        questions: [
-          q(55, '本文Aで言いたいことは何か。', ['夏は暑い', '春がいい', '秋がいい', '冬がいい'], { passageId: 'p1' }),
-          q(56, '本文Bで言いたいことは何か。', ['冬は寒い', '夏がいい', '春がいい', '秋がいい'], { passageId: 'p2' }),
-        ] },
-    ] },
-  ],
-});
-
-/** The exam functions: the key is always the first option. `state.fail` is the status of the next refusals. */
-async function routeDrill(page, sittings = ['2010-07', '2018-07', '2012-12', '2014-07']) {
-  const state = { checks: [], fetched: [], fail: [] };
-  await page.route(`${SUPABASE}/functions/v1/exam-fetch`, (route) => {
-    const { sitting } = route.request().postDataJSON() || {};
-    if (sitting) state.fetched.push(sitting);
-    return route.fulfill({ json: sitting ? content(sitting) : { exams: sittings.map((name) => ({ level: 'N2', sitting: name })) } });
-  });
-  await page.route(`${SUPABASE}/functions/v1/exam-check`, (route) => {
-    const body = route.request().postDataJSON();
-    const status = state.fail.shift();
-    if (status === 0) return route.abort('internetdisconnected');
-    if (status) return route.fulfill({ status, json: { error: 'refused' } });
-    state.checks.push(body);
-    return route.fulfill({ json: { check: { gradable: true, is_correct: body.selectedIndex === 0, correct_index: 0, remaining: 299 } } });
-  });
-  return state;
-}
-
-const option = (page, number, index) => page.locator('.quiz-question').filter({ hasText: `(${number})` }).locator('[data-action="quiz-option"]').nth(index);
 const verdicts = (page) => page.locator('.exam-check-result');
 const stored = (page, key) => page.evaluate((name) => JSON.parse(localStorage.getItem(name) || 'null'), key);
 
@@ -60,7 +17,7 @@ test('from the exam page to a set: marked at once, recorded once, then the next 
   await page.getByRole('link', { name: /Luyện theo dạng/ }).click();
   await expect(page.locator('[data-route-heading]')).toHaveText('Luyện theo dạng');
   await expect(page.locator('.exam-weak__link')).toHaveCount(14);
-  await page.locator('a[href="#/exam/drill/kanji-reading"]').click();
+  await page.locator('.exam-weak__link[href="#/exam/drill/kanji-reading"]').click();
 
   // The oldest sitting that is not held back.
   await expect(page.locator('[data-drill-about]')).toContainText('Đề 2012-12 · 3 câu · nên làm trong 45 giây');
@@ -95,8 +52,8 @@ test('from the exam page to a set: marked at once, recorded once, then the next 
   await expect(page.locator('[data-drill-about]')).toContainText('Đề 2014-07');
   await expect(verdicts(page)).toHaveCount(0);
   await page.getByRole('link', { name: 'Các dạng' }).click();
-  await expect(page.locator('a[href="#/exam/drill/kanji-reading"]')).toContainText('1 bộ · đúng 67%');
-  await expect(page.locator('a[href="#/exam/drill/orthography"]')).toContainText('Chưa làm');
+  await expect(page.locator('a[href="#/exam/drill/kanji-reading"]')).toContainText('Đúng 2/3 câu mới nhất');
+  await expect(page.locator('.exam-weak__link[href="#/exam/drill/orthography"]')).toContainText('Chưa làm');
 });
 
 test('a reading set: each passage above its own question; nothing of it becomes a card', async ({ page }) => {
@@ -137,7 +94,7 @@ test('leaving in the middle and coming back finds the same set, half done; the s
   await option(page, 1, 1).click();
   await expect(verdicts(page)).toHaveCount(1);
   await page.evaluate(() => { location.hash = '#/exam/drill'; });
-  await page.locator('a[href="#/exam/drill/kanji-reading"]').click();
+  await page.locator('.exam-weak__link[href="#/exam/drill/kanji-reading"]').click();
   await expect(page.locator('[data-drill-about]')).toContainText('Đề 2014-07');
   await expect(verdicts(page)).toHaveCount(1);
   expect(state.fetched).toEqual(['2014-07']);

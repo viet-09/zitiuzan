@@ -8,6 +8,7 @@ import { activityLog } from './activity-log.js';
 import { summarizeMastery } from './learning-engine.js';
 import { LANGUAGE_MONDAI } from './exam-score.js';
 import { readExamDrills } from './study-state-adapters.js';
+import { nextType, typeResults } from './type-progress.js';
 import { addDictationStep, dictationStore } from './dictation-records.js';
 import { buildStudySession, withOptionalSteps } from './study-session.js';
 
@@ -28,23 +29,16 @@ const EXAM_STEP_EVERY_DAYS = 4;
 const DAY = 86_400_000;
 
 /**
- * The "Đề thật" step: one 問題 of a past sitting (js/exam-drill.js mountExamStep), or null. A type never
- * done comes first, in the order of the paper; then the weaker over its last two sets, where each day of
- * waiting counts as five points. `drills` is readExamDrills().
+ * The "Đề thật" step: one 問題 of a past sitting (js/exam-drill.js mountExamStep), or null, of the type
+ * js/type-progress.js puts next. `drills` is readExamDrills(), `history` the mock exams.
  */
 export function examStep({ drills = {}, history = [], progress = {}, minutes = 30, now = new Date() } = {}) {
   if (minutes < EXAM_STEP_SESSION) return null;
-  const sets = Object.entries(drills).sort(([, a], [, b]) => b.t - a.t);
-  if (!sets.length && !history.length && Object.values(progress).filter(Boolean).length < EXAM_STEP_LESSONS) return null;
-  const daysSince = (item) => Math.max(0, (now - item.t) / DAY);
-  const need = ({ key }) => {
-    const last = sets.filter(([id]) => id.startsWith(`${key}|`)).slice(0, 2).map(([, item]) => item);
-    if (!last.length) return Infinity;
-    const [right, total] = [0, 1].map((at) => last.reduce((sum, { v }) => sum + v[at], 0));
-    return 100 * (1 - right / Math.max(1, total)) + 5 * daysSince(last[0]);
-  };
-  const { key } = EXAM_STEP_TYPES.reduce((best, type) => (need(type) > need(best) ? type : best));
-  return { kind: 'exam', phase: 'exam', title: 'Đề thật', type: key, minutes: EXAM_STEP_MINUTES[key] || 3, need: sets.length ? Math.min(2, daysSince(sets[0][1]) / EXAM_STEP_EVERY_DAYS) : 2 };
+  const results = typeResults({ drills, history });
+  if (!results.length && !history.length && Object.values(progress).filter(Boolean).length < EXAM_STEP_LESSONS) return null;
+  const { key } = nextType(results, EXAM_STEP_TYPES, now);
+  const need = results.length ? Math.min(2, Math.max(0, now - results[0].t) / DAY / EXAM_STEP_EVERY_DAYS) : 2;
+  return { kind: 'exam', phase: 'exam', title: 'Đề thật', type: key, minutes: EXAM_STEP_MINUTES[key] || 3, need };
 }
 
 export function todaysPlan() {

@@ -2,6 +2,7 @@
 //
 // #/exam/drill lists the 14 question types of 言語知識・読解; #/exam/drill/<type> opens the next set of one.
 // v84: a set is also a step of the daily session (mountExamStep; js/session-plan.js examStep picks its type).
+// v88: each type shows its latest answers against the ones before, mock exams included (js/type-progress.js).
 // The oldest sitting not done yet comes first, so the newer ones stay unseen for a mock exam. The key never
 // leaves the server: exam-check marks one answered question at a time (300 a learner a day).
 
@@ -9,6 +10,10 @@ import { LANGUAGE_MONDAI, mondaiType } from './exam-score.js';
 import { PACE_SECONDS, invokeExamFn, optionButtons, partBodyHtml, secondsText, verdictHtml } from './exam-question.js';
 import { buildExamReviewItems, examLessonId, examReviewKey } from './exam-review-items.js';
 import { EXAM_DRILL_STORAGE_KEY, readExamDrills } from './study-state-adapters.js';
+import { nextType, progressText, typeProgress, typeResults } from './type-progress.js';
+import { examHistoryStore } from './exam-history.js';
+import { PROGRESS_PULLED_EVENT } from './store.js';
+import { STUDY_STATE_APPLIED_EVENT } from './study-state-sync.js';
 import { STORAGE_CLEARED_EVENT, announceStudyStateChange } from './account-storage.js';
 import { focusFromExamRow, installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
 import { reportLinkMarkup } from './answer-explanation.js';
@@ -34,6 +39,10 @@ const GROUPS = [
   { ja: '文法', label: 'Ngữ pháp', types: LANGUAGE_MONDAI.slice(6, 9) },
   { ja: '読解', label: 'Đọc hiểu', types: LANGUAGE_MONDAI.slice(9) },
 ];
+/** Known from mock exams alone, and practised in the book's lessons. */
+const LISTENING_GROUP = { ja: '聴解', label: 'Nghe hiểu', types: [1, 2, 3, 4, 5].map((number) => mondaiType('listening', `問題${number}`)) };
+
+const resultsNow = () => typeResults({ drills: readExamDrills(), history: examHistoryStore.get() });
 
 /** The sitting to drill `type` from next: the oldest one not done, then the one done longest ago. */
 export function nextSitting(type, sittings, done, skip = new Set()) {
@@ -123,8 +132,10 @@ function endMarkup() {
   const type = LANGUAGE_MONDAI.find((entry) => entry.key === set.type);
   const graded = [...set.answers.values()].filter((answer) => answer.check.gradable);
   const right = graded.filter((answer) => answer.check.is_correct).length;
+  const progress = typeProgress(resultsNow(), set.type);
   return `<h2 class="subheading">Hết bộ · đúng ${right}/${graded.length} câu</h2>
     <p>Bạn làm trong ${secondsText(Math.max(1, Math.round(set.ms / 1000)))}. Nhịp nên giữ khi thi: khoảng ${secondsText(set.part.questions.length * PACE_SECONDS[set.type])}.</p>
+    ${progress.before.total ? `<p>Dạng này: ${progressText(progress)}.</p>` : ''}
     ${step ? '' : `<div class="exam-resume-actions">
       <button type="button" class="complete-modal-btn" data-drill-next>Bộ tiếp theo</button>
       <a class="study-btn" href="${type.href}">Luyện trong sách</a>
@@ -262,35 +273,62 @@ export function mountExamStep(host, { type: key }, { onAnswer, onDone, since }) 
   return { destroy: openSet(host, LANGUAGE_MONDAI.find((entry) => entry.key === key), { onAnswer, onDone }) };
 }
 
-function renderHub(root) {
-  const done = Object.entries(readExamDrills());
-  const card = (type) => {
-    const mine = done.filter(([key]) => key.startsWith(`${type.key}|`)).map(([, item]) => item.v);
-    const right = mine.reduce((sum, [count]) => sum + count, 0);
-    const total = mine.reduce((sum, [, count]) => sum + count, 0);
-    return `<li><a class="exam-weak__link" href="#/exam/drill/${type.key}">
-        <span class="exam-weak__type">${esc(type.label)}<br><span lang="ja">問題${LANGUAGE_MONDAI.indexOf(type) + 1} · ${esc(type.ja)}</span></span>
-        <span class="exam-weak__score">${total ? `${mine.length} bộ · đúng ${Math.round((right / total) * 100)}%` : 'Chưa làm'}</span>
+/** Where the latest answers stand from 0 to 100 %, and where the ones before stood. The card says both in words. */
+function progressTrack({ recent, before }) {
+  const x = ({ right, total }) => `${Math.round((right / total) * 100)}%`;
+  return `<svg class="type-track" aria-hidden="true" focusable="false">
+      <line x1="0" x2="100%" y1="50%" y2="50%" />
+      ${before.total ? `<line class="type-track__move" x1="${x(before)}" x2="${x(recent)}" y1="50%" y2="50%" /><circle class="type-track__before" cx="${x(before)}" cy="50%" r="4" />` : ''}
+      <circle cx="${x(recent)}" cy="50%" r="5" />
+    </svg>`;
+}
+
+function paintHub(root) {
+  const results = resultsNow();
+  const next = nextType(results, LANGUAGE_MONDAI);
+  const latest = typeProgress(results, next.key);
+  const heard = results.some(({ type }) => type.startsWith('listening-'));
+  const card = (type, number, href) => {
+    const progress = typeProgress(results, type.key);
+    return `<li><a class="exam-weak__link" href="${href}">
+        <span class="exam-weak__type">${esc(type.label)}<br><span lang="ja">問題${number} · ${esc(type.ja)}</span></span>
+        <span class="exam-weak__score">${progressText(progress) || 'Chưa làm'}</span>
         <span class="exam-weak__go" aria-hidden="true">→</span>
+        ${progress.recent.total ? progressTrack(progress) : ''}
       </a></li>`;
   };
   root.innerHTML = `
     <section class="exam-page exam-drill">
       <header class="exam-picker-head">
         <a class="learn-link" href="#/exam"><span aria-hidden="true">←</span> Thi thử</a>
-        <h1 class="section-heading" data-route-heading>Luyện theo dạng</h1>
+        <h1 class="section-heading" data-route-heading tabindex="-1">Luyện theo dạng</h1>
         <p class="exam-picker-sub">Làm riêng từng <span lang="ja">問題</span> của đề thật, chọn đáp án là chấm ngay. Câu lấy từ đề cũ trước, để dành đề mới cho thi thử.</p>
       </header>
-      ${GROUPS.map((group) => `
+      <a class="complete-modal-btn" href="#/exam/drill/${next.key}">${results.length ? 'Luyện tiếp' : 'Bắt đầu'}: ${esc(next.label)}</a>
+      <p class="readiness-evidence">${latest.recent.total ? `Dạng nên luyện nhất lúc này. ${progressText(latest)}.` : 'Bạn chưa làm dạng này.'}</p>
+      ${results.length ? `<p class="type-legend">Trên vạch 0–100%: <span class="type-legend__recent">câu mới nhất</span>, <span class="type-legend__before">câu trước đó</span>. Mỗi bên khoảng 10 câu, tính cả thi thử.</p>` : ''}
+      ${[...GROUPS, ...(heard ? [LISTENING_GROUP] : [])].map((group) => `
         <h2 class="subheading"><span lang="ja">${group.ja}</span> · ${group.label}</h2>
-        <ul class="exam-weak__list">${group.types.map(card).join('')}</ul>`).join('')}
+        <ul class="exam-weak__list">${group.types.map((type, index) => (group === LISTENING_GROUP
+          ? card(type, index + 1, type.href) : card(type, LANGUAGE_MONDAI.indexOf(type) + 1, `#/exam/drill/${type.key}`))).join('')}</ul>`).join('')}
     </section>`;
+}
+
+/** The list, drawn again in place when the account's exams and sets arrive after it. Returns the cleanup. */
+function renderHub(root) {
+  const repaint = () => {
+    const active = root.contains(document.activeElement) ? document.activeElement : null;
+    paintHub(root);
+    if (active) root.querySelector(active.matches('a') ? `a[class="${active.className}"][href="${active.getAttribute('href')}"]` : '[data-route-heading]')?.focus({ preventScroll: true });
+  };
+  paintHub(root);
+  const events = [PROGRESS_PULLED_EVENT, STUDY_STATE_APPLIED_EVENT];
+  events.forEach((type) => window.addEventListener(type, repaint));
+  return () => events.forEach((type) => window.removeEventListener(type, repaint));
 }
 
 /** The #/exam/drill route; `typeKey` is one of LANGUAGE_MONDAI, anything else shows the list. */
 export function renderExamDrill(root, typeKey = '') {
   const type = LANGUAGE_MONDAI.find((entry) => entry.key === typeKey);
-  if (type) return renderSet(root, type);
-  renderHub(root);
-  return null;
+  return type ? renderSet(root, type) : renderHub(root);
 }

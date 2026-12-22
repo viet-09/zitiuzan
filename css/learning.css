@@ -1159,13 +1159,22 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 .exam-weak { margin: 0 0 18px; }
 .exam-weak__list { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 @media (min-width: 720px) { .exam-weak__list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.exam-weak__link { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--border-dark); border-radius: var(--radius); background: var(--bg-card); color: inherit; text-decoration: none; }
+.exam-weak__link { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 2px 8px; height: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--border-dark); border-radius: var(--radius); background: var(--bg-card); color: inherit; text-decoration: none; }
 .exam-weak__link:hover { border-color: var(--accent-red); }
 .exam-weak__link:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
 .exam-weak__type { font: 700 .92rem/1.4 var(--font-sans); }
 .exam-weak__type span[lang='ja'] { font-family: var(--font-jp); }
 .exam-weak__score { grid-column: 1; color: var(--text-muted); font: 500 .82rem/1.3 var(--font-sans); }
 .exam-drill-link { margin-bottom: 18px; }
+/* v88: a question type from 0 to 100 %: the latest answers, and hollow the ones before (js/exam-drill.js). */
+.type-track { grid-column: 1 / -1; width: calc(100% - 10px); height: 14px; margin: 4px 5px 0; overflow: visible; }
+.type-track line { stroke: var(--border-color); stroke-width: 1; }
+.type-track .type-track__move { stroke: var(--text-primary); stroke-width: 2; }
+.type-track circle { fill: var(--text-primary); stroke: var(--bg-card); stroke-width: 2; }
+.type-track .type-track__before { fill: var(--bg-card); stroke: var(--text-primary); }
+.type-legend { margin: 14px 0 0; color: var(--text-muted); font: 500 .82rem/1.6 var(--font-sans); }
+.type-legend__recent::before, .type-legend__before::before { content: ''; display: inline-block; width: 9px; height: 9px; margin: 0 5px 0 4px; border: 2px solid var(--text-primary); border-radius: 50%; }
+.type-legend__recent::before { background: var(--text-primary); }
 .exam-drill .subheading { margin: 22px 0 4px; }
 .exam-drill__end:not(:empty) { padding-top: 16px; border-top: 3px solid var(--border-dark); }
 .exam-drill__end p { margin: 6px 0 14px; }

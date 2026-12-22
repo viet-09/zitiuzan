@@ -6,6 +6,11 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 88, date: '2026-12-23', notes: [
+    'Luyện theo dạng: mỗi dạng cho biết bạn đúng bao nhiêu trong khoảng 10 câu mới nhất, và trước đó là bao nhiêu.',
+    'Kết quả thi thử cũng được tính vào từng dạng, cả các dạng của phần Nghe.',
+    'Có nút dẫn thẳng tới dạng nên luyện tiếp. Phiên học cũng chọn câu đề thật theo cách này.',
+  ] },
   { v: 87, date: '2026-12-23', notes: [
     'Trong bài học, chạm một từ có Hán tự để xem ngay cách đọc và nghĩa trong sách, không cần AI. Lưu được từ kèm cả câu chứa nó.',
     'Chạm chỗ khác trong câu vẫn dịch cả câu, giờ kèm danh sách từ trong câu mà sách có dạy.',

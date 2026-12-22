@@ -8,7 +8,7 @@
 // must therefore look like a graded attempt: a server-assigned id, a numeric
 // score, and a plausible created_at. Anything else is dropped.
 
-import { isEstimate } from './exam-score.js';
+import { isEstimate, mondaiType } from './exam-score.js';
 
 export const EXAM_HISTORY_STORAGE_KEY = 'n2_exam_history_cache_v1';
 /** v60: an attempt was handed in and graded on this device (js/exam.js), for js/achievement-watch.js. */
@@ -22,6 +22,7 @@ export function summarizeAttempt(attempt) {
   if (!Array.isArray(details) || !details.length || details.length !== summary.score?.max) return summary;
   const seen = new Set();
   const participation = {};
+  const types = {}; // v88: { question type: [right, answered] }, for js/type-progress.js
   let invalidCredits = 0;
   let credits = 0;
   for (const item of details) {
@@ -38,10 +39,12 @@ export function summarizeAttempt(attempt) {
       if (item.is_correct) invalidCredits++;
       continue;
     }
+    const count = types[mondaiType(section, id.split(':')[1]).key] ||= [0, 0];
     bucket.answered++;
-    if (item.is_correct) bucket.correct++;
+    count[1]++;
+    if (item.is_correct) { bucket.correct++; count[0]++; }
   }
-  return credits === summary.score.total ? { ...summary, participation, invalidCredits } : summary;
+  return credits === summary.score.total ? { ...summary, participation, invalidCredits, types } : summary;
 }
 
 const BASE_COLUMNS = 'id,jlpt_level,source_file,score,created_at';
@@ -110,9 +113,13 @@ function isGradedAttempt(item) {
   return Number.isFinite(createdAt) && createdAt > 0;
 }
 
-/** The v57 fields kept in the cache, well-formed or dropped. */
-function cleanV57(summary) {
+const isTypes = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+  && Object.values(value).every((count) => Array.isArray(count) && count.length === 2 && count.every(Number.isInteger) && count[0] >= 0 && count[0] <= count[1]);
+
+/** The fields added since v57 kept in the cache, well-formed or dropped. */
+function cleanAdded(summary) {
   const out = { ...summary };
+  if ('types' in out && !isTypes(out.types)) delete out.types;
   if ('estimate' in out && !isEstimate(out.estimate)) delete out.estimate;
   if ('mode' in out && out.mode !== 'practice' && out.mode !== 'real') delete out.mode;
   if ('section_ms' in out && (!out.section_ms || typeof out.section_ms !== 'object' || Array.isArray(out.section_ms))) delete out.section_ms;
@@ -125,7 +132,7 @@ function normalize(items) {
     if (!item || typeof item !== 'object') return;
     if (!isGradedAttempt(item)) return;
     const key = identity(item, index);
-    if (!byId.has(key)) byId.set(key, cleanV57(summarizeAttempt(item)));
+    if (!byId.has(key)) byId.set(key, cleanAdded(summarizeAttempt(item)));
   });
   return [...byId.values()]
     .sort((a, b) => Date.parse(b?.created_at || 0) - Date.parse(a?.created_at || 0))
