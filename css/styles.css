@@ -1200,6 +1200,7 @@ body.furigana-off rt {
 .passage-block,
 .transcript-block {
   margin-bottom: 18px;
+  overflow-wrap: anywhere; /* a printed web address must not stretch the page */
 }
 
 .passage-title-row:empty { display: none; }

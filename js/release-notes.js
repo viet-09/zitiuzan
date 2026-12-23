@@ -6,6 +6,12 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 92, date: '2026-12-23', notes: [
+    'Đã so cả 31 đề thi với đề in và sửa thêm hơn 260 đáp án sai, phần lớn ở chín đề từ 12/2021 tới 12/2025.',
+    'Ngữ pháp đoạn văn có đủ đoạn văn để đọc, trước đây 27 đề chỉ có câu rời.',
+    'Bổ sung câu bị thiếu, gạch chân đúng từ được hỏi và sửa lỗi chép trong đề.',
+    'Luyện theo dạng mở lại đủ 31 đề. Điểm các lần thi đã nộp giữ nguyên.',
+  ] },
   { v: 91, date: '2026-12-23', notes: [
     'Sửa 94 đáp án sai ở 12 đề thi từ 2010 tới 7/2021. Điểm các lần thi đã nộp giữ nguyên.',
     'Đề 7/2012 và đề 12/2018 mở được trở lại.',

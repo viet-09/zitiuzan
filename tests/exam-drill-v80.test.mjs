@@ -9,7 +9,7 @@ Object.defineProperty(globalThis, 'localStorage', { get: () => current, configur
 Object.defineProperty(globalThis, 'sessionStorage', { value: createFakeStorage(), configurable: true });
 
 const { LANGUAGE_MONDAI, mondaiBreakdown, mondaiType } = await import('../js/exam-score.js');
-const { HELD_SITTINGS, findMondai, nextSitting } = await import('../js/exam-drill.js');
+const { findMondai, nextSitting } = await import('../js/exam-drill.js');
 const { partBodyHtml } = await import('../js/exam-question.js');
 const sync = await import('../js/study-state-sync.js');
 const { USER_SCOPED_STORAGE_KEYS } = await import('../js/account-storage.js');
@@ -31,14 +31,13 @@ test('問題9 filed under 読解 does not shift the names of the other 問題 (2
 });
 
 test('sets come from the oldest sitting not done yet, then from the one done longest ago', () => {
-  const [held] = HELD_SITTINGS;
-  const sittings = ['2019-12', '2011-07', held, '2014-07'];
+  const sittings = ['2019-12', '2011-07', '2014-07'];
   assert.equal(nextSitting('usage', sittings, {}), '2011-07');
   assert.equal(nextSitting('usage', sittings, {}, new Set(['2011-07'])), '2014-07', 'the sitting being taken is left alone');
   const done = { 'usage|2011-07': { t: 20, v: [1, 5] }, 'usage|2014-07': { t: 10, v: [5, 5] }, 'context|2019-12': { t: 5, v: [1, 7] } };
   assert.equal(nextSitting('usage', sittings, done), '2019-12', 'another type done on a sitting does not count');
   assert.equal(nextSitting('usage', sittings, { ...done, 'usage|2019-12': { t: 30, v: [2, 5] } }), '2014-07');
-  assert.equal(nextSitting('usage', [held], {}), null, 'a sitting with wrong keys on the server waits');
+  assert.equal(nextSitting('usage', [], {}), null);
 });
 
 test('the 問題 of a type is found in either section, the first one when it is printed twice', () => {

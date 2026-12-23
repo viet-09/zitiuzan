@@ -25,7 +25,7 @@ Phần nghe (cần mốc thời gian từng câu); trộn câu từ nhiều đ�
 
 ## Đề tạm chưa dùng
 
-Đề còn đáp án sai trên máy chủ không xuất hiện trong Luyện theo dạng cho tới khi được sửa. v80 giữ lại tám đề. Từ v91 danh sách là 14 đề (`HELD_SITTINGS` trong `js/exam-drill.js`, lý do ở `EXAM_SOURCE_AUDIT.md`), còn 17 đề để luyện.
+Đề còn đáp án sai trên máy chủ không xuất hiện trong Luyện theo dạng cho tới khi được sửa. v80 giữ lại tám đề, v91 giữ 14 đề. Từ v92 mọi đáp án đã khớp bảng in (`EXAM_SOURCE_AUDIT.md`) nên không còn đề nào bị giữ và danh sách này đã bỏ khỏi mã.
 
 ## Dữ liệu và máy chủ
 
@@ -52,5 +52,5 @@ Phần nghe (cần mốc thời gian từng câu); trộn câu từ nhiều đ�
 
 ## Nghiệm thu
 
-- Đơn vị: tên dạng của mọi 問題 ở mọi phần; chọn đề (cũ trước, bỏ đề tạm giữ, quay vòng); ghép đoạn văn với câu hỏi; lưu và đồng bộ hai máy.
+- Đơn vị: tên dạng của mọi 問題 ở mọi phần; chọn đề (cũ trước, quay vòng); ghép đoạn văn với câu hỏi; lưu và đồng bộ hai máy.
 - E2E (360, 390, 768, 1440 px): từ trang Thi thử vào một dạng, trả lời đúng và sai, hết bộ, bộ tiếp theo; mất mạng rồi thử lại; hết hạn mức; rời trang rồi quay lại; từ kết quả thi sang đúng dạng. Quét axe trang chọn dạng và trang làm bộ, sáng và tối.

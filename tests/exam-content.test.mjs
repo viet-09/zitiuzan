@@ -22,5 +22,5 @@ test('public questions need no key, private imports reject invalid keys and stal
   delete copy.sections[0].parts[0].questions[0].answerIndex;
   validateExam(copy, copy.level, copy.sitting);
   assert.throws(() => validateExamImport(copy), /index/);
-  assert.throws(() => validateExamImport({ ...exam, sitting: '2018-12' }), /Stale/);
+  for (const sitting of ['2010-07', '2018-12', '2025-12']) assert.throws(() => validateExamImport({ ...exam, sitting }), /Stale/);
 });

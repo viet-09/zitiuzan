@@ -27,14 +27,13 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v91 (2026-12-23)
+## Hiện trạng — v92 (2026-12-23)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
 - HTML/CSS/JavaScript ES modules thuần, không build; Vercel + Supabase Postgres và Edge Functions.
 - Mỗi lần push chạy test đơn vị, test CSDL trên Postgres 17 thật, Playwright với máy chủ giả, quét axe, tràn ngang và cỡ nút, ngân sách dung lượng.
 - Còn chờ:
-  - Chín đề từ 2021-12 tới 2025-12: 252/893 câu có đáp án sai trên production, và bảy câu lẻ ở năm đề cũ hơn. Đã tìm được bảng đáp án in; bản sửa thứ hai cần chủ dự án duyệt (`docs/EXAM_SOURCE_AUDIT.md`, mục "Bổ sung ngày 23/12").
   - Thiết bị thật: `docs/DEVICE_VERIFICATION.md`.
 
 ## Các phiên bản đã phát hành
@@ -72,8 +71,9 @@
 | v89 | Cỡ chữ, furigana to hơn, nút đủ 44 px |
 | v90 | Soát lại toàn bộ thay đổi từ v77 |
 | v91 | 94 đáp án đề thi đã sửa trên production |
+| v92 | Cả 31 đề thi khớp với đề in |
 
-v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78 và v91 chỉ sửa lỗi nên không có).
+v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
 ## Chi tiết backlog
 
@@ -310,6 +310,16 @@ v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-2
 - Chưa kiểm chứng: thiết bị thật (Safari iOS, micro thật, bàn phím ảo), cuộc gọi Gemini Live thật, và thẻ đề thi đồng bộ giữa hai máy thật.
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
+
+### v92 — Cả 31 đề thi khớp với đề in
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Chỉ đổi web: không đổi schema, không deploy function (`_shared/exam-score.js` chỉ đổi một chú thích). Dữ liệu 31 đề trên production sửa riêng bằng file SQL có chốt kiểm tra, chủ dự án duyệt.
+- **Dữ liệu:** 252 đáp án sai ở chín đề từ 2021-12, 7 đáp án ở năm đề cũ hơn, câu bị chấm sai vì lựa chọn chép đảo chỗ, đoạn văn của 問題9 (27 đề chưa có), câu thiếu, dấu ★, gạch chân và lỗi chép. Cách làm và kết quả kiểm tra: `docs/EXAM_SOURCE_AUDIT.md`, mục "Bản sửa thứ hai".
+- **Luyện theo dạng** mở lại đủ 31 đề; bỏ danh sách đề tạm giữ.
+- **Nhập đề:** chốt mã băm trong `scripts/lib/exam-import.mjs` phủ cả 31 đề. Thử với bản cũ: 31/31 bị từ chối.
+- **Tràn ngang trên điện thoại:** địa chỉ web dài trong bài đọc giờ tự xuống dòng (đề 2012-07 tràn 264 px, 2019-07 và 2025-07 ít hơn).
+- `npm run check` 1.413 test, 1.338 đạt, 0 lỗi, 75 bỏ qua (test CSDL, chạy trong CI); version v92. E2E chọn lọc 78/78 (luyện theo dạng, phiên học, chuông, thi thử, thẻ đề thi, tràn ngang); toàn bộ chạy trong CI. Kiểm thử tràn ngang mới báo đỏ khi bỏ bản sửa CSS.
+- Rollback: `data/exams/20261223_exams_before_second_fix.private.sql` trả lại dữ liệu cũ; revert commit v92 rồi `node scripts/bump-version.mjs`.
 
 ### v91 — 94 đáp án đề thi đã sửa trên production
 

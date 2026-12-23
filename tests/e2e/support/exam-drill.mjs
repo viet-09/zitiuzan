@@ -16,7 +16,7 @@ const content = (sitting) => ({
     ] },
     { id: 'reading', nameJa: '読解', parts: [
       { part: '問題10', instructionJa: '次の文章を読んで、後の問いに答えなさい。',
-        passages: [{ id: 'p1', text: '本文A。日本の夏は暑い。' }, { id: 'p2', text: '本文B。冬は寒い。' }],
+        passages: [{ id: 'p1', text: '本文A。日本の夏は暑い。(http://www.city.example.lg.jp/kurashi/kankyo/natsu/index_2012.html による)' }, { id: 'p2', text: '本文B。冬は寒い。' }],
         questions: [
           q(55, '本文Aで言いたいことは何か。', ['夏は暑い', '春がいい', '秋がいい', '冬がいい'], { passageId: 'p1' }),
           q(56, '本文Bで言いたいことは何か。', ['冬は寒い', '夏がいい', '春がいい', '秋がいい'], { passageId: 'p2' }),
@@ -26,7 +26,7 @@ const content = (sitting) => ({
 });
 
 /** The exam functions: the key is always the first option. `state.fail` is the status of the next refusals. */
-export async function routeDrill(page, sittings = ['2011-12', '2018-07', '2012-12', '2014-07']) {
+export async function routeDrill(page, sittings = ['2018-07', '2012-12', '2014-07']) {
   const state = { checks: [], fetched: [], fail: [] };
   await page.route(`${SUPABASE}/functions/v1/exam-fetch`, (route) => {
     const { sitting } = route.request().postDataJSON() || {};

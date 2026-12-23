@@ -19,7 +19,7 @@ test('from the exam page to a set: marked at once, recorded once, then the next 
   await expect(page.locator('.exam-weak__link')).toHaveCount(14);
   await page.locator('.exam-weak__link[href="#/exam/drill/kanji-reading"]').click();
 
-  // The oldest sitting that is not held back.
+  // The oldest sitting.
   await expect(page.locator('[data-drill-about]')).toContainText('Đề 2012-12 · 3 câu · nên làm trong 45 giây');
   expect(state.fetched).toEqual(['2012-12']);
   await option(page, 1, 0).click();
@@ -63,6 +63,9 @@ test('a reading set: each passage above its own question; nothing of it becomes 
   await expect(page.locator('.quiz-question')).toHaveCount(2);
   const order = await page.locator('.passage-block, .quiz-question').evaluateAll((nodes) => nodes.map((node) => (node.matches('.passage-block') ? node.textContent.trim().slice(0, 3) : node.dataset.key.split(':').pop())));
   expect(order).toEqual(['本文A', '55', '本文B', '56']);
+  // v92: the printed web address of a source wraps on a phone.
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await option(page, 55, 3).click();
   await option(page, 56, 0).click();
   await expect(page.locator('[data-drill-end]')).toContainText('đúng 1/2 câu');

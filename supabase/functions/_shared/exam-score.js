@@ -185,8 +185,8 @@ export function partNumber(label) {
 
 /**
  * The 問題 type of a part: { key, ja, label, category, href } — `href` is the drill or
- * the lessons that practise it. The printed number decides, as four sittings file 問題9
- * under 読解. A part this table does not know gets a plain label.
+ * the lessons that practise it. The printed number decides, as attempts stored before v92
+ * can hold 問題9 under 読解. A part this table does not know gets a plain label.
  */
 export function mondaiType(sectionId, partLabel) {
   const table = { vocab_grammar: LANGUAGE_MONDAI, reading: LANGUAGE_MONDAI, listening: LISTENING }[sectionId];

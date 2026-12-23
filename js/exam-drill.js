@@ -28,13 +28,6 @@ installTutorLinks();
 
 const LEVEL = 'N2';
 
-/**
- * Left out until the copy on the server is corrected (docs/EXAM_SOURCE_AUDIT.md): 252 of the 893 keys of the
- * nine sittings from 2021-12 on are wrong, and one or two in each of the older ones named here.
- */
-export const HELD_SITTINGS = new Set(['2011-12', '2013-07', '2015-07', '2016-07', '2017-12',
-  '2021-12', '2022-07', '2022-12', '2023-07', '2023-12', '2024-07', '2024-12', '2025-07', '2025-12']);
-
 const GROUPS = [
   { ja: '文字・語彙', label: 'Chữ và từ vựng', types: LANGUAGE_MONDAI.slice(0, 6) },
   { ja: '文法', label: 'Ngữ pháp', types: LANGUAGE_MONDAI.slice(6, 9) },
@@ -48,11 +41,11 @@ const resultsNow = () => typeResults({ drills: readExamDrills(), history: examHi
 /** The sitting to drill `type` from next: the oldest one not done, then the one done longest ago. */
 export function nextSitting(type, sittings, done, skip = new Set()) {
   const last = (sitting) => done[`${type}|${sitting}`]?.t || 0;
-  return sittings.filter((sitting) => !HELD_SITTINGS.has(sitting) && !skip.has(sitting))
+  return sittings.filter((sitting) => !skip.has(sitting))
     .sort((a, b) => last(a) - last(b) || a.localeCompare(b))[0] || null;
 }
 
-/** The 問題 of a type in a sitting: the first one, as 2023-12 prints 問題9 twice. */
+/** The 問題 of a type in a sitting, whichever section it is filed under. */
 export function findMondai(content, type) {
   for (const section of content?.sections || []) {
     const part = (section.parts || []).find((item) => item.questions?.length && mondaiType(section.id, item.part).key === type);
