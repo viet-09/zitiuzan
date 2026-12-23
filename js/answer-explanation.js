@@ -113,7 +113,7 @@ export function renderAnswerExplanation(input = {}, { tutorContext = input?.tuto
     ${wrong}
     ${evidenceHtml(model.evidence)}
     ${explanationNeedsTutor(model) ? aiRegion(tutorContext || explanationTutorContext(input, model)) : ''}
-    ${reportLinkMarkup(input.questionId)}
+    ${model.isCorrect ? '' : reportLinkMarkup(input.questionId)}
   </div>`;
 }
 
