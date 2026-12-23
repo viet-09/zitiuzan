@@ -14,57 +14,69 @@ for (const viewport of [{ name: 'phone', width: 360, height: 780 }, { name: 'des
   test.describe(`listening practice on ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
-    test('dictation: type what you hear, get a kana/kanji-aware score and the misheard parts', async ({ page }) => {
+    test('dictation: whole dialogue, one line per turn, weighted total and per-turn scores', async ({ page }) => {
       const panel = await openLesson(page);
       const modes = panel.locator('[data-lp-mode]');
       await expect(modes).toHaveCount(3);
       await expect(panel.locator('[data-lp-panel]')).toBeHidden();
       await panel.locator('[data-lp-mode="dictation"]').click();
       await expect(panel.locator('[data-lp-mode="dictation"]')).toHaveAttribute('aria-expanded', 'true');
-      await panel.locator('[data-lp-line]').selectOption({ index: 1 });
-      await expect(panel.locator('.lp-dict__label')).toContainText('男');
+      await expect(panel.locator('.lp-turn-guide')).toContainText('男');
+      await expect(panel.locator('[data-lp-line-count]')).toContainText('/10 dòng');
 
-      // Kana, kanji, romaji and no punctuation: all heard right.
+      const dialogue = [
+        '動物園の窓口で、男の人が入園料について聞いています。男の人は、全部でいくら払いますか。',
+        '大人3人、子どもふたりお願いします。えっと、ひとりは65sai以上です',
+        'シニアの方は、大人料金1000円の2割引となりますので、800円になります。お子様は何歳でいらっしゃいますか。',
+        '13歳と8歳です。',
+        '8歳のお子様は、子ども料金ですので、半額の500円ですが、13歳のお子様は、大人料金になりますので…。',
+        'え？そうなの？',
+        '申し訳ございません。子ども料金は、小学生までということで…。',
+        'あ、そう。ふーん…とにかく、5人分お願いします。',
+        'かしこまりました。',
+        '男の人は、全部でいくら払いますか。',
+      ].join('\n');
       const input = panel.locator('[data-lp-input]');
-      await input.fill('大人3人、子どもふたりお願いします。えっと、ひとりは65sai以上です');
-      await input.press('Enter');
+      await input.fill(dialogue);
+      await expect(panel.locator('[data-lp-line-count]')).toContainText('Đã nhập 10/10 dòng');
+      await input.press('Control+Enter');
       await expect(panel.locator('.lp-score')).toHaveText('100%');
       await expect(panel.locator('.lp-result__label')).toHaveText('Chính xác tuyệt đối');
-      await expect(panel.locator('.lp-c')).toHaveCount(0);
+      await expect(panel.locator('[data-lp-turn-result]')).toHaveCount(10);
+      await expect(panel.locator('.lp-result__meta')).toContainText('10/10 lượt đạt từ 90%');
+      await expect(panel.locator('.lp-turn-results .lp-c')).toHaveCount(0);
 
-      // A small っ left out and a word misheard are marked and listed.
+      // One misheard turn: total drops, that turn shows its own score and marks.
       await panel.locator('[data-lp-retry]').click();
       await expect(input).toBeFocused();
-      await input.fill('おとな3にん、こどもふたりおねがいします。えと、ひとりわ、65さいいかです');
+      await input.fill(dialogue.replace('えっと', 'えと').replace('65sai以上', '65さい以下'));
       await panel.locator('[data-lp-check]').click();
       const score = Number((await panel.locator('.lp-score').innerText()).replace('%', ''));
-      expect(score).toBeGreaterThan(60);
+      expect(score).toBeGreaterThan(80);
       expect(score).toBeLessThan(100);
-      await expect(panel.locator('.lp-issues')).toContainText('bỏ sót');
-      await expect(panel.locator('.lp-issues')).toContainText('gần đúng');
-      await expect(panel.locator('.lp-c.is-missed').first()).toHaveText('っ');
-      await expect(panel.locator('.lp-result__meta')).toContainText('Tốt nhất 100%');
+      await expect(panel.locator('[data-lp-turn-result]').nth(1)).toContainText('Lượt 2');
+      await expect(panel.locator('.lp-issues').first()).toContainText('bỏ sót');
+      await expect(panel.locator('.lp-result__meta')).toContainText('Tốt nhất cả đoạn 100%');
       await noOverflow(page);
       await expectAccessible(page, '.lp');
 
-      // Records: attempts and best per line, on this device.
+      // One dialogue check is one attempt; per-turn bests are kept.
       const records = await page.evaluate(() => JSON.parse(localStorage.getItem('n2_dictation_v1')));
-      const item = Object.entries(records.items).find(([key]) => key.startsWith(`${'l2d2'}|`));
+      const item = Object.entries(records.items).find(([key]) => key.startsWith('l2d2|'));
       expect(item[1].n).toBe(2);
-      expect(Object.values(item[1].lines)[0][0]).toBe(100);
+      expect(item[1].best).toBe(100);
+      expect(Object.keys(item[1].lines).length).toBe(10);
 
-      // Revealing a line first: the next attempt is checked but not counted.
-      await panel.locator('[data-lp-next-line]').click();
+      // Revealing the dialogue first: checked but not counted.
+      await panel.locator('[data-lp-retry]').click();
       await panel.locator('[data-lp-reveal]').click();
-      await expect(panel.locator('.lp-reveal__text')).toBeVisible();
+      await expect(panel.locator('.lp-reveal__turns li')).toHaveCount(10);
       await expect(panel.locator('[data-lp-reveal]')).toBeDisabled();
       await panel.locator('[data-lp-input]').fill('あ');
       await panel.locator('[data-lp-check]').click();
-      await expect(panel.locator('.lp-result__meta')).toHaveText('Không tính (đã xem câu)');
+      await expect(panel.locator('.lp-result__meta')).toContainText('Không tính (đã xem đoạn)');
       const after = await page.evaluate(() => JSON.parse(localStorage.getItem('n2_dictation_v1')));
       expect(Object.values(after.items)[0].n).toBe(2);
-      // The picker shows the best score of each line tried.
-      await expect(panel.locator('[data-lp-line] option').nth(1)).toContainText('100%');
     });
 
     test('transcript: line by line, words with their reading and a look-up, "Nghe khó" to the notebook', async ({ page }) => {
@@ -114,14 +126,13 @@ for (const viewport of [{ name: 'phone', width: 360, height: 780 }, { name: 'des
       await expectAccessible(page, '.lp');
       const text = await panel.locator('.lp-line').nth(2).locator('.lp-line__text').innerText();
 
-      // Dictating the marked line from the transcript, right, counts toward clearing it.
+      // Dictating from the transcript opens the whole dialogue, turn highlighted.
       await panel.locator('[data-lp-dictate]').nth(2).click();
       await expect(panel.locator('[data-lp-mode="dictation"]')).toHaveAttribute('aria-expanded', 'true');
-      await expect(panel.locator('[data-lp-line]')).toHaveValue('2');
-      await panel.locator('[data-lp-input]').fill('あ');
+      await expect(panel.locator('.lp-turn-guide__item.is-highlight')).toContainText('3');
+      await panel.locator('[data-lp-input]').fill('あ\nあ\nあ');
       await panel.locator('[data-lp-check]').click();
-      await expect(panel.locator('[data-lp-mark]')).toHaveAttribute('aria-pressed', 'true');
-      await expect(panel.locator('.lp-result .lp-note')).toContainText('Sổ lỗi sai');
+      await expect(panel.locator('[data-lp-mark-turn]').nth(2)).toHaveAttribute('aria-pressed', 'true');
 
       await page.goto('/#/mistakes');
       await page.locator('#app [data-route-heading]').first().waitFor();
@@ -200,7 +211,7 @@ test.describe('the daily session', () => {
     await page.goto('/#/session');
     await dismissGate(page);
     await expect(page.locator('.session-steps')).toContainText('Nghe chép');
-    await expect(page.locator('.session-steps')).toContainText('chép lại 3 câu');
+    await expect(page.locator('.session-steps')).toContainText('chép cả đoạn hội thoại');
     await page.locator('[data-session-start]').click();
     for (let guard = 0; guard < 8; guard += 1) {
       if (await page.locator('[data-lp-session]').count()) break;
@@ -208,13 +219,15 @@ test.describe('the daily session', () => {
     }
     await expect(page.getByRole('heading', { name: 'Nghe chép' })).toBeVisible();
     const step = page.locator('[data-lp-session]');
-    await expect(step.locator('.lp-dict__count')).toHaveText(/^Câu 1\/3/);
+    await expect(step.locator('.lp-dict__count')).toContainText('Chép cả đoạn hội thoại');
     await expect(step.locator('audio[data-listen-enhanced]')).toHaveCount(1);
     await expect(step.locator('[data-listen-tools]')).toBeVisible();
     await expect(step.locator('.lp')).toHaveCount(0);
     await expect(step.locator('[data-lp-input]')).toBeFocused();
     await step.locator('[data-lp-input]').fill('はい');
     await step.locator('[data-lp-input]').press('Enter');
+    await expect(step.locator('.lp-score')).toHaveCount(0);
+    await step.locator('[data-lp-input]').press('Control+Enter');
     await expect(step.locator('.lp-score')).toBeVisible();
     await noOverflow(page);
     await expectAccessible(page, '[data-lp-session]');

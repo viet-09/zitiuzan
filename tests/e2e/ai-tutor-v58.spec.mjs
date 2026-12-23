@@ -264,7 +264,7 @@ test('a drill opens the tutor in hint mode: "Gợi ý thay vì đáp án" is on 
   const sheet = page.getByRole('dialog', { name: 'Hỏi gia sư AI' });
   await expect(sheet.locator('.chat-msg.model:not(.chat-loading)').first()).toBeVisible();
   await expect(sheet.getByRole('checkbox', { name: 'Gợi ý thay vì đáp án' })).toBeChecked();
-  const opening = calls.find((call) => call.mode === 'tutor.explain');
+  const opening = calls.find((call) => call.mode === 'tutor.explain' && call.context.socratic);
   expect(opening.context.socratic).toBe(true);
   expect(opening.context.focus.kind).toMatch(/^kanji-/);
   // The drill is still there behind the sheet.

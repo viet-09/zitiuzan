@@ -113,8 +113,8 @@ test.describe('shadowing with a fake microphone', () => {
     await panel.locator('[data-lp-mode="dictation"]').click();
     await panel.locator('[data-lp-input]').fill('どうぶつえん');
     await panel.locator('[data-lp-check]').click();
-    await panel.locator('[data-lp-mark]').click();
-    await expect(panel.locator('[data-lp-mark]')).toHaveAttribute('aria-pressed', 'true');
+    await panel.locator('[data-lp-mark-turn]').first().click();
+    await expect(panel.locator('[data-lp-mark-turn]').first()).toHaveAttribute('aria-pressed', 'true');
     await panel.locator('[data-lp-mode="shadow"]').click();
     await expect(panel.locator('.lp-privacy')).toContainText('chỉ nằm trong tab này');
     await panel.locator('[data-lp-rec]').click();

@@ -11,7 +11,7 @@
 // Also the 3-minute "Ngữ pháp" step of the daily session (mountGrammarStep).
 
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=92';
+import { ensureLessonContent } from './book-content.js?v=93';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -21,6 +21,7 @@ import {
   clozeBlanks, comparePairs, dueGrammarReviews, pickPool, plain, reviewInput, reviewsByKey, summarizeRound,
 } from './grammar-study.js';
 import { escapeHtml } from './html.js';
+import { renderAnswerExplanation } from './answer-explanation.js';
 
 const MODE_INFO = Object.freeze({
   cloze: { glyph: '文', text: 'Câu ví dụ của sách bỏ trống một chỗ: chọn mẫu ngữ pháp đúng giữa các mẫu dễ nhầm.' },
@@ -258,7 +259,7 @@ export function grammarTutorFocus(item, answer) {
   return {
     key: `grammar:${item.mode}:${pattern.key || pattern.label || ''}`.slice(0, 100),
     kind: `grammar-${item.mode}`,
-    prompt, options, chosen, answer: right, source: 'book',
+    prompt, options, chosen, answer: right, source: 'book', outcome: answer?.correct ? 'correct' : 'wrong',
     gloss: [pattern.label, pattern.meaningVi || pattern.meaningEn].filter(Boolean).join(': '),
     explanation: pattern.connection ? `Cách nối trong sách: ${pattern.connection}` : '',
     lessonId: pattern.lessonId,
@@ -290,7 +291,13 @@ function feedbackMarkup(item, answer, { index, pairs, compareOpen }) {
   } else {
     parts.push(`<p class="gq-compare-toggle"><a class="learn-link" href="#/lesson/${encodeURIComponent(pattern.lessonId)}">Mở bài ${escapeHtml(lessonPlace(pattern.lessonId))}</a></p>`);
   }
-  if (!answer.correct) parts.push(`<p class="gq-tutor">${tutorLinkMarkup({ focus: grammarTutorFocus(item, answer), origin: 'drill', socratic: true }, 'Hỏi gia sư về lỗi này')}</p>`);
+  const focus = grammarTutorFocus(item, answer);
+  parts.push(renderAnswerExplanation({
+    isCorrect: Boolean(answer.correct), correctAnswer: focus.answer, chosenAnswer: focus.chosen,
+    explanation: focus.explanation, questionId: focus.key, prompt: focus.prompt, options: focus.options,
+    gloss: focus.gloss, lessonId: focus.lessonId, source: 'book',
+  }));
+  if (!answer.correct) parts.push(`<p class="gq-tutor">${tutorLinkMarkup({ focus, origin: 'drill', socratic: true }, 'Hỏi gia sư về lỗi này')}</p>`);
   return `<div class="quiz-explain gq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-gq-feedback>${parts.join('')}</div>`;
 }
 
@@ -315,7 +322,8 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
   const focusFirst = () => {
     const target = answer ? host.querySelector('[data-gq-next]')
       : host.querySelector('[data-gq-option]:not(:disabled), [data-gq-chunk]:not(:disabled), [data-gq-check]:not(:disabled)');
-    target?.focus({ preventScroll: false });
+    if (answer) host.querySelector('[data-gq-feedback]')?.scrollIntoView({ block: 'start' });
+    target?.focus({ preventScroll: Boolean(answer) });
   };
 
   const paint = ({ focus = true, keep = null } = {}) => {

@@ -17,8 +17,6 @@ export * from './dictation-records.js';
 export const SPLIT_OVER = 44;
 /** A cut piece shorter than this goes with the piece before it. */
 const MIN_PIECE = 8;
-/** The session step: this many lines, about three minutes. */
-export const SESSION_LINES = 3;
 
 // Mirrors js/quiz-items.js: a speaker name (with furigana or a footnote mark) and a colon.
 const SPEAKER_LINE = /^((?:\{[^{}|]+\|[^{}]+\}|[^\s：:{}（(※《「]){1,10}(?:（(?:\{注\|[^{}]+\}|注)\d*）)?)[：:]\s*/;
@@ -206,30 +204,62 @@ export function findTrackBlock(lessonId, content, trackSrc) {
   const index = blocks.findIndex((block) => block.track?.src === trackSrc);
   if (index < 0) return null;
   const block = blocks[index];
-  return { lessonId, block, index, lines: dictationLines(block.transcript || []) };
+  return { lessonId, block, index, lines: dictationLines(block.transcript || []), turns: dictationTurns(block.transcript || []) };
 }
 
-/**
- * The track and lines a session step dictates: the lesson's track practised least (never
- * first), then its lines not yet heard right, shortest-first among the not too short.
- * Returns { lessonId, block, lines } or null when the lesson has no transcript.
- */
-export function pickSessionLines(lessonId, content, records = emptyRecords(), { count = SESSION_LINES, day = '' } = {}) {
-  const blocks = listeningBlocks(lessonId, content)
-    .map((block) => ({ block, lines: dictationLines(block.transcript || []) }))
-    .filter((entry) => entry.block.track?.src && entry.lines.length);
-  if (!blocks.length) return null;
-  const items = asRecords(records).items;
-  const usedAt = (entry) => Date.parse(items[trackKey(lessonId, entry.block.track.src)]?.t || '') || 0;
-  const offset = dayNumber(day) % blocks.length;
-  const rotated = [...blocks.slice(offset), ...blocks.slice(0, offset)];
-  const chosen = rotated.reduce((best, entry) => (usedAt(entry) < usedAt(best) ? entry : best), rotated[0]);
-  const scores = items[trackKey(lessonId, chosen.block.track.src)]?.lines || {};
-  const fit = (line) => (line.length >= 6 && line.length <= 40 ? 0 : 1);
-  const lines = [...chosen.lines]
-    .sort((a, b) => Number((scores[a.id]?.[0] ?? 0) >= 90) - Number((scores[b.id]?.[0] ?? 0) >= 90)
-      || fit(a) - fit(b) || (scores[a.id]?.[0] ?? -1) - (scores[b.id]?.[0] ?? -1) || a.start - b.start)
-    .slice(0, Math.max(1, count))
-    .sort((a, b) => a.start - b.start);
-  return { lessonId, block: chosen.block, lines };
+/** Whole turns: one transcript line each; `parts` only for old records/marks. */
+export function dictationTurns(transcript) {
+  const turns = [];
+  (Array.isArray(transcript) ? transcript : []).forEach((raw, line) => {
+    if (!String(raw ?? '').trim() || isNoteLine(raw) || isStageLine(raw)) return;
+    const { speaker, text } = cleanLine(raw);
+    if (!text) return;
+    const parts = splitSentences(text).map((piece, part) => ({ id: `${line}.${part}`, line, part, text: piece, speaker }));
+    turns.push({ id: `${line}.0`, line, part: 0, text, speaker, length: spokenLength(text), parts });
+  });
+  const total = turns.reduce((sum, turn) => sum + turn.length, 0) || 1;
+  let before = 0;
+  return turns.map((turn) => {
+    const start = before / total;
+    before += turn.length;
+    return { ...turn, start, end: before / total };
+  });
+}
+
+/** Session dialogue: whole short track, else weakest window ≤220 sounds/14 turns. */
+export function pickSessionDialogue(lessonId, content, records = emptyRecords(), { day = '' } = {}) {
+  const safe = asRecords(records);
+  const candidates = [];
+  for (const block of listeningBlocks(lessonId, content)) {
+    const track = block.track?.src;
+    if (!track) continue;
+    const turns = dictationTurns(block.transcript || []);
+    if (!turns.length) continue;
+    const item = safe.items[trackKey(lessonId, track)];
+    const windows = [];
+    for (let start = 0; start < turns.length; start += 1) {
+      let length = 0;
+      for (let end = start; end < turns.length && end - start < 14; end += 1) {
+        length += turns[end].length;
+        if (length > 220 && end > start) break;
+        windows.push({ start, turns: turns.slice(start, end + 1), length });
+        if (length > 220) break;
+      }
+    }
+    const whole = windows.find((window) => window.start === 0 && window.turns.length === turns.length);
+    const pool = whole ? [whole] : windows;
+    for (const window of pool) {
+      const weak = window.turns.filter((turn) => (item?.lines?.[turn.id]?.[0] ?? 0) < 90).length;
+      candidates.push({
+        lessonId, block, track, turns: window.turns,
+        score: weak * 1000 - Math.abs(window.length - 150) - (item?.n || 0) * 10,
+      });
+    }
+  }
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => b.score - a.score || a.track.localeCompare(b.track));
+  const best = candidates[0].score;
+  const top = candidates.filter((candidate) => candidate.score >= best - 1);
+  const picked = top[Math.abs(dayNumber(day)) % top.length];
+  return { lessonId, block: picked.block, track: picked.track, turns: picked.turns };
 }

@@ -1,26 +1,24 @@
 // js/listening-practice.js — the deeper listening practice under each lesson track (v53),
 // opened from three buttons below the practice bar of js/listening-tools.js:
-//   · Nghe chép (dictation): one line at a time, the learner listens (with the loop and
-//     speed tools, or "Lặp quanh câu này" from the line's estimated place) and types what
-//     they hear; js/jp-compare.js scores it against the transcript, kana/kanji-aware, and
-//     marks what was misheard, left out or added. Records stay per account on this device
-//     (js/dictation.js). A line can be revealed first, but then the attempt is not counted.
+//   · Nghe chép (dictation): the whole dialogue in one textarea, one typed line per
+//     speaker turn (v93); js/jp-compare.js scores each turn and the weighted total,
+//     kana/kanji-aware. Revealing the dialogue first makes the attempt uncounted.
 //   · Lời thoại: the transcript, all at once or line by line, every word tappable for its
 //     reading and what the book says (js/word-lookup.js), each line with "Nghe khó" → Sổ lỗi sai.
 //   · Nhại theo (shadowing): record and compare, on this device only (js/shadowing.js, loaded
 //     when first opened).
 // It also runs the optional 3-minute "Nghe chép" step of the daily session.
 
-import { HEARD_RIGHT, compareDictation, loadReadings, normalizeInput, scoreLabel } from './jp-compare.js';
+import { HEARD_RIGHT, compareDialogue, loadReadings, normalizeInput, scoreLabel } from './jp-compare.js';
 import {
-  DICTATION_CHANGED_EVENT, dictationStore, estimateBounds, findTrackBlock, loadTrackTimings, pickSessionLines, trackSummary, trackTiming,
+  DICTATION_CHANGED_EVENT, dictationStore, estimateBounds, findTrackBlock, loadTrackTimings, pickSessionDialogue, trackSummary, trackTiming,
 } from './dictation.js';
 import { minedMessage, minedStore } from './mined-store.js';
 import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor } from './transcript-tools.js';
 import { wordPopover } from './word-lookup.js';
 import { getBookContent, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=92';
+import { ensureLessonContent } from './book-content.js?v=93';
 import { renderFurigana } from './furigana.js';
 import { getCurrentRoute, ROUTE_CHANGED_EVENT } from './router.js';
 import { renderAudioTrack } from './quiz-items.js';
@@ -93,156 +91,139 @@ function issuesMarkup(issues) {
 
 // --- dictation ---
 
-/**
- * The dictation view for `lines` of one track. `audio` is the track's player. In a session
- * (`session: true`) the line picker is a simple counter and nothing else is offered.
- */
-export function mountDictation(host, { audio, lessonId, track, lines, announce = () => {}, session = false }) {
+/** Per-track dictation state across tab switches. */
+const dictationState = new Map();
+
+/** Whole-dialogue dictation (v93): one line per turn. */
+export function mountDictation(host, { audio, lessonId, track, lines, turns = lines, announce = () => {}, session = false }) {
   const id = `lp-d-${(uid += 1)}`;
-  let index = 0;
-  const drafts = {};
-  const results = {};
-  const revealed = {};
-  const counted = {};
-
-  const records = () => trackSummary(dictationStore.read(), lessonId, track, lines.length);
+  const stateKey = `${lessonId}|${track}|${turns[0]?.id || ''}-${turns.at(-1)?.id || ''}`;
+  const state = dictationState.get(stateKey) || { draft: '', result: null, revealed: false, countedFingerprint: '', highlight: '' };
+  dictationState.set(stateKey, state);
+  const records = () => trackSummary(dictationStore.read(), lessonId, track, turns.length);
   const markKey = (line) => markKeyFor(lessonId, track, line);
-  // One summary per paint: every line's label and dot reads it.
-  let painting = null;
-  const bestOf = (line) => (painting || records()).lines[line.id]?.[0];
-
-  const optionLabel = (line, position) => {
-    const best = bestOf(line);
-    return `${position + 1}${line.speaker ? ` · ${line.speaker}` : ''}${best != null ? ` · ${best}%` : ''}`;
+  const speakerLabel = (turn) => turn.speaker || 'Dẫn';
+  const enteredCount = (value) => {
+    const rows = String(value || '').split(/\r\n|\r|\n/);
+    while (rows.length && !rows[rows.length - 1].trim()) rows.pop();
+    return rows.length;
+  };
+  const countText = (value) => {
+    const entered = enteredCount(value);
+    const note = entered < turns.length ? ` · còn thiếu ${turns.length - entered} dòng` : entered > turns.length ? ` · thừa ${entered - turns.length} dòng` : ' · đủ số lượt';
+    return `Đã nhập ${entered}/${turns.length} dòng${note}`;
   };
 
-  const resultMarkup = (line) => {
-    const result = results[line.id];
-    if (revealed[line.id] && !result) {
-      return `<div class="lp-reveal"><p class="lp-reveal__label">Câu ${index + 1}</p><p class="lp-reveal__text" lang="ja">${renderFurigana(line.text)}</p>
-        <p class="lp-note">Đã xem câu này: lần chép sau vẫn được chấm nhưng không tính vào kết quả.</p></div>`;
+  const turnResultMarkup = (entry, position) => {
+    const { turn, result } = entry;
+    const best = records().lines[turn.id]?.[0];
+    const marked = notebookStore.listeningState(markKey(turn)) === 'active';
+    return `<li class="lp-turn-result" data-lp-turn-result="${escapeHtml(turn.id)}">
+      <p class="lp-turn-result__head"><strong>Lượt ${position + 1} · <span lang="ja">${escapeHtml(speakerLabel(turn))}</span></strong>
+        <span class="lp-chip lp-chip--${scoreTone(result.score)}">${result.score}%</span>
+        <span>${Math.round(entry.correct * 10) / 10}/${entry.length} âm đúng</span>
+        ${best != null ? `<span class="lp-turn-result__best">Tốt nhất ${best}%</span>` : ''}
+        <button type="button" class="lp-icon" data-lp-play-turn="${escapeHtml(turn.id)}" aria-label="Nghe lại lượt ${position + 1}"><span aria-hidden="true">▶</span></button>
+        <button type="button" class="lp-flag${marked ? ' is-on' : ''}" data-lp-mark-turn="${escapeHtml(turn.id)}" aria-pressed="${marked}"><span aria-hidden="true">⚑</span><span class="lp-flag__text"> Nghe khó</span></button>
+      </p>
+      <p class="lp-diff" lang="ja">${diffMarkup(result)}</p>
+      ${result.score < HEARD_RIGHT ? issuesMarkup(result.issues.slice(0, 4)) : ''}
+    </li>`;
+  };
+
+  const resultMarkup = () => {
+    if (state.revealed && !state.result) {
+      return `<div class="lp-reveal"><p class="lp-reveal__label">Cả đoạn hội thoại</p>
+        <ol class="lp-reveal__turns">${turns.map((turn, position) => `<li><span class="lp-line__who" lang="ja">${escapeHtml(speakerLabel(turn))}</span> <span lang="ja">${renderFurigana(turn.text)}</span><span class="sr-only"> (lượt ${position + 1})</span></li>`).join('')}</ol>
+        <p class="lp-note">Đã xem cả đoạn: lần chép sau vẫn được chấm nhưng không tính vào kết quả.</p></div>`;
     }
+    const result = state.result;
     if (!result) return '';
-    const best = bestOf(line);
-    const state = notebookStore.listeningState(markKey(line));
-    const note = state === 'active'
-      ? '<p class="lp-note">Câu này đang trong Sổ lỗi sai: chép đúng từ 90% trở lên 3 lần liên tiếp để chuyển sang “Đã thuộc”.</p>'
-      : '';
+    const best = records().best;
+    const mismatch = result.enteredRows !== result.totalTurns
+      ? `<p class="lp-note">Bạn nhập ${result.enteredRows} dòng có chữ cho ${result.totalTurns} lượt${result.missingTurns.length ? `; lượt ${result.missingTurns.map((i) => i + 1).join(', ')} chưa có dòng` : ''}${result.extraRows ? `; thừa ${result.extraRows} dòng` : ''}. Mỗi lần xuống dòng là một lượt đổi vai.</p>` : '';
     return `
       <div class="lp-result__head">
         <strong class="lp-score lp-score--${scoreTone(result.score)}">${result.score}<small>%</small></strong>
         <p><span class="lp-result__label">${scoreLabel(result.score)}</span>
-          <span class="lp-result__meta">${counted[line.id] ? (best != null ? `Tốt nhất ${best}%` : '') : 'Không tính (đã xem câu)'}</span></p>
+          <span class="lp-result__meta">Đúng ${Math.round(result.correct * 10) / 10}/${result.length} âm · ${result.heardRight}/${result.totalTurns} lượt đạt từ 90%${state.counted ? (best ? ` · Tốt nhất cả đoạn ${best}%` : '') : ' · Không tính (đã xem đoạn)'}</span></p>
       </div>
-      <p class="lp-diff" lang="ja">${diffMarkup(result)}</p>
-      ${result.issues.length ? `${issuesMarkup(result.issues)}<p class="lp-legend"><mark class="lp-c is-wrong">đỏ</mark> nghe nhầm · <mark class="lp-c is-missed">gạch dưới</mark> bỏ sót · <mark class="lp-c is-near">vàng</mark> gần đúng · <del class="lp-extra">gạch ngang</del> viết thừa</p>` : ''}
-      ${note}
-      <div class="lp-actions">
-        <button type="button" class="study-btn" data-lp-retry>Chép lại</button>
-        ${index < lines.length - 1 ? '<button type="button" class="complete-modal-btn" data-lp-next-line>Câu tiếp <span aria-hidden="true">›</span></button>' : ''}
-        ${markButton(state)}
-      </div>`;
+      ${mismatch}
+      <p class="lp-legend"><mark class="lp-c is-wrong">đỏ</mark> nghe nhầm · <mark class="lp-c is-missed">gạch dưới</mark> bỏ sót · <mark class="lp-c is-near">vàng</mark> gần đúng · <del class="lp-extra">gạch ngang</del> viết thừa</p>
+      <ol class="lp-turn-results">${result.turns.map(turnResultMarkup).join('')}</ol>
+      <div class="lp-actions"><button type="button" class="study-btn" data-lp-retry>Chép lại</button></div>`;
   };
-
-  const markButton = (state) => (state === 'active'
-    ? '<button type="button" class="lp-flag is-on" data-lp-mark aria-pressed="true"><span aria-hidden="true">⚑</span> Nghe khó · bỏ đánh dấu</button>'
-    : '<button type="button" class="lp-flag" data-lp-mark aria-pressed="false"><span aria-hidden="true">⚑</span> Câu này nghe khó</button>');
-
-  const dots = () => lines.map((line, position) => {
-    const best = bestOf(line);
-    const tone = best == null ? '' : ` is-${scoreTone(best)}`;
-    return `<li class="lp-dot${tone}${position === index ? ' is-current' : ''}"></li>`;
-  }).join('');
 
   const paint = ({ focus = '', show = '' } = {}) => {
-    painting = records();
-    try {
-      paintNow({ focus, show });
-    } finally {
-      painting = null;
-    }
-  };
-  const paintNow = ({ focus = '', show = '' } = {}) => {
-    const line = lines[index];
-    if (!line) {
+    if (!turns.length) {
       host.innerHTML = '<p class="lp-note">Phần này chưa có lời thoại để chép.</p>';
       return;
     }
-    const draft = drafts[line.id] ?? '';
+    const best = records().best;
     host.innerHTML = `
       <div class="lp-dict" data-lp-view="dictation">
-        <div class="lp-dict__head">
-          ${session
-            ? `<p class="lp-dict__count">Câu ${index + 1}/${lines.length}${line.speaker ? ` · <span lang="ja">${escapeHtml(line.speaker)}</span>` : ''}</p>`
-            : `<label class="lp-field"><span>Câu</span><select data-lp-line aria-label="Chọn câu để chép">${lines.map((entry, position) => `<option value="${position}"${position === index ? ' selected' : ''}>${escapeHtml(optionLabel(entry, position))}</option>`).join('')}</select><span class="lp-field__total">/ ${lines.length}</span></label>`}
-          <div class="lp-dict__nav">
-            <button type="button" class="listen-btn" data-lp-prev aria-label="Câu trước"${index === 0 ? ' disabled' : ''}><span aria-hidden="true">‹</span></button>
-            <button type="button" class="listen-btn" data-lp-next aria-label="Câu sau"${index >= lines.length - 1 ? ' disabled' : ''}><span aria-hidden="true">›</span></button>
-          </div>
-        </div>
-        <ol class="lp-dots" aria-hidden="true">${dots()}</ol>
+        <p class="lp-dict__count">${session ? 'Chép cả đoạn hội thoại' : 'Nghe chép cả đoạn'} · ${turns.length} lượt${best ? ` · Tốt nhất ${best}%` : ''}</p>
+        <p class="lp-turn-guide" aria-label="Thứ tự lượt nói">${turns.map((turn, position) => `<span class="lp-turn-guide__item${state.highlight === turn.id ? ' is-highlight' : ''}" data-lp-guide="${escapeHtml(turn.id)}">${position + 1} <span lang="ja">${escapeHtml(speakerLabel(turn))}</span></span>`).join('<span aria-hidden="true"> → </span>')}</p>
         <div class="lp-dict__listen">
-          <button type="button" class="listen-btn" data-lp-loop-line><span aria-hidden="true">⟲</span> Lặp quanh câu này</button>
-          <button type="button" class="listen-btn" data-lp-play-line><span aria-hidden="true">▶</span> Nghe từ câu này</button>
+          <button type="button" class="listen-btn" data-lp-loop-line><span aria-hidden="true">⟲</span> Lặp cả đoạn</button>
+          <button type="button" class="listen-btn" data-lp-play-line><span aria-hidden="true">▶</span> Nghe từ đầu đoạn</button>
         </div>
-        <p class="lp-hint lp-hint--small">Vị trí câu là ước lượng theo lời thoại và các quãng nghỉ của audio; chỉnh bằng ±3s hoặc đặt A–B (phím L).</p>
-        <label class="lp-dict__label" for="${id}-input">Gõ những gì bạn nghe được${line.speaker ? ` <span class="lp-speaker" lang="ja">(${escapeHtml(line.speaker)})</span>` : ''}</label>
-        <textarea id="${id}-input" class="lp-dict__input" lang="ja" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="${id}-hint" data-lp-input>${escapeHtml(draft)}</textarea>
-        <p class="lp-hint" id="${id}-hint">Gõ kana hay kanji đều được, chấm theo cách đọc; dấu câu và khoảng trắng không tính. Chưa có bộ gõ tiếng Nhật thì gõ romaji (kyou → きょう). Enter để chấm.</p>
+        <label class="lp-dict__label" for="${id}-input">Chép cả đoạn hội thoại — mỗi dòng một lượt đổi vai</label>
+        <textarea id="${id}-input" class="lp-dict__input" lang="ja" rows="${Math.min(14, Math.max(4, turns.length))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="${id}-hint ${id}-count" data-lp-input placeholder="Lượt 1…&#10;Lượt 2…">${escapeHtml(state.draft)}</textarea>
+        <p class="lp-hint" id="${id}-hint">Xuống dòng khi đổi người nói; lượt chưa nghe được để trống dòng đó. Gõ kana/kanji/romaji đều được, chấm theo cách đọc. Ctrl/⌘+Enter để chấm.</p>
+        <p class="lp-hint" id="${id}-count" data-lp-line-count role="status">${countText(state.draft)}</p>
         <div class="lp-actions">
-          <button type="button" class="complete-modal-btn" data-lp-check>Chấm</button>
-          <button type="button" class="study-btn" data-lp-reveal${revealed[line.id] ? ' disabled' : ''}>Xem câu này</button>
+          <button type="button" class="complete-modal-btn" data-lp-check>Chấm cả đoạn</button>
+          <button type="button" class="study-btn" data-lp-reveal${state.revealed ? ' disabled' : ''}>Xem đoạn</button>
         </div>
-        <div class="lp-result" data-lp-result>${resultMarkup(line)}</div>
+        <div class="lp-result" data-lp-result>${resultMarkup()}</div>
       </div>`;
     const target = focus ? host.querySelector(focus) : null;
-    // A checked line: the score and the marked line come into view from their top (on a
-    // phone the focused button below them used to scroll the score away), focus goes on.
     const shown = show ? host.querySelector(show) : null;
     target?.focus({ preventScroll: Boolean(shown) });
     if (shown) reveal(shown, 'start');
   };
 
-  const go = (next, focus = '[data-lp-input]') => {
-    const line = lines[index];
-    const input = host.querySelector('[data-lp-input]');
-    if (line && input) drafts[line.id] = input.value;
-    index = Math.max(0, Math.min(lines.length - 1, next));
-    paint({ focus });
-    announce(`Câu ${index + 1} trên ${lines.length}.`);
-  };
-
   let checking = false;
   const check = async () => {
-    const line = lines[index];
     const input = host.querySelector('[data-lp-input]');
-    if (!line || !input) return;
-    drafts[line.id] = input.value;
+    if (!input || checking) return;
+    state.draft = input.value;
     if (!normalizeInput(input.value).length) {
-      announce('Hãy gõ những gì bạn nghe được rồi bấm Chấm.');
+      announce('Hãy chép mỗi lượt một dòng rồi bấm Chấm cả đoạn.');
       input.focus();
       return;
     }
-    // The book's kanji readings (kanji typed for kana) load with the first check; offline,
-    // the line is scored without them. Nothing is scored if the learner moved on meanwhile.
-    if (checking) return;
     checking = true;
     try { await loadReadings(); } finally { checking = false; }
-    if (lines[index] !== line || !host.isConnected) return;
-    const result = compareDictation(line.text, drafts[line.id]);
-    results[line.id] = result;
-    counted[line.id] = !revealed[line.id];
-    if (counted[line.id]) {
-      dictationStore.record({ lessonId, track, line: line.id, score: result.score });
-      notebookStore.listeningResult(markKey(line), result.score >= HEARD_RIGHT);
+    if (!host.isConnected) return;
+    const result = compareDialogue(turns, state.draft);
+    state.result = result;
+    const fingerprint = state.draft;
+    state.counted = !state.revealed && state.countedFingerprint !== fingerprint;
+    if (state.counted) {
+      state.countedFingerprint = fingerprint;
+      dictationStore.recordDialogue({
+        lessonId, track, score: result.score,
+        turns: result.turns.map((entry) => ({ id: entry.turn.id, score: entry.result.score })),
+      });
+      for (const entry of result.turns) {
+        const heard = entry.result.score >= HEARD_RIGHT;
+        notebookStore.listeningResult(markKey(entry.turn), heard);
+        for (const part of entry.turn.parts || []) {
+          if (part.id !== entry.turn.id && notebookStore.listeningState(markKey(part)) === 'active') {
+            notebookStore.listeningResult(markKey(part), heard);
+          }
+        }
+      }
     }
-    paint({ focus: '[data-lp-result] [data-lp-next-line], [data-lp-result] [data-lp-retry]', show: '[data-lp-result] .lp-result__head' });
-    const count = result.issues.length;
-    announce(`${result.score} phần trăm, ${scoreLabel(result.score)}${count ? `, ${count} chỗ cần nghe lại` : ''}.`);
+    paint({ focus: '[data-lp-result] [data-lp-retry]', show: '[data-lp-result] .lp-result__head' });
+    announce(`Cả đoạn ${result.score} phần trăm, đúng ${Math.round(result.correct * 10) / 10} trên ${result.length} âm, ${result.heardRight} trên ${result.totalTurns} lượt đạt từ 90 phần trăm.`);
   };
 
-  const listen = (loop) => {
-    const bounds = estimateBounds(lines[index], audio?.duration, { timing: trackTiming(track) });
+  const listen = (loop, turn = null) => {
+    const span = turn || { start: turns[0]?.start ?? 0, end: turns.at(-1)?.end ?? 1 };
+    const bounds = estimateBounds(span, audio?.duration, { timing: trackTiming(track) });
     if (!audio || !bounds) {
       announce('Audio chưa tải xong. Bấm phát một lần rồi thử lại.');
       return;
@@ -258,64 +239,65 @@ export function mountDictation(host, { audio, lessonId, track, lines, announce =
   const onClick = (event) => {
     const target = event.target;
     if (target.closest('[data-lp-check]')) return check();
-    if (target.closest('[data-lp-prev]')) return go(index - 1, '[data-lp-prev]:not(:disabled), [data-lp-input]');
-    if (target.closest('[data-lp-next]')) return go(index + 1, '[data-lp-next]:not(:disabled), [data-lp-input]');
-    if (target.closest('[data-lp-next-line]')) return go(index + 1);
     if (target.closest('[data-lp-retry]')) {
-      delete results[lines[index].id];
-      drafts[lines[index].id] = '';
+      state.result = null;
       return paint({ focus: '[data-lp-input]' });
     }
     if (target.closest('[data-lp-reveal]')) {
-      revealed[lines[index].id] = true;
+      state.revealed = true;
+      state.result = null;
       paint({ focus: '[data-lp-input]' });
-      return announce('Đã hiện câu. Lần chép sau không tính vào kết quả.');
+      return announce('Đã hiện cả đoạn; lần chép sau không tính.');
     }
     if (target.closest('[data-lp-loop-line]')) return listen(true);
     if (target.closest('[data-lp-play-line]')) return listen(false);
-    if (target.closest('[data-lp-mark]')) {
-      const line = lines[index];
-      const key = markKey(line);
+    const playTurn = target.closest('[data-lp-play-turn]');
+    if (playTurn) return listen(false, turns.find((turn) => turn.id === playTurn.dataset.lpPlayTurn));
+    const markTurn = target.closest('[data-lp-mark-turn]');
+    if (markTurn) {
+      const turn = turns.find((entry) => entry.id === markTurn.dataset.lpMarkTurn);
+      if (!turn) return undefined;
+      const key = markKey(turn);
       if (notebookStore.listeningState(key) === 'active') {
         notebookStore.unmarkListening(key);
-        announce('Đã bỏ đánh dấu. Câu chuyển sang “Đã thuộc” trong Sổ lỗi sai.');
+        announce('Đã bỏ đánh dấu lượt này.');
       } else {
-        notebookStore.markListening(key, line.text);
-        announce('Đã ghi câu này vào Sổ lỗi sai (Nghe hiểu).');
+        notebookStore.markListening(key, turn.text);
+        announce('Đã ghi lượt này vào Sổ lỗi sai (Nghe hiểu).');
       }
-      return paint({ focus: '[data-lp-mark]' });
+      return paint({ focus: `[data-lp-mark-turn="${CSS.escape(turn.id)}"]` });
     }
     return undefined;
   };
-  const onChange = (event) => {
-    if (event.target.matches('[data-lp-line]')) go(Number(event.target.value), '[data-lp-line]');
-  };
   const onKeyDown = (event) => {
     if (!event.target.matches('[data-lp-input]')) return;
-    // Enter checks; while an IME is composing, Enter belongs to the IME.
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing && event.keyCode !== 229) {
       event.preventDefault();
       check();
     }
   };
   const onInput = (event) => {
-    if (event.target.matches('[data-lp-input]') && lines[index]) drafts[lines[index].id] = event.target.value;
+    if (!event.target.matches('[data-lp-input]')) return;
+    state.draft = event.target.value;
+    const count = host.querySelector('[data-lp-line-count]');
+    if (count) count.textContent = countText(state.draft);
   };
   host.addEventListener('click', onClick);
-  host.addEventListener('change', onChange);
   host.addEventListener('keydown', onKeyDown);
   host.addEventListener('input', onInput);
   paint();
   return {
-    show(lineId) {
-      const position = lines.findIndex((line) => line.id === lineId);
-      if (position >= 0) go(position);
+    show(turnId) {
+      const position = turns.findIndex((turn) => turn.id === turnId);
+      if (position < 0) return;
+      state.highlight = turnId;
+      paint({ focus: '[data-lp-input]' });
+      announce(`Lượt ${position + 1}: ${speakerLabel(turns[position])}. Mỗi lượt một dòng.`);
     },
     refresh: () => paint(),
-    results: () => ({ ...results }),
+    results: () => state.result,
     destroy() {
       host.removeEventListener('click', onClick);
-      host.removeEventListener('change', onChange);
       host.removeEventListener('keydown', onKeyDown);
       host.removeEventListener('input', onInput);
     },
@@ -534,6 +516,7 @@ export function attachPractice(audio) {
   void loadTrackTimings();
   const found = findTrackBlock(lessonId, getBookContent(lessonId), track);
   const lines = found?.lines || [];
+  const turns = found?.turns || [];
   const label = found?.block.track?.label || track;
   const n = (uid += 1);
   const modes = MODES.filter(([mode]) => mode === 'shadow' || lines.length);
@@ -644,7 +627,7 @@ export function attachPractice(audio) {
       host.innerHTML = '';
       return;
     }
-    const context = { audio, lessonId, track, lines, announce };
+    const context = { audio, lessonId, track, lines: turns, turns, announce };
     if (open === 'dictation') {
       view = mountDictation(host, context);
       if (pendingLine) view.show(pendingLine);
@@ -712,7 +695,7 @@ export function mountDictationStep(host, step, { day = '' } = {}) {
   void ensureLessonContent(step.lessonId).catch(() => 'failed').then((status) => {
     if (destroyed || !host.isConnected) return;
     const content = getBookContent(step.lessonId);
-    const picked = content ? pickSessionLines(step.lessonId, content, dictationStore.read(), { day }) : null;
+    const picked = content ? pickSessionDialogue(step.lessonId, content, dictationStore.read(), { day }) : null;
     if (!picked) {
       host.innerHTML = `<p role="${status === 'loaded' ? 'status' : 'alert'}">${status === 'loaded' ? 'Bài này chưa có lời thoại để chép.' : 'Không tải được bài nghe. Kiểm tra mạng rồi thử lại, hoặc bỏ qua bước này.'}</p>`;
       return;
@@ -720,7 +703,7 @@ export function mountDictationStep(host, step, { day = '' } = {}) {
     const lesson = findLesson(step.lessonId)?.lesson;
     const track = picked.block.track;
     host.innerHTML = `
-      <p class="review-hint">Nghe track, chép lại ${picked.lines.length} câu. Dùng ±3s, tốc độ 0,75× và “Lặp quanh câu này” khi cần.</p>
+      <p class="review-hint">Nghe track, chép cả đoạn hội thoại ${picked.turns.length} lượt — mỗi dòng một lượt đổi vai. Dùng ±3s, tốc độ 0,75× và “Lặp cả đoạn” khi cần.</p>
       <p class="lp-step__lesson" lang="ja">${renderFurigana(lesson?.title || step.lessonId)}</p>
       <div class="lp-step__track">${renderAudioTrack(track, picked.block.label)}</div>
       <div class="lp-step__dict" data-lp-step-dict></div>
@@ -729,7 +712,7 @@ export function mountDictationStep(host, step, { day = '' } = {}) {
     const audio = host.querySelector('audio');
     const live = host.querySelector('[data-lp-live]');
     view = mountDictation(host.querySelector('[data-lp-step-dict]'), {
-      audio, lessonId: step.lessonId, track: track.src, lines: picked.lines, session: true,
+      audio, lessonId: step.lessonId, track: track.src, lines: picked.turns, turns: picked.turns, session: true,
       announce: (text) => { live.textContent = text; },
     });
     // The step just began: put the learner where they type, unless they already moved on.

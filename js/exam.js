@@ -1020,18 +1020,19 @@ function questionAnswered(section, part, number) {
 }
 
 /** Practice mode: the "Xem đáp án" control and the verdict of a checked question. */
-function practiceCheckHtml(key, selected, options) {
+function practiceCheckHtml(key, selected, options, question = null) {
   if (state.view !== 'taking' || state.mode !== 'practice') return '';
   const check = state.checks.get(key);
   if (check) {
     const right = options[check.i];
-    const explanation = check.c ? '' : renderAnswerExplanation({
-      isCorrect: false,
+    const explanation = renderAnswerExplanation({
+      isCorrect: Boolean(check.c),
       correctAnswer: right || '',
       chosenAnswer: options[selected] || '',
       explanation: check.e || '',
       whyChosenWrong: check.n ? `Ghi chú: ${check.n}` : '',
       questionId: examReviewKey(state.level, state.sitting, key),
+      prompt: question?.prompt || '', options, passage: question?.passage || question?.context || '', source: 'exam',
     });
     return verdictHtml({ isCorrect: check.c, correctIndex: check.i, options, extra: explanation });
   }
@@ -1072,7 +1073,7 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
         <div class="quiz-q-text exam-audio-q" id="${esc(audioLabelId(key))}">Câu ${esc(question.number)}</div>
         <div class="exam-audio-choices" role="group" aria-labelledby="${esc(audioLabelId(key))}">${buttons(true)}</div>
         ${flagButton(key)}
-        ${practiceCheckHtml(key, selected, options)}
+        ${practiceCheckHtml(key, selected, options, question)}
       </div>`;
   }
 
@@ -1085,7 +1086,7 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
       <div class="quiz-options">${buttons(false)}</div>
       ${explainHtml}
       ${flagButton(key)}
-      ${practiceCheckHtml(key, selected, options)}
+      ${practiceCheckHtml(key, selected, options, question)}
     </div>`;
 }
 

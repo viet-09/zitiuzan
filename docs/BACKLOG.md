@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v92 (2026-12-23)
+## Hiện trạng — v93 (2026-12-23)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -72,6 +72,7 @@
 | v90 | Soát lại toàn bộ thay đổi từ v77 |
 | v91 | 94 đáp án đề thi đã sửa trên production |
 | v92 | Cả 31 đề thi khớp với đề in |
+| v93 | Nghe chép cả đoạn hội thoại + giải thích mọi đáp án (feedback #2) |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
@@ -311,6 +312,14 @@ v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-2
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
 
+### v93 — Nghe chép cả đoạn hội thoại + giải thích mọi đáp án
+
+- Nguồn: feedback #2 (2026-12-23), GitHub issue #3; spec `docs/V93_SPEC.md`.
+- Nghe chép: một ô nhập cho cả đoạn, mỗi dòng một lượt đổi vai; điểm từng lượt + điểm tổng trọng số theo độ dài, số âm đúng và số lượt đạt 90%; căn dòng khi thiếu/thừa; một lần chấm là một attempt, schema cũ giữ nguyên, shadowing vẫn theo mảnh ngắn.
+- Giải thích: đúng cũng có lý do; sai luôn có gia sư phân tích sâu các đáp án với đầy đủ ngữ cảnh câu (không kèm lịch sử học), đúng mà lý do sẵn còn mỏng cũng được gia sư bổ sung. Tải lười theo viewport, tối đa 2 yêu cầu cùng lúc, cache theo câu+lựa chọn; lỗi/hết lượt AI không chặn học.
+- Đánh đổi quota: câu sai tự gọi gia sư nên lượt AI ngày có thể hết nhanh hơn v92; cache dùng chung và câu đúng có lý do mạnh không gọi AI là giảm thiểu. Hết lượt thì vẫn còn giải thích sẵn.
+- Rollback: revert commit v93 rồi bump version; deploy lại `gemini-proxy` bản trước. Không migration, không mất dữ liệu học.
+
 ### v92 — Cả 31 đề thi khớp với đề in
 
 - Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Chỉ đổi web: không đổi schema, không deploy function (`_shared/exam-score.js` chỉ đổi một chú thích). Dữ liệu 31 đề trên production sửa riêng bằng file SQL có chốt kiểm tra, chủ dự án duyệt.
@@ -533,3 +542,4 @@ v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-2
 - Sửa: test timing warm-up parse một lần, lấy batch nhanh nhất trong 7 batch 80 summary so với **cùng ngân sách 60 ms**, giữ nguyên assert parse đúng 1 lần và thêm khóa tương đối (80 summary phải rẻ hơn 1/4 chi phí parse lại payload 80 lần) — regression parse/quét lại mỗi lần đọc vẫn fail. E2E: `fullyParallel: true`, CI 2 worker (mỗi test cách ly theo browser context, không spec nào dùng `beforeAll`/serial chia sẻ trạng thái); `timeout-minutes` nên tăng 20 → 30 chỉ để chặn job treo (test fail vẫn fail ngay), nhưng GitHub App của Muse chưa có quyền Workflows nên push `.github/workflows/ci.yml` bị 403 — thay đổi này còn ở commit local, chờ chủ repo cấp quyền hoặc sửa tay.
 - Kiểm thử local: timing test pass 5/5 dưới tải CPU đầy 4 tiến trình; `npm run check` pass (1.214 test, 1.160 pass, 54 skipped); `npm run test:coverage` pass (line 65,82%, branch 83,28%, function 64,89%); e2e toàn bộ chế độ CI 2 worker trên VM giới hạn CPU: 382 passed, 1 flaky (`progress-v59` achievements, pass ở retry #2; chạy riêng spec 11/11 pass), 23 phút local — CI runner 4 vCPU nhanh hơn VM này.
 - Kết quả CI sau khi push commit `29e527e` (3 file, không gồm ci.yml): cả hai run verify đều **success** trong giới hạn 20 phút hiện tại — run `50767058661`/job `156660279213` xong sau ~16 phút, run `50767046136`/job `156660234618` sau ~19,5 phút; Vercel Preview Comments success. Run thứ hai sát giới hạn nên việc tăng timeout lên 30 phút vẫn cần thiết để tránh cancelled oan khi có retry.
+

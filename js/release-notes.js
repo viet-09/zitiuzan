@@ -6,6 +6,10 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 93, date: '2026-12-23', notes: [
+    'Nghe chép đổi thành chép cả đoạn hội thoại: mỗi dòng là một lượt đổi vai, chấm rõ từng lượt và cả đoạn.',
+    'Chọn đúng cũng có lý do ở dưới; chọn sai được gia sư phân tích sâu các đáp án, gồm khi nào đáp án nhiễu mới đúng.',
+  ] },
   { v: 92, date: '2026-12-23', notes: [
     'Đã so cả 31 đề thi với đề in và sửa thêm hơn 260 đáp án sai, phần lớn ở chín đề từ 12/2021 tới 12/2025.',
     'Ngữ pháp đoạn văn có đủ đoạn văn để đọc, trước đây 27 đề chỉ có câu rời.',

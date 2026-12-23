@@ -12,7 +12,7 @@
 // Also the 3-minute "Từ vựng" step of the daily session (mountVocabStep).
 
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=92';
+import { ensureLessonContent } from './book-content.js?v=93';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -25,6 +25,7 @@ import {
 import { kanaPreview } from './kanji-study.js';
 import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
 import { escapeHtml } from './html.js';
+import { renderAnswerExplanation } from './answer-explanation.js';
 
 // v59: a wrong answer can be taken to the tutor (as in the kanji and grammar drills), which
 // opens over the drill in "gợi ý thay vì đáp án" mode.
@@ -182,6 +183,7 @@ export function vocabTutorFocus(item, answer) {
     answer: typed ? plain(item?.target || word.jp || '') : options[item?.correctIndex] || '',
     gloss: [word.jp && word.reading && word.reading !== word.jp ? `${word.jp}（${word.reading}）` : word.jp, meaning].filter(Boolean).join(': '),
     source: 'book',
+    outcome: answer?.correct ? 'correct' : 'wrong',
     lessonId: word.lessonId,
     label: `Từ ${word.jp || ''}`,
   };
@@ -205,7 +207,13 @@ function feedbackMarkup(item, answer) {
   } else if (word.example) {
     parts.push(`<p class="vq-example"><span class="vq-example__key">Ví dụ</span> <span lang="ja">${renderFurigana(word.example.markup)}</span>${speakButton(word.example.markup)}${word.example.en ? `<small lang="en">${escapeHtml(word.example.en)}</small>` : ''}</p>`);
   }
-  const tutor = answer.correct ? '' : tutorLinkMarkup({ focus: vocabTutorFocus(item, answer), origin: 'drill', socratic: true });
+  const focus = vocabTutorFocus(item, answer);
+  parts.push(renderAnswerExplanation({
+    isCorrect: Boolean(answer.correct), correctAnswer: focus.answer, chosenAnswer: focus.chosen,
+    explanation: meaningText(word), questionId: focus.key, prompt: focus.prompt, options: focus.options,
+    gloss: focus.gloss, lessonId: focus.lessonId, source: 'book',
+  }));
+  const tutor = answer.correct ? '' : tutorLinkMarkup({ focus, origin: 'drill', socratic: true });
   parts.push(`<p class="vq-links"><a class="learn-link" href="#/lesson/${encodeURIComponent(word.lessonId)}">Mở bài ${escapeHtml(lessonPlace(word.lessonId))}</a>${tutor}</p>`);
   return `<div class="quiz-explain vq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-vq-feedback>${parts.join('')}</div>`;
 }

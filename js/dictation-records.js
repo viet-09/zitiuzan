@@ -97,6 +97,29 @@ export function trackSummary(records, lessonId, track, lineCount = 0) {
   };
 }
 
+/** One dialogue check = one attempt; same stored schema (v93). */
+export function recordDialogueAttempt(records, { lessonId, track, score, turns = [] }, now = new Date()) {
+  const next = normalizeRecords(records);
+  const key = trackKey(lessonId, track);
+  const item = next.items[key] || { t: '', n: 0, best: 0, lines: {} };
+  for (const turn of turns) {
+    if (!/^\d+\.\d+$/.test(String(turn?.id || ''))) continue;
+    const value = clampScore(turn.score);
+    const [best = 0, attempts = 0] = item.lines[turn.id] || [];
+    item.lines[turn.id] = [Math.max(best, value), attempts + 1, value];
+  }
+  item.n += 1;
+  item.best = Math.max(item.best, clampScore(score));
+  item.t = (now instanceof Date ? now : new Date(now)).toISOString();
+  next.items[key] = item;
+  const keys = Object.keys(next.items);
+  if (keys.length > DICTATION_CAPACITY) {
+    keys.sort((a, b) => Date.parse(next.items[b].t) - Date.parse(next.items[a].t))
+      .slice(DICTATION_CAPACITY).forEach((old) => { delete next.items[old]; });
+  }
+  return next;
+}
+
 export function createDictationStore(storage = globalThis.localStorage, { notify = defaultNotify } = {}) {
   // A transcript paints a chip per line from these records: the stored text is parsed again
   // only when it changed, and what is read is frozen so every caller can share it.
@@ -116,6 +139,12 @@ export function createDictationStore(storage = globalThis.localStorage, { notify
       const next = recordAttempt(read(), attempt, now);
       try { storage?.setItem(DICTATION_STORAGE_KEY, JSON.stringify(next)); } catch { /* storage full or blocked: the score still shows */ }
       notify({ key: trackKey(attempt.lessonId, attempt.track), line: attempt.line, score: clampScore(attempt.score) });
+      return next;
+    },
+    recordDialogue(attempt, now = new Date()) {
+      const next = recordDialogueAttempt(read(), attempt, now);
+      try { storage?.setItem(DICTATION_STORAGE_KEY, JSON.stringify(next)); } catch { /* score still shows */ }
+      notify({ key: trackKey(attempt.lessonId, attempt.track), score: clampScore(attempt.score), turns: attempt.turns?.length || 0 });
       return next;
     },
   };

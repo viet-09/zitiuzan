@@ -31,7 +31,7 @@ import { lessonDigest, resolveBookQuestion, LESSON_ID } from './book-source.js';
 /** Sent back with every gemini-proxy answer, so a client knows the server builds its prompts. */
 export const TUTOR_PROTOCOL = 2;
 /** Part of every cache key: bump it when a prompt changes, and old cached answers stop matching. */
-export const PROMPT_VERSION = 'v58.1';
+export const PROMPT_VERSION = 'v93.1';
 
 export const EXPLANATION_CACHE_TTL_SECONDS = 24 * 60 * 60;
 
@@ -82,6 +82,9 @@ export function sanitizeContext(raw) {
     answer: cleanText(focusRaw.answer, 200),
     explanation: cleanText(focusRaw.explanation, 600),
     gloss: cleanText(focusRaw.gloss, 300),
+    outcome: ['correct', 'wrong'].includes(focusRaw.outcome) ? focusRaw.outcome : '',
+    passage: cleanText(focusRaw.passage, 1600),
+    evidence: cleanText(focusRaw.evidence, 400),
     source: ['book', 'exam', 'drill', 'ai', 'unverified'].includes(focusRaw.source) ? focusRaw.source : '',
   } : null;
   const mistakes = Array.isArray(input.mistakes) ? input.mistakes.slice(0, 5).map((item) => ({
@@ -158,6 +161,9 @@ function focusLines(focus, bookQuestion) {
       : 'Đáp án: không có trong dữ liệu — không tự khẳng định đáp án.',
     (bookQuestion?.explanation || focus.explanation) ? `Giải thích của sách: ${bookQuestion?.explanation || focus.explanation}` : '',
     focus.gloss ? `Nghĩa tiếng Việt: ${focus.gloss}` : '',
+    focus.outcome ? `Kết quả của người học: ${focus.outcome === 'correct' ? 'chọn đúng' : 'chọn sai'}` : '',
+    focus.passage ? `Đoạn văn/hội thoại chứa câu hỏi: ${focus.passage}` : '',
+    focus.evidence ? `Căn cứ trong bài: ${focus.evidence}` : '',
   ].filter(Boolean).join('\n');
 }
 
@@ -178,7 +184,14 @@ function openingRequest(ctx) {
   const graded = ctx.focus && (ctx.focus.answer || ctx.focus.chosen || ctx.focus.options.length);
   if (ctx.focus && !graded) return 'Giải thích ngắn gọn mục trong dữ liệu (nghĩa, cách đọc, cách dùng) kèm 1 ví dụ, rồi hỏi tôi một câu ngắn để kiểm tra tôi đã nhớ chưa.';
   if (ctx.focus && ctx.socratic) return 'Tôi đã trả lời sai câu trong dữ liệu. Đừng nói đáp án ngay: hãy hỏi tôi một câu gợi mở ngắn để tôi tự tìm ra.';
-  if (ctx.focus) return 'Giải thích ngắn gọn câu trong dữ liệu: vì sao đáp án đúng là đúng, vì sao câu tôi chọn chưa đúng (nếu có), và cách nhận ra lần sau. Kết thúc bằng một câu hỏi ngắn kiểm tra tôi đã hiểu chưa.';
+  if (ctx.focus) return [
+    'Phân tích đáp án trong dữ liệu theo đúng 4 mục ngắn:',
+    '1. Vì sao đáp án đúng: nêu căn cứ trong câu/đoạn văn/hội thoại, không bịa trích dẫn.',
+    '2. Lựa chọn của tôi: nếu sai, chỉ rõ sai ở nghĩa, ngữ pháp, cách nối, sắc thái hay phạm vi; nếu đúng, nêu dấu hiệu tôi đã nhận ra đúng.',
+    '3. Các đáp án còn lại: chỉ phân tích đáp án nhiễu đáng chú ý; với đáp án tôi chọn sai, nói rõ trong trường hợp nào thì nó mới dùng được/đúng, và phân biệt trường hợp đúng nghĩa nhưng sai ngữ pháp/cách nối.',
+    '4. Cách nhận ra lần sau: một dấu hiệu ngắn.',
+    'Không thêm câu hỏi ở cuối. Nếu dữ liệu thiếu hoặc mâu thuẫn, nói rõ giới hạn thay vì khẳng định.',
+  ].join('\n');
   if (ctx.mistakes.length) return 'Bắt đầu bằng một câu hỏi ngắn nhắm vào lỗi số 1 trong danh sách; chưa đưa đáp án trước khi tôi trả lời.';
   if (ctx.lessonId) return 'Bắt đầu bằng một câu hỏi hoặc thử thách ngắn dựa đúng vào bài học trong dữ liệu.';
   return '始めましょう。最初の課題をください。';
@@ -349,7 +362,7 @@ export function buildModeRequest(mode, ctx, { user = '', book = null } = {}) {
     }
     case 'tutor.explain': {
       // Built from the item alone — no memory, no mistakes — so it can be shared.
-      const system = persona(ctx) + block('Câu người học vừa làm sai', focusLines(ctx.focus, bookQuestion)) + lessonBlock;
+      const system = persona(ctx) + block('Câu người học vừa trả lời', focusLines(ctx.focus, bookQuestion)) + lessonBlock;
       return { ...base, system, user: openingRequest({ ...ctx, mistakes: [] }), cacheable: chosenIsOption(ctx.focus, bookQuestion) };
     }
     case 'tutor.practice': {

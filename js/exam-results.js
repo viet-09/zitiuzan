@@ -180,10 +180,11 @@ function reviewItem(row, content, flagged = false) {
       <div class="exam-review-id" lang="ja">${flagged ? '⚑ ' : ''}${esc(where)}${flagged ? ' · đã đánh dấu' : ''}</div>
       ${prompt ? `<p class="exam-review-prompt" lang="ja">${renderFurigana(prompt)}</p>` : found?.question?.audioOnly ? '<p class="exam-review-prompt">🎧 Câu nghe không in trên đề.</p>' : ''}
       ${row.is_correct ? `${options}<p class="exam-answer-legend">✓ Bạn trả lời đúng${options ? '' : `: <span lang="ja">${esc(row.user_answer)}</span>`}</p>
+      <details class="answer-explanation__locator"><summary>Vì sao đúng?</summary>${renderAnswerExplanation({ isCorrect: true, correctAnswer: row.user_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '', prompt, options: found?.question?.options, passage: found?.question?.passage || found?.question?.context, source: 'exam' })}</details>
     </article>` : `${options ? `${options}<p class="exam-answer-legend">✓ đáp án đúng · ✗ bạn chọn</p>` : `
       <div class="correction-original">Bạn chọn: <span lang="ja">${esc(row.user_answer)}</span></div>
       ${row.correct_answer ? `<div class="correction-fixed">Đáp án đúng: <span lang="ja">${esc(row.correct_answer)}</span></div>` : ''}`}
-      ${renderAnswerExplanation({ isCorrect: false, correctAnswer: row.correct_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '' })}
+      ${renderAnswerExplanation({ isCorrect: false, correctAnswer: row.correct_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '', prompt, options: found?.question?.options, passage: found?.question?.passage || found?.question?.context, source: 'exam' })}
       <p class="exam-review-tutor">${tutorLinkMarkup({ focus: focusFromExamRow(row, found?.question || null, where), origin: 'exam' })}</p>
     </article>`}`;
 }

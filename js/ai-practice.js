@@ -9,6 +9,7 @@
 
 import { renderFurigana } from './furigana.js';
 import { escapeHtml } from './html.js';
+import { renderAnswerExplanation } from './answer-explanation.js';
 
 export const AI_PRACTICE_STORAGE_KEY = 'n2_ai_practice_v1';
 export const AI_PRACTICE_MAX = 60;
@@ -75,7 +76,11 @@ function itemMarkup(entry) {
   }).join('');
   const feedback = done ? `<div class="quiz-explain ${answered === entry.answerIndex ? 'is-right' : 'is-wrong'}" role="status">
       <p><strong>${answered === entry.answerIndex ? 'Đúng.' : 'Chưa đúng.'}</strong> Đáp án: <span lang="ja">${renderFurigana(entry.options[entry.answerIndex])}</span></p>
-      ${entry.explanationVi ? `<p>${renderFurigana(entry.explanationVi)}</p>` : ''}
+      ${renderAnswerExplanation({
+        isCorrect: answered === entry.answerIndex, correctAnswer: entry.options[entry.answerIndex],
+        chosenAnswer: entry.options[answered], explanation: entry.explanationVi,
+        questionId: `ai:${entry.id}`.slice(0, 100), prompt: entry.prompt, options: entry.options, source: 'ai',
+      })}
     </div>` : '';
   return `<li class="nb-item nb-ai-item" data-aip-item="${escapeHtml(entry.id)}">
     <p class="nb-item__prompt" lang="ja">${renderFurigana(entry.prompt)}</p>

@@ -22,3 +22,16 @@ for (const viewport of [
     expect(overflow).toBeLessThanOrEqual(1);
   });
 }
+
+test('v93 correct answer also shows why it is right', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Xem thử/ }).click();
+  await page.evaluate(() => { location.hash = '#/lesson/k1d1'; });
+  const first = page.locator('.lesson-page .quiz-question').first();
+  await expect(first).toBeVisible();
+  const correctIndex = await first.evaluate((el) => Number(el.dataset.correctIdx));
+  await first.locator('.quiz-option').nth(correctIndex).click();
+  await expect(first.locator('[data-answer-explanation]')).toBeVisible();
+  await expect(first.locator('.answer-explanation__label')).toHaveText('Vì sao đúng?');
+});

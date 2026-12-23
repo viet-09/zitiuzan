@@ -492,3 +492,82 @@ export function scoreLabel(score) {
 
 /** A dictation this good counts as heard right (js/mistake-notebook.js listening marks). */
 export const HEARD_RIGHT = 90;
+
+/** Grade a dialogue: align typed lines to turns; total weighted by length. */
+export function compareDialogue(turns, input, { readings } = {}) {
+  const list = Array.isArray(turns) ? turns : [];
+  const speakers = [...new Set(list.map((turn) => turn?.speaker).filter(Boolean))];
+  let rows = String(input ?? '').split(/\r\n|\r|\n/);
+  while (rows.length && !rows[rows.length - 1].trim()) rows.pop();
+  rows = rows.map((row) => {
+    let text = row.trim().replace(/^[①-⑳]\s*/, '').replace(/^\d+\s*[.)]\s*/, '');
+    for (const speaker of speakers) {
+      if (text.startsWith(`${speaker}：`) || text.startsWith(`${speaker}:`)) {
+        text = text.slice(speaker.length + 1).trim();
+        break;
+      }
+    }
+    return text;
+  });
+  const pairCache = new Map();
+  const pair = (i, j) => {
+    const key = `${i}:${j}`;
+    if (!pairCache.has(key)) pairCache.set(key, compareDictation(list[i].text, rows[j], { readings }));
+    return pairCache.get(key);
+  };
+  const blank = list.map((turn) => compareDictation(turn.text, '', { readings }));
+  const extraCost = rows.map((row) => compareDictation('', row, { readings }).cost);
+  // Align match/skip/extra; equal counts stay direct (blank = that turn).
+  const aligned = new Array(list.length).fill(-1);
+  let extraRows = 0;
+  if (rows.length === list.length) {
+    rows.forEach((_, i) => { aligned[i] = i; });
+  } else {
+    const dp = Array.from({ length: list.length + 1 }, () => new Array(rows.length + 1).fill(Infinity));
+    const move = Array.from({ length: list.length + 1 }, () => new Array(rows.length + 1).fill(''));
+    dp[0][0] = 0;
+    for (let i = 0; i <= list.length; i += 1) {
+      for (let j = 0; j <= rows.length; j += 1) {
+        if (!Number.isFinite(dp[i][j])) continue;
+        const relax = (ni, nj, cost, kind) => {
+          if (cost < dp[ni][nj]) { dp[ni][nj] = cost; move[ni][nj] = kind; }
+        };
+        if (i < list.length && j < rows.length) relax(i + 1, j + 1, dp[i][j] + pair(i, j).cost, 'match');
+        if (i < list.length) relax(i + 1, j, dp[i][j] + blank[i].cost + 0.01, 'skip');
+        if (j < rows.length) relax(i, j + 1, dp[i][j] + extraCost[j] + 0.01, 'extra');
+      }
+    }
+    let i = list.length;
+    let j = rows.length;
+    while (i > 0 || j > 0) {
+      const kind = move[i][j];
+      if (kind === 'match') { aligned[i - 1] = j - 1; i -= 1; j -= 1; }
+      else if (kind === 'skip') i -= 1;
+      else if (kind === 'extra') { extraRows += 1; j -= 1; }
+      else break;
+    }
+  }
+  const turnResults = list.map((turn, i) => {
+    const result = aligned[i] >= 0 ? pair(i, aligned[i]) : blank[i];
+    return {
+      turn, input: aligned[i] >= 0 ? rows[aligned[i]] : '', result,
+      correct: Math.max(0, result.length - result.cost), length: result.length,
+    };
+  });
+  const length = turnResults.reduce((sum, entry) => sum + entry.length, 0);
+  const alignedRows = new Set(aligned.filter((row) => row >= 0));
+  const strayCost = rows.reduce((sum, _row, j) => sum + (alignedRows.has(j) ? 0 : extraCost[j]), 0);
+  if (rows.length === list.length) extraRows = 0;
+  else extraRows = rows.length - alignedRows.size;
+  const cost = turnResults.reduce((sum, entry) => sum + entry.result.cost, 0) + strayCost;
+  return {
+    score: length ? Math.round(Math.max(0, 1 - cost / length) * 100) : 0,
+    cost, length, correct: Math.max(0, length - cost),
+    perfect: cost === 0 && length > 0,
+    empty: rows.every((row) => !row),
+    heardRight: turnResults.filter((entry) => entry.result.score >= HEARD_RIGHT).length,
+    totalTurns: list.length, enteredRows: rows.filter(Boolean).length,
+    missingTurns: turnResults.flatMap((entry, i) => (entry.input ? [] : [i])),
+    extraRows, turns: turnResults,
+  };
+}

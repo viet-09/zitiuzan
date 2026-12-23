@@ -36,12 +36,13 @@ test('v61: derived explanation uses knowledge and evidence without inventing a r
   assert.equal(model.evidence.highlight, '30％引き');
 });
 
-test('v61: missing explanation is an honest fallback, correct answers stay unchanged', () => {
+test('v61/v93: missing explanation is an honest fallback, correct answers carry a reason', () => {
   const wrong = buildAnswerExplanation({ isCorrect: false, correctAnswer: 'A', chosenAnswer: 'B' });
   assert.equal(wrong.source, 'none');
   assert.equal(wrong.whyCorrect, 'Chưa có giải thích sẵn cho câu này.');
-  assert.equal(buildAnswerExplanation({ isCorrect: true, correctAnswer: 'A', explanation: 'vì A' }), null);
-  assert.equal(renderAnswerExplanation({ isCorrect: true, correctAnswer: 'A' }), '');
+  assert.equal(buildAnswerExplanation({ isCorrect: true, correctAnswer: 'A', explanation: 'vì A' }).whyCorrect, 'vì A');
+  assert.match(renderAnswerExplanation({ isCorrect: true, correctAnswer: 'A', explanation: 'vì A' }), /Vì sao đúng\?/);
+  assert.equal(buildAnswerExplanation({ isCorrect: null, correctAnswer: 'A' }), null, 'ungraded stays hidden');
 });
 
 test('v61: rendered explanation escapes HTML and never leaks furigana markup', () => {
@@ -64,8 +65,8 @@ test('v61: session, review, lesson quiz and exam review share the explanation la
     assert.match(read(file), /answer-explanation\.js/, `${file} imports the shared explanation layer`);
     assert.match(read(file), /renderAnswerExplanation/, `${file} renders the shared explanation layer`);
   }
-  assert.doesNotMatch(read('js/session-page.js'), /askText|gemini-proxy/, 'session explanation must not auto-call AI');
-  assert.doesNotMatch(read('js/review.js'), /askText|gemini-proxy/, 'review explanation must not auto-call AI');
+  assert.match(read('js/learning-features.js'), /hydrateAnswerExplanations/, 'v93 tutor analysis hydrates lazily');
+  assert.doesNotMatch(read('js/review.js'), /askText|gemini-proxy/, 'review page itself makes no direct AI call');
 });
 
 test('v61 patch: locator is labelled as source text, not proof', () => {

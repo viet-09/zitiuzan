@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import { createFakeStorage } from './helpers/fake-storage.mjs';
 
 const {
-  DICTATION_CAPACITY, DICTATION_STORAGE_KEY, SESSION_LINES, addDictationStep, cleanLine, createDictationStore, dictationLines, doneListeningLessons,
-  emptyRecords, estimateBounds, findTrackBlock, lineHash, normalizeRecords, pickSessionLines, recordAttempt, splitSentences, trackSummary,
+  DICTATION_CAPACITY, DICTATION_STORAGE_KEY, addDictationStep, cleanLine, createDictationStore, dictationLines, dictationTurns, doneListeningLessons,
+  emptyRecords, estimateBounds, findTrackBlock, lineHash, normalizeRecords, pickSessionDialogue, recordAttempt, splitSentences, trackSummary,
 } = await import('../js/dictation.js');
 const { lineMarkup, markKeyFor, wordRuns } = await import('../js/transcript-tools.js');
 const { popoverMarkup } = await import('../js/word-lookup.js');
@@ -134,19 +134,13 @@ test('the session gets a 3-minute dictation step only once a listening lesson is
   assert.equal(again.steps[1].lessonId, withStep.steps[1].lessonId);
 });
 
-test('the session step picks lines not yet heard right, in track order', () => {
-  const picked = pickSessionLines('l2d2', listening.l2d2, emptyRecords(), { day: '2026-12-19' });
+test('the session step picks a consecutive dialogue segment, in track order', () => {
+  const picked = pickSessionDialogue('l2d2', listening.l2d2, emptyRecords(), { day: '2026-12-19' });
   assert.ok(picked);
-  assert.equal(picked.lines.length, SESSION_LINES);
-  assert.deepEqual(picked.lines.map((line) => line.start), [...picked.lines.map((line) => line.start)].sort((a, b) => a - b));
-  // Heard right before: those lines wait.
-  let records = emptyRecords();
-  for (const line of picked.lines) records = recordAttempt(records, { lessonId: 'l2d2', track: picked.block.track.src, line: line.id, score: 100 });
-  const sameTrack = pickSessionLines('l2d2', listening.l2d2, records, { day: '2026-12-19' });
-  if (sameTrack.block.track.src === picked.block.track.src) {
-    assert.ok(sameTrack.lines.every((line) => !picked.lines.some((old) => old.id === line.id)));
-  } else assert.notEqual(sameTrack.block.track.src, picked.block.track.src, 'another track, practised less');
-  assert.equal(pickSessionLines('l2d2', {}, emptyRecords()), null);
+  assert.ok(picked.turns.length >= 1 && picked.turns.length <= 14);
+  assert.deepEqual(picked.turns.map((turn) => turn.start), [...picked.turns.map((turn) => turn.start)].sort((a, b) => a - b));
+  assert.equal(pickSessionDialogue('l2d2', {}, emptyRecords()), null);
+  assert.ok(dictationTurns(['男：はい。', '女：え']).length === 2);
 });
 
 test('a listening mark names its line, and carries a fingerprint of the text', () => {
