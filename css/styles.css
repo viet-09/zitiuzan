@@ -5198,3 +5198,7 @@ body.modal-open { overflow: hidden; }
   .content-section, .vocab-item { min-width: 0; overflow-wrap: anywhere; }
   .vocab-item .explain-word-btn { font-size: .96em; }
 }
+.answer-explanation__ai{margin-top:8px}
+.answer-explanation__ai-label{margin:0 0 4px;font-weight:700}
+.answer-explanation__ai-status{margin:4px 0;color:var(--text-secondary)}
+.answer-explanation__ai-body{overflow-wrap:anywhere}

@@ -30,13 +30,12 @@ test('a dictation typed with the IME’s kanji is scored by its reading (the boo
   page.on('request', (request) => { if (request.url().includes('jp-readings.json')) fetched.push(request.url()); });
   const panel = await openLesson(page);
   await panel.locator('[data-lp-mode="dictation"]').click();
-  await panel.locator('[data-lp-line]').selectOption({ index: 1 });
   expect(fetched).toEqual([]);
   const input = panel.locator('[data-lp-input]');
   // 子ども typed as the IME offers it: 子供.
-  await input.fill('大人3人、子供ふたりお願いします。えっと、一人は65歳以上です');
-  await input.press('Enter');
-  await expect(panel.locator('.lp-score')).toHaveText('100%');
+  await input.fill('\n大人3人、子供ふたりお願いします。えっと、一人は65歳以上です');
+  await panel.locator('[data-lp-check]').click();
+  await expect(panel.locator('[data-lp-turn-result]').nth(1)).toContainText('100%');
   expect(fetched).toHaveLength(1);
 });
 

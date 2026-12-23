@@ -62,7 +62,7 @@ export function todaysPlan() {
 export function stepDetail(step) {
   if (step.kind === 'questions') return `${step.items.length} câu`;
   if (step.kind === 'cards') return `${step.items.length} thẻ`;
-  if (step.kind === 'dictation') return 'Nghe hiểu · chép lại 3 câu';
+  if (step.kind === 'dictation') return 'Nghe hiểu · chép cả đoạn hội thoại';
   if (step.kind === 'kanji') return `${step.keys?.length || 0} từ · đọc và chọn đúng chữ`;
   if (step.kind === 'grammar') return `${step.keys?.length || 0} mẫu · điền chỗ trống, sắp xếp câu`;
   if (step.kind === 'vocab') return `${step.keys?.length || 0} từ · nghe, gõ và điền vào câu`;

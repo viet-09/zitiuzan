@@ -14,7 +14,7 @@ test('a wrong answer can be reported with the id of its question', () => {
   const wrong = { isCorrect: false, correctAnswer: 'きそく', chosenAnswer: 'ぎそく' };
   assert.match(renderAnswerExplanation({ ...wrong, questionId: 'k1d2:q3' }), /<button type="button"[^>]* data-report="k1d2:q3">Báo câu này<\/button>/);
   assert.doesNotMatch(renderAnswerExplanation(wrong), /data-report/, 'no id, nothing to point at');
-  assert.equal(renderAnswerExplanation({ ...wrong, isCorrect: true, questionId: 'k1d2:q3' }), '');
+  assert.match(renderAnswerExplanation({ ...wrong, isCorrect: true, questionId: 'k1d2:q3' }), /Vì sao đúng\?/, 'v93: correct answers explain too');
   assert.equal(reportLinkMarkup(''), '');
   assert.match(reportLinkMarkup('a"><img src=x>'), /data-report="a&quot;&gt;&lt;img src=x&gt;"/);
 });

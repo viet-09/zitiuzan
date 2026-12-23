@@ -16,7 +16,7 @@ import { PROGRESS_PULLED_EVENT } from './store.js';
 import { STUDY_STATE_APPLIED_EVENT } from './study-state-sync.js';
 import { STORAGE_CLEARED_EVENT, announceStudyStateChange } from './account-storage.js';
 import { focusFromExamRow, installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
-import { reportLinkMarkup } from './answer-explanation.js';
+import { renderAnswerExplanation, reportLinkMarkup } from './answer-explanation.js';
 import { readExamSession } from './exam-session.js';
 import { learningState } from './learning-state.js';
 import { activityLog } from './activity-log.js';
@@ -102,7 +102,12 @@ function questionCard(question) {
   else if (check) {
     foot = verdictHtml({
       isCorrect: check.is_correct, correctIndex: check.correct_index, options: question.options,
-      extra: check.is_correct ? '' : tutorLinkMarkup({ focus: focusFromExamRow(rowOf(question, answer), question, `Đề ${set.sitting} ${set.part.part} · câu ${question.number}`), origin: 'exam' }) + reportLinkMarkup(examReviewKey(LEVEL, set.sitting, key)),
+      extra: renderAnswerExplanation({
+        isCorrect: Boolean(check.is_correct), correctAnswer: question.options[check.correct_index],
+        chosenAnswer: question.options[selected], explanation: check.explanation || '',
+        questionId: examReviewKey(LEVEL, set.sitting, key), prompt: question.prompt, options: question.options,
+        passage: question.passage || question.context, source: 'exam',
+      }) + (check.is_correct ? '' : tutorLinkMarkup({ focus: focusFromExamRow(rowOf(question, answer), question, `Đề ${set.sitting} ${set.part.part} · câu ${question.number}`), origin: 'exam' }) + reportLinkMarkup(examReviewKey(LEVEL, set.sitting, key))),
     });
   }
   return `

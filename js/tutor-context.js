@@ -19,7 +19,7 @@ import { clearTutorHistory, setTutorContext } from './store.js';
 
 /** The server's bounds (tutor-modes.js sanitizeContext), applied here first so nothing is cut there. */
 export const CONTEXT_LIMITS = Object.freeze({
-  key: 100, prompt: 500, option: 120, options: 6, chosen: 160, answer: 200, explanation: 600, gloss: 300,
+  key: 100, prompt: 500, option: 120, options: 6, chosen: 160, answer: 200, explanation: 600, gloss: 300, passage: 1600, evidence: 400,
   mistakes: 5, mistakePrompt: 160, mistakeAnswer: 120, memory: 600, title: 120,
 });
 
@@ -58,6 +58,11 @@ export function normalizeFocus(raw) {
     gloss: clip(raw.gloss, CONTEXT_LIMITS.gloss),
     source: SOURCES.has(raw.source) ? raw.source : '',
   };
+  if (raw.outcome === 'correct' || raw.outcome === 'wrong') focus.outcome = raw.outcome;
+  const passage = clip(raw.passage, CONTEXT_LIMITS.passage);
+  if (passage) focus.passage = passage;
+  const evidence = clip(raw.evidence, CONTEXT_LIMITS.evidence);
+  if (evidence) focus.evidence = evidence;
   if (!focus.prompt && !focus.key) return null;
   const label = clip(raw.label, 80);
   if (label) focus.label = label;
@@ -81,6 +86,9 @@ export function focusFromReview(review, { explanation = '', gloss = '' } = {}) {
     gloss,
     source: answerSource(review),
     lessonId: review.lessonId,
+    outcome: review.lastResult === 'correct' ? 'correct' : review.lastResult === 'wrong' ? 'wrong' : '',
+    passage: review.passage || review.context || '',
+    evidence: review.evidence?.highlight || review.evidence?.text || '',
   });
 }
 
@@ -102,6 +110,9 @@ export function focusFromExamRow(row, question = null, where = '') {
     gloss: row.remediation_rule,
     source: row.correct_answer ? 'exam' : '',
     label: where,
+    outcome: row.is_correct === true ? 'correct' : row.is_correct === false ? 'wrong' : '',
+    passage: question?.passage || question?.context || '',
+    evidence: row.evidence?.highlight || row.evidence?.text || '',
   });
 }
 
@@ -350,4 +361,14 @@ export function installTutorLinks(root = typeof document !== 'undefined' ? docum
     try { context = JSON.parse(button.dataset.tutorLink || 'null'); } catch { context = null; }
     if (context) void openTutorSheet(context, { trigger: button });
   });
+}
+
+
+/**
+ * Inline explanation context (v93): the question alone — no memory, no
+ * mistake history, nothing personal rides along with an automatic call.
+ */
+export function buildTutorContext(raw) {
+  const focus = normalizeFocus(raw);
+  return focus ? { level: 'N2', lang: 'vi', detail: 'short', focus } : null;
 }

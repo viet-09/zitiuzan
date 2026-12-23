@@ -1553,3 +1553,10 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
 .confusable-term small{font-size:.8rem;font-weight:400}
 .confusable-cue{font-weight:600}
 @media (max-width:560px){.confusable-sides{grid-template-columns:1fr}}
+.lp-turn-guide{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.lp-turn-guide__item{border:1px solid var(--border-color);border-radius:999px;padding:2px 8px}
+.lp-turn-guide__item.is-highlight{border-color:var(--accent-red);font-weight:700}
+.lp-turn-results{list-style:none;margin:9px 0;padding:0;display:grid;gap:12px}
+.lp-turn-result{border-top:1px solid var(--border-color);padding-top:6px}
+.lp-turn-result__head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 4px}
+.lp-reveal__turns{margin:6px 0;padding-left:1.2em;display:grid;gap:3px}

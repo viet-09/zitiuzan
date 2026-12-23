@@ -7,7 +7,7 @@
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=92';
+import { ensureLessonContent } from './book-content.js?v=93';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -15,7 +15,7 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=92';
+import { recordPetMemory } from './pet.js?v=93';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { isRecallCard } from './learning-engine.js';
@@ -294,9 +294,15 @@ function drillQuestion(entry) {
 function verdictMarkup(answer, questionId) {
   if (!answer) return '';
   const after = answer.after;
-  if (answer.correct && answer.cram) return `<div class="quiz-explain nb-verdict" role="status">Chính xác. Phiên cram không đổi lịch ôn hay sổ lỗi.</div>`;
-  if (answer.correct && after?.learned) return `<div class="quiz-explain nb-verdict is-learned" role="status"><strong>Đã thuộc!</strong> Đúng ${CLEAR_AFTER} lần liên tiếp — câu này chuyển sang “Đã thuộc”.</div>`;
-  if (answer.correct) return `<div class="quiz-explain nb-verdict" role="status">Chính xác — đúng ${after?.streak ?? 1}/${CLEAR_AFTER} lần liên tiếp.</div>`;
+  const correctExplanation = answer.correct && answer.kind !== 'form' && answer.kind !== 'card'
+    ? renderAnswerExplanation({
+      isCorrect: true, correctAnswer: answer.correctAnswer, chosenAnswer: answer.selectedAnswer,
+      explanation: answer.explanation, evidence: answer.evidence, knowledge: answer.knowledge, questionId,
+      prompt: answer.prompt, options: answer.options, passage: answer.passage, lessonId: answer.lessonId, source: 'book',
+    }) : '';
+  if (answer.correct && answer.cram) return `<div class="quiz-explain nb-verdict" role="status"><p>Chính xác. Phiên cram không đổi lịch ôn hay sổ lỗi.</p>${correctExplanation}</div>`;
+  if (answer.correct && after?.learned) return `<div class="quiz-explain nb-verdict is-learned" role="status"><p><strong>Đã thuộc!</strong> Đúng ${CLEAR_AFTER} lần liên tiếp — câu này chuyển sang “Đã thuộc”.</p>${correctExplanation}</div>`;
+  if (answer.correct) return `<div class="quiz-explain nb-verdict" role="status"><p>Chính xác — đúng ${after?.streak ?? 1}/${CLEAR_AFTER} lần liên tiếp.</p>${correctExplanation}</div>`;
   if (answer.ungraded) return `<div class="quiz-explain nb-verdict" role="status">Câu này chưa có đáp án in trong sách để chấm, nên không tính vào sổ.</div>`;
   const explanation = answer.kind === 'form' ? '' : renderAnswerExplanation({
     isCorrect: false,
@@ -306,6 +312,7 @@ function verdictMarkup(answer, questionId) {
     evidence: answer.evidence,
     knowledge: answer.knowledge,
     questionId,
+    prompt: answer.prompt, options: answer.options, passage: answer.passage, lessonId: answer.lessonId, source: 'book',
   });
   const hit = answer.kind === 'card' ? null : matchConfusablePair(curatedPairs, answer);
   const card = hit ? renderConfusableCard(hit.pair, { count: confusableEvidence.read().pairs[hit.pair.id]?.n || 0 }) : '';
@@ -378,9 +385,10 @@ export function renderNotebook(root, param = '') {
         explanation: entry?.explanation ?? item.review.explanation,
         evidence: entry?.evidence ?? item.review.evidence,
         knowledge: entry?.knowledge ?? item.review.knowledge,
+        prompt: item.review.prompt, options: entry?.options ?? item.options, passage: item.review.passage || item.review.context, lessonId: item.lessonId,
       };
       drill.queue = queue;
-      if (!correct && item.drill !== 'card') {
+      if (item.drill !== 'card') {
         const explained = explainedRecord({ ...item.review, ...drill.answer, key: item.key || item.review.key });
         drill.answer = { ...drill.answer, explanation: explained.explanation, evidence: explained.evidence, knowledge: explained.knowledge };
       }
@@ -417,8 +425,9 @@ export function renderNotebook(root, param = '') {
       explanation: entry?.explanation ?? item.review.explanation,
       evidence: entry?.evidence ?? item.review.evidence,
       knowledge: entry?.knowledge ?? item.review.knowledge,
+      prompt: item.review.prompt, options: entry?.options ?? item.options, passage: item.review.passage || item.review.context, lessonId: item.lessonId,
     };
-    if (!correct && item.drill !== 'card') {
+    if (item.drill !== 'card') {
       const explained = explainedRecord({ ...item.review, ...drill.answer, key: item.key || item.review.key });
       drill.answer = { ...drill.answer, explanation: explained.explanation, evidence: explained.evidence, knowledge: explained.knowledge };
     }

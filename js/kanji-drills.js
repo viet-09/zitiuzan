@@ -19,6 +19,7 @@ import {
 import { loadConfusables, loadKanjiIndex } from './kanji-data.js';
 import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
 import { escapeHtml } from './html.js';
+import { renderAnswerExplanation } from './answer-explanation.js';
 
 // v58: a wrong answer can be taken to the tutor, which opens in "gợi ý thay vì đáp án" mode.
 installTutorLinks();
@@ -42,6 +43,7 @@ export function kanjiTutorFocus(item, answer) {
     answer: typed ? word.reading : item.options?.[item.correctIndex],
     gloss: [word.jp && word.reading ? `${word.jp}（${word.reading}）` : '', word.meaning || word.meaningEn].filter(Boolean).join(': '),
     source: 'book',
+    outcome: answer?.correct ? 'correct' : 'wrong',
     lessonId: word.lessonId,
     label: `Từ ${word.jp || ''}`,
   };
@@ -151,6 +153,11 @@ function feedbackMarkup(item, answer, index) {
     ${meaning ? `<p class="kq-muted">${escapeHtml(meaning)}</p>` : ''}
     ${swaps}
     ${kanjiButtons(index, word.jp + chosen)}
+    ${(() => { const focus = kanjiTutorFocus(item, answer); return renderAnswerExplanation({
+      isCorrect: Boolean(answer.correct), correctAnswer: focus.answer, chosenAnswer: focus.chosen,
+      explanation: meaning, questionId: focus.key, prompt: focus.prompt, options: focus.options,
+      gloss: focus.gloss, lessonId: focus.lessonId, source: 'book',
+    }); })()}
     ${answer.correct ? '' : `<p class="kq-tutor">${tutorLinkMarkup({ focus: kanjiTutorFocus(item, answer), origin: 'drill', socratic: true })}</p>`}
   </div>`;
 }

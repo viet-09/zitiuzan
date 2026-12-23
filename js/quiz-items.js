@@ -387,7 +387,7 @@ function finish(container, message, detail = {}) {
   const status = container.querySelector('.quiz-explain');
   if (status) {
     status.hidden = false;
-    const model = detail.isCorrect === false ? derivedModel(container) : null;
+    const model = typeof detail.isCorrect === 'boolean' ? derivedModel(container) : null;
     const explanation = renderAnswerExplanation({
       isCorrect: detail.isCorrect,
       correctAnswer: detail.correctAnswer,
@@ -396,6 +396,8 @@ function finish(container, message, detail = {}) {
       evidence: detail.evidence || model?.evidence,
       knowledge: detail.knowledge || model?.knowledge,
       questionId: container.dataset.reviewKey,
+      prompt: container.dataset.reviewPrompt || '', options: (() => { try { return JSON.parse(container.dataset.reviewOptions || '[]'); } catch { return []; } })(),
+      lessonId: container.dataset.lessonId || '', source: container.dataset.answerSource === 'unverified' ? 'unverified' : 'book',
     });
     status.innerHTML = `<p class="quiz-verdict">${escapeHtml(message)}</p>${explanation}`;
   }
