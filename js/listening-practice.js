@@ -18,7 +18,7 @@ import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor } from './transcript-tools.js';
 import { wordPopover } from './word-lookup.js';
 import { getBookContent, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=94';
+import { ensureLessonContent } from './book-content.js?v=95';
 import { renderFurigana } from './furigana.js';
 import { getCurrentRoute, ROUTE_CHANGED_EVENT } from './router.js';
 import { renderAudioTrack } from './quiz-items.js';

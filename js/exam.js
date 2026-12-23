@@ -1032,7 +1032,7 @@ function practiceCheckHtml(key, selected, options, question = null) {
       explanation: check.e || '',
       whyChosenWrong: check.n ? `Ghi chú: ${check.n}` : '',
       questionId: examReviewKey(state.level, state.sitting, key),
-      prompt: question?.prompt || '', options, passage: question?.passage || question?.context || '', source: 'exam',
+      prompt: question?.prompt || '', options, passage: question?.passage || question?.context || '', questionType: mondaiType(...key.split(':')).key, source: 'exam',
     });
     return verdictHtml({ isCorrect: check.c, correctIndex: check.i, options, extra: explanation });
   }

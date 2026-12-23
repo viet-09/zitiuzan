@@ -24,7 +24,7 @@ test('from the exam page to a set: marked at once, recorded once, then the next 
   expect(state.fetched).toEqual(['2012-12']);
   await option(page, 1, 0).click();
   await expect(verdicts(page)).toContainText('✓ Đúng.');
-  await expect(verdicts(page)).toContainText('Vì sao đúng?');
+  await expect(verdicts(page)).not.toContainText('Vì sao đúng?');
   await expect(page.locator('.quiz-question').first()).toBeFocused();
   await option(page, 2, 2).click();
   await expect(verdicts(page).nth(1)).toContainText('Chưa đúng — đáp án đúng là (1) きそく');
@@ -84,7 +84,7 @@ test('a lost connection keeps the set: the learner taps again; the day\'s limit 
   await expect(page.locator('.quiz-question').first()).toContainText('Hôm nay bạn đã chấm đủ 300 câu đề thi.');
   await option(page, 1, 0).click();
   await expect(verdicts(page)).toContainText('✓ Đúng.');
-  await expect(verdicts(page)).toContainText('Vì sao đúng?');
+  await expect(verdicts(page)).not.toContainText('Vì sao đúng?');
   expect(state.checks).toHaveLength(1);
 });
 
