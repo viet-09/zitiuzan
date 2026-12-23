@@ -322,7 +322,8 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
   const focusFirst = () => {
     const target = answer ? host.querySelector('[data-gq-next]')
       : host.querySelector('[data-gq-option]:not(:disabled), [data-gq-chunk]:not(:disabled), [data-gq-check]:not(:disabled)');
-    target?.focus({ preventScroll: false });
+    if (answer) host.querySelector('[data-gq-feedback]')?.scrollIntoView({ block: 'start' });
+    target?.focus({ preventScroll: Boolean(answer) });
   };
 
   const paint = ({ focus = true, keep = null } = {}) => {
