@@ -6,6 +6,12 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 91, date: '2026-12-23', notes: [
+    'Sửa 94 đáp án sai ở 12 đề thi từ 2010 tới 7/2021. Điểm các lần thi đã nộp giữ nguyên.',
+    'Đề 7/2012 và đề 12/2018 mở được trở lại.',
+    'Chín đề từ 12/2021 tới 12/2025 còn nhiều đáp án sai và đang được sửa, lúc này bạn nên thi thử bằng đề cũ hơn.',
+    'Luyện theo dạng thêm sáu đề vừa sửa, và tạm bỏ các đề còn đáp án sai.',
+  ] },
   { v: 90, date: '2026-12-23', notes: [
     'Nhập dữ liệu từ file giờ gộp vào những gì bạn đang có. Hoàn tác không còn xoá câu và dấu trang bạn lưu sau đó.',
     'Thi thử: câu đánh dấu mà làm đúng được ghi là đúng, và đồng hồ bài luyện dừng khi bạn sang trang khác.',

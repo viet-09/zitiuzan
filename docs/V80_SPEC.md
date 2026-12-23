@@ -25,7 +25,7 @@ Phần nghe (cần mốc thời gian từng câu); trộn câu từ nhiều đ�
 
 ## Đề tạm chưa dùng
 
-Tám đề không xuất hiện trong Luyện theo dạng cho tới khi dữ liệu trên máy chủ được sửa: 2010-07, 2010-12, 2013-12, 2019-07, 2020-12, 2021-07 (có đáp án sai, xem `EXAM_SOURCE_AUDIT.md`), 2011-12 và 2022-12 (hai 問題 bị gộp làm một). Còn 23 đề.
+Đề còn đáp án sai trên máy chủ không xuất hiện trong Luyện theo dạng cho tới khi được sửa. v80 giữ lại tám đề. Từ v91 danh sách là 14 đề (`HELD_SITTINGS` trong `js/exam-drill.js`, lý do ở `EXAM_SOURCE_AUDIT.md`), còn 17 đề để luyện.
 
 ## Dữ liệu và máy chủ
 

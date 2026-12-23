@@ -1,6 +1,10 @@
 # Đối chiếu đề N2 ngày 14–15/12/2026
 
-**Đã sửa bản riêng, chưa áp dụng cho Supabase.** Đã đọc 31 đề qua REST GET. Lần đọc lại ngày 15/12 trả HTTP 200. So sánh cấu trúc JSON đầy đủ với 22 bản trước sửa và 9 bản còn lại cho kết quả khớp 31/31. Các bản trong kho lưu trữ của chủ dự án là nguồn đối chiếu, chưa xác thực là khóa chính thức của JLPT.
+**Đã áp dụng cho Supabase ngày 23/12/2026, chủ dự án duyệt.** 12/12 đề mang đáp án đã sửa, 19 đề còn lại và mọi bảng dữ liệu người học không đổi. Bản trước khi sửa giữ trên máy: `data/exams/20261223_exam_keys_before_fix.private.sql`. Sau khi áp dụng, 31/31 đề nộp và chấm được; đề 2012-07 và 2018-12 trước đó bị từ chối vì trùng số câu, giờ chọn, xem đáp án và nộp đúng từng câu.
+
+**Lần đối chiếu này bỏ sót một nguồn.** Mục "Bổ sung ngày 23/12" ở cuối tài liệu ghi kết quả so với bảng đáp án in của cả 31 đề. Các câu nói "không có tài liệu tương ứng" dưới đây đã lỗi thời.
+
+Đã đọc 31 đề qua REST GET. Lần đọc lại ngày 15/12 trả HTTP 200. So sánh cấu trúc JSON đầy đủ với 22 bản trước sửa và 9 bản còn lại cho kết quả khớp 31/31. Các bản trong kho lưu trữ của chủ dự án là nguồn đối chiếu, chưa xác thực là khóa chính thức của JLPT.
 
 ## Kết quả
 
@@ -56,7 +60,7 @@ Kho Git công khai không chứa JSON đề, ảnh nguồn hay SQL đáp án. T�
 1. Dùng PostgreSQL tạm riêng biệt. Lần kiểm tra này dùng PGlite 0.6.3 ngoài phụ thuộc dự án. Tạo `exam_content(jlpt_level text, sitting text primary key, content jsonb, updated_at timestamptz)`. Chạy SQL khi bảng trống, xác nhận không lỗi.
 2. Nạp 22 bản gốc N2 trước 2022 với thời gian cập nhật rỗng. Thêm trường thử vào bản 2021-07. Khối SQL báo dữ liệu thay đổi và không có dòng cập nhật nào. Xóa trường thử trong bản sao.
 3. Chạy SQL trên bản sao đúng. So từng tài liệu bằng đẳng thức JSON với tệp riêng tương ứng. Khớp 22/22, 12 dòng cập nhật. Chạy lần hai, cả danh sách và thời điểm cập nhật giữ nguyên. Mỗi đề có kiểm tra MD5 của biểu diễn JSONB trước và sau. Không có câu lệnh cập nhật bài thi đã nộp hoặc hồ sơ học.
-4. Sau khi chủ dự án cho phép áp dụng riêng trên máy chủ, so sánh lại dữ liệu thật và kiểm tra việc chọn, nộp và chấm hai đề từng trùng mã. Chỉ push Git không thực hiện bước này.
+4. Sau khi chủ dự án cho phép áp dụng riêng trên máy chủ, so sánh lại dữ liệu thật và kiểm tra việc chọn, nộp và chấm hai đề từng trùng mã. Chỉ push Git không thực hiện bước này. (Đã làm ngày 23/12/2026.)
 
 ## Dấu vết nguồn
 
@@ -130,3 +134,13 @@ SHA-256 tính trên byte gốc. Có thể kiểm tra lại bằng `Get-FileHash 
 | n2-2025-12.json | `2a17e654c96101f2df306a18567d1dda621d8e2a25c034f73a190aac00c06a58` |
 
 </details>
+
+## Bổ sung ngày 23/12/2026
+
+Trên máy còn một nguồn thứ hai mà lần đối chiếu trước không thấy: `tmp/dungmori-source/` (không đưa vào Git), gồm đề in, lời thoại và một bảng đáp án in cho cả 31 đề. Bảng có lớp chữ nên đọc được bằng máy theo vị trí ô: đáp án là chữ số nằm ngay dưới số câu. SHA-256 của bảng: `9b3706405e540129d4db2be89f505062e22199b7578b01b73a5d1e7067180ef8`.
+
+- **22 đề tới 2021-07:** 2.240 câu so được (chưa tính Nghe 問題5 của các đề trước 2020-12), lệch 12. Bảy câu production đang sai: 2011-12 (câu 9 và 55), 2013-07 (câu 32), 2015-07 (câu 45), 2016-07 (câu 45 và 46), 2017-12 (câu 74). Năm câu còn lại production đúng: ba câu 問題8 có dấu ★ đặt ở ô khác bản in, hai câu chính bảng in nhầm (2019-07 câu 43, 2019-12 câu 46). Từng câu đều đã xem lại trên đề in và tự giải.
+- **94 đáp án áp dụng ngày 23/12:** 92/93 câu đổi chỉ số khớp với bảng này. Câu còn lại là câu 49 của 2010-07, một trong ba câu khác vị trí ★.
+- **Chín đề từ 2021-12 tới 2025-12:** 252/893 câu có đáp án sai. Lần nhập đề đọc số của "問題1, 2, 3…" thành đáp án của câu đầu, nên các đáp án sau đó dịch đi một câu; ở phần Nghe còn sinh thêm câu trống ở cuối phần.
+
+Bản sửa cho các câu này phải được chủ dự án duyệt riêng, như bản đầu tiên.

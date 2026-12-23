@@ -26,7 +26,7 @@ const content = (sitting) => ({
 });
 
 /** The exam functions: the key is always the first option. `state.fail` is the status of the next refusals. */
-export async function routeDrill(page, sittings = ['2010-07', '2018-07', '2012-12', '2014-07']) {
+export async function routeDrill(page, sittings = ['2011-12', '2018-07', '2012-12', '2014-07']) {
   const state = { checks: [], fetched: [], fail: [] };
   await page.route(`${SUPABASE}/functions/v1/exam-fetch`, (route) => {
     const { sitting } = route.request().postDataJSON() || {};

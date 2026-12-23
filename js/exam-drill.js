@@ -29,10 +29,11 @@ installTutorLinks();
 const LEVEL = 'N2';
 
 /**
- * Left out until the copy on the server is corrected (docs/EXAM_SOURCE_AUDIT.md): six sittings have wrong
- * keys outside 聴解, and in 2011-12 and 2022-12 two 問題 were merged into one.
+ * Left out until the copy on the server is corrected (docs/EXAM_SOURCE_AUDIT.md): 252 of the 893 keys of the
+ * nine sittings from 2021-12 on are wrong, and one or two in each of the older ones named here.
  */
-export const HELD_SITTINGS = new Set(['2010-07', '2010-12', '2011-12', '2013-12', '2019-07', '2020-12', '2021-07', '2022-12']);
+export const HELD_SITTINGS = new Set(['2011-12', '2013-07', '2015-07', '2016-07', '2017-12',
+  '2021-12', '2022-07', '2022-12', '2023-07', '2023-12', '2024-07', '2024-12', '2025-07', '2025-12']);
 
 const GROUPS = [
   { ja: '文字・語彙', label: 'Chữ và từ vựng', types: LANGUAGE_MONDAI.slice(0, 6) },

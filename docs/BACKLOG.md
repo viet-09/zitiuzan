@@ -27,15 +27,14 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v90 (2026-12-23)
+## Hiện trạng — v91 (2026-12-23)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
 - HTML/CSS/JavaScript ES modules thuần, không build; Vercel + Supabase Postgres và Edge Functions.
 - Mỗi lần push chạy test đơn vị, test CSDL trên Postgres 17 thật, Playwright với máy chủ giả, quét axe, tràn ngang và cỡ nút, ngân sách dung lượng.
 - Còn chờ:
-  - Đáp án sai ở 12 đề trên production: bản sửa có chốt kiểm tra đã sẵn sàng, cần chủ dự án duyệt (`docs/EXAM_SOURCE_AUDIT.md`).
-  - 902 câu của chín đề từ 2021-12 chưa có nguồn để đối chiếu.
+  - Chín đề từ 2021-12 tới 2025-12: 252/893 câu có đáp án sai trên production, và bảy câu lẻ ở năm đề cũ hơn. Đã tìm được bảng đáp án in; bản sửa thứ hai cần chủ dự án duyệt (`docs/EXAM_SOURCE_AUDIT.md`, mục "Bổ sung ngày 23/12").
   - Thiết bị thật: `docs/DEVICE_VERIFICATION.md`.
 
 ## Các phiên bản đã phát hành
@@ -72,8 +71,9 @@
 | v88 | Tiến bộ theo từng dạng câu |
 | v89 | Cỡ chữ, furigana to hơn, nút đủ 44 px |
 | v90 | Soát lại toàn bộ thay đổi từ v77 |
+| v91 | 94 đáp án đề thi đã sửa trên production |
 
-v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77 và v78 chỉ sửa lỗi nên không có).
+v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78 và v91 chỉ sửa lỗi nên không có).
 
 ## Chi tiết backlog
 
@@ -310,6 +310,16 @@ v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-2
 - Chưa kiểm chứng: thiết bị thật (Safari iOS, micro thật, bàn phím ảo), cuộc gọi Gemini Live thật, và thẻ đề thi đồng bộ giữa hai máy thật.
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
+
+### v91 — 94 đáp án đề thi đã sửa trên production
+
+- Trạng thái: sửa trực tiếp trên `main` ngày 2026-12-23. Chỉ đổi web: không đổi schema, không deploy function. Dữ liệu 12 đề trên production sửa riêng bằng file SQL có chốt kiểm tra, chủ dự án duyệt.
+- **Dữ liệu:** 12/12 đề mang đáp án đã sửa, 19 đề kia và mọi bảng của người học không đổi; điểm các lần thi đã nộp giữ nguyên. So với một bảng đáp án in khác, 92/93 đáp án đã đổi khớp; câu còn lại (2010-07, 問題8) đã giải lại, bản đang chạy đúng.
+- **Đề 2012-07 và 2018-12** trước đó không mở được trong app ("Đề có số câu trùng…"), giờ chọn, xem đáp án, nộp và chấm đúng từng câu.
+- **Luyện theo dạng** mở lại sáu đề vừa sửa (2010-07, 2010-12, 2013-12, 2019-07, 2020-12, 2021-07) và tạm bỏ các đề còn đáp án sai: chín đề từ 2021-12, và 2011-12, 2013-07, 2015-07, 2016-07, 2017-12. Còn 17 đề.
+- `npm run check` 1.413 test, 1.338 đạt, 0 lỗi, 75 bỏ qua (test CSDL, chạy trong CI); version v91. E2E chọn lọc 92/92 (luyện theo dạng, phiên học, chuông, thi thử, thẻ đề thi, thống kê); toàn bộ chạy trong CI.
+- Biết mà chưa sửa: chín đề từ 2021-12 vẫn còn trong danh sách Thi thử với đáp án sai; ghi chú bản mới khuyên thi thử bằng đề cũ hơn.
+- Rollback: `data/exams/20261223_exam_keys_before_fix.private.sql` trả lại dữ liệu cũ; revert commit v91 rồi `node scripts/bump-version.mjs`.
 
 ### v90 — Soát lại toàn bộ thay đổi từ v77
 
