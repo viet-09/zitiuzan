@@ -36,10 +36,11 @@ test('v61: derived explanation uses knowledge and evidence without inventing a r
   assert.equal(model.evidence.highlight, '30％引き');
 });
 
-test('v61/v93: missing explanation is an honest fallback, correct answers carry a reason', () => {
+test('v61/v95: missing explanation has no fallback copy, ready correct answers carry a reason', () => {
   const wrong = buildAnswerExplanation({ isCorrect: false, correctAnswer: 'A', chosenAnswer: 'B' });
   assert.equal(wrong.source, 'none');
-  assert.equal(wrong.whyCorrect, 'Chưa có giải thích sẵn cho câu này.');
+  assert.equal(wrong.whyCorrect, '');
+  assert.equal(wrong.hasReadyExplanation, false);
   assert.equal(buildAnswerExplanation({ isCorrect: true, correctAnswer: 'A', explanation: 'vì A' }).whyCorrect, 'vì A');
   assert.match(renderAnswerExplanation({ isCorrect: true, correctAnswer: 'A', explanation: 'vì A' }), /Vì sao đúng\?/);
   assert.equal(buildAnswerExplanation({ isCorrect: null, correctAnswer: 'A' }), null, 'ungraded stays hidden');
@@ -54,7 +55,7 @@ test('v61: rendered explanation escapes HTML and never leaks furigana markup', (
     evidence: { text: '<b>{証拠|しょうこ}</b>', highlight: '{証拠|しょうこ}', lang: 'ja' },
   });
   assert.doesNotMatch(html, /<script|<img|<[^>]*\sonerror=|\{[^{}|]+\|/);
-  assert.match(html, /&lt;script&gt;/);
+  assert.doesNotMatch(html, /Bạn chọn/);
   assert.match(html, /<ruby>証拠<rt>しょうこ<\/rt><\/ruby>/);
   assert.match(html, /data-answer-explanation/);
   assert.match(html, /lang="ja"/);
@@ -69,17 +70,14 @@ test('v61: session, review, lesson quiz and exam review share the explanation la
   assert.doesNotMatch(read('js/review.js'), /askText|gemini-proxy/, 'review page itself makes no direct AI call');
 });
 
-test('v61 patch: locator is labelled as source text, not proof', () => {
+test('v95: locator source block is not rendered as an explanation', () => {
   const html = renderAnswerExplanation({
     isCorrect: false,
     correctAnswer: 'A',
     chosenAnswer: 'B',
     evidence: { text: '会話の本文です。', lang: 'ja', kind: 'locator' },
   });
-  assert.match(html, /data-explanation-source="locator"/);
-  assert.match(html, /Nguồn trong bài để đối chiếu/);
-  assert.doesNotMatch(html, /Căn cứ nằm trong đoạn/);
-  assert.match(html, /<details/);
+  assert.equal(html, '', 'no prompt/key means no AI region and no source-block spam');
 });
 
 test('v61 patch: notebook and exam practice share the explanation layer without fallback spam', async () => {

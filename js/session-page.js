@@ -2,7 +2,7 @@
 // plus the bar a lesson shows while it is a step of today's session.
 import { getBookContent, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=94';
+import { ensureLessonContent } from './book-content.js?v=95';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { addResult, dueLeftToday, dueTomorrow, sessionStore } from './study-session.js';
@@ -144,7 +144,7 @@ function questionMarkup(rawItem, selected, { label, position }) {
     <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
       <div class="quiz-q-text" lang="ja">${renderFurigana(item.prompt)}</div>
       <div class="quiz-options">${choiceMarkup(item, selected)}</div>
-      ${answered ? `<div class="quiz-explain" role="status"><p class="quiz-verdict">${verdict}</p>${renderAnswerExplanation({ isCorrect: selected === item.correctIndex, correctAnswer: item.correctAnswer, chosenAnswer: item.options?.[selected], explanation: item.explanation, evidence: item.evidence, knowledge: item.knowledge, questionId: item.reviewKey, prompt: item.prompt, options: item.options, passage: item.passage || item.context, lessonId: item.lessonId, source: isExam ? 'exam' : 'book' })}</div>` : ''}
+      ${answered ? `<div class="quiz-explain" role="status"><p class="quiz-verdict">${verdict}</p>${renderAnswerExplanation({ isCorrect: selected === item.correctIndex, correctAnswer: item.correctAnswer, chosenAnswer: item.options?.[selected], explanation: item.explanation, evidence: item.evidence, knowledge: item.knowledge, questionId: item.reviewKey, prompt: item.prompt, options: item.options, passage: item.passage || item.context, lessonId: item.lessonId, categoryId: item.categoryId, source: isExam ? 'exam' : 'book' })}</div>` : ''}
     </article>
     ${answered ? '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>' : '<p class="review-hint">Chọn một đáp án.<span class="key-hint"> Phím 1–9 để chọn, Enter để tiếp tục.</span></p>'}`;
 }
@@ -163,7 +163,7 @@ function formMarkup(rawItem, selected, { label, position, loadFailed }) {
     return `${eyebrow}
       <article class="review-question quiz-question is-answered">
         <div class="quiz-q-text" lang="ja">${renderFurigana(firstLine(item.prompt))}</div>
-        <div class="quiz-explain" role="status"><p class="quiz-verdict">${['Chưa đúng', 'Chính xác', 'Đã xem đáp án'][selected] || 'Đã trả lời'} — đáp án in trong sách: <span lang="ja">${escapeHtml(plain(item.correctAnswer))}</span></p>${renderAnswerExplanation({ isCorrect: selected === 0 ? false : selected === 1 ? true : null, questionId: item.reviewKey, correctAnswer: item.correctAnswer, chosenAnswer: selected === 1 ? item.correctAnswer : '', explanation: item.explanation, evidence: item.evidence, knowledge: item.knowledge, prompt: item.prompt, options: item.options, passage: item.passage || item.context, lessonId: item.lessonId, source: 'book' })}</div>
+        <div class="quiz-explain" role="status"><p class="quiz-verdict">${['Chưa đúng', 'Chính xác', 'Đã xem đáp án'][selected] || 'Đã trả lời'} — đáp án in trong sách: <span lang="ja">${escapeHtml(plain(item.correctAnswer))}</span></p>${renderAnswerExplanation({ isCorrect: selected === 0 ? false : selected === 1 ? true : null, questionId: item.reviewKey, correctAnswer: item.correctAnswer, chosenAnswer: selected === 1 ? item.correctAnswer : '', explanation: item.explanation, evidence: item.evidence, knowledge: item.knowledge, prompt: item.prompt, options: item.options, passage: item.passage || item.context, lessonId: item.lessonId, categoryId: item.categoryId, source: 'book' })}</div>
       </article>${NEXT_BUTTON}`;
   }
   if (loadFailed) {

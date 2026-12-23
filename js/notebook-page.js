@@ -1,13 +1,8 @@
-// js/notebook-page.js — the Sổ lỗi sai route (#/mistakes, #/mistakes/drill).
-// The list shows every item ever answered wrong, by skill and by lesson, with how many
-// right answers in a row it still needs; "Luyện đến khi thuộc" runs a focused drill of
-// up to ten of them in which a missed item comes back a few questions later. Every
-// answer is recorded like any other (spaced-repetition record, sync, activity), and the
-// notebook follows from it (js/learning-features.js feeds js/mistake-notebook.js).
+// js/notebook-page.js — Sổ lỗi sai route and focused drill.
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=94';
+import { ensureLessonContent } from './book-content.js?v=95';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -15,7 +10,7 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=94';
+import { recordPetMemory } from './pet.js?v=95';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { isRecallCard } from './learning-engine.js';
@@ -296,7 +291,7 @@ function verdictMarkup(answer, questionId) {
     ? renderAnswerExplanation({
       isCorrect: true, correctAnswer: answer.correctAnswer, chosenAnswer: answer.selectedAnswer,
       explanation: answer.explanation, evidence: answer.evidence, knowledge: answer.knowledge, questionId,
-      prompt: answer.prompt, options: answer.options, passage: answer.passage, lessonId: answer.lessonId, source: 'book',
+      prompt: answer.prompt, options: answer.options, passage: answer.passage, lessonId: answer.lessonId, categoryId: answer.categoryId, source: 'book',
     }) : '';
   if (answer.correct && answer.cram) return `<div class="quiz-explain nb-verdict" role="status"><p>Chính xác. Phiên cram không đổi lịch ôn hay sổ lỗi.</p>${correctExplanation}</div>`;
   if (answer.correct && after?.learned) return `<div class="quiz-explain nb-verdict is-learned" role="status"><p><strong>Đã thuộc!</strong> Đúng ${CLEAR_AFTER} lần liên tiếp — câu này chuyển sang “Đã thuộc”.</p>${correctExplanation}</div>`;
@@ -310,7 +305,7 @@ function verdictMarkup(answer, questionId) {
     evidence: answer.evidence,
     knowledge: answer.knowledge,
     questionId,
-    prompt: answer.prompt, options: answer.options, passage: answer.passage, lessonId: answer.lessonId, source: 'book',
+    prompt: answer.prompt, options: answer.options, passage: answer.passage, lessonId: answer.lessonId, categoryId: answer.categoryId, source: 'book',
   });
   const hit = answer.kind === 'card' ? null : matchConfusablePair(curatedPairs, answer);
   const card = hit ? renderConfusableCard(hit.pair, { count: confusableEvidence.read().pairs[hit.pair.id]?.n || 0 }) : '';

@@ -397,7 +397,7 @@ function finish(container, message, detail = {}) {
       knowledge: detail.knowledge || model?.knowledge,
       questionId: container.dataset.reviewKey,
       prompt: container.dataset.reviewPrompt || '', options: (() => { try { return JSON.parse(container.dataset.reviewOptions || '[]'); } catch { return []; } })(),
-      lessonId: container.dataset.lessonId || '', source: container.dataset.answerSource === 'unverified' ? 'unverified' : 'book',
+      lessonId: container.dataset.lessonId || '', categoryId: container.dataset.categoryId || '', kind: container.dataset.kind || '', source: container.dataset.answerSource === 'unverified' ? 'unverified' : 'book',
     });
     status.innerHTML = `<p class="quiz-verdict">${escapeHtml(message)}</p>${explanation}`;
   }

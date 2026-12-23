@@ -11,7 +11,7 @@ import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { captureDashboardState } from './dashboard.js';
 import { CATEGORY_NAME } from './session-page.js';
-import { recordPetMemory } from './pet.js?v=94';
+import { recordPetMemory } from './pet.js?v=95';
 import { dueKanjiWordReviews } from './kanji-due.js';
 import { dueGrammarReviews } from './grammar-due.js';
 import { dueVocabReviews } from './vocab-due.js';
@@ -177,7 +177,7 @@ export function renderReview(root) {
         <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
           <div class="quiz-q-text" lang="ja">${renderFurigana(question.prompt)}</div>
           <div class="quiz-options">${options}</div>
-          ${answered ? `<div class="quiz-explain" role="status"><p class="quiz-verdict">${selectedIndex === question.correctIndex ? 'Chính xác — đã ghi vào lịch ôn.' : `Đáp án đúng: ${renderFurigana(question.correctAnswer)}`}</p>${renderAnswerExplanation({ isCorrect: selectedIndex === question.correctIndex, correctAnswer: question.correctAnswer, chosenAnswer: question.options?.[selectedIndex], explanation: question.explanation, evidence: question.evidence, knowledge: question.knowledge, questionId: question.reviewKey, prompt: question.prompt, options: question.options, passage: question.passage || question.context, lessonId: question.lessonId, source: isExamLessonId(question.lessonId) ? 'exam' : 'book' })}</div>` : ''}
+          ${answered ? `<div class="quiz-explain" role="status"><p class="quiz-verdict">${selectedIndex === question.correctIndex ? 'Chính xác — đã ghi vào lịch ôn.' : `Đáp án đúng: ${renderFurigana(question.correctAnswer)}`}</p>${renderAnswerExplanation({ isCorrect: selectedIndex === question.correctIndex, correctAnswer: question.correctAnswer, chosenAnswer: question.options?.[selectedIndex], explanation: question.explanation, evidence: question.evidence, knowledge: question.knowledge, questionId: question.reviewKey, prompt: question.prompt, options: question.options, passage: question.passage || question.context, lessonId: question.lessonId, categoryId: question.categoryId, source: isExamLessonId(question.lessonId) ? 'exam' : 'book' })}</div>` : ''}
         </article>
         ${index === 0 && !answered ? contextMarkup() : ''}
         ${answered ? `<button type="button" class="complete-modal-btn review-next" data-review-next>${nextLabel}</button>` : '<p class="review-hint">Chọn một đáp án để cập nhật lịch ôn.<span class="key-hint"> Phím 1–9 để chọn, Enter để tiếp tục.</span></p>'}

@@ -12,7 +12,7 @@
 // Also the 3-minute "Từ vựng" step of the daily session (mountVocabStep).
 
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=94';
+import { ensureLessonContent } from './book-content.js?v=95';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -211,7 +211,7 @@ function feedbackMarkup(item, answer) {
   parts.push(renderAnswerExplanation({
     isCorrect: Boolean(answer.correct), correctAnswer: focus.answer, chosenAnswer: focus.chosen,
     explanation: meaningText(word), questionId: focus.key, prompt: focus.prompt, options: focus.options,
-    gloss: focus.gloss, lessonId: focus.lessonId, source: 'book',
+    gloss: focus.gloss, lessonId: focus.lessonId, categoryId: 'v', kind: focus.kind, source: 'book',
   }));
   const tutor = answer.correct ? '' : tutorLinkMarkup({ focus, origin: 'drill', socratic: true });
   parts.push(`<p class="vq-links"><a class="learn-link" href="#/lesson/${encodeURIComponent(word.lessonId)}">Mở bài ${escapeHtml(lessonPlace(word.lessonId))}</a>${tutor}</p>`);

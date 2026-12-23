@@ -1,11 +1,5 @@
-// js/answer-explanation-producer.js — for one book question, the explanation the
-// book already contains: authored note, knowledge item, evidence line, or a
-// plainly-labelled locator. Pure/deterministic (no network/AI/state); returns
-// null rather than guess: a strong match must be unique and touch the correct
-// answer, and a locator never carries a gloss/highlight (it is not proof).
-// explainBookQuestion({categoryId, lessonId, questionIndex, question, content,
-// weekContents, getVietnamese, getKanjiWordVietnamese, block, authoredExplanation})
-// -> null | {source, tier, explanation?, knowledge?, evidence?} (v61/v70 contract).
+// js/answer-explanation-producer.js — deterministic book explanation for one question:
+// authored note, knowledge, evidence, or labelled locator; null rather than guess.
 // Glosses ride as content/weekContents arrays or getVietnamese(index, lessonId)
 // (store order accepted); indexes are the book's own. Day-7 may use weekContents;
 // unverified keys are never explained.

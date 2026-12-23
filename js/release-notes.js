@@ -1,11 +1,9 @@
-// js/release-notes.js — what changed for learners, release by release, and the dot on the
-// masthead bell while this device has not seen the newest one. The dialog that shows them
-// (js/notices.js) loads on the first click.
-//
-// Newest first. Add an entry when learners will notice a release; without one the bell stays
-// dark. One to four notes, each one short sentence.
+// js/release-notes.js — release notes, newest first.
 
 export const RELEASES = Object.freeze([
+  { v: 95, date: '2026-12-24', notes: [
+    'Giải thích đáp án gọn hơn: câu đơn giản bỏ qua, có sẵn không gọi gia sư lại, chưa có sẵn chỉ còn đáp án còn lại + cách nhận ra + ví dụ.',
+  ] },
   { v: 94, date: '2026-12-23', notes: [
     'Thẻ nhớ: bấm vào thẻ để lật đáp án.',
   ] },

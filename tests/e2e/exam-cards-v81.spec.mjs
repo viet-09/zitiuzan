@@ -32,7 +32,8 @@ test('Hôm nay leads to Ôn tập, which asks it with four options and says whic
   await expect(page.locator('[data-review-option]')).toHaveCount(4);
   await page.locator('[data-review-option]').nth(2).click();
   await expect(page.locator('.quiz-verdict')).toHaveText('Đáp án đúng: きそく');
-  await expect(page.locator('.answer-explanation')).toContainText('規 là キ');
+  // v95: a simple kanji-reading card gets no explanation block.
+  await expect(page.locator('.answer-explanation')).toHaveCount(0);
   const after = await stored(page);
   expect([after.prompt, after.correctAnswer, after.source, after.selectedAnswer]).toEqual([CARD.prompt, CARD.correctAnswer, 'flashcard', 'ぎそく']);
   expect([after.attempts, after.lapses]).toEqual([2, 2]);
@@ -43,7 +44,7 @@ test('Sổ lỗi sai lists it as a question and drills it with options', async (
   const item = page.locator('.nb-item', { hasText: '規則' });
   await expect(item).toContainText('Đáp án: きそく');
   await expect(item).toContainText('Lần gần nhất bạn chọn: ぎそく');
-  await expect(item).toContainText('規 là キ');
+  await expect(item).not.toContainText('規 là キ'); // v95 simple: no explanation in the list either
   await expect(item).not.toContainText('Thẻ nhớ');
   await page.evaluate(() => { location.hash = '#/mistakes/drill'; });
   await expect(page.locator('.notebook-drill .eyebrow')).toContainText('Đề thi thử N2 2012-12');

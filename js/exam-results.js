@@ -8,7 +8,7 @@
 import { renderFurigana } from './furigana.js';
 import {
   PASS_SECTION, SCORED_SECTIONS, attemptEstimate, estimateFromScore, isEstimate, mondaiBreakdown,
-  parseQuestionId, partNumber, passLikelihood, rowAnswered, weakMondai,
+  mondaiType, parseQuestionId, partNumber, passLikelihood, rowAnswered, weakMondai,
 } from './exam-score.js';
 import { PACE_SECONDS, secondsText } from './exam-question.js';
 import { renderExamProgress } from './exam-chart.js';
@@ -16,7 +16,7 @@ import { examReviewKey, findExamQuestion } from './exam-review-items.js';
 import { isRetentionEvidence } from './learning-engine.js';
 import { recallNow } from './fsrs.js';
 import { focusFromExamRow, installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
-import { renderAnswerExplanation } from './answer-explanation.js';
+import { isSimpleRecognitionQuestion, renderAnswerExplanation } from './answer-explanation.js';
 import { escapeHtml as esc } from './html.js';
 
 // v58: "Hỏi gia sư về lỗi này" under each wrong answer opens the tutor in a sheet on it.
@@ -175,16 +175,21 @@ function reviewItem(row, content, flagged = false) {
   // A right answer comes without a key: it is the one the learner gave.
   const options = found && !found.question?.audioOnly ? optionList(found.question, row.user_answer, row.is_correct ? row.user_answer : row.correct_answer) : '';
   const where = id ? `${SECTION_LABEL_JA[id.section] || id.section} ${id.part} · câu ${id.number}` : String(row.question_id ?? '');
+  const type = id ? mondaiType(id.section, id.part) : null;
+  const simpleCorrect = row.is_correct && isSimpleRecognitionQuestion({
+    prompt, options: found?.question?.options, passage: found?.question?.passage || found?.question?.context,
+    categoryId: type?.category || '', questionType: type?.key || '',
+  });
   return `
     <article class="exam-review-item">
       <div class="exam-review-id" lang="ja">${flagged ? '⚑ ' : ''}${esc(where)}${flagged ? ' · đã đánh dấu' : ''}</div>
       ${prompt ? `<p class="exam-review-prompt" lang="ja">${renderFurigana(prompt)}</p>` : found?.question?.audioOnly ? '<p class="exam-review-prompt">🎧 Câu nghe không in trên đề.</p>' : ''}
       ${row.is_correct ? `${options}<p class="exam-answer-legend">✓ Bạn trả lời đúng${options ? '' : `: <span lang="ja">${esc(row.user_answer)}</span>`}</p>
-      <details class="answer-explanation__locator"><summary>Vì sao đúng?</summary>${renderAnswerExplanation({ isCorrect: true, correctAnswer: row.user_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '', prompt, options: found?.question?.options, passage: found?.question?.passage || found?.question?.context, source: 'exam' })}</details>
+      ${simpleCorrect ? '' : `<details class="answer-explanation__locator"><summary>Vì sao đúng?</summary>${renderAnswerExplanation({ isCorrect: true, correctAnswer: row.user_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '', prompt, options: found?.question?.options, passage: found?.question?.passage || found?.question?.context, categoryId: type?.category || '', questionType: type?.key || '', source: 'exam' })}</details>`}
     </article>` : `${options ? `${options}<p class="exam-answer-legend">✓ đáp án đúng · ✗ bạn chọn</p>` : `
       <div class="correction-original">Bạn chọn: <span lang="ja">${esc(row.user_answer)}</span></div>
       ${row.correct_answer ? `<div class="correction-fixed">Đáp án đúng: <span lang="ja">${esc(row.correct_answer)}</span></div>` : ''}`}
-      ${renderAnswerExplanation({ isCorrect: false, correctAnswer: row.correct_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '', prompt, options: found?.question?.options, passage: found?.question?.passage || found?.question?.context, source: 'exam' })}
+      ${renderAnswerExplanation({ isCorrect: false, correctAnswer: row.correct_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '', prompt, options: found?.question?.options, passage: found?.question?.passage || found?.question?.context, categoryId: type?.category || '', questionType: type?.key || '', source: 'exam' })}
       <p class="exam-review-tutor">${tutorLinkMarkup({ focus: focusFromExamRow(row, found?.question || null, where), origin: 'exam' })}</p>
     </article>`}`;
 }

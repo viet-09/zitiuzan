@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v94 (2026-12-23)
+## Hiện trạng — v95 (2026-12-24)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -74,6 +74,7 @@
 | v92 | Cả 31 đề thi khớp với đề in |
 | v93 | Nghe chép cả đoạn hội thoại + giải thích mọi đáp án (feedback #2) |
 | v94 | Bấm vào thẻ nhớ để lật đáp án (feedback #3) |
+| v95 | Rút gọn giải thích đáp án (issue #6) |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
@@ -312,6 +313,14 @@ v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-2
 - Chưa kiểm chứng: thiết bị thật (Safari iOS, micro thật, bàn phím ảo), cuộc gọi Gemini Live thật, và thẻ đề thi đồng bộ giữa hai máy thật.
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
+
+### v95 — Rút gọn giải thích đáp án
+
+- Nguồn: yêu cầu trực tiếp của QUANG trong chat ngày 2026-12-23, GitHub issue #6; spec `docs/V95_SPEC.md`.
+- Câu nhận diện đơn giản (nghe ngắn rồi chọn, đọc kanji/chọn cách đọc, nhận diện từ vựng ngắn) không hiện khối giải thích và không gọi AI; nghe dài, đọc hiểu, ngữ pháp theo ngữ cảnh vẫn giữ phân tích.
+- Đã có giải thích sẵn thật thì chỉ hiện phần sẵn, tuyệt đối không gọi AI giải thích lại, kể cả khi ngắn/mỏng. Locator/fallback/anchor đứng một mình không tính là giải thích thật.
+- Chưa có giải thích sẵn ở câu không đơn giản: bỏ copy “Chưa có giải thích sẵn...” và khối “Nguồn trong bài để đối chiếu”; gia sư tự động chỉ trả mục 3 các đáp án còn lại, mục 4 cách nhận ra lần sau và ví dụ/dịch. Prompt `PROMPT_VERSION` v95.1; client cắt mục 1/2 khỏi đáp án/cache cũ.
+- Rollback: revert commit v95 rồi bump version; deploy lại `gemini-proxy` bản trước. Không migration, không mất dữ liệu học.
 
 ### v94 — Bấm vào thẻ nhớ để lật đáp án
 

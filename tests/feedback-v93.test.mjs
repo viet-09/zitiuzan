@@ -98,17 +98,16 @@ test('v93 correct answers also carry a reason and tutor decision', () => {
   const correctThin = buildAnswerExplanation({
     isCorrect: true, chosenText: '行く', correctText: '行く', prompt: '___ために',
   });
-  assert.equal(explanationNeedsTutor(correctThin), true);
+  assert.equal(explanationNeedsTutor(correctThin), true, 'non-simple missing explanation still gets brief AI');
 
   const wrong = buildAnswerExplanation({
     isCorrect: false, chosenText: '行った', correctText: '行く',
     authored: { whyCorrect: 'Sau ために cần động từ nguyên mẫu.' },
   });
-  assert.equal(explanationNeedsTutor(wrong), true, 'wrong answers always get distractor analysis');
+  assert.equal(explanationNeedsTutor(wrong), false, 'v95: ready explanation never calls AI again');
 
   const html = renderAnswerExplanation(wrong, { tutorContext: { key: 'q1' }, outcome: 'wrong' });
-  assert.match(html, /data-answer-explanation-ai/);
-  assert.match(html, /Gia sư đang phân tích/);
+  assert.doesNotMatch(html, /data-answer-explanation-ai/);
 });
 
 test('v93 tutor context carries outcome, passage and evidence without history', () => {
@@ -123,7 +122,7 @@ test('v93 tutor context carries outcome, passage and evidence without history', 
   assert.equal('history' in context, false);
 });
 
-test('v93 tutor prompt analyzes correct and wrong choices deeply', () => {
+test('v93 manual tutor prompt still analyzes correct and wrong choices deeply', () => {
   assert.notEqual(PROMPT_VERSION, 'v58.1');
   const context = sanitizeContext({ focus: {
     key: 'custom', prompt: '___ために', options: ['行く', '行った'], chosen: '行った',

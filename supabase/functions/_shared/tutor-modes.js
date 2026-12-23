@@ -31,7 +31,7 @@ import { lessonDigest, resolveBookQuestion, LESSON_ID } from './book-source.js';
 /** Sent back with every gemini-proxy answer, so a client knows the server builds its prompts. */
 export const TUTOR_PROTOCOL = 2;
 /** Part of every cache key: bump it when a prompt changes, and old cached answers stop matching. */
-export const PROMPT_VERSION = 'v93.1';
+export const PROMPT_VERSION = 'v95.1';
 
 export const EXPLANATION_CACHE_TTL_SECONDS = 24 * 60 * 60;
 
@@ -83,6 +83,7 @@ export function sanitizeContext(raw) {
     explanation: cleanText(focusRaw.explanation, 600),
     gloss: cleanText(focusRaw.gloss, 300),
     outcome: ['correct', 'wrong'].includes(focusRaw.outcome) ? focusRaw.outcome : '',
+    explainFormat: focusRaw.explainFormat === 'distractors' ? 'distractors' : '',
     passage: cleanText(focusRaw.passage, 1600),
     evidence: cleanText(focusRaw.evidence, 400),
     source: ['book', 'exam', 'drill', 'ai', 'unverified'].includes(focusRaw.source) ? focusRaw.source : '',
@@ -184,6 +185,13 @@ function openingRequest(ctx) {
   const graded = ctx.focus && (ctx.focus.answer || ctx.focus.chosen || ctx.focus.options.length);
   if (ctx.focus && !graded) return 'Giải thích ngắn gọn mục trong dữ liệu (nghĩa, cách đọc, cách dùng) kèm 1 ví dụ, rồi hỏi tôi một câu ngắn để kiểm tra tôi đã nhớ chưa.';
   if (ctx.focus && ctx.socratic) return 'Tôi đã trả lời sai câu trong dữ liệu. Đừng nói đáp án ngay: hãy hỏi tôi một câu gợi mở ngắn để tôi tự tìm ra.';
+  if (ctx.focus && ctx.focus.explainFormat === 'distractors') return [
+    'Chỉ phân tích theo đúng các mục sau, không thêm mục nào khác:',
+    '3. Các đáp án còn lại: chỉ phân tích đáp án nhiễu đáng chú ý; với đáp án chọn sai, nói rõ trong trường hợp nào thì nó mới dùng được/đúng, và phân biệt trường hợp đúng nghĩa nhưng sai ngữ pháp/cách nối.',
+    '4. Cách nhận ra lần sau: một dấu hiệu ngắn.',
+    'Ví dụ: một câu ví dụ ngắn bằng tiếng Nhật kèm dịch tiếng Việt, nếu phù hợp.',
+    'Không giải thích vì sao đáp án đúng, không nhận xét lựa chọn của tôi, không thêm câu hỏi ở cuối. Nếu dữ liệu thiếu hoặc mâu thuẫn, nói rõ giới hạn thay vì khẳng định.',
+  ].join('\n');
   if (ctx.focus) return [
     'Phân tích đáp án trong dữ liệu theo đúng 4 mục ngắn:',
     '1. Vì sao đáp án đúng: nêu căn cứ trong câu/đoạn văn/hội thoại, không bịa trích dẫn.',

@@ -156,7 +156,7 @@ function feedbackMarkup(item, answer, index) {
     ${(() => { const focus = kanjiTutorFocus(item, answer); return renderAnswerExplanation({
       isCorrect: Boolean(answer.correct), correctAnswer: focus.answer, chosenAnswer: focus.chosen,
       explanation: meaning, questionId: focus.key, prompt: focus.prompt, options: focus.options,
-      gloss: focus.gloss, lessonId: focus.lessonId, source: 'book',
+      gloss: focus.gloss, lessonId: focus.lessonId, categoryId: 'k', kind: focus.kind, source: 'book',
     }); })()}
     ${answer.correct ? '' : `<p class="kq-tutor">${tutorLinkMarkup({ focus: kanjiTutorFocus(item, answer), origin: 'drill', socratic: true })}</p>`}
   </div>`;

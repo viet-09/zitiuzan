@@ -11,7 +11,7 @@
 // Also the 3-minute "Ngữ pháp" step of the daily session (mountGrammarStep).
 
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=94';
+import { ensureLessonContent } from './book-content.js?v=95';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -295,7 +295,7 @@ function feedbackMarkup(item, answer, { index, pairs, compareOpen }) {
   parts.push(renderAnswerExplanation({
     isCorrect: Boolean(answer.correct), correctAnswer: focus.answer, chosenAnswer: focus.chosen,
     explanation: focus.explanation, questionId: focus.key, prompt: focus.prompt, options: focus.options,
-    gloss: focus.gloss, lessonId: focus.lessonId, source: 'book',
+    gloss: focus.gloss, lessonId: focus.lessonId, categoryId: 'g', source: 'book',
   }));
   if (!answer.correct) parts.push(`<p class="gq-tutor">${tutorLinkMarkup({ focus, origin: 'drill', socratic: true }, 'Hỏi gia sư về lỗi này')}</p>`);
   return `<div class="quiz-explain gq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-gq-feedback>${parts.join('')}</div>`;
