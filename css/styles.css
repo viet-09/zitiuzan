@@ -3,6 +3,7 @@
 .recall-prompt { font-size: clamp(1.5rem, 4vw, 2.25rem); font-weight: 700; overflow-wrap: anywhere; margin: 1rem 0; }
 .recall-answer { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem 0; }
 .recall-actions, .context-review-list { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.flashcard{cursor:pointer}
 .context-review-list { margin: 1rem 0; }
 .context-review-list > h2, .context-review-list > p { flex-basis: 100%; }
 .context-review-list button { text-align: left; white-space: normal; overflow-wrap: anywhere; }

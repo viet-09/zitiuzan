@@ -2,7 +2,7 @@
 // plus the bar a lesson shows while it is a step of today's session.
 import { getBookContent, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=93';
+import { ensureLessonContent } from './book-content.js?v=94';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { addResult, dueLeftToday, dueTomorrow, sessionStore } from './study-session.js';
@@ -14,7 +14,7 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
 import { explainedRecord } from './explanation-derive.js';
-import { escapeHtml } from './html.js';
+import { escapeHtml, flashAttrs, flashHint, firstLine, flipKey, gradeBtns, innerCtl, plain } from './html.js';
 
 export const CATEGORY_NAME = { kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' };
 const LESSON_GUIDE = {
@@ -22,9 +22,7 @@ const LESSON_GUIDE = {
   context: 'Làm lại câu đến hạn trong phần Luyện tập của bài gốc để có đủ ngữ cảnh, âm thanh và lựa chọn.',
 };
 
-const plain = (text) => String(text ?? '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
 /** A reading practice prompt carries its whole conversation; lists show its first line. */
-const firstLine = (text) => String(text ?? '').split('\n')[0];
 const NEXT_BUTTON = '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>';
 
 /** What the daily limits held back today, said calmly; '' when nothing was. */
@@ -187,15 +185,12 @@ function formMarkup(rawItem, selected, { label, position, loadFailed }) {
 function cardMarkup(item, revealed, position) {
   return `
     <p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · thẻ ghi nhớ · ${position}</p>
-    <article class="session-card">
+    <article class="session-card flashcard"${flashAttrs(revealed, 'data-session-flip')}>
       <p class="recall-prompt" lang="ja">${renderFurigana(item.prompt)}</p>
       ${revealed ? `<div class="recall-answer">${renderFurigana(item.correctAnswer)}</div>` : ''}
+      ${flashHint(revealed)}
     </article>
-    <div class="recall-actions">
-      ${revealed
-        ? '<button type="button" class="study-btn" data-session-card="wrong">Chưa nhớ</button><button type="button" class="complete-modal-btn" data-session-card="right">Đã nhớ</button><button type="button" class="study-btn recall-easy" data-session-card="easy" aria-label="Dễ — nhớ ngay, ôn thưa hơn">Dễ</button>'
-        : '<button type="button" class="complete-modal-btn" data-session-reveal>Hiện đáp án</button>'}
-    </div>`;
+    ${revealed ? gradeBtns('data-session-card="wrong"', 'data-session-card="right"', 'data-session-card="easy"') : ''}`;
 }
 
 function summaryMarkup(session) {
@@ -338,7 +333,7 @@ export function renderStudySession(root) {
         if (!disposed && dictationHost.isConnected) dictation = module.mountDictationStep(dictationHost, step, { day: session.day });
       });
     }
-    root.querySelector('[data-session-option]:not(:disabled), .review-question [data-action]:not(:disabled), [data-session-next], [data-session-reveal], [data-session-card="right"], [data-session-open], [data-session-retry]')?.focus({ preventScroll: true });
+    root.querySelector('[data-session-option]:not(:disabled), .review-question [data-action]:not(:disabled), [data-session-next], [data-session-flip], [data-session-card="right"], [data-session-open], [data-session-retry]')?.focus({ preventScroll: true });
   };
 
   /** One click on a practice-form question; records it the way the lesson page does once graded. */
@@ -415,9 +410,8 @@ export function renderStudySession(root) {
       return paint();
     }
     if (target.closest('[data-session-next]')) return advance(session);
-    if (target.closest('[data-session-reveal]')) {
-      revealed = true;
-      return paint();
+    if (target.closest('[data-session-flip]') && !innerCtl(target) && step.kind === 'cards') {
+      revealed = !revealed; return paint();
     }
     const card = target.closest('[data-session-card]');
     if (card && step.kind === 'cards' && revealed) {
@@ -448,7 +442,13 @@ export function renderStudySession(root) {
     }
     return undefined;
   };
+  const onKeyDown = (event) => {
+    const session = sessionStore.active();
+    if (!flipKey(event, '[data-session-flip]') || session?.steps[session.stepIndex]?.kind !== 'cards') return;
+    event.preventDefault(); revealed = !revealed; paint();
+  };
   root.onclick = onClick;
+  root.onkeydown = onKeyDown;
   paint();
   return {
     preserveScroll: false,
@@ -457,6 +457,7 @@ export function renderStudySession(root) {
       dictation?.destroy();
       drill?.destroy();
       if (root.onclick === onClick) root.onclick = null;
+      if (root.onkeydown === onKeyDown) root.onkeydown = null;
     },
   };
 }

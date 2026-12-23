@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v93 (2026-12-23)
+## Hiện trạng — v94 (2026-12-23)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -73,6 +73,7 @@
 | v91 | 94 đáp án đề thi đã sửa trên production |
 | v92 | Cả 31 đề thi khớp với đề in |
 | v93 | Nghe chép cả đoạn hội thoại + giải thích mọi đáp án (feedback #2) |
+| v94 | Bấm vào thẻ nhớ để lật đáp án (feedback #3) |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
@@ -311,6 +312,13 @@ v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-2
 - Chưa kiểm chứng: thiết bị thật (Safari iOS, micro thật, bàn phím ảo), cuộc gọi Gemini Live thật, và thẻ đề thi đồng bộ giữa hai máy thật.
 - **Dọn cơ sở dữ liệu** (`7141d0a`, chủ dự án duyệt ngày 2026-12-22): xoá trên production bốn bảng trống `lesson_content_cache`, `kanji_gloss_cache`, `tutor_messages`, `voice_messages` (migration 10) và hai kho file trống `exam-audio`, `lesson-audio`. Trước khi xoá: 0 dòng, 0 file, không gì phụ thuộc vào chúng. Sau khi xoá: số dòng của 18 bảng còn lại không đổi, `verify-schema` đạt cả 8 mục. Test CSDL 59/59 trên PostgreSQL 17.12.
 - Rollback: revert commit v77 rồi `node scripts/bump-version.mjs`; schema theo `supabase/rollback/20261222_drop_unused_tables.sql` rồi `20261222_exam_cards.sql`.
+
+### v94 — Bấm vào thẻ nhớ để lật đáp án
+
+- Nguồn: feedback #3 (2026-12-23, từ `#/mistakes` v92), GitHub issue #5; spec `docs/V94_SPEC.md`.
+- Thẻ nhớ ở Sổ lỗi sai, phiên học và bài học: bấm/chạm thẳng vào thẻ (hoặc Enter/Space khi thẻ đang focus) để lật xem đáp án, bấm lại để lật úp; bỏ nút “Hiện đáp án”/“Xem đáp án” riêng. Thẻ có `role="button"`, `aria-pressed`, gợi ý nhìn thấy được; click nút/link bên trong không lật thẻ; đã chấm thì thẻ không lật nữa.
+- Lật thẻ không ghi review/FSRS/tiến độ; nút tự chấm Chưa nhớ/Đã nhớ/Dễ và lịch ôn giữ nguyên. Không đổi các nút hiện đáp án không phải thẻ nhớ.
+- Rollback: revert commit v94 rồi bump version. Không migration, không deploy function, không mất dữ liệu học.
 
 ### v93 — Nghe chép cả đoạn hội thoại + giải thích mọi đáp án
 

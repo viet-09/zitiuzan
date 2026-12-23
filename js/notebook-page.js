@@ -7,7 +7,7 @@
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=93';
+import { ensureLessonContent } from './book-content.js?v=94';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -15,7 +15,7 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=93';
+import { recordPetMemory } from './pet.js?v=94';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { isRecallCard } from './learning-engine.js';
@@ -24,7 +24,7 @@ import { aiPracticeSection, handleAiPracticeClick } from './ai-practice.js';
 import {
   CLEAR_AFTER, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook,
 } from './mistake-notebook.js';
-import { escapeHtml } from './html.js';
+import { escapeHtml, flashAttrs, flashHint, firstLine, flipKey, gradeBtns, innerCtl, plain } from './html.js';
 import { clinicLessonOnlyCount, clinicPlanItems, clinicStore, visibleClinicCandidates } from './leech-clinic.js';
 import { diagnosticsStore } from './learning-diagnostics.js';
 import { cramPool, lessonWeek, pickCramItems, requeueCramMistake } from './cram.js';
@@ -40,8 +40,6 @@ const SKILL_NAME = Object.fromEntries(SKILLS);
 const ROUND_SIZE = 10;
 const PAGE_SIZE = 40;
 
-const plain = (text) => String(text ?? '').replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
-const firstLine = (text) => String(text ?? '').split('\n')[0];
 
 export function currentNotebook(now = new Date()) {
   return buildNotebook(learningState.getReviews(), notebookStore.read(), now);
@@ -453,13 +451,14 @@ export function renderNotebook(root, param = '') {
     let body = '';
     if (item.drill === 'card') {
       body = `
-        <article class="review-question session-card">
+        <article class="review-question session-card${answered ? '' : ' flashcard'}"${answered ? '' : flashAttrs(drill.revealed, 'data-nb-flip')}>
           <p class="recall-prompt" lang="ja">${renderFurigana(item.review.prompt)}</p>
           ${drill.revealed || answered ? `<div class="recall-answer">${renderFurigana(item.review.correctAnswer)}</div>` : ''}
+          ${answered ? '' : flashHint(drill.revealed)}
         </article>
-        ${answered ? verdictMarkup(drill.answer, item.key) + clinicActionsMarkup(item) : `<div class="recall-actions">${drill.revealed
-          ? '<button type="button" class="study-btn" data-session-card="wrong" data-nb-card="0">Chưa nhớ</button><button type="button" class="complete-modal-btn" data-session-card="right" data-nb-card="1">Đã nhớ</button>'
-          : '<button type="button" class="complete-modal-btn" data-nb-reveal>Hiện đáp án</button>'}</div>`}`;
+        ${answered ? verdictMarkup(drill.answer, item.key) + clinicActionsMarkup(item) : drill.revealed
+          ? gradeBtns('data-session-card="wrong" data-nb-card="0"', 'data-session-card="right" data-nb-card="1"')
+          : ''}`;
     } else if (item.drill === 'form') {
       const content = getBookContent(item.lessonId);
       if (answered) {
@@ -565,7 +564,7 @@ export function renderNotebook(root, param = '') {
     const heading = root.querySelector('[data-route-heading]');
     heading?.setAttribute('tabindex', '-1');
     const target = (focus && root.querySelector(focus))
-      || (drill && root.querySelector('[data-nb-option]:not(:disabled), .review-question [data-action]:not(:disabled), [data-nb-next], [data-nb-reveal], [data-nb-card="1"], [data-nb-again], [data-nb-retry]'))
+      || (drill && root.querySelector('[data-nb-option]:not(:disabled), .review-question [data-action]:not(:disabled), [data-nb-next], [data-nb-flip], [data-nb-card="1"], [data-nb-again], [data-nb-retry]'))
       || heading;
     target?.focus({ preventScroll: !drill?.finished && Boolean(drill) });
   };
@@ -697,9 +696,8 @@ export function renderNotebook(root, param = '') {
       drill.answer.selected = selected;
       return repaint();
     }
-    if (target.closest('[data-nb-reveal]') && item.drill === 'card') {
-      drill.revealed = true;
-      return repaint();
+    if (target.closest('[data-nb-flip]') && !innerCtl(target) && item.drill === 'card' && !drill.answer) {
+      drill.revealed = !drill.revealed; return repaint();
     }
     const card = target.closest('[data-nb-card]');
     if (card && drill.revealed && !drill.answer && item.drill === 'card') {
@@ -731,7 +729,9 @@ export function renderNotebook(root, param = '') {
     if (!drill || drill.finished || event.ctrlKey || event.metaKey || event.altKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) return;
     const item = drill.queue[drill.index];
-    if (/^[1-9]$/.test(event.key) && item?.drill === 'choice' && !drill.answer) {
+    if (flipKey(event, '[data-nb-flip]') && item?.drill === 'card' && !drill.answer) {
+      event.preventDefault(); drill.revealed = !drill.revealed; repaint();
+    } else if (/^[1-9]$/.test(event.key) && item?.drill === 'choice' && !drill.answer) {
       const button = root.querySelector(`[data-nb-option="${Number(event.key) - 1}"]:not(:disabled)`);
       if (button) { event.preventDefault(); button.click(); }
     } else if (event.key === 'Enter' && drill.answer && !event.target?.closest?.('button, a')) {
@@ -767,7 +767,7 @@ export function renderNotebook(root, param = '') {
     paint();
     // Straight into the first answer, after the router has focused the page heading.
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!disposed && drill) root.querySelector('[data-nb-option]:not(:disabled), .review-question [data-action]:not(:disabled), [data-nb-reveal]')?.focus({ preventScroll: true });
+      if (!disposed && drill) root.querySelector('[data-nb-option]:not(:disabled), .review-question [data-action]:not(:disabled), [data-nb-flip]')?.focus({ preventScroll: true });
     }));
   }
   return {

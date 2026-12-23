@@ -271,7 +271,7 @@ test('a self-graded recall card offers Dễ, which schedules the card further ou
   await page.route('**/config.json', (route) => route.fulfill({ json: { url: SUPABASE, anonKey: 'local-fixture' } }));
   await page.route(`${SUPABASE}/**`, (route) => route.fulfill({ status: 401, json: {} }));
   await page.goto('/#/lesson/g1d1');
-  const reveal = page.locator('[data-action="recall-reveal"]');
+  const reveal = page.locator('[data-action="recall-flip"]');
   await reveal.scrollIntoViewIfNeeded({ timeout: 15_000 });
   await reveal.click();
   const easy = page.getByRole('button', { name: /^Dễ/ });

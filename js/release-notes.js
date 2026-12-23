@@ -6,6 +6,9 @@
 // dark. One to four notes, each one short sentence.
 
 export const RELEASES = Object.freeze([
+  { v: 94, date: '2026-12-23', notes: [
+    'Thẻ nhớ: bấm vào thẻ để lật đáp án.',
+  ] },
   { v: 93, date: '2026-12-23', notes: [
     'Nghe chép đổi thành chép cả đoạn hội thoại: mỗi dòng là một lượt đổi vai, chấm rõ từng lượt và cả đoạn.',
     'Chọn đúng cũng có lý do ở dưới; chọn sai được gia sư phân tích sâu các đáp án, gồm khi nào đáp án nhiễu mới đúng.',

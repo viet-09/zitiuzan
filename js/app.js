@@ -2,13 +2,13 @@
 // Loads lesson data, wires the header/nav controls, and starts the hash router.
 
 import { setLessons, setTutorContext } from './store.js';
-import { mountPet } from './pet.js?v=93';
+import { mountPet } from './pet.js?v=94';
 import { ifStillHere, initRouter, navigate } from './router.js';
 import { initFuriganaToggle } from './furigana.js';
 import { openAppSettings as openSettings } from './settings-dialog.js';
 import { renderDashboard, renderCurriculum } from './dashboard.js';
 import { lazyRoute } from './route-loader.js';
-import { ensureLessonContent } from './book-content.js?v=93';
+import { ensureLessonContent } from './book-content.js?v=94';
 import { accountRoute, mountPreviewBar } from './auth-gate.js';
 import { clearExamSession, isSessionResumable, readExamSession, setExamSessionOwner } from './exam-session.js';
 import { installStudyFeatures } from './feature-runtime.js';
@@ -30,7 +30,7 @@ import { currentStreakView, installStreakRefresh } from './streak-view.js';
 import { STREAK_UPDATED_EVENT } from './streak.js';
 import { REVIEW_RECORDED_EVENT, learningState } from './learning-state.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
-import { mountAppViewportFit } from './viewport-fit.js?v=93';
+import { mountAppViewportFit } from './viewport-fit.js?v=94';
 import { installStudyStateSync, redrawIfIdle } from './study-state-sync.js';
 
 // Routes past the first screen load their code on first visit (js/route-loader.js);
