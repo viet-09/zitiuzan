@@ -675,7 +675,7 @@ test('recall cards reveal an answer and schedule a successful recall', async ({ 
   const section = page.locator('[data-lesson-recall]');
   await expect(section).toBeVisible();
   await expect(section.locator('.recall-answer')).toHaveCount(0);
-  await section.getByRole('button', { name: 'Xem đáp án' }).click();
+  await section.locator('[data-action="recall-flip"]').click();
   await expect(section.locator('.recall-answer')).toBeVisible();
   await section.getByRole('button', { name: 'Đã nhớ' }).click();
   const reviews = await page.evaluate(() => JSON.parse(localStorage.getItem('n2_reviews_v1') || '[]'));
@@ -710,7 +710,7 @@ test('VFinal responsive workspace journey and local performance sample', async (
       await page.goto('/#/lesson/g1d1');
       await dismissAuthGateForComponentChecks(page);
       const recall = page.locator('[data-lesson-recall]');
-      await recall.getByRole('button', { name: 'Xem đáp án' }).click();
+      await recall.locator('[data-action="recall-flip"]').click();
       await expect(recall.locator('.recall-answer')).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath('recall-390.png'), animations: 'disabled' });
     }

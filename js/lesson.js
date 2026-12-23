@@ -35,16 +35,16 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=93';
-import { openKanjiSheet } from './kanji-sheet.js?v=93';
-import { announceLessonCompleted } from './pet.js?v=93';
+import { openKanjiWritingPad } from './kanji-writing.js?v=94';
+import { openKanjiSheet } from './kanji-sheet.js?v=94';
+import { announceLessonCompleted } from './pet.js?v=94';
 import { currentStreakView } from './streak-view.js';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=93';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=94';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 import { speakButton, spokenWord, stopSpeech } from './speech.js';
-import { escapeHtml } from './html.js';
+import { escapeHtml, flashAttrs, flashHint, flipKey, gradeBtns, innerCtl } from './html.js';
 
 
 function plainJapanese(value) {
@@ -816,11 +816,19 @@ export function renderLesson(root, id) {
     section.innerHTML = `<h2 class="subheading">Thẻ ghi nhớ</h2>
       <p class="readiness-evidence">Nhớ lại kiến thức rồi tự đánh giá. Kết quả lên lịch ôn, không tính vào mức sẵn sàng thi.</p>
       ${item ? `<p class="eyebrow">${recallIndex + 1}/${recallQueue.length} thẻ mới hoặc đến hạn</p>
-        <p class="recall-prompt" lang="ja">${escapeHtml(item.prompt)}</p>
-        ${recallRevealed ? `<div class="recall-answer">${item.kind === 'grammar' ? renderGrammarNotation(item.correctAnswer) : renderFurigana(item.correctAnswer)}</div>
-          <div class="recall-actions"><button type="button" class="study-btn" data-action="recall-wrong">Chưa nhớ</button><button type="button" class="complete-modal-btn" data-action="recall-correct">Đã nhớ</button><button type="button" class="study-btn recall-easy" data-action="recall-easy" aria-label="Dễ — nhớ ngay, ôn thưa hơn">Dễ</button></div>`
-          : '<button type="button" class="complete-modal-btn" data-action="recall-reveal">Xem đáp án</button>'}`
+        <article class="session-card flashcard"${flashAttrs(recallRevealed, 'data-action="recall-flip"')}>
+          <p class="recall-prompt" lang="ja">${escapeHtml(item.prompt)}</p>
+          ${recallRevealed ? `<div class="recall-answer">${item.kind === 'grammar' ? renderGrammarNotation(item.correctAnswer) : renderFurigana(item.correctAnswer)}</div>` : ''}
+          ${flashHint(recallRevealed)}
+        </article>
+        ${recallRevealed ? gradeBtns('data-action="recall-wrong"', 'data-action="recall-correct"', 'data-action="recall-easy"') : ''}`
         : '<p role="status">Đã hoàn thành các thẻ đến hạn trong bài.</p>'}`;
+  }
+
+  function flipRecall() {
+    if (!recallQueue[recallIndex]) return;
+    recallRevealed = !recallRevealed; paintRecall();
+    root.querySelector(recallRevealed ? '[data-action="recall-wrong"]' : '[data-action="recall-flip"]')?.focus();
   }
 
   /**
@@ -1019,10 +1027,8 @@ export function renderLesson(root, id) {
       const content = getBookContent(id);
       if (content) void hydrateRevision(root, findLesson(id), id, content, { refresh: button.dataset.generated === 'true' });
     }
-    else if (action === 'recall-reveal') {
-      recallRevealed = true;
-      paintRecall();
-      root.querySelector('[data-action="recall-wrong"]')?.focus();
+    else if (action === 'recall-flip') {
+      if (!innerCtl(event.target)) flipRecall();
     }
     else if ((action === 'recall-correct' || action === 'recall-wrong' || action === 'recall-easy') && recallRevealed && recallQueue[recallIndex]) {
       const item = recallQueue[recallIndex++];
@@ -1031,7 +1037,7 @@ export function renderLesson(root, id) {
       learningState.recordReview({ ...item, correct, grade: easy ? 'easy' : undefined, source: 'flashcard', selectedAnswer: easy ? 'Dễ' : correct ? 'Đã nhớ' : 'Chưa nhớ' });
       recallRevealed = false;
       paintRecall();
-      root.querySelector('[data-action="recall-reveal"]')?.focus();
+      root.querySelector('[data-action="recall-flip"]')?.focus();
     }
     else if (action === 'toggle-furigana') {
       setFurigana(!getFurigana());
@@ -1242,8 +1248,12 @@ export function renderLesson(root, id) {
   }
 
   const onScroll = () => updateLessonNavCurrent(root.querySelector('.lesson-page'));
+  const onKeyDown = (event) => {
+    if (!flipKey(event, '[data-action="recall-flip"]')) return handleQuizKeydown(event);
+    event.preventDefault(); flipRecall();
+  };
   root.addEventListener('click', onClick);
-  root.addEventListener('keydown', handleQuizKeydown);
+  root.addEventListener('keydown', onKeyDown);
   window.addEventListener('scroll', onScroll, { passive: true });
   for (const type of [PROGRESS_PULLED_EVENT, STUDY_STATE_APPLIED_EVENT]) window.addEventListener(type, paintMarks);
 
@@ -1272,7 +1282,7 @@ export function renderLesson(root, id) {
       window.removeEventListener('scroll', onScroll);
       for (const type of [PROGRESS_PULLED_EVENT, STUDY_STATE_APPLIED_EVENT]) window.removeEventListener(type, paintMarks);
       root.removeEventListener('click', onClick);
-      root.removeEventListener('keydown', handleQuizKeydown);
+      root.removeEventListener('keydown', onKeyDown);
       closePopup();
       closeTutorModal();
       closeBookViewer();

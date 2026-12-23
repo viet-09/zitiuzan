@@ -315,7 +315,7 @@ test('a practice-form mistake and a recall card are drilled in their own forms',
   await page.locator('.review-question [data-action="quiz-check"]').click();
   await expect(page.locator('.nb-verdict')).toContainText('đúng 1/3');
   await page.locator('[data-nb-next]').click();
-  await page.locator('[data-nb-reveal]').click();
+  await page.locator('[data-nb-flip]').click();
   await expect(page.locator('.recall-answer')).toContainText('nếu có thể');
   await page.keyboard.press('2');
   await expect(page.locator('.nb-verdict')).toContainText('đúng 1/3');
