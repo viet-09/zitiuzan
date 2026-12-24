@@ -20,7 +20,7 @@ import { readStreakStatus, statusFromServer, writeStreakStatus } from './streak.
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl, sanitizeProfileName } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
-import { ensureLessonContent } from './book-content.js?v=96';
+import { ensureLessonContent } from './book-content.js?v=97';
 import { examHistoryStore, fetchExamHistory } from './exam-history.js';
 import { migrateLegacyStorage, STORAGE_CLEARED_EVENT, STORAGE_OWNER_KEY, writeDurably } from './account-storage.js';
 import { learningState, REVIEW_CAPACITY } from './learning-state.js';

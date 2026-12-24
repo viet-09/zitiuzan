@@ -1,6 +1,7 @@
-// js/release-notes.js — release notes, newest first.
-
 export const RELEASES = Object.freeze([
+  { v: 97, date: '2026-12-24', notes: [
+    'Mọi câu trong sách có giải thích: chạm đáp án thấy vì sao đúng, không chờ, không tốn lượt AI.',
+  ] },
   { v: 96, date: '2026-12-24', notes: [
     'Câu sai chỉ có đáp án in trong sách giờ được gia sư phân tích, đánh số 1, 2 cho gọn.',
     'Phân tích tự động giữ 30 lượt AI cuối ngày cho lúc bạn tự hỏi; lời giải đã có được nhớ lâu hơn.',
