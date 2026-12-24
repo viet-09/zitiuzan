@@ -57,14 +57,17 @@ test('v70: store keeps authored explanations per lesson and clears on reset', ()
   assert.equal(getAuthoredExplanation('r1d1', 1), null);
 });
 
-test('v70: manifest declares explanations enrichment for reading and listening only', () => {
+test('v70/v97: manifest declares explanations enrichment for every category', () => {
   const manifest = load('manifest.json');
-  for (const cat of ['reading', 'listening']) assert.ok(manifest.categories[cat].enrichmentFiles.includes('explanations.json'), cat);
-  for (const cat of ['kanji', 'vocabulary', 'grammar']) assert.ok(!manifest.categories[cat].enrichmentFiles.includes('explanations.json'), cat);
+  for (const cat of ['kanji', 'vocabulary', 'grammar', 'reading', 'listening']) {
+    assert.ok(manifest.categories[cat].enrichmentFiles.includes('explanations.json'), cat);
+  }
 });
 
-test('v70: authored coverage is meaningful, aligned, and only upgrades locator/none', () => {
-  const floors = { reading: 0.4, listening: 0.35 };
+test('v70/v97: authored coverage is complete and aligned for reading/listening', () => {
+  // v70 floors were 40%/35% locator-first; v97 (feedback #7) authored the rest,
+  // including anchor-only questions, so coverage is now every question.
+  const floors = { reading: 1, listening: 1 };
   for (const cat of ['reading', 'listening']) {
     const book = load(`${cat}.json`);
     const authored = load(`${cat}.explanations.json`);
@@ -98,6 +101,6 @@ test('v70: authored coverage is meaningful, aligned, and only upgrades locator/n
     }
     console.log(`v70 authored ${cat}: ${covered}/${total} (${Math.round((covered / total) * 100)}%), upgraded locator/none ${upgraded}`);
     assert.ok(covered / total >= floors[cat], `${cat} authored ${covered}/${total} >= ${floors[cat] * 100}%`);
-    assert.ok(upgraded >= covered * 0.8, `${cat} authored mostly upgrades locator/none (${upgraded}/${covered})`);
+    assert.ok(upgraded > 0, `${cat} authored upgrades locator/none (${upgraded}/${covered})`);
   }
 });

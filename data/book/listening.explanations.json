@@ -1,4 +1,9 @@
 {
+ "l1d1": [
+  "Âm ngắt っ xuất hiện trong ひっこし và トラック, だっせん, còn バックアップ có tới hai ッ. Các từ こきょう, しゅちょう, しょちゅうみまい không có âm ngắt; nghe khoảng lặng ngắn trước phụ âm tiếp theo để nhận ra.",
+  "Nghe đúng là しゅるいがおおい, またじけんだ, しりょうをあつめる, かんきょうについてのけんきゅう và しょきゅう. Cần phân biệt しゅ/しょ, た/だ, り/ち, âm ngắt trong じっけん và trường âm きょう/きゅう.",
+  "Đây là dạng nói tắt: およいじゃ = およいでは, やってみなけりゃ = やってみなければ, わかんない = わからない, もらってん = もらっている, たんない = たりない, だっていわれたって = だといわれたと. Khôi phục âm bị lược sẽ ra dạng gốc."
+ ],
  "l1d2": [
   "Người đàn ông nhờ: 森さんに、教えてあげてくださいませんか — nhờ người phụ nữ dạy cho Mori. あげる hướng ra ngoài, nên người dạy là người phụ nữ, người được dạy là Mori.",
   "わかり次第、ご連絡さしあげます: さしあげる là khiêm nhường của あげる, chủ thể là người nói — người đàn ông sẽ liên lạc ngay khi biết.",
@@ -18,7 +23,7 @@
   "お見えです là tôn kính của 来ている — anh Tanaka đã đến, không phải gọi điện tới.",
   "Được nhắc là đánh rơi đồ, cô nói 恐れ入ります — lời cảm ơn lịch sự, không phải xin lỗi.",
   "と、おっしゃいますと？ là cách hỏi lại lịch sự: “ý anh là sao ạ?” — cô yêu cầu giải thích thêm vì anh nói hôm nay là lần cuối đến đây.",
-  null,
+  "Người nữ nói 存じ上げております, tức cô biết thầy Tanaka, nhưng thầy không biết/nhớ cô vì học sinh quá đông. Vì vậy phương án 1 đảo ngược chủ thể, còn phương án 3 không đúng với lời người nam.",
   "Người đàn ông bắt đầu báo cáo kết quả điều tra (調査のご報告をさせていただきます) và mời xem tài liệu; người phụ nữ chỉ nói mình chưa nhận được tài liệu.",
   "Cô dùng 拝見しました cho bộ phim không phải của người đối thoại; anh sửa: 拝見 là khiêm nhường khi xem đồ của người trên, ở đây chỉ cần 見た. Anh đang chỉ lỗi kính ngữ của cô."
  ],
@@ -29,28 +34,28 @@
   "好きなわけじゃないけど: わけじゃない phủ định suy luận “thích nấu ăn” — anh tự làm cơm hộp vì tốt cho sức khỏe và tiết kiệm, không phải vì thích.",
   "そんなわけないだろ: phủ định mạnh khả năng — làm sao đỗ N2 được, không phải đỗ dễ.",
   "自分でやったことにしよう: ことにする là quyết định coi như vậy — anh sẽ giả vờ bài tập là tự làm, tức giữ bí mật việc được giúp.",
-  null,
-  null,
+  "Cụm この本の内容、さっぱり… thường đi với phủ định, nghĩa là hoàn toàn không hiểu nội dung sách. Do đó câu tiếp nối/xác nhận hợp lý là わかりませんか, không phải わかりますよね.",
+  "主人はあいにく… cho thấy chồng không có mặt hoặc không tiện gặp lúc này. Hỏi ご不在ですか (anh ấy vắng nhà phải không?) mới khớp; ご機嫌ですか hỏi tâm trạng nên lệch ngữ cảnh.",
   "また、そのうちにね là cách từ chối khéo lời rủ đi onsen: “để khi khác” thường nghĩa không mấy muốn đi, không phải rất muốn.",
   "そこをなんとか là lời năn nỉ khi đối phương nói đây là giới hạn cuối: “xin cố giúp chỗ đó” — nếu chấp nhận thì đã nói それで結構です.",
   "どうせまた同じことだよ: どうせ thể hiện buông xuôi — đằng nào cũng như cũ thôi, anh đã bỏ cuộc chứ không hăng hái."
  ],
  "l1d5": [
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
+  "Âm nghe được là こっきょう: có âm ngắt っ sau こ rồi kéo dài きょう. こうきょ, こきょう và こうきょう đều thiếu âm ngắt, đồng thời khác vị trí trường âm.",
+  "Từ đúng là しゅちょう, không có âm ngắt như しゅっちょう. Âm đầu là しゅ chứ không phải しょ, và phần sau là trường âm ちょう, khác しゅうちゅう.",
+  "Nghe rõ キャッチアップ với キャ, âm ngắt ッ trước チ và アップ. ケッチアップ sai nguyên âm đầu, còn ケチャップ/キャチャップ thiếu âm ngắt và đổi thành từ chỉ tương cà.",
+  "Âm đúng là けんこう: bắt đầu bằng け, không phải か như かんこう hay thanh đục げ như げんこう. Phần cuối là こう, khác きゅう trong けんきゅう.",
+  "Từ nghe được là じゅうしょう, cả じゅう và しょう đều kéo dài. じゅうしょ thiếu trường âm cuối, じしょ ngắn hơn hẳn, còn じょうしょう khác ngay âm đầu.",
+  "窓、閉めといてくんない？ là dạng tắt của 窓を閉めておいてくれませんか, một lời nhờ đóng sẵn cửa sổ. Phương án 2 là lời khuyên ほうがいい nên sai sắc thái yêu cầu.",
+  "見てらんない là dạng tắt của 見ていられない, nghĩa không thể nhìn tiếp được nữa. Nó không mang nghĩa muốn nhìn hộ như 見てやりたい.",
+  "直したげる = 直してあげる, người nói sẽ sửa giúp; 持っといで = 持っておいで, bảo mang tới đây. Vì vậy phương án 1 đúng cả người sửa lẫn hướng mang đồ.",
+  "なけりゃ là dạng tắt của なければ, xuất hiện ở cả hai vế: 太りたくなけりゃ、食べなきゃいい. Nghĩa là nếu không muốn béo thì đừng ăn, đúng phương án 2.",
+  "からってったって tương đương からといっても: dù hàng tốt đến đâu thì giá vẫn quá cao. Phương án 2 biến nó thành tin nghe nói về nguyên nhân đắt, không khớp ý nhượng bộ.",
+  "Người nữ nói これ、もらってくださいませんか, nhờ người nam nhận món đồ và anh đáp あ、どうも. Người nhận vì thế là người nam, không phải người nói.",
+  "Câu ここに座っていただけませんか là lời nhờ đối phương ngồi vào chỗ này. Người nam đáp はい nên người ngồi là người nam.",
+  "Người nữ nói それ、預からせて, xin giữ hộ món đồ; như vậy cô là người nhận giữ, còn người nam là người gửi/giao đồ. Đáp án hỏi người 預けます nên chọn người nam.",
+  "説明させてください nghĩa là xin cho tôi giải thích, và người nói câu này là người nữ. Người nam chỉ đáp はい, nên người giải thích là người nữ.",
+  "Người nữ nhờ 明日、来てくださらない？, tức yêu cầu người nam ngày mai đến. Theo cách hỏi của đề, người phải đến theo yêu cầu là người nam.",
   "お召しになったままで: お召しになる là tôn kính của 着る, まま là giữ nguyên trạng thái — cứ mặc nguyên như vậy, không cần cởi.",
   "ご存知ですか là tôn kính của 知っていますか — hỏi có biết người kia không.",
   "よくお越しくださいました: お越しになる là tôn kính của 来る — cảm ơn vì đã đến, không phải đã cho mượn.",
@@ -79,7 +84,7 @@
  ],
  "l2d3": [
   "Cô nói ghét nhất điểm này: やるやるって口ばっかり — chỉ nói sẽ làm mà chẳng làm việc được nhờ. Cô nói rõ không cấm giao du bạn bè, và hiểu việc tiếp khách công ty quan trọng.",
-  null
+  "Cô nói đãi ngộ tốt và quan hệ đồng nghiệp không có vấn đề, nhưng phụ nữ hiếm khi được giao việc có trách nhiệm nên thiếu cảm giác có ý nghĩa. Cô muốn nơi phát huy năng lực không phân biệt nam nữ, đúng phương án 2."
  ],
  "l2d4": [
   "Mika gọi để nhờ Kato phát biểu trong tiệc cưới, có thêm màn ảo thuật cho vui (スピーチも少し入れて、楽しいものにしてほしい). Việc xác nhận dự tiệc đã xong từ trước, chuyện trang phục chỉ là phụ.",
@@ -94,23 +99,23 @@
   "Cô không hứng thú tranh, giỏ mây thay cho thủy tinh cũng không thích, cừu con cũng thường; cuối cùng chọn khóa B đi bộ trong rừng vì cảm giác dễ chịu (森の中を歩くと、気持ちいいだろうし)."
  ],
  "l2d7": [
-  null,
-  null,
-  null,
-  null,
-  null,
+  "Người kia đến muộn vì khu này xe cộ đông; đáp ごめん、これから電車にするよ vừa xin lỗi vừa đổi sang tàu để tránh tắc đường. Bus hay taxi vẫn đi đường bộ nên không giải quyết nguyên nhân.",
+  "Sau lời xin lỗi vì gây phiền hà, đáp とんでもないです。こちらこそ là cách phủ nhận khiêm nhường và đáp lễ lịch sự. Hai câu còn lại là chào hỏi hoặc từ chối sự tiếp đãi, không khớp.",
+  "Người nói than nhân viên làm thêm mới khiến mình bực; phản ứng tự nhiên là ngạc nhiên hỏi えー？なんで？ để biết lý do. Hai đáp án còn lại không nối được với lời than này.",
+  "Vì tai nạn tàu, người nói phải đi bộ từ công ty về nhà, nên câu đồng cảm それはひどい目にあったね là phù hợp. Phương án 1 tự suy ra khoảng cách, phương án 2 lại giảm nhẹ sự việc.",
+  "Hỏi ghế có trống không, trả lời có hành lý đặt trên ghế ngụ ý ghế đã có người dùng. Câu về đóng cửa và câu nói cả nơi đầy người đều không trả lời đúng chi tiết chiếc ghế.",
   "Sếp quyết định ở lại một đêm, bảo đặt khách sạn để sau (それは、あとでいいよ), việc gấp trước là đổi vé shinkansen chuyến đầu tiên sáng ngày kia (あさっての朝一番で帰りたいから、そっちを先にお願い).",
   "Lịch trình nói rõ: これから、みなさん一緒に、美術館見学に参ります — ngay sau đây cả đoàn đi tham quan bảo tàng, ăn tối và mua sắm là sau đó.",
   "Cô giơ tay lên chậm thì được, nhưng dang ngang vẫn đau (横に伸ばすと…まだ痛いです), tay ra sau chưa làm được; bác sĩ nói không cần dán băng nữa.",
-  null,
+  "Kết quả là tán thành chỉ nhỉnh hơn phản đối một chút, còn người chưa quyết bên nào chiếm gần một phần ba. Hơn một nửa là tỉ lệ cư dân trả lời khảo sát, không phải tỉ lệ phản đối hay tán thành.",
   "Mẹ phàn nàn ai cũng hỏi “まだお一人ですか” — vẫn độc thân à — và giục con ổn định, nên hai mẹ con nói về chuyện kết hôn.",
   "Anh công nhận cô hợp với trẻ con, nhưng cho rằng học hàm thụ không hợp với cô (通信教育はねえ、君のような人には向いてない) vì cô từng bỏ khóa trước; anh khuyên đến trường học.",
-  null,
-  null,
-  null
+  "Đáp án đúng là 3. Dạng câu này nghe một đoạn dài rồi chọn kết luận: hãy bám điều kiện/nhu cầu người nói chốt ở cuối đoạn, vì các lựa chọn còn lại thường là chi tiết bị loại dần trong lúc nói.",
+  "Người thứ nhất chọn Aランチ. Khi nghe dạng chọn set ăn, hãy ghi nhanh điều kiện của từng người (món muốn/không muốn, giá, lượng) rồi đối chiếu từng set; set khớp mọi điều kiện mới là đáp án.",
+  "Người thứ hai chọn Dランチ. Cùng một bảng set ăn nhưng điều kiện của hai người khác nhau, nên phải tách riêng yêu cầu của từng người và loại set vi phạm dù chỉ một điều kiện."
  ],
  "l3d1": [
-  null,
+  "Mẹ bảo xếp lại đôi mới mua sao cho はきやすい, tức dễ xỏ vào chân, và đó là đồ dùng cho khách trong nhà. Chi tiết này chỉ hợp với dép cho khách, không phải đũa hay bàn chải.",
   "Nếu 2 giờ họp chưa xong, cô phải đưa tài liệu cho khách Nakamura đọc trước (この書類お渡しして、目を通していただいて). Đưa khách vào phòng tiếp khách là việc làm ngay khi khách đến, còn trà là việc riêng.",
   "Tính tiền ban đầu: tiền nhà tháng sau 50.000 + phí quản lý 3.000 + tiền cọc 1 tháng 50.000 + phí môi giới 1 tháng 50.000 = 153.000 yên. Bẫy: lễ kim được đính chính là không có (礼金なし), chỉ có tiền cọc."
  ],
@@ -120,7 +125,7 @@
   "Cô nghỉ vì tiền bối quá dai dẳng: hỏi chuyện riêng tư đủ thứ, nhắn tin nhiều lần mỗi ngày (プライベートなことをあれこれ聞いてきて…うるさくって). Cô nói rõ không phải bị bắt nạt, lương và khoảng cách đều ổn."
  ],
  "l3d3": [
-  null,
+  "Anh muốn giao lại vào khung đêm 8 giờ; theo mã khung giờ trên phiếu, thao tác cần làm là bấm 4 chứ không bấm thẳng số 8. Các lựa chọn còn lại là mã của khung khác hoặc bấm thừa số.",
   "Máy của cô không còn linh kiện nên không sửa được (部品は、もうお取り扱いしていないため、修理ができない); cửa hàng mời cô mang máy cho mượn đến khi tiện để bàn đổi máy. Không phải đến trả tiền sửa hay chờ cửa hàng gọi.",
   "Kế hoạch ban đầu là 3 giờ; thợ đề nghị làm sớm 1 giờ vì khách kia không liên lạc được, cô xin 1 rưỡi, nhưng rồi khách kia liên lạc lại nên quay về lịch cũ 3 giờ (予定通り)."
  ],
@@ -132,7 +137,7 @@
  "l3d5": [
   "Phong bì thường, nặng khoảng 40g nên cước cơ bản 90 yên (25g超50gまで90円), cộng phí chuyển phát nhanh 270 yên = 360 yên. Bẫy là dùng giá phong bì khổ lớn 120 yên.",
   "Chương trình đã in và phát rồi, không sửa kịp tháng này, nên việc đầu tiên là dán thông báo đính chính (貼り紙とかして訂正の案内をしてください).",
-  null,
+  "Phòng đã thuê, mic và ampli do ban nhạc mang, poster đã nhờ Emi; việc chưa xong là tìm ít nhất ba người phụ giúp hôm diễn ra vì bạn nữ bận làm thêm. Cô nhấn mạnh phải sắp xếp ngay.",
   "Số của anh đọc là ふ・ろ・な・し: ふ từ ふたつ = 2, ろ từ ろく = 6, な = 7, し = 4, thành 2674. Bẫy là số trên biển nha sĩ 4618.",
   "Chó mới ăn lại một chút từ hôm qua nhưng vẫn nằm suốt (横になってばかりいます), đi dạo cũng muốn về ngay, uống thuốc phải ép. Chưa thể nói có cảm giác thèm ăn khỏe mạnh.",
   "Cô giận vì quà tặng kèm không cần thiết bị tính sẵn vào giá (値段の中に、はじめっから、おまけの分が入ってる): thà bỏ quà và giảm giá còn hơn.",
@@ -142,41 +147,41 @@
  "l4d1": [
   "Loa gọi khách Kinoshita đến quầy sách tầng 7 tòa mới (新館7階、書籍売り場) nơi bà đang chờ. Bẫy là tòa chính và quầy chăn đệm.",
   "Loa báo tai nạn người ở ga Ochanomizu sáng nay (人身事故が発生し) làm lịch tàu rối loạn — nguyên nhân là tai nạn, không phải hỏng tín hiệu hay động đất.",
-  null
+  "Tàu hiện tại đi sân bay Haneda, còn cô muốn tới Nippori nên phải đổi sang tàu đi Ueno ở Takasago, ga tiếp theo, hoặc Aoto, ga sau đó. Ở lại tàu hay quay lại ga trước đều sai."
  ],
  "l4d2": [
-  null,
+  "Hai người kẹt xe vì đường bị thu thành 片側通行, tức lưu thông luân phiên một phía, và phàn nàn biển/công trình phía trước đặt quá muộn. Hình đúng là hình gắn với thi công, lưu thông một phía gây ùn tắc.",
   "Bản tin nói động đất quan sát được ở Nagano (長野県で地震が観測されています) và cảnh báo rung mạnh ở Gunma, Saitama, đông Kanagawa; studio Tokyo cũng rung. Không có cảnh báo sóng thần.",
   "Dự báo biển động sóng 2–3 mét, mưa lớn dần đến sáng mai, nên anh bỏ câu cá và đi mua sắm cùng cô như đã hẹn trước (お天気だめだったら、いっしょに買い物)."
  ],
  "l4d3": [
   "Thủ tục ở cơ sở này làm trên web: đăng nhập hệ thống, làm bài xếp lớp rồi đăng ký (プレースメントテストを受けて…登録します), hạn đến ngày mai nên phải làm ngay. Đơn giấy và thi viết là của cơ sở Takeda.",
   "Anh trả sách muộn 3 ngày, trả hôm qua nên bị cấm mượn đến ngày mai (明日まで貸し出し禁止) — thời gian phạt quá hạn chưa hết, không phải quá số cuốn.",
-  null
+  "Thông báo nói rõ 本日3時より、B棟2階 với 就職ガイダンス. Phương án 4 giữ đúng cả giờ, tầng và loại hướng dẫn việc làm; các phương án khác đảo 2/3 hoặc đổi thành hướng dẫn học lên."
  ],
  "l4d4": [
-  null,
+  "Khi được hỏi お荷物の種類, thông tin ghi trên phiếu vắng mặt là 代引き, tức giao hàng thu tiền. Tên người, tên công ty thực phẩm và quần áo không phải mục loại hàng được hỏi.",
   "Điểm cô không thích là mặt bằng: phải đi qua phòng này mới vào được phòng kia (ここ通らないと、この部屋に行けない), bất tiện khi ở ghép với bạn. Giá, kho chứa và phòng tắm đều ổn.",
-  null
+  "Anh đồng ý tự đến lấy tại playguide ở tầng 8 của Nanbu Department Store và nhân viên sẽ chuẩn bị vé ở đó. Không phải gửi về nhà, nhận ở hội trường hay quầy thông tin của trung tâm thương mại."
  ],
  "l4d5": [
-  null,
+  "Nhân viên nói hộp nhạc không có ở quầy đồ chơi tầng 5, mà ở góc quà tặng tầng 1 và một ít ở khu nội thất, quầy đồ gỗ tầng 7. Phương án đúng phải gồm hai vị trí này.",
   "Anh nhớ khám sức khỏe lúc 10 giờ, giấy tờ để ở phòng nghiên cứu nên phải quay lại lấy trước (健康診断の書類、研究室に置いてあるから、取りに行かないと), không đi thẳng đến xe khám hay thư viện.",
   "Nhà đẹp về nắng, giao thông, mặt bằng và giá, nhưng tủ âm tường và kho chứa quá ít (押し入れや物入れがあれば…少なすぎる) trong khi nhà nhiều đồ — khuyết điểm là chỗ chứa đồ.",
   "Chuyến đi Hakodate vẫn bay có điều kiện: nếu sương mù không hạ cánh được sẽ chuyển hướng Sapporo (着陸できない場合は、札幌へ向かうという条件), khởi hành chậm 1 giờ thành 8:15. Chuyến bị hủy là chuyến Kumamoto.",
   "Máy ATM dừng, nhân viên bảo dùng điện thoại ở đó gọi người phụ trách (そこの電話で係の人、呼べばいい), nên việc tiếp theo là gọi điện nói chuyện với nhân viên.",
-  null,
+  "Phát thanh nói tầng 5 đang giảm nửa giá đồ dùng nam nhân Ngày của Cha. Mưa chỉ là lời cảm ơn khách đến, còn cà vạt thủ công là triển lãm bán hàng, không phải đồng giá 5.000 yên.",
   "Anh phàn nàn về bán hàng trên tàu: hết loa mời mua cơm hộp, nước uống lại đến người bán bánh, quà, tạp chí nối tiếp nhau, không nghỉ ngơi hay đọc sách yên được.",
   "Học sinh này hăng hái quá mức: ai được hỏi cũng trả lời trước (だれに質問しても先に答えてしまう), nhắc thì cười rồi lại lẩm bẩm trả lời một mình — không im lặng được, làm phiền bạn khác."
  ],
  "l5d1": [
-  null,
+  "お金を下ろしたい nghĩa là muốn rút tiền, nên nút cần bấm là お引き出し. Gửi tiền, chuyển khoản và tra số dư là ba thao tác khác.",
   "Sếp dặn photo phóng to trước rồi mới fax (拡大コピーしてからにしてね), sau đó mới gọi điện xác nhận. Việc đầu tiên là photo phóng to.",
   "Ngày thường thư viện mở đến 7 giờ nhưng anh làm thêm đến 6 giờ nên khó; thứ Bảy cũng như ngày thường; ngày mai làm thêm xong buổi trưa nhưng mai là thứ Hai — ngày nghỉ. Vậy anh đến thứ Bảy.",
   "Trưởng phòng Hayashi đang nghe điện thoại khác; Tanaka sắp ra ngoài nên sẽ tự gọi lại bằng di động (携帯から、かけ直します), không chờ công ty gọi lại.",
   "Bề ngoài nói nghỉ để nối nghiệp cửa hàng của cha mẹ, nhưng thật ra là bị cắt giảm nhân sự (実はリストラだって) — công ty cho nghỉ việc.",
-  null,
-  null,
+  "Người thợ sửa lại ngày là 8日 (ようか), không phải 4日 (よっか), và khách chọn 午後一, khung đầu giờ chiều tương ứng khoảng 1 giờ. Khung 9 giờ là đầu giờ sáng nên bị loại.",
+  "Các hình thức nam thanh niên vào bùn, bế em bé hay ném kiệu được nói là ở nơi khác. Điểm riêng của ngôi làng này là thiếu nữ sau khi cấy lúa sẽ bôi bùn lên người mình thích.",
   "Xe rẻ, có điều hòa và định vị, nhưng là sở thích của mẹ chứ không phải của anh (母の好みで、ぼくの好みじゃない): vay tiền mẹ nên bị ép chọn chiếc này.",
   "Cả hai đều đi khắp nơi để thu thập đề tài: anh đi tìm cảnh đẹp để phác thảo, cô đi quanh năm gom đề tài haiku (年中出歩いて、題材を集めている). Điểm chung là cách lấy đề tài, không phải chi phí.",
   "Cô cho rằng giá tour hợp lý vì có người chăm sóc đi kèm, phương tiện phù hợp, khách sạn sang và nhà hàng nổi tiếng (こんなに悪くない) — nội dung tốt nên đắt là điều dễ hiểu.",
@@ -185,14 +190,14 @@
   "Con gái hỏi đêm chim ngủ ở đâu; bố giải thích nơi mèo, cú, chồn không tìm thấy và gió mạnh không thổi tới — tức là chỗ ngủ của chim.",
   "予定がぎっしり là lịch kín mít, khớp với lời rủ rê bị từ chối vì bận chủ nhật này.",
   "聞き取りにくい là khó nghe rõ, câu đáp xin lỗi あ、そうですか、すみません là phản ứng tự nhiên của người nói.",
-  null,
+  "Người nói kể đã loay hoay vì không biết hội trường, hàm ý cuối cùng vẫn đến được; đáp でも、よかったじゃない、間に合って là lời mừng vì kịp giờ. Hỏi đường là việc nên làm trước khi tìm thấy nơi.",
   "Được khen làm được việc khó, câu đáp khiêm tốn いや、それほどでもないよ (không đến mức đó đâu) là phù hợp.",
-  null,
+  "Được hỏi có cần ghi lại nội dung việc không, đáp いえ、また出直しますので là từ chối lịch sự và sẽ quay lại sau. Hai câu còn lại không đáp đúng lời đề nghị tiếp nhận yêu cầu.",
   "Dạo này không thấy Kato, đoán có lẽ đi du lịch (旅行にでも行ってんじゃない) là câu đáp tự nhiên; hai lựa chọn kia không liên quan.",
   "Xin đổi tiền lẻ vì máy bán hàng không nhận tiền giấy; hỏi đồng 500 yên lẫn vào có được không (五百円玉、混じってもいい) là câu đáp đúng ngữ cảnh.",
   "Nhà cô khổ vì lông mèo dính thảm, nên chọn máy số 1 lực hút mạnh nhất và không dùng túi giấy như nhân viên giới thiệu cho nhà nuôi thú cưng (お勧めのこれにするわ).",
   "Catalog quà bị chê là ít món thật sự muốn, tự chọn thì lệch sở thích, nên quyết định hỏi trực tiếp Harada muốn gì rồi cùng đi mua (彼女に聞いてみる).",
-  null,
-  null
+  "Người thứ nhất chọn Cタイプ. Dạng câu chọn loại theo điều kiện: nghe kỹ nhu cầu và giới hạn người nói nêu ra, rồi loại các loại không khớp; loại còn lại khớp toàn bộ điều kiện là C.",
+  "Người thứ hai chọn Aタイプ. Điều kiện của hai người trong cùng đoạn khác nhau, nên đừng dùng điều kiện của người thứ nhất cho người thứ hai; đối chiếu riêng từng người với bảng loại."
  ]
 }

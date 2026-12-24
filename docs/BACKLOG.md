@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v96 (2026-12-24)
+## Hiện trạng — v97 (2026-12-24)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -76,6 +76,7 @@
 | v94 | Bấm vào thẻ nhớ để lật đáp án (feedback #3) |
 | v95 | Rút gọn giải thích đáp án (issue #6) |
 | v96 | Câu sai luôn có lời giải, dự trữ quota AI, thẻ lật có chuyển động (feedback #4–#6) |
+| v97 | Giải thích soạn sẵn cho toàn bộ câu sách, không chờ/tốn lượt AI (feedback #7) |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
@@ -144,6 +145,16 @@ v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-2
 ```
 
 ## Nhật ký phiên bản
+
+### v97 — Giải thích soạn sẵn cho toàn bộ câu sách
+
+- Trạng thái: feedback #7 của QUANG ngày 2026-12-24, issue #11, spec `docs/V97_SPEC.md`. Chỉ web/dữ liệu sách; không migration, không Edge Function.
+- Đo trên v96: 514/1.814 câu đã kiểm chứng chưa có giải thích sẵn thật (Kanji 51, Từ vựng 262, Ngữ pháp 73, Đọc 80, Nghe 48) nên phải chờ gia sư AI và tốn lượt AI. v97 soạn sẵn cả 514 qua enrichment `explanations.json` cho cả 5 kỹ năng (mở rộng cơ chế v70); tổng authored 679 mục. Test khóa: mọi câu đã kiểm chứng đều `hasReadyExplanation`, 160 câu ngữ pháp `unverified` vẫn không giải thích.
+- Validator căn mảng enrichment theo `practice || questions`. Sửa typo lựa chọn `k8d7:q0` おおいぜい → おおぜい (cách đọc đúng của 大勢; giữ chỉ số đáp án).
+- Dung lượng enrichment tải lười theo kỹ năng: kanji 13 KB, vocabulary 61 KB, grammar 24 KB, reading 45 KB, listening 34 KB (chưa nén); không vào app shell, không nới ngân sách.
+- Kiểm thử local: `npm run check` 1.374 pass/75 skipped, syntax 207/207, validate 0 warning, version v97; coverage line 71,64%/branch 84,36%/function 76,64%; e2e giải thích (v61+v95) 7/7 ở 360/390/768/1440px. Ngân sách shell giữ nguyên (bù byte release note bằng rút gọn comment/note).
+- Ngoài phạm vi/giới hạn: câu đề thi thật trong DB và câu AI tự sinh vẫn dùng gia sư; 5 câu nghe thiếu transcript trong dữ liệu sách (l2d7 問題V, l5d1 質問1/2) chỉ ghi đáp án + điểm cần nghe; thiết bị thật/phiên đăng nhập thật chưa kiểm chứng.
+- Rollback: revert commit v97 rồi `node scripts/bump-version.mjs`. Không migration, không mất dữ liệu học.
 
 ### v96 — Câu sai luôn có lời giải, gia sư tự động không ăn hết lượt AI
 

@@ -1,21 +1,30 @@
 {
  "r1d1": [
-  null,
+  "Hai chị em cùng ăn bánh, và nếu được giảm nửa giá cho cả hai thì tiết kiệm 240円 (「二人だから240円も安くなる」), tức mỗi chiếc giá 240円. Phiếu chỉ áp dụng cho một người, phải đưa lúc gọi món chứ không phải lúc thanh toán, và lại đã hết hạn (「期限過ぎてる」) nên lần này không dùng được.",
   "Điểm chung: cả hai券 đều có giới hạn phạm vi dùng — A chỉ giảm cho bánhチーズケーキ, B ghi rõ một số mặt hàng không dùng được (一部ご利用になれない商品). Vì vậy không phải mọi sản phẩm của cửa hàng đều áp dụng được.",
   "Sai ở chỗ “cả hai đều đưa券 lúc thanh toán”: A yêu cầu đưa khi gọi món (ご注文の際、係の者にお渡しください), không phải lúc会計. B không nói thời điểm đưa券, nên khẳng định “cả hai” là sai."
  ],
  "r1d2": [
-  null,
+  "Người chồng chủ động xem tờ rơi và tiếc nuối vì đợt giảm giá chỉ ba ngày vào ngày thường (「しかも、平日。うちなんか行けるわけない」), vợ cũng nói giá như vào cuối tuần, nên cả hai muốn đi mà không đi được. Bẫy nằm ở chỗ người về muộn hơn là vợ so với chồng, còn chồng không hề nói mình về muộn.",
   "Câu sai là “hàng mới không thuộc対象”: thư ghi rõ 新商品も、割引商品も…店内全品20%OFF — hàng mới và hàng đã giảm đều được giảm thêm 20% trên giá niêm yết.",
   "Giá đặc biệt trên thẻ là 10.000 yên, và vì mua từ 1万円 trở lên nên được 30%OFF (1万円以上ご購入の際は30%OFF): 10.000 × 0,7 = 7.000 yên. Bẫy là lấy 20% (8.000) hoặc tính trên giá gốc 14.000."
  ],
+ "r1d3": [
+  "Đối chiếu điều kiện của A trong hội thoại với bảng tuyển dụng, các việc còn lại sau khi loại những việc không phù hợp là D (nhân viên rạp chiếu phim, làm từ 4 giờ/ngày trong khung 8:00–24:00) và E (quán cà phê, giờ làm 10:00–24:00 có thể thương lượng).",
+  "Việc B quan tâm là I, nhân viên bán hàng tại cửa hàng điện thoại di động, chỉ làm thứ Bảy và Chủ nhật 10:00–18:00 với lương 1.200円/giờ. Các lựa chọn còn lại lệch ở nội dung việc hoặc khung giờ: B là cửa hàng điện máy, C làm tới 2 giờ sáng, H là tiệm cơm hộp buổi tối."
+ ],
+ "r1d4": [
+  "A nói rõ muốn phòng không tiền đặt cọc, không tiền lễ (「敷金・礼金なしで」) và B đáp mình cũng cùng điều kiện. A còn nhấn mạnh dùng được tàu tốc hành thì tuyệt đối tốt hơn (「特急使えるほうが絶対いい」). B không ghét đi bộ 10 phút mà lấy đó làm giới hạn, còn A chưa có xe đạp, chỉ nói có thể mua.",
+  "A cần giá khoảng 3,5 man trở xuống, không cọc/lễ, gần ga tàu tốc hành dừng và chấp nhận đi bộ xa hoặc đi xe buýt. Phòng 1 ở ga Kuroda◎ giá 3,2 man và phòng 6 ở ga Aota◎ giá 2,85 man đều thỏa mãn; phòng 3, 4 ở ga Shirata không có tàu tốc hành, còn 2 và 5 vượt ngân sách.",
+  "B cùng ngân sách với A nhưng muốn gần ga, đi bộ khoảng 10 phút trở lại và tránh phải đi xe buýt. Phòng 3 cách ga Shirata 11 phút, giá 2,9 man; phòng 4 chỉ 5 phút, là phòng góc có điều hòa, giá 3,1 man. Phòng 1 và 6 phải đi bộ 25–27 phút hoặc đi xe buýt nên không hợp."
+ ],
  "r1d5": [
-  null,
+  "Người em không biết bãi phía bắc miễn phí hai giờ đầu (「知らなかった」) nên chưa từng dùng; khi bãi trước ga đầy, em phải quay lại bãi công viên. Người anh thường dùng bãi miễn phí trước ga nhưng lúc đầy thì dùng bãi phía bắc có phí, và khuyên em đăng ký theo tháng vì có giảm giá học sinh (「学割も利く」).",
   "Đúng vì gửi tạm thời 2 giờ đầu miễn phí (最初の2時間は無料), nên 1 giờ không mất tiền. Bẫy: đăng ký月極 phải nộp trước ngày 25 của tháng trước tại quầy駐輪場, không phải cuối tháng hay tại市役所.",
   "Học sinh gửi原付 theo月 là 2.000 yên/tháng (学割), và khi đăng ký phải nộp tiền theo số tháng hợp đồng (契約月数分): 2.000 × 3 = 6.000 yên."
  ],
  "r1d6": [
-  null,
+  "Mẹ đứng hướng dẫn từng bước còn con gái là người cắt, xào và nấu, nên không phải mẹ nấu cho con xem. Vì không có thịt, mẹ gợi ý cho tôm vào thay thế (「エビ入れる？」), rồi dặn vớt bỏ phần nổi lên khi sôi (「すくって捨てて」), tức hớt bọt. Mẹ chỉ dặn đừng cắt hành tây quá mỏng, không nói con đã cắt mỏng.",
   "Hội thoại khớp công thức A (シチュー): cắt rau cùng cỡ, xào bằng dầu thay bơ, cho nước, hớtアク, sữa cho cuối cùng. Thịt và bơ đều không có, tôm bị từ chối, nên chỉ nấu A bằng rau.",
   "Cả A và B đều bắt đầu bằng xào nguyên liệu trong nồi dày sao cho không cháy (焦がさないように炒めます). Bẫy: B nướng cho cháy xém mặt phô mai (焦げ目がつくまで), còn sữa ở B cho vào giữa chừng, không phải仕上げ."
  ],
@@ -26,145 +35,189 @@
   "Tổng số món là 3 áo sơ mi + 2 quần + 1 áo khoác = 6点, thuộc mức 6点以上で20% OFF, tức giảm 2割 (20%)."
  ],
  "r2d1": [
-  null,
-  null,
+  "A rủ B đi nghe hòa nhạc (「コンサート行かない？」) và B đáp ngay 「行く、行く」. Nghệ sĩ sống ở Paris, hoạt động ở nước ngoài nhiều hơn hẳn nên ít diễn trong nước, nhưng đây không phải lần đầu ở Nhật mà là sau lâu mới về diễn. Buổi diễn vẫn có nhạc cổ điển, chỉ thêm nhạc phim và bài hát Nhật.",
+  "Cụm 「非常に楽しみにしています」 đứng ngay sau khi bài viết nói lần này ngoài nhạc cổ điển còn có jazz và bài hát Nhật, lại diễn cùng hai guitarist và một pianist nên sẽ thấy một khía cạnh khác của cô. Vì vậy điều được mong chờ là buổi hòa nhạc, không phải nụ cười hay sự hồi hộp của nghệ sĩ.",
   "Văn bản gồm thông tin buổi biểu diễn, hồ sơ nghệ sĩ và lời giới thiệu của nhà phê bình (推薦の言葉) để giới thiệu buổi hòa nhạc sắp tới — không phải cảm tưởng sau khi nghe, cũng không phải bài批評 hay批判."
  ],
  "r2d2": [
-  null,
-  null,
+  "Lúc 10 giờ, mẹ nói còn một tiếng rưỡi nữa và chuẩn bị sẵn nước trong bồn tắm, tủ lạnh, ấm, nồi và chai nhựa, tức đang chuẩn bị cho việc cúp nước chứ không phải tiết kiệm nước hay thiên tai. 10 giờ cộng một tiếng rưỡi là 23:30, khớp với lời con trai nhắc 4 giờ sáng, nên cúp nước từ 23:30 đến 4 giờ.",
+  "Đề hỏi điều không khớp với thông báo A. Thông báo viết nước đỏ đục có thể chảy ra sau khi thi công xong (「工事終了後、赤く濁った水が出る場合は」), không phải trong lúc thi công. Các ý còn lại đều đúng: cần trữ nước, chỉ một đêm 23:30–4:00, tức khoảng bốn tiếng rưỡi.",
   "A thông báo cắt nước tạm thời vì sửa ống nước (断水となります), còn B kêu gọi tiết kiệm nước vì mực nước nguồn đang thấp (節水にご協力ください). Nước đục đỏ chỉ là khả năng sau khi sửa xong ở A, không phải nội dung chính của A."
  ],
  "r2d3": [
-  null,
+  "Hai người đang xem tờ thông báo chuyến đi biển, và thầy nói chỉ 40 người đi được (「40人しか行けません」) nên đủ 40 người là hết chỗ đăng ký. Ngày 20 là Ngày của Biển nên không có lớp, không phải phải nghỉ học; tiền cũng không phải trả vào ngày đi mà học sinh định mang vào hôm sau.",
   "Tập trung 8:50 trước trường và 9:00 xe xuất phát (9:00には出発します。遅れないように), nên phải có mặt trước giờ xuất phát 10 phút. Phí tham gia nộp cùng đơn đăng ký, không mang theo vào ngày đi.",
   "Đây là chuyến đi trong ngày (日帰りバス旅行), 17:30 về tới trường nên không ngủ lại. Bẫy: phí 2.500 yên đã gồm đi lại và ăn uống; mưa nhỏ vẫn đi (小雨決行), chỉ mưa lớn mới hủy."
  ],
+ "r2d4": [
+  "Máy in bị chậm một tuần so với dự kiến (「1週間遅れる」), chuyển sang sáng ngày 18, nhưng sáng hôm đó cả công ty đi khám sức khỏe nên cả A và B đều vắng. Họ không đổi sang ngày 19 mà xin giao vào giờ muộn nhất của ngày 18, nên lựa chọn nói giao tối 19 là bẫy về ngày.",
+  "Đề hỏi điều không đúng. Email ghi ngày gửi hàng là 17/5 (「発送日 5月17日」) và ngày giao là sáng 18/5; muốn đổi thì chọn từ 18/5 trở đi rồi trả lời email. Vì vậy không có chuyện ngày 17 chỉ nhận được vào đêm khuya, còn sáng 18 theo mặc định thì không cần liên lạc.",
+  "Đề hỏi điều không khớp với email. Hàng chậm một tuần là do nhà sản xuất (「メーカーの都合で入荷が遅れ」), không phải do cửa hàng PC. Các ý còn lại đều có trong email: miễn phí vận chuyển, đổi lịch bằng cách trả lời email, và cửa hàng nghỉ thứ Tư."
+ ],
  "r2d5": [
-  null,
+  "Tanaka gọi Mori là 「先輩」 nên Tanaka là đàn em. Mori mới qua vòng một, chưa được nhận việc, và ngày phỏng vấn vòng hai trùng với buổi học bù ở trường (「大学の補講がある」) nên hôm đó bất tiện. Anh chưa quyết nghỉ học bù hay xin đổi ngày phỏng vấn mà định hỏi phòng sinh viên trước.",
   "Cả A và B đều thông báo kết quả tuyển dụng: A là không được nhận sau phỏng vấn (不採用), B là đậu vòng một (第一次選考に合格) và mời phỏng vấn tiếp. Điểm chung là kết quả kỳ thi tuyển dụng, không phải lịch trình.",
   "B chỉ nói đậu vòng một, phía trước còn phỏng vấn nên chưa biết có được nhận hay không. Bẫy: không đến được phải báo trước ngày hôm trước (前日までに); tiếp đón từ 9:00 chứ không bắt buộc đến trước 9:00; địa điểm là hội trường thành phố, không phải trong công ty."
  ],
  "r2d6": [
-  null,
+  "A nói mình mua trên mạng và tưởng đã trả bằng thẻ tín dụng (「インターネットで……クレジットカードで払ったよ」), nhưng lại nhận giấy nhắc nợ. Người vứt nhầm phiếu thanh toán là B trong chuyện cũ của chính B, không phải của A, và B cũng không cho A vay tiền.",
   "Thư cho biết số tiền 3.150 yên của bộ cà phê giao ngày 7/2, nhưng không hề nói cách thanh toán (chuyển khoản, thẻ hay tiền mặt). Số tiền, nội dung hàng và ngày giao đều có trong bảng.",
   "Thư nói sẽ gửi lại hóa đơn (改めて請求書をお送りいたします) để người nhận kiểm tra và thanh toán, nên văn bản kèm theo là請求書. Chính lá thư này mới là thư nhắc nợ, không phải văn bản đi kèm."
  ],
  "r2d7": [
-  null,
+  "Bảng phí ghi học sinh tiểu học đóng 2.000円/tháng đã gồm bảo hiểm thể thao, và ghi chú tập bao nhiêu buổi cũng được (「稽古には何回でも参加できます」). Vì là phí tháng cố định nên đi hai buổi mỗi tuần vẫn chỉ trả 2.000円, không nhân theo số buổi.",
   "Karate nhận từ học sinh tiểu học trở lên (小学生以上) nên người 62 tuổi học được; yoga nhận người từ 18 tuổi sống hoặc làm việc tại thành phố Midori (みどり市にお住まい・またはお勤めの18歳以上の方), bà làm ở siêu thị trong thành phố nên cũng đủ điều kiện. Cả hai đều học được.",
   "Thư cảnh báo nếu đến hạn vẫn không nộp phí thì sẽ bị khai trừ khỏi hội theo điều lệ (除名の措置を取らせていただきます). Bẫy: đây không phải lần nhắc đầu tiên (数回にわたりご通知), và phí đã quá hạn 6 tháng kể từ cuối tháng 3.",
   "Thư đề ngày 10/10 và yêu cầu chuyển khoản trước ngày cuối tháng này (今月末日までに), tức 31/10. Bẫy là cộng thêm một tháng thành 30/11."
  ],
+ "r3d1": [
+  "Bệnh nhân chết do lỗi của bệnh viện: điều dưỡng truyền nhầm thuốc vì tên bệnh nhân bị ghi sai. Việc kiểm tra đã được làm (「確認はしたけど」) nên không phải không kiểm tra, và thuốc được truyền chứ không phải bệnh nhân uống. Người đàn ông còn nói những lỗi không lên tin tức chắc còn nhiều hơn nữa.",
+  "Đoạn văn nói lỗi lần này là truyền nhầm thuốc cho một người khác có tên giống (「似た名前の別人に間違った薬を点滴してしまった」). Vì vậy chỉ cần chú ý kiểm tra tên bệnh nhân là tránh được, không liên quan đến tình trạng bệnh nhân hay lượng dịch truyền.",
+  "「人ごととはせずに」 nghĩa là đừng coi đây là chuyện của người khác, không liên quan đến mình. Tác giả kêu gọi mọi nhân viên bệnh viện nghiêm túc tiếp nhận vụ việc và rà soát lại hệ thống của bệnh viện mình, nên đáp án đúng là không nghĩ việc này chẳng liên quan đến mình."
+ ],
+ "r3d2": [
+  "A phàn nàn cha mẹ trẻ không nhắc con, B còn nói cách cư xử của chính cha mẹ mới tệ (「親自身のマナーがひどい」) và khó chịu với xe đẩy em bé để nguyên khi lên tàu đông. Người bị cha mẹ lườm là B, không phải A, và A chủ trương phải nhắc cả cha mẹ lẫn con.",
+  "Trong bài, người mẹ dường như cho rằng mình vất vả vì con nhỏ nên được nhường chỗ là điều đương nhiên (「場所を空けてくれるのは当たり前でしょ」). Khi người viết tỏ vẻ khó chịu, bà lườm lại vì nghĩ người kia thật không tử tế, không phải vì cho rằng người kia thiếu giáo dục hay quá ghê gớm.",
+  "Ngay đầu bài tác giả đã nói muốn các bà mẹ trẻ gấp xe đẩy lại khi ở trên tàu (「電車の中ではベビーカーをたたんでほしい」), nhất là tàu đông. Vì vậy câu định nói thẳng lần tới chính là yêu cầu gấp xe đẩy trên tàu đông, chứ không phải cấm lên tàu hay dạy lại cha mẹ."
+ ],
  "r3d3": [
-  null,
-  null,
+  "A mở đầu bằng nhận xét gần đây quanh đây trở nên nguy hiểm (「この辺も物騒になってきた」) và nhắc vụ cướp cửa hàng tiện lợi. Thủ phạm là học sinh nhà giàu, không thiếu tiền, làm vậy chỉ vì muốn nếm cảm giác hồi hộp (「ただスリルを味わいたかった」), nên động cơ không phải tiền.",
+  "Tác giả đối lập với câu tục ngữ xưa rằng kẻ trộm cũng có lý do, rồi dẫn ví dụ trộm cắp vì chán, cướp chỉ để tìm cảm giác mạnh, và khi bị hỏi chỉ đáp 「別に」「なんとなく」. Ý chính là ngày nay nhiều tội phạm không có lý do rõ ràng, chứ không phải khẳng định mọi tội phạm đều không vì tiền.",
   "Câu kết phải khớp lập luận cả bài: tội phạm gần đây không có lý do gì đáng kể, nên “lý” thì đừng nói ba phần, mà hoàn toàn không tìm thấy (まったく見つからない). Các lựa chọn còn lại đều chừa lại một ít lý do, trái với ý tác giả."
  ],
+ "r3d4": [
+  "Người vợ tiếc tuổi trẻ chỉ có một lần (「若い時は二度ない」) và muốn con học hành nghiêm túc, còn người chồng nói vợ chồng mình cũng vậy, trung niên hay tuổi già đều phải sống trọn vẹn. Anh không cấm con học mà không muốn con biến hiện tại thành chỉ để chuẩn bị cho tuổi già.",
+  "Tác giả lập luận tuổi trẻ chỉ có một lần nhưng trung niên và tuổi già cũng vậy (「中年だって、老年だって一度しかない」), nên giai đoạn nào cũng đáng trân trọng như nhau. Không phải vì tuổi già hay hơn, cũng không phải vì tác giả là người hay châm biếm.",
+  "Ngay trước đó, tác giả nói người ta coi tuổi trẻ là giai đoạn chuẩn bị nên cuối cùng kêu gọi người trẻ tự kiềm chế và kiêng khem (「若者に自制と禁欲を呼びかけている」). Cụm 「それはまちがいだと思う」 phê phán chính lời kêu gọi ấy, vì tuổi trẻ không phải chỉ là giai đoạn chuẩn bị."
+ ],
  "r3d5": [
-  null,
-  null,
+  "Người phụ nữ khuyên bỏ thuốc luôn (「やめちゃえばいいじゃない」) vì giá tăng, hại sức khỏe và làm phiền người xung quanh. Cô còn khẳng định thuốc lá gây phiền hơn rượu tuyệt đối (「お酒より絶対に迷惑よ」) vì khói chui vào cơ thể người khác. Người đàn ông chưa hề bị phạt, chỉ nói hút ngoài đường có thể bị phạt.",
+  "Đoạn văn đặt câu hỏi vì sao rượu được mà thuốc lá không, rồi giải thích rượu tự nó không tác động trực tiếp lên cơ thể người xung quanh, còn khói thuốc lan vào phổi mọi người. Vậy 「その違い」 là sự khác nhau giữa rượu và thuốc lá, không phải giữa người say và người hút thuốc.",
   "これ chỉ điều vừa nói ngay trước đó: khói thuốc lan ra không khí và đi vào phổi người xung quanh (煙は周囲の人々の肺にも入る), tức làm hại sức khỏe người khác. Tác giả nói rõ đây mới là lý do lớn khiến người hút thuốc bị ghét, hơn cả mùi hôi hay cay mắt."
+ ],
+ "r3d6": [
+  "Quả địa cầu này lồi lõm vì chỗ núi nhô ra (「でこぼこしている」「山のところは出っ張っている」), nhưng theo tỉ lệ thật thì núi cao nhất cũng chỉ nhô chưa tới 1 cm, trong khi núi trên quả cầu nhô hơn 1 cm. Vì vậy bề mặt không trơn và độ cao núi bị phóng đại, không đúng tỉ lệ thật.",
+  "Tác giả quy đổi: đường kính Trái Đất khoảng 12.700 km thì khoảng cách 400 km của trạm vũ trụ chỉ tương đương hơn 1 cm trên quả địa cầu, gần như không khác bề mặt. Vì vậy cụm này nghĩa là trạm chỉ bay ở nơi gần như sát mặt đất theo tỉ lệ Trái Đất.",
+  "Bài viết tính núi Everest trên quả địa cầu 30 cm chỉ cao 0,2 mm (「高さはわずか0.2ミリ」), nên địa cầu đúng tỉ lệ phải trơn nhẵn. Cụm 「ツルツルでなければならない」 vì thế có nghĩa bề mặt lồi lõm là sai, không phải phải đánh bóng cho đẹp hay quay cho dễ."
  ],
  "r3d7": [
   "Người hỏi hiểu いただきます là lời cảm ơn khi được người khác cho đồ, nên mới thắc mắc đã trả tiền ăn rồi sao phải nói, và chỉ nhà nào không đóng tiền mới phải nói. A và B đều sửa lại cách hiểu này.",
-  null,
-  null,
+  "Cả A và B đều nói 「いただきます」 không liên quan đến việc đã đóng tiền ăn, mà là lời cảm ơn đối với sinh mạng của thực vật, động vật và người chuẩn bị bữa ăn. Cả hai đều muốn người hỏi hiểu đúng ý nghĩa này; không ai khuyên phản đối nhà trường hay bắt buộc nói ở nhà.",
+  "Câu trước nói chỉ vì phần ghi nhớ trong não đã chín muồi hay chưa mà kết luận thành tích tốt hay xấu (「成績がいい、悪いなんて答えを出す」) là quá đáng. Vì vậy 「その答を出して」 nghĩa là nhà trường quyết định học sinh giỏi hay kém rồi chi phối cả cuộc đời họ.",
   "Tác giả phê phán trường học hiện nay chỉ coi trọng việc ghi nhớ: phần não ghi nhớ chỉ cỡ ngón tay cái, vậy mà nhà trường dựa vào đó quyết định giỏi/dở và chi phối cả đời người (人間の一生を左右しちまう). Đó là điều tác giả cho là vô lý."
  ],
  "r4d1": [
   "Người con nói hồi nhỏ đọc sách thật sự vui (子どものころは本当にただ本を読んでいたのにね。楽しかったなあ), còn từ cấp hai trở đi chỉ đọc vì báo cáo/công việc. Bẫy: mẹ nói hồi đó không mua được nhiều sách cho con, nên con hay đến thư viện.",
-  null,
+  "Tác giả kể từ khi vào trung học, mình chỉ đọc sách để nộp báo cáo cho trường (「学校のレポート提出などのためにしか本を読まなくなった」) rồi gọi việc đó là 「一種の作業のようなもの」. Vậy cụm này chỉ việc đọc sách để làm báo cáo, không phải bản thân việc nộp báo cáo hay mượn trả sách.",
   "Tác giả kết luận thời hay đến thư viện hồi nhỏ mới thật sự là tận hưởng việc đọc (図書館通いをしていたあのころが、ほんとうに読書を楽しんでいた). Từ cấp hai đọc vì báo cáo, đi làm đọc vì công việc — đều là đọc vì bị ép buộc."
  ],
  "r4d2": [
-  null,
+  "Thầy dẫn sách cổ 『徒然草』 viết phải nói 「くさめくさめ」, không nói thì sẽ chết, cho thấy xưa kia người Nhật tin hắt hơi gắn với điều xấu. Thầy cũng chỉ mới đọc được trong sách gần đây về tập quán ở Okinawa (「この間読んだ本によると」) nên trước đó chưa biết. Bài không nói ngày nay ở Okinawa hắt hơi vẫn gây họa.",
   "Câu hỏi mở đầu là giả định: nếu bị hỏi trong lớp thì sẽ trả lời thế nào (もし、こんな質問を教室でされていたら). Nghĩa là tác giả chưa từng bị hỏi như vậy; các lựa chọn nói đã bị hỏi/đã trả lời đều trái với もし…たら.",
-  null,
+  "Ở Okinawa, trẻ hắt hơi thì người bên cạnh nói「クスクェー」; sách xưa cũng ghi phải niệm「くさめくさめ」khi hắt hơi. Đây chính là cách nói tương đương “Bless you!”, không phải do Okinawa từng nói tiếng Anh.",
   "Tác giả tự thấy xấu hổ vì là người Nhật, dạy tiếng Nhật mà không biết cả từ Okinawa lẫn cổ ngữ, nên cảnh báo: là người Nhật không có nghĩa là hiểu rõ tiếng Nhật (日本人の日本語知らずには要注意だ)."
  ],
  "r4d3": [
-  null,
-  null,
+  "Trưởng cửa hàng nói「手数料がかかるからやめようよ」nên phản đối đổi tiền; ông cũng nói có ngân hàng thu phí quản lý tài khoản, khiến tiền gửi có thể giảm. Phí chỉ cao hơn tiền đổi trong ví dụ 100 đồng 1 yên, và ngân hàng gần đó chưa thu phí quản lý.",
+  "Trước đó tác giả nói số dư có thể thành 0「ありえるだろう」, rồi mới viết「そうならないとは言えない」. Cụm này phủ định khả năng khẳng định “sẽ không xảy ra”, tức là việc đó có thể xảy ra, chứ không chắc chắn.",
   "Câu kết phải nối với ý trước: lãi suất gần như bằng không, nên dù phí giao dịch đành chịu, ít nhất cũng không muốn trả thêm cả phí quản lý tài khoản (管理料まで払いたくない). Bẫy là các lựa chọn nói không muốn có tài khoản hay không muốn chuyển khoản — quá mức so với lập luận."
  ],
+ "r4d4": [
+  "B nói「うちのクラブでゴミ箱作って」nên hai người cùng câu lạc bộ và định tự làm thùng rác. Họ nhờ câu lạc bộ mỹ thuật vẽ lên thùng rác, không phải vẽ lên ghế; ghế đầy rác cũng không được nói là ghế trong trường.",
+  "Trước kia quanh ghế đầy lon và hộp cơm,「あまり気持ちのいい場所とは言えませんでした」; sau khi đặt thùng rác, nơi này sạch và dễ chịu hơn nên nhiều người tới. Bài không nói thái độ học sinh đã tốt lên hay người đến để vứt rác.",
+  "Câu ngay trước nhắc「最近の高校生の態度が悪いのにはあきれていた」, rồi nói không phải học sinh nào cũng「そんな高校生」. Vì vậy cụm này chỉ nhóm có thái độ xấu, đối lập với học sinh đã làm thùng rác."
+ ],
  "r4d5": [
-  null,
+  "Hôm đó là「12月25日」, tức Giáng sinh, và nhà truyền giáo liên tục hỏi ngày này là ngày gì vì muốn gợi chuyện Giáng sinh. Cô bé biết rõ ngày, đang về nhà và bất ngờ trả lời đó là sinh nhật của mình.",
   "ここ là chỗ nhà truyền giáo vừa đứng dậy nhường: ông nói “お嬢さん。ここへおかけなさい” rồi cô bé ngồi vào cạnh Yasukichi thay chỗ ông (宣教師と入れ違いに保吉の隣りへ腰をかけた). Vậy đó là ghế của nhà truyền giáo, bên cạnh Yasukichi.",
   "Yasukichi cảm nhận trong đôi mắt đầy hạnh phúc của nhà truyền giáo mọi vẻ đẹp của Giáng sinh (その幸福に満ちた…眼の中にあらゆるクリスマスの美しさを感じた), nên cảm xúc là xúc động trước vẻ hạnh phúc đẹp đẽ ấy, không phải thương hại hay khó chịu."
  ],
+ "r4d6": [
+  "Hai mẹ con đang bàn về cuốn『銀河鉄道の夜』, nên Campanella và Giovanni là nhân vật trong truyện; mẹ gọi Campanella là「主人公の友だち」. Người bị bệnh là mẹ của Giovanni, còn「ひどい」là lời than về cái chết của Campanella.",
+  "Giovanni từng đọc trong tạp chí rằng đó là các ngôi sao, nhưng gần đây cậu buồn ngủ, không có thời gian đọc sách và cảm thấy「どんなこともよくわからない」. Cậu hạ tay vì mất tự tin vào đáp án, không phải vì Campanella đã giơ tay.",
+  "Giovanni nhận ra Campanella biết đáp án nhưng cố tình không trả lời vì thương hoàn cảnh vất vả của cậu:「気の毒がってわざと返事をしなかった」. Nghĩ vậy, cậu thấy cả mình lẫn Campanella đều đáng thương nên trào nước mắt."
+ ],
  "r4d7": [
-  null,
+  "Ngay trước cụm được hỏi, tác giả nói thẳng:「以前は、隣に女が座ってくれることを希望していた」. Vì thế「そういう希望」là mong có phụ nữ ngồi cạnh, không phải mong ghế bên cạnh trống.",
   "Tác giả chuyển sang toa hút thuốc vì ở đó ít trẻ em, tránh được cảnh ồn ào nhất (子どもは少ないから最悪の事態は避けられる). Không phải vì muốn hút thuốc — bài không hề nói tác giả hút.",
-  null,
-  null,
+  "Sau khi gặp trẻ con ồn ào, sinh viên la hét và ông già ho liên tục, tác giả thấy người đàn ông trung niên ngồi yên để mình ngủ suốt bốn giờ. Khả năng gặp băng đảng chỉ là tình huống giả định để so sánh, không phải lý do chính.",
+  "Tác giả viết「中年男でよかった。到着までの四時間、ぐっすり眠ることができた」, thể hiện sự hài lòng vì bên cạnh yên tĩnh. Ông không phàn nàn rằng vẫn ồn hay vẫn ghét người ngồi cạnh.",
   "Cả A và B đều hoài nghi cơn sốt thời trang giá rẻ kéo dài: A thấy đám đông chen chúc mua đồ rẻ là kỳ lạ và quay lại nhớ trung tâm thương mại; B hỏi thẳng cơn sốt này kéo dài đến bao giờ (いつまで続くのだろうか) và cảnh báo khách sẽ chán.",
   "Cả hai bài đều gắn sự nổi tiếng của thời trang giá rẻ với suy thoái: A nói trong suy thoái này (この不況下で) khách dồn vào đồ rẻ, B mở đầu cũng bằng この不況下で消費者の心をつかんでいる. Bẫy: B không hẳn khen, A cũng không chỉ chê — cả hai đều hoài nghi."
  ],
  "r5d1": [
-  null,
-  null,
+  "Hành khách phải chờ ở sân bay một tuần vì「自然災害」, và người đàn ông nói「乗客だけじゃなくて、商品も足止めされていた」. Nay máy bay đã bay lại được; thiệt hại thuộc ngành hàng không, không phải lợi nhuận của khách sạn.",
+  "Tiêu đề「空の足」正常化 đi cùng thông tin hơn 10万便 bị hủy và mạng lưới vận tải hàng không sắp trở lại bình thường. Vì vậy cụm này chỉ các chuyến bay, không phải sân bay hay toàn ngành hàng không.",
   "Tro núi lửa lan rộng từ ngày 15, hơn 10 vạn chuyến bay bị hủy, và mạng bay châu Âu dự kiến trở lại bình thường trong ngày 22 — tức khoảng một tuần hỗn loạn. Bẫy: thiệt hại 15–25億ユーロ chỉ là của ngành hàng không, tính cả du lịch còn lớn hơn."
  ],
  "r5d2": [
-  null,
-  null,
+  "Nhân viên giới thiệu quà năm nay theo chủ đề「エコ」và giải thích đó là「環境に配慮し」cùng nguyên liệu, cách làm đặc biệt. “Eco” ở đây không có nghĩa rẻ/kinh tế, và sản phẩm chỉ mua được tại cửa hàng này.",
+  "Bài viết gọi các sản phẩm được công bố là「目玉商品」, rồi nói cửa hàng chọn 25 món「主力商品として」để trưng bày và nơi khác cũng lấy sản phẩm tương tự làm「主力」. Hai cách gọi cùng chỉ sản phẩm chủ lực.",
   "Cả hai trung tâm thương mại đều lấy “eco” làm chủ đề, nhấn mạnh nguồn gốc và nguyên liệu thân thiện môi trường (「エコ」をテーマに…産地や素材へのこだわり). Bẫy: chiến lược của họ là tạo cảm giác “chỉ mua được ở đây” để khách chịu chi, không phải hạ giá."
  ],
  "r5d3": [
-  null,
+  "B hỏi「どうして逃げるのかな」nên không hiểu tâm lý kẻ gây tai nạn bỏ trốn; B chê hình phạt bỏ trốn còn nhẹ, A đồng ý「もっと厳しくしないと」. Hai người không đòi tăng phạt lái xe khi uống rượu, vốn đã nghiêm và đã giảm vi phạm.",
   "Cảnh sát nghi đây là vụ đâm rồi bỏ chạy vì trên mặt đường có vết kéo lê và vết máu dài khoảng 170 mét (約一七〇メートルにわたって引きずられたような跡や血痕). Chỉ riêng việc nạn nhân nằm úp mặt chảy máu chưa đủ kết luận.",
   "Bài báo nói đang khẩn trương xác định danh tính và nguyên nhân tử vong (身元や死因の特定を急いでいる), nên danh tính nạn nhân chưa rõ. Bẫy: người báo cảnh sát là người dân sống gần đó, không phải tài xế; bài cũng không nói tài xế uống rượu."
  ],
+ "r5d4": [
+  "Người con có khoảng 5 chiếc đồng hồ, trong đó 3 chiếc yêu thích cho công việc, thời trang và đi chơi, nên rõ là thích đồng hồ đeo tay. Mẹ nói「携帯電話で見るから」tức dùng điện thoại thay đồng hồ; đồng hồ có chức năng liên lạc chỉ là loại cậu nghe nói có tồn tại.",
+  "Bài báo cho biết 7割 cho rằng chức năng phụ trên đồng hồ là「不要」; chỉ thiểu số ở độ tuổi 50 ủng hộ liên lạc/khám sức khỏe và độ tuổi 20 ủng hộ máy ảnh. Biểu đồ đúng phải phản ánh tỉ lệ 70% này cùng các nhóm thiểu số đó, tức biểu đồ 2."
+ ],
  "r5d5": [
-  null,
+  "Người vợ nói「またライターの火事」và trẻ lại là nạn nhân, cho thấy các vụ việc tiếp diễn. Người chồng giải thích trong xe「火の回りが速い」và nhiều vật liệu dễ cháy; tiêu chuẩn an toàn mới chỉ đang được kêu gọi, chưa được ban hành.",
   "Bảng cho thấy ở các thành phố chỉ định, 5 năm có 1.319 vụ cháy do nghịch lửa mà nguồn lửa là bật lửa, trong đó trẻ 12 tuổi trở xuống gây 526 vụ, chiếm 39,9% — khoảng 4 phần. Bẫy: biểu đồ tròn toàn quốc là 53% chứ không phải 7 phần, và 69,2% là tỷ lệ thương vong ở nhóm dưới 5 tuổi, không phải một nửa."
  ],
  "r5d6": [
-  null,
-  null,
+  "Người nữ cười khi đọc, thấy「楽しかった」và nói văn phong không khó nên「すらすら読めて」. Đây là tùy bút của giáo sư triết học, không phải sách triết khó hiểu; người nam còn muốn mượn đọc.",
+  "Bài giới thiệu nói văn phong dễ đọc khiến người đọc có khi không nhận ra đang đọc triết học, nhưng「いつの間にか」lại suy nghĩ về logic khó. Sự “kỳ lạ” nằm ở việc bị dẫn vào suy tư triết học lúc nào không hay.",
   "Cuốn sách dễ đọc mà vẫn khiến người đọc suy nghĩ về triết học lúc nào không hay, nên người giới thiệu khuyên cả những bạn trẻ không hứng thú với triết học. Bẫy: sách vốn làユーモアエッセイ nên người không thích hài hước không phải đối tượng được nhắc."
  ],
  "r5d7": [
-  null,
+  "Triển lãm hiện tại kỷ niệm「震災後10年」và trưng bày ảnh thị trấn ngay sau trận động đất; câu「10年前…ここで起こった出来事」chỉ chính trận động đất. Nhà hư hỏng và chồng bà Yasukawa qua đời chỉ là chi tiết liên quan.",
   "Triển lãm trưng bày khoảng 100 bức ảnh chụp cảnh thị trấn ngay sau trận động đất (地震直後の町のようすを撮った写真), nhân kỷ niệm 10 năm sau thảm họa. Bà Yasukawa chụp nhà mình và cả khu phố lúc đó, không phải ảnh thị trấn sau 10 năm.",
   "Điều chắc chắn từ bài báo: danh tính người phụ nữ khoảng 70 tuổi vẫn đang được xác minh (身元確認を進めている). Bài không kết luận tự sát, không nói hành khách bị thương, và phiên tòa chỉ mở muộn 25 phút chứ không nói ảnh hưởng đến xét xử.",
   "Bài báo cho biết giờ tai nạn (7:05), số chuyến hủy (85 chuyến) và giới tính nạn nhân (phụ nữ), nhưng không hề nói phiên tòa kết thúc lúc mấy giờ.",
   "Cả hai bài đều nói mục đích của “hộp thư cá”: ngăn cá ngoại lai bị thả xuống sông và bảo vệ hệ sinh thái (外来魚が川に捨てられるのを防ぐ／生態系を乱すのを防ぐ). Hoàn cảnh ra đời và số cá bị bỏ chỉ có ở một trong hai bài.",
   "Người quản lý vừa tiếc vì chủ nuôi không chăm đến cùng (最後まで面倒を見るのが飼い主の責任), vừa nói hộp thư giúp trân trọng sinh mạng và bảo vệ hệ sinh thái. Tức là ông muốn cả cá nuôi lẫn cá bản địa ở sông đều được trân trọng."
  ],
+ "r6d1": [
+  "B nhắc bài viết trên「インターネットの掲示板」và nói giới trẻ tạo ra rất nhiều từ mới; B cũng cho rằng thuật ngữ máy tính phải liên tục được thêm vào từ điển. Cả hai thầy đều không hiểu rõ hội thoại của học sinh, còn “người ngoài hành tinh” chỉ là cách ví von.",
+  "Một số nhà ngôn ngữ học cho rằng từ xưa nhiều từ sinh ra rồi mất đi và「残る言葉の数は限られている」. Vì số từ còn lại vẫn hạn chế như trước, họ thấy tình hình hiện nay không có gì đặc biệt đáng ngạc nhiên.",
+  "Sau ý kiến của các nhà ngôn ngữ học, tác giả phản biện bằng「しかし」: từ mới tăng quá nhiều nên dù phần lớn biến mất,「かなりの数の新しい言葉が残る」. Đây là luận điểm chính, không phải lời khuyên giữ gìn tiếng Nhật cổ."
+ ],
  "r6d2": [
-  null,
+  "B xác nhận căn hộ là nhà mới xây và nói từ khi chuyển vào thì đau đầu, mắt cay; cuối cùng B định「病院へ行って調べてもらおうかな」. Nguyên nhân mới chỉ được A đoán là hội chứng nhà kín, chưa được xác định.",
   "Bài tập trung vào chất gây bệnh: formaldehyde trong keo dán giấy dán tường, gỗ (接着剤の原料に含まれるホルムアルデヒドが主な原因). Triệu chứng chỉ được nhắc thoáng qua, không có cách điều trị hay cơ địa dễ mắc.",
   "Vì lượng formaldehyde trong không khí phòng chỉ rất ít, không đủ để làm biến chất protein (たんぱく質を変質させる量には満たない), nên không thể kết luận đơn giản bệnh là do protein biến chất."
  ],
  "r6d3": [
-  null,
-  null,
+  "Người nam từng bị ong bắp cày đốt, người nữ cũng nói「私も一度刺された」. Cô có cơ địa dị ứng và bác sĩ cảnh báo lần đốt sau có thể gây phản ứng nguy hiểm, nên cần đặc biệt cẩn thận; phản ứng đó chưa xảy ra.",
+  "Sau khi nói về đau và sưng, bài viết chuyển sang「アレルギーによるショック症状」: người dị ứng bị đốt lần hai có thể nôn, chóng mặt, khó thở, thậm chí tử vong. Điều đáng sợ thêm là phản ứng dị ứng, không phải trở thành cơ địa dị ứng.",
   "Ong có tập tính tấn công vật màu đen (黒いものを攻撃する習性), nên nên mặc quần áo, đội mũ màu sáng và tránh đồ đen. Bẫy: nghe tiếngカチカチ là dấu hiệu ong cảnh báo — phải lặng lẽ rời đi ngay, không phải tự phát ra tiếng."
  ],
  "r6d4": [
-  null,
-  null,
+  "Người nam bình tĩnh giải thích gia tốc theo vị trí ghế và lực ly tâm, trong khi người nữ hoảng hốt; anh cũng chỉ ra cảm giác sợ thay đổi theo ghế. Hai người đang đứng xem chứ không ngồi trên tàu lượn, và tốc độ tàu không cố định.",
+  "Tác giả kết luận ghế sau đáng sợ hơn ở đỉnh vì bị toa trước đang tăng tốc kéo đi, còn ghế trước đáng sợ hơn ở thung lũng vì bị toa sau đẩy. Vì cơ chế khác nhau theo vị trí, mức độ sợ thực sự khác nhau.",
   "Ở đoạn đáy thung lũng, toa đầu bị toa sau đang tăng tốc ở dốc xuống đẩy lên (後部車両に押し上げられ、加速してしまう) nên tốc độ tăng. Ngược lại ở đỉnh, toa sau bị toa đầu kéo nên mới là toa tăng tốc."
  ],
  "r6d5": [
-  null,
+  "Mẹ giải thích AED là máy cứu người đột ngột ngã bệnh, dùng cho người có vấn đề về tim bằng sốc điện. Cuối hội thoại, mẹ muốn hỏi tòa thị chính về lớp tập huấn, chứng tỏ bà quan tâm; bà thừa nhận mình chưa biết dùng và ai cũng được phép dùng máy.",
   "Khả năng thành công giảm gần 10% mỗi phút, xe cấp cứu mất trung bình khoảng 7 phút mới tới, nên tỷ lệ thành công chỉ còn khoảng 30%. Đó là lý do người ở gần phải dùng AED trước khi xe cấp cứu đến.",
   "AED có hướng dẫn bằng giọng nói và chỉ phát sốc khi cần, nên người không có chuyên môn cũng dùng được; học thêm hô hấp nhân tạo thì người dân thường cũng cứu được mạng người (私たちの行動で、大切な命を救うことができる)."
  ],
  "r6d6": [
-  null,
-  null,
+  "Câu chuyện có trường hợp mượn một con lạc đà, chia xong vẫn trả được, và trường hợp bắt chước nhưng không trả được con đã mượn. Nhờ gợi ý cộng phân số của cha, đứa trẻ tính ra 17/18 và 12/12 rồi hiểu vấn đề; cách này không phải lúc nào cũng thành công.",
+  "Ngay sau câu mở đầu, bài kể người cha để lại 17 con lạc đà cho ba con trai theo tỉ lệ 1/2, 1/3, 1/9 và cách mượn thêm một con để chia. Vì vậy「この話」là câu chuyện phân chia lạc đà, không chỉ là chuyện về ông lão Ả Rập.",
   "Lần sau tổng các phần bằng đúng 1 (1/2+1/3+1/6=1) nên chia hết, không còn dư con lạc đà nào để trả lại người cho mượn. Lần trước tổng chỉ là 17/18 nên còn dư đúng 1 con."
  ],
  "r6d7": [
-  null,
+  "Đoạn trước đặt tình huống gặp「猛獣」trên thảo nguyên, phải quyết định chạy hay trèo cây.「このようなとき」chỉ lúc cảm thấy nguy hiểm và cần phán đoán tức thời; sinh hoạt hằng ngày chỉ là ví dụ mở rộng về sự khôn ngoan.",
   "Ví dụ thú dữ, nước tắm, nấu ăn đều dẫn tới cùng một ý: trong đời sống hằng ngày cũng cần dùng trí khôn phán đoán tình huống và cân nhắc mục đích (目的を考慮に入れておくという基本的な知恵が必要). Không chỉ là cách ứng phó khi nguy hiểm.",
-  null,
-  null,
-  null,
-  null,
+  "Tác giả tự giải thích ngay sau cụm từ:「笑いのツボ」、つまり「絶対にウケる話」. Đó là câu chuyện chắc chắn được khán giả hưởng ứng tốt, dùng để cứu không khí khi bài nói bị “lạnh”, không phải tiếng cười hay môi trường cười.",
+  "Bài khuyên để ý phản ứng trong hội thoại thường ngày; nếu có「少しでもウケたネタ」thì dùng lại nhiều lần và「ブラッシュアップ」thành câu chuyện chắc chắn ăn khách. Luyện mài giũa chất liệu đã được hưởng ứng mới giúp tự tin khi diễn thuyết.",
+  "Shoji rất yếu nên「取り扱う者に丁寧な扱いを要求する」, qua đó rèn người sử dụng trở nên cẩn thận. Mặt tốt nằm ở yêu cầu đối xử nhẹ nhàng, trái ngược với đồ bền khiến người ta thô bạo vì nghĩ hỏng cũng không sao.",
+  "Khi shoji rách, người ta vá chỗ rách bằng giấy màu hình lá phong hay hoa anh đào, khiến nó「修理する以前よりも美しくなる」; tác giả ví từ 100 thành 130. Đây không phải cách sửa tiết kiệm công sức hay hợp lý kiểu thay cả cụm máy.",
   "Đoạn văn chèn vào bàn về việc coi thường đồ người thường tự sửa được — ý này nối sau phần C ca ngợi việc sửa障子 đẹp hơn trước, và dẫn vào kết luận D rằng sửa đồ là việc rất quan trọng với con người. Đặt trước B/C sẽ cắt đứt mạch so sánh với sửa chữa hiện đại.",
   "Toàn bài đi từ障子 yếu nên buộc người dùng cẩn thận, đến sửa障子 đẹp hơn trước, rồi kết luận sửa đồ nuôi dưỡng tình cảm trân trọng đồ vật (道具というものにほんとうの愛情を感じる源). Đó là ý chính tác giả muốn nói."
  ]

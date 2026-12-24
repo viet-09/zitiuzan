@@ -694,8 +694,8 @@ function validateKanjiWordVietnameseFile(category, content, lessonIds, fileLabel
   }
 }
 
-// v70: authored reading/listening explanations, aligned to the lesson's
-// questions; null where none is authored yet. Never for an unverified key.
+// v70/v97: authored explanations for every category, aligned to the lesson's
+// practice/questions; null where none is authored. Never for an unverified key.
 function validateExplanationsFile(category, content, lessonIds, fileLabel) {
   if (!isRecord(content)) { fail('TYPE_OBJECT', fileLabel, 'Expected an object keyed by lesson ID.'); return; }
   const canonical = canonicalContentByCategory.get(category) || {};
@@ -703,7 +703,7 @@ function validateExplanationsFile(category, content, lessonIds, fileLabel) {
     const location = `${fileLabel}.${id}`;
     if (!lessonIds.has(id)) { fail('EXPL_UNKNOWN_LESSON', location, 'Lesson ID not in canonical book.'); continue; }
     if (!requireArray(entries, location)) continue;
-    const questions = canonical[id]?.questions || [];
+    const questions = canonical[id]?.practice || canonical[id]?.questions || [];
     if (entries.length !== questions.length) fail('EXPL_ITEM_COUNT', location, `Expected ${questions.length} entries aligned to questions; found ${entries.length}.`);
     entries.forEach((entry, index) => {
       if (entry === null) return;
