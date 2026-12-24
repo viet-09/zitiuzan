@@ -173,7 +173,7 @@ test('a repeated explanation is answered from the shared cache for free; the key
   const put = first.log.rpc.find((call) => call.name === 'ai_cache_put');
   assert.match(put.args.p_key, /^[0-9a-f]{64}$/);
   assert.equal(put.args.p_mode, 'tutor.explain');
-  assert.equal(put.args.p_ttl_seconds, 86_400);
+  assert.equal(put.args.p_ttl_seconds, 604_800, 'v96: explanations cache for a week');
   assert.ok(!JSON.stringify(put.args).includes(USER_ID));
 
   const second = fakeClient({ cache });

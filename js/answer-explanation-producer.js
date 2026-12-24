@@ -10,7 +10,7 @@ const text = (value) => String(value ?? '');
 const KANJI = /[㐀-鿿々]/;
 const KANA = /^[ぁ-んー]+$/;
 
-/* ---------- text normalization ---------- */
+/* --- text normalization --- */
 
 // {漢字|かんじ} as its base, or as its reading; struck-through <s>…</s> is deleted
 // text in the book ("A<s>い</s>げ" = Aげ), other markup keeps its words.
@@ -58,7 +58,7 @@ const withoutLabel = (value) =>
     .replace(/^[a-dA-D][.．、)]\s*/, '')
     .replace(/^[\d０-９]{1,2}(?:[.．、)]\s*|\s+)/, '');
 
-/* ---------- what the correct answer is, and where it sits ---------- */
+/* --- what the correct answer is, and where it sits --- */
 
 // "(a. たっぷり b. めっきり)" printed inside the sentence, sometimes as the only
 // place the bare a/b options are spelled out.
@@ -218,7 +218,7 @@ function questionShape(question) {
   };
 }
 
-/* ---------- knowledge items ---------- */
+/* --- knowledge items --- */
 
 // The same identity knowledge-items.js gives a recall card, so an explanation can
 // point at the card the learner already has.
@@ -448,7 +448,7 @@ function wordItems(categoryId, lessonId, content, entry, fns) {
   return items;
 }
 
-/* ---------- grammar patterns ---------- */
+/* --- grammar patterns --- */
 
 // Fragments every sentence contains; a pattern is never identified by one of these.
 const GENERIC = new Set([
@@ -609,7 +609,7 @@ function merged(items) {
   return [...byKey.values()];
 }
 
-/* ---------- matching ---------- */
+/* --- matching --- */
 
 /** Is a kana form at `at` the answer's own beginning (or right after its お/ご)? きゅう inside とっきゅう is not 旧. */
 const opensAnswer = (answer, at) => at <= 0 || (at === 1 && /^[おご]/.test(answer));
@@ -732,7 +732,7 @@ function explainKnowledge(items, shape, grammar) {
   return locatorOf(tied.length ? tied : weakCandidates(items, shape));
 }
 
-/* ---------- reading and listening evidence ---------- */
+/* --- reading and listening evidence --- */
 
 const DEMONSTRATIVE =
   /^(これ|それ|あれ|ここ|そこ|あそこ|この|その|あの|こう|そう|ああ|こちら|そちら|あちら|こんな|そんな|あんな|これら|それら|あれら|かれ|かのじょ|彼|彼女|自分|私|僕|あなた|こと|もの|ところ|ため|よう|はず|わけ|つもり)$/;
@@ -879,7 +879,7 @@ function explainEvidence(categoryId, lessonId, content, question, questionIndex,
   return evidenceOf(sources, question, shape);
 }
 
-/* ---------- entry point ---------- */
+/* --- entry point --- */
 
 const CATEGORY_OF = { k: 'kanji', v: 'vocabulary', g: 'grammar', r: 'reading', l: 'listening' };
 const cache = new WeakMap();

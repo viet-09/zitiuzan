@@ -3,8 +3,9 @@
 //
 // An explanation of a book item, a tapped word or a tapped sentence is the same
 // for every learner who asks the same thing, so gemini-proxy answers a repeat
-// from this cache for a day instead of spending Gemini quota again. The key is
-// a SHA-256 of the prompt version, the mode and the exact prompt the server
+// from this cache for a week instead of spending Gemini quota again. The key is
+// a SHA-256 of the prompt version, the mode and either the question's
+// canonical identity (the automatic brief) or the exact prompt the server
 // built — never a user id — and only modes whose prompt carries nothing
 // personal are cached (tutor-modes.js MODES[mode].cacheable: no chat history,
 // no learner memory, no typed answer). A cache hit is free: it spends no AI budget.
@@ -21,11 +22,17 @@ import { PROMPT_VERSION, EXPLANATION_CACHE_TTL_SECONDS } from './tutor-modes.js'
 export const MAX_CACHED_CHARS = 12_000;
 
 /**
- * The cache key of one built request.
+ * The cache key of one built request. A built request may carry a canonical
+ * `cacheIdentity` (v96: the automatic answer brief, keyed by the question
+ * itself so every surface shares one entry); otherwise the exact prompt is
+ * the identity, as before.
  * @param {string} mode
- * @param {{ system: string, user: string, schema?: object|null }} built
+ * @param {{ system: string, user: string, schema?: object|null, cacheIdentity?: unknown }} built
  */
 export function explanationCacheKey(mode, built) {
+  if (built.cacheIdentity) {
+    return sha256Hex(JSON.stringify([PROMPT_VERSION, mode, 'identity', built.cacheIdentity]));
+  }
   return sha256Hex(JSON.stringify([PROMPT_VERSION, mode, built.system, built.user, built.schema ? JSON.stringify(built.schema) : '']));
 }
 
@@ -42,7 +49,7 @@ export async function readCachedExplanation(service, key) {
   }
 }
 
-/** Stores an answer for a day; failures are ignored. */
+/** Stores an answer for the explanation TTL; failures are ignored. */
 export async function storeCachedExplanation(service, key, mode, text) {
   if (typeof text !== 'string' || !text || text.length > MAX_CACHED_CHARS) return false;
   try {

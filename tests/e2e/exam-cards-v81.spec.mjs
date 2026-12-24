@@ -32,8 +32,8 @@ test('Hôm nay leads to Ôn tập, which asks it with four options and says whic
   await expect(page.locator('[data-review-option]')).toHaveCount(4);
   await page.locator('[data-review-option]').nth(2).click();
   await expect(page.locator('.quiz-verdict')).toHaveText('Đáp án đúng: きそく');
-  // v95: a simple kanji-reading card gets no explanation block.
-  await expect(page.locator('.answer-explanation')).toHaveCount(0);
+  // v96 feedback #5: a wrong simple kanji-reading card gets an explanation.
+  await expect(page.locator('.answer-explanation')).toHaveCount(1);
   const after = await stored(page);
   expect([after.prompt, after.correctAnswer, after.source, after.selectedAnswer]).toEqual([CARD.prompt, CARD.correctAnswer, 'flashcard', 'ぎそく']);
   expect([after.attempts, after.lapses]).toEqual([2, 2]);

@@ -9,7 +9,7 @@ const listOf = (value) => (Array.isArray(value) ? value : []);
 /** "（答えは別冊 p.2）" points at the paper answer key; the app shows the answer itself. */
 const withoutAnswerPage = (value) => String(value ?? '').replace(/\s*（(?:\{答\|こた\}|答)えは[^）]*）/g, '');
 
-/* ---------- Printed figures ---------- */
+/* --- Printed figures --- */
 
 /** A reading page is stored as strips of one page, 1576px wide, starting at these heights. */
 const STRIP_TOPS = [0, 388, 776, 1165, 1553, 1941, 2330];
@@ -82,7 +82,7 @@ const numbered = (lessonId, questions) => listOf(questions).map((question, index
   return { ...question, _originalIndex: index, figure, shown };
 });
 
-/* ---------- Reading ---------- */
+/* --- Reading --- */
 
 /** Day-7 tests hold several problems: [passages, questions] of each one, in printed order. */
 const READING_TESTS = {
@@ -239,7 +239,7 @@ export function readingBlocks(lessonId, content) {
   ].filter((block) => block.passages.length || block.questions.length);
 }
 
-/* ---------- Intro boxes: diagrams, cartoon speech, the text inside a sample picture ---------- */
+/* --- Intro boxes: diagrams, cartoon speech, the text inside a sample picture --- */
 
 /**
  * What the week-5/6 intro boxes print beside their text, by passage ("lesson:pN"):
@@ -448,7 +448,7 @@ export function exampleGroups(text) {
   }));
 }
 
-/* ---------- Listening ---------- */
+/* --- Listening --- */
 
 /**
  * How many questions each CD track covers, per printed section; 0 is the worked example.

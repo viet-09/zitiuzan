@@ -60,11 +60,18 @@ function evidenceHtml(evidence) {
 }
 export const reportLinkMarkup = (questionId) => (questionId
   ? `<button type="button" class="learn-link" data-report="${escapeHtml(questionId)}">Báo câu này</button>` : '');
-export const explanationNeedsTutor = (model) => Boolean(model && !model.simple && !model.hasReadyExplanation);
+// v96 (feedback #5): simple + correct needs no explanation; simple + wrong
+// with only the printed answer does.
+export const explanationNeedsTutor = (model) => Boolean(model && !model.hasReadyExplanation
+  && (!model.simple || !model.isCorrect));
 export function trimAutoExplanation(text) {
-  const value = clean(text), at = value.search(/(^|\n)\s*3[.．、)]\s*Các đáp án còn lại/);
-  return at >= 0 ? value.slice(value[at] === '\n' ? at + 1 : at).trim()
+  const value = clean(text), at = value.search(/(^|\n)\s*[13][.．、)]\s*Các đáp án còn lại/);
+  const kept = at >= 0 ? value.slice(value[at] === '\n' ? at + 1 : at).trim()
     : value.split('\n').filter((line) => !/^\s*[12][.．、)]\s*(Vì sao đáp án đúng|Lựa chọn của tôi)/.test(line)).join('\n').trim();
+  // v96 (feedback #4): two sections, numbered 1 and 2; old 3/4 output renumbered.
+  return kept
+    .replace(/^(\s*)3([.．、)]\s*Các đáp án còn lại)/m, '$11$2')
+    .replace(/^(\s*)4([.．、)]\s*Cách nhận ra lần sau)/m, '$12$2');
 }
 const clip = (value, max) => clean(value).slice(0, max);
 export function explanationTutorContext(input = {}, model = buildAnswerExplanation(input)) {
@@ -88,7 +95,7 @@ export function renderAnswerExplanation(input = {}, { tutorContext = input?.tuto
   const model = input?.hasReadyExplanation !== undefined ? input : buildAnswerExplanation(input);
   if (!model) return '';
   const report = model.isCorrect ? '' : reportLinkMarkup(input.questionId);
-  if (model.simple) return report;
+  if (model.simple && model.isCorrect) return report;
   if (!model.hasReadyExplanation) {
     const ai = aiRegion(tutorContext || explanationTutorContext(input, model));
     if (!ai) return report;
@@ -132,8 +139,11 @@ async function loadAiExplanation(node) {
   } catch (error) {
     aiCache.delete(cacheKey);
     const signedOut = error?.message === 'signed-out';
-    paint(`<p class="answer-explanation__ai-status">${signedOut ? 'Đăng nhập để gia sư phân tích.' : 'Gia sư chưa phân tích được lúc này.'}</p>`
-      + (signedOut ? '' : '<button type="button" class="learn-link" data-answer-explanation-retry>Thử lại</button>'), 'error');
+    // v96: refused for the manual-tutor reserve — say so, no retry button.
+    const reserved = error?.reason === 'reserve';
+    paint(`<p class="answer-explanation__ai-status">${signedOut ? 'Đăng nhập để gia sư phân tích.'
+      : reserved ? escapeHtml(error.message) : 'Gia sư chưa phân tích được lúc này.'}</p>`
+      + (signedOut || reserved ? '' : '<button type="button" class="learn-link" data-answer-explanation-retry>Thử lại</button>'), 'error');
     node.querySelector('[data-answer-explanation-retry]')?.addEventListener('click', () => {
       node.dataset.state = 'loading';
       node.innerHTML = '<p class="answer-explanation__ai-status">Gia sư đang phân tích…</p>';

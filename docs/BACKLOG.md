@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v95 (2026-12-24)
+## Hiện trạng — v96 (2026-12-24)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -75,6 +75,7 @@
 | v93 | Nghe chép cả đoạn hội thoại + giải thích mọi đáp án (feedback #2) |
 | v94 | Bấm vào thẻ nhớ để lật đáp án (feedback #3) |
 | v95 | Rút gọn giải thích đáp án (issue #6) |
+| v96 | Câu sai luôn có lời giải, dự trữ quota AI, thẻ lật có chuyển động (feedback #4–#6) |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
@@ -143,6 +144,19 @@ v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-2
 ```
 
 ## Nhật ký phiên bản
+
+### v96 — Câu sai luôn có lời giải, gia sư tự động không ăn hết lượt AI
+
+- Trạng thái: lượt nâng cấp hằng ngày 2026-12-24, issue #9, spec `docs/V96_SPEC.md`. Web + Edge Function `gemini-proxy`; không migration.
+- **Feedback #4:** phân tích tự động đánh số lại 1, 2 (prompt, parser/trim, cache); output cũ 3/4 hoặc 4 mục được cắt và đánh số lại khi hiển thị. Hội thoại thủ công giữ 4 mục.
+- **Feedback #5:** câu nhận diện đơn giản trả lời sai mà chỉ có đáp án in trong sách (ví dụ 為替/かわせ) giờ được gia sư phân tích; đơn giản trả lời đúng vẫn không khối/không AI; có giải thích sẵn thì hiện phần sẵn, không gọi AI.
+- **Dự trữ quota:** phân tích tự động tối đa 210/240 lượt ngày, 30 lượt cuối cho gia sư thủ công/luyện nói; chạm dự trữ trả lý do `reserve` kèm thông báo rõ, cache hit vẫn miễn phí.
+- **Cache:** TTL giải thích 24 giờ → 7 ngày; khóa format tự động chuẩn hóa theo danh tính câu hỏi (gồm đáp án đã chọn) nên phiên học/ôn tập/sổ lỗi/luyện theo dạng dùng chung một mục. `PROMPT_VERSION` v96.1.
+- **Feedback #6:** thẻ nhớ lật có chuyển động rotateY (tắt khi `prefers-reduced-motion`); nút Tiếp tục/Câu tiếp theo rộng hết hàng, cao tối thiểu 52px.
+- Tham khảo thị trường 2026-12-24 trong `docs/MARKET_REFERENCES.md` (Busuu Mistake Repair, Bunpro hint/Ghost, Duolingo Explain My Answer, WaniKani Recent Mistakes, Quizlet/Memrise gỡ AI).
+- Ngân sách shell/CSS giữ nguyên: bù byte bằng rút gọn comment trang trí trong shell, không nới budget.
+- Chưa kiểm chứng: thiết bị thật; một phiên học thật trên production sau đăng nhập; hiệu quả dự trữ quota trên ngày học dài thật.
+- Rollback: revert commit v96 rồi `node scripts/bump-version.mjs`, deploy lại `gemini-proxy` bản trước. Không migration, cache cũ tự hết hạn.
 
 ### v60 — Baseline trước backlog này
 

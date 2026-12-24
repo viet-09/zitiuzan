@@ -31,9 +31,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await expect(first).toBeVisible();
     const wrongIndex = await first.evaluate((el) => (Number(el.dataset.correctIdx) === 0 ? 1 : 0));
     await first.locator('.quiz-option').nth(wrongIndex).click();
-    await expect(first.locator('[data-answer-explanation]')).toHaveCount(0);
-    await page.waitForTimeout(300);
-    expect(calls.filter((call) => call.mode === 'tutor.explain')).toEqual([]);
+    // v96 feedback #5: a wrong simple question is no longer left with only
+    // the printed answer — a ready explanation or the tutor brief shows.
+    await expect(first.locator('[data-answer-explanation]')).toHaveCount(1);
+    await expect(first).not.toContainText('Chưa có giải thích sẵn');
 
     await page.evaluate(async () => {
       const { renderAnswerExplanation, hydrateAnswerExplanations } = await import('/js/answer-explanation.js');
@@ -50,15 +51,17 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       hydrateAnswerExplanations(host);
     });
     const missing = page.locator('#v95-missing-explanation');
-    await expect(missing).toContainText('3. Các đáp án còn lại');
-    await expect(missing).toContainText('4. Cách nhận ra lần sau');
+    await expect(missing).toContainText('1. Các đáp án còn lại');
+    await expect(missing).toContainText('2. Cách nhận ra lần sau');
     await expect(missing).toContainText('Ví dụ:');
     await expect(missing).not.toContainText('Chưa có giải thích sẵn');
     await expect(missing).not.toContainText('Nguồn trong bài để đối chiếu');
-    await expect(missing).not.toContainText('1. Vì sao đáp án đúng');
-    await expect(missing).not.toContainText('2. Lựa chọn của tôi');
-    const auto = calls.find((call) => call.mode === 'tutor.explain');
-    expect(auto.context.focus.explainFormat).toBe('distractors');
+    await expect(missing).not.toContainText('Vì sao đáp án đúng');
+    await expect(missing).not.toContainText('3. Các đáp án còn lại');
+    await expect(missing).not.toContainText('Lựa chọn của tôi');
+    const autos = calls.filter((call) => call.mode === 'tutor.explain');
+    expect(autos.length).toBeGreaterThan(0);
+    for (const auto of autos) expect(auto.context.focus.explainFormat).toBe('distractors');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
   });

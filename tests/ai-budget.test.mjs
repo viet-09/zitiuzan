@@ -72,7 +72,7 @@ test('every Edge Function that spends Gemini quota draws from the durable budget
     assert.ok(spend > 0, `${name} must call chargeAiBudget`);
     assert.ok(spend < handler.indexOf(firstGeminiUse), `${name} must spend the budget before calling Gemini`);
     assert.ok(handler.indexOf('auth.getUser()') < spend, `${name} must spend the budget only for an authenticated caller`);
-    assert.match(handler, /chargeAiBudget\(\w+, user\.id, \{ globalMax: AI_GLOBAL_DAILY_CALLS \}\)/, `${name} must pass the caller and the global cap`);
+    assert.match(handler, /chargeAiBudget\(\w+, user\.id, \{ globalMax: AI_GLOBAL_DAILY_CALLS(, auto)? \}\)/, `${name} must pass the caller and the global cap`);
     assert.match(handler, /if \(!budget\.ok\) [\s\S]{0,400}budget\.status/, `${name} must refuse with the budget's status`);
     assert.match(source, /SUPABASE_SERVICE_ROLE_KEY/, `${name} charges with the service role`);
     assert.doesNotMatch(source, /spendAiCall|consume_ai_calls/, `${name} must not use the per-learner-only ledger`);

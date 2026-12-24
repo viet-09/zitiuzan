@@ -129,7 +129,7 @@ export function mistakeFromEntry(entry) {
   };
 }
 
-// ── Preferences ─────────────────────────────────────────────────────────────
+// ── Preferences ───
 
 const PREFS_KEY = 'n2_tutor_prefs_v1';
 export const DEFAULT_TUTOR_PREFS = Object.freeze({ lang: 'vi', socratic: false });
@@ -149,7 +149,7 @@ export function writeTutorPrefs(prefs, storage = globalThis.localStorage) {
   return next;
 }
 
-// ── The stored context and the request built from it ───────────────────────
+// ── The stored context and the request built from it ───
 
 /**
  * The stored tutor context (store.js getTutorContext) in its v58 shape:
@@ -244,7 +244,7 @@ export function withoutPart(stored, part) {
   return { ...base, removed: [...removed] };
 }
 
-// ── Generated practice ──────────────────────────────────────────────────────
+// ── Generated practice ───
 
 const normOption = (text) => plainText(text).replace(/^\s*(?:[a-dA-D1-4①-④][.)．、:]\s*)/, '').replace(/\s+/g, '').normalize('NFKC');
 
@@ -273,7 +273,7 @@ export function validatePracticeItems(value) {
   return valid;
 }
 
-// ── Opening the tutor on an item, from anywhere ─────────────────────────────
+// ── Opening the tutor on an item, from anywhere ───
 
 const escapeAttr = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 

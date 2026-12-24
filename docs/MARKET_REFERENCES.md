@@ -38,3 +38,17 @@ Ngày truy cập: **2026-12-21**. Ưu tiên trang sản phẩm, help center và 
 ## Sau v66
 
 Ưu tiên leech clinic, calibration SRS bằng true retention, cram mode hoàn chỉnh, exam readiness theo kỹ năng, sentence mining giữ ngữ cảnh, confusable pairs, speaking/shadowing nâng cao và import/export dữ liệu học. Mọi thử nghiệm phải đo retention/hoàn thành phiên/quay lại sau nghỉ, không tối ưu chỉ cho streak hoặc thời gian trong app.
+
+## Cập nhật 2026-12-24 (cho v96)
+
+Ngày truy cập: **2026-12-24**. Chỉ nguồn chính thức của hãng; chỉ học ý tưởng, không sao chép giao diện/nội dung/thương hiệu hay cơ chế khóa tính năng, guilt/FOMO.
+
+| Ứng dụng | Điểm mới/đáng dùng | Áp dụng vào zitiuzan | Nguồn chính thức |
+|---|---|---|---|
+| Busuu | Mistake Repair (2025-10-23): gom lỗi ngữ pháp, xếp ưu tiên lỗi quan trọng nhất, giải thích rồi tạo bài luyện riêng từ chính lỗi đó | Câu sai phải đi tới sửa lỗi có ưu tiên, không chỉ danh sách câu sai; không sao chép cơ chế dùng thử hai lần rồi khóa | https://blog.busuu.com/new-mistake-repair-release/?utm_source=distillintelligence.com&utm_medium=referral&utm_campaign=news_directory |
+| Bunpro | Hint riêng cho đáp án gần đúng (2025-11-14, khoảng 12.000 hint N3 từ đáp án thật của người học): phân biệt gần đúng với sai hẳn; JLPT Practice Tests (2025-09-20) phản hồi câu sai kèm liên kết kiến thức; kiểm soát Ghost Reviews (2025-08-27) tránh quá tải sửa lỗi | Phân tích tập trung đáp án đã chọn (giữ lựa chọn trong khóa cache); sửa lỗi có ngân sách, không sinh bài cho mọi lỗi | https://community.bunpro.jp/t/n3-grammar-alternate-answers-update/158314 · https://community.bunpro.jp/t/bunpro-jlpt-tests-new-feature-sep-20th-2025/149777 · https://community.bunpro.jp/t/new-review-settings-aug-27th-2025/146676 |
+| Duolingo | Explain My Answer từ tính năng trả phí thành miễn phí cho mọi người học ở các khóa phổ biến (tổng kết 2026-12-09) | Giải thích lỗi là kỳ vọng cơ bản: câu sai quan trọng luôn có lớp giải thích, AI là lớp đào sâu có cache/dự trữ quota thay vì khóa sau vài lần | https://blog.duolingo.com/2026-year-in-review/ |
+| WaniKani | Recent Mistakes (2023-08-16, không mới): lỗi 24 giờ xếp theo mức nghiêm trọng, luyện thêm không phá SRS | Hàng đợi sửa lỗi ngắn, ưu tiên lỗi lặp, tách khỏi lịch FSRS chính; không đếm ngược gây áp lực | https://blog.wanikani.com/posts/recent-mistakes-dashboard-component/ |
+| Quizlet / Memrise | Q-Chat ngừng từ tháng 6/2025; Membot/AI Buddies bị gỡ (2026-11-27) vì lỗi thời, nhiều lỗi | Không đặt AI tutor tự do làm trung tâm; lời giải authored/cache và phân loại lỗi có cấu trúc bền hơn, AI có giới hạn và fallback | https://quizlet.com/blog · https://www.memrise.com/blog/changes-to-the-memrise-app |
+
+Áp dụng ở **v96**: câu sai chỉ có đáp án in trong sách vẫn được phân tích (feedback #5), đánh số lại 1/2 (feedback #4), dự trữ 30 lượt AI cuối ngày cho gia sư thủ công và cache giải thích 7 ngày theo danh tính câu hỏi — giải thích lỗi luôn sẵn mà không ăn hết quota. Ứng viên tiếp theo theo cùng bài học: đồng bộ diagnostics/clinic/cặp dễ nhầm còn local-only, authored explanations đợt 2.

@@ -14,6 +14,20 @@
 export const AI_DAILY_CALLS = 240;
 
 /**
+ * v96: the day's last calls are reserved for AI the learner asks for
+ * themselves (manual tutor, speaking practice). Automatic answer analysis
+ * runs after every wrong answer, so without a reserve one long review
+ * session could spend the whole day before the learner ever opens the tutor.
+ */
+export const AI_AUTO_RESERVE_CALLS = 30;
+
+/** Calls per learner per Tokyo day that automatic analysis may spend. */
+export const AI_AUTO_DAILY_CALLS = AI_DAILY_CALLS - AI_AUTO_RESERVE_CALLS;
+
+/** Shown when automatic analysis reaches the reserve kept for the manual tutor. */
+export const AI_AUTO_RESERVE_MESSAGE = 'Đã giữ 30 lượt AI cuối ngày cho gia sư bạn tự hỏi. Câu này chưa được phân tích tự động — mở gia sư nếu muốn hỏi ngay.';
+
+/**
  * Calls per Tokyo day across ALL learners, unless the AI_GLOBAL_DAILY_CALLS
  * secret says otherwise. Sized for a class sharing a handful of free-tier
  * keys: well above a normal day, well below what a fleet of scripted accounts
@@ -61,23 +75,28 @@ export function configuredGlobalDailyCap() {
  * @param {{ rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown, error: unknown }> }} serviceClient
  *   a Supabase client holding the service-role key
  * @param {string} userId the id of the authenticated caller
- * @param {{ globalMax?: number }} [options]
- * @returns {Promise<{ ok: true, count: number } | { ok: false, reason: 'user'|'global'|'unavailable', status: number, message: string }>}
+ * @param {{ globalMax?: number, auto?: boolean }} [options]
+ *   `auto` marks automatic answer analysis, which may not spend the reserve.
+ * @returns {Promise<{ ok: true, count: number } | { ok: false, reason: 'user'|'reserve'|'global'|'unavailable', status: number, message: string }>}
  */
-export async function chargeAiBudget(serviceClient, userId, { globalMax } = {}) {
+export async function chargeAiBudget(serviceClient, userId, { globalMax, auto = false } = {}) {
   const unavailable = { ok: false, reason: 'unavailable', status: 503, message: AI_BUDGET_UNAVAILABLE_MESSAGE };
   if (typeof userId !== 'string' || !UUID.test(userId)) return unavailable;
   try {
     const { data, error } = await serviceClient.rpc('consume_ai_budget', {
       p_user_id: userId,
-      p_user_max: AI_DAILY_CALLS,
+      p_user_max: auto ? AI_AUTO_DAILY_CALLS : AI_DAILY_CALLS,
       p_global_max: globalMax ?? AI_GLOBAL_DAILY_CALLS_DEFAULT,
     });
     if (error || typeof data !== 'number' || !Number.isFinite(data)) {
       console.warn('consume_ai_budget failed:', error && typeof error === 'object' && 'message' in error ? error.message : error);
       return unavailable;
     }
-    if (data === -1) return { ok: false, reason: 'user', status: 429, message: AI_BUDGET_MESSAGE };
+    if (data === -1) {
+      return auto
+        ? { ok: false, reason: 'reserve', status: 429, message: AI_AUTO_RESERVE_MESSAGE }
+        : { ok: false, reason: 'user', status: 429, message: AI_BUDGET_MESSAGE };
+    }
     if (data === -2) return { ok: false, reason: 'global', status: 429, message: AI_GLOBAL_BUDGET_MESSAGE };
     if (data < 1) return unavailable;
     return { ok: true, count: data };

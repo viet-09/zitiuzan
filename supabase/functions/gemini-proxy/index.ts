@@ -195,7 +195,10 @@ Deno.serve(async (req) => {
   // rather than spent unmetered. The call counts before it is spent, so a
   // model error does not hand the slot back: better a slightly pessimistic
   // count than an accountant that shrinks when things fail.
-  const budget = await chargeAiBudget(service, user.id, { globalMax: AI_GLOBAL_DAILY_CALLS });
+  // v96: automatic answer analysis may not spend the reserve kept for the
+  // manual tutor; a cache hit above is still free either way.
+  const auto = mode === 'tutor.explain' && ctx.focus?.explainFormat === 'distractors';
+  const budget = await chargeAiBudget(service, user.id, { globalMax: AI_GLOBAL_DAILY_CALLS, auto });
   if (!budget.ok) {
     if (budget.reason === 'user') {
       // Set the in-memory brake too so the next burst pays no DB cost.
