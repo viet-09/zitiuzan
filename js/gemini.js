@@ -184,7 +184,7 @@ function noteProtocol(body, { failure = false } = {}) {
 }
 
 /** Test hook. */
-// ── Remaining AI uses today ─────────────────────────────────────────────────
+// ── Remaining AI uses today ───
 
 /** Dispatched on window with { detail: { used, limit, remaining } } whenever the server reports it. */
 export const AI_BUDGET_EVENT = 'n2:ai-budget';

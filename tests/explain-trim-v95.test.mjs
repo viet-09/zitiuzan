@@ -42,9 +42,9 @@ test('v95 simple recognition: long listening, reading, grammar and contextual cl
   assert.equal(isSimpleRecognitionQuestion({ prompt: '次の文を読んで、内容に合うものを選びなさい。'.repeat(4), options }), false);
 });
 
-test('v95 simple questions render no explanation block and never need tutor AI', () => {
+test('v95 simple questions render no explanation block and never need tutor AI (correct only since v96 feedback #5)', () => {
   const input = {
-    isCorrect: false, categoryId: 'listening', prompt: '質問1', options,
+    isCorrect: true, categoryId: 'listening', prompt: '質問1', options,
     correctAnswer: options[0], chosenAnswer: options[1], questionId: 'l1d1:q1', lessonId: 'l1d1',
     evidence: { kind: 'locator', text: '国境' },
   };
@@ -52,8 +52,7 @@ test('v95 simple questions render no explanation block and never need tutor AI',
   assert.equal(model.simple, true);
   assert.equal(explanationNeedsTutor(model), false);
   const html = renderAnswerExplanation(input);
-  assert.doesNotMatch(html, /data-answer-explanation|Vì sao|Chưa có giải thích sẵn|Nguồn trong bài|data-answer-explanation-ai/);
-  assert.match(html, /Báo câu này/, 'reporting a wrong simple question stays available');
+  assert.doesNotMatch(html, /data-answer-explanation|Vì sao|Chưa có giải thích sẵn|Nguồn trong bài|data-answer-explanation-ai|Báo câu này/);
 });
 
 test('v95 ready authored or derived explanation never calls tutor AI, even when thin or wrong', () => {
@@ -98,7 +97,7 @@ test('v95 anchor-only evidence is not a ready explanation', () => {
   assert.equal(explanationNeedsTutor(model), true);
 });
 
-test('v95 auto explanation trim drops old sections 1 and 2, keeps 3, 4 and example', () => {
+test('v95 auto explanation trim drops old sections 1 and 2, renumbers 3, 4 to 1, 2 (v96 feedback #4)', () => {
   const old = [
     '1. Vì sao đáp án đúng: căn cứ là こっきょう.',
     '2. Lựa chọn của tôi: bạn đã nhận ra đúng.',
@@ -109,22 +108,22 @@ test('v95 auto explanation trim drops old sections 1 and 2, keeps 3, 4 and examp
   ].join('\n');
   const trimmed = trimAutoExplanation(old);
   assert.doesNotMatch(trimmed, /Vì sao đáp án đúng|Lựa chọn của tôi/);
-  assert.match(trimmed, /^3\. Các đáp án còn lại/);
-  assert.match(trimmed, /4\. Cách nhận ra lần sau/);
+  assert.match(trimmed, /^1\. Các đáp án còn lại/);
+  assert.match(trimmed, /2\. Cách nhận ra lần sau/);
   assert.match(trimmed, /Ví dụ:.*国境/);
 });
 
-test('v95 server prompt for auto brief asks only sections 3, 4 and example; manual keeps full analysis', () => {
+test('v95 server prompt for auto brief asks only sections 1, 2 and example (renumbered in v96); manual keeps full analysis', () => {
   assert.notEqual(PROMPT_VERSION, 'v93.1');
   const base = {
     key: 'g1d1:q1', prompt: '日本へ行く（　）勉強する。', options: ['ために', 'ように'],
     chosen: 'ように', answer: 'ために', outcome: 'wrong', source: 'book',
   };
   const brief = buildModeRequest('tutor.explain', sanitizeContext({ focus: { ...base, explainFormat: 'distractors' } }));
-  assert.match(brief.user, /3\. Các đáp án còn lại/);
-  assert.match(brief.user, /4\. Cách nhận ra lần sau/);
+  assert.match(brief.user, /1\. Các đáp án còn lại/);
+  assert.match(brief.user, /2\. Cách nhận ra lần sau/);
   assert.match(brief.user, /Ví dụ:/);
-  assert.doesNotMatch(brief.user, /1\. Vì sao đáp án đúng|2\. Lựa chọn của tôi/);
+  assert.doesNotMatch(brief.user, /Vì sao đáp án đúng|Lựa chọn của tôi/);
 
   const manual = buildModeRequest('tutor.explain', sanitizeContext({ focus: base }));
   assert.match(manual.user, /1\. Vì sao đáp án đúng/);

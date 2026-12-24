@@ -9,7 +9,7 @@
 // result. tests/exam-score.test.mjs fails when the copies differ — edit both.
 //
 // What the real JLPT does, and what this does instead
-// ---------------------------------------------------
+// ---
 // N2 reports three scaled sections — 言語知識（文字・語彙・文法）0–60, 読解 0–60,
 // 聴解 0–60, total 0–180 — and passes a sitting with a total of at least 90
 // and at least 19 in every section. The real scores are equated (item
@@ -145,9 +145,9 @@ export function attemptEstimate(attempt) {
   return estimateFromScore(attempt?.score);
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // 問題 (mondai) types
-// ---------------------------------------------------------------------------
+// ---
 
 const VOCAB = [
   { key: 'kanji-reading', ja: '漢字読み', label: 'Đọc Hán tự', category: 'kanji', href: '#/kanji/reading' },
@@ -257,9 +257,9 @@ export function weakMondai(breakdown, { limit = 3, threshold = 70 } = {}) {
     .slice(0, limit);
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Pass likelihood
-// ---------------------------------------------------------------------------
+// ---
 
 /** Attempts older than this do not count towards the likelihood. */
 export const LIKELIHOOD_WINDOW_DAYS = 180;
@@ -389,9 +389,9 @@ export function passLikelihood(attempts, { recall = null, recallItems = 0, now =
   };
 }
 
-// ---------------------------------------------------------------------------
+// ---
 // Time per section
-// ---------------------------------------------------------------------------
+// ---
 
 /** At most this long per section (ms) is believed: a sitting is 155 minutes. */
 export const SECTION_MS_MAX = 4 * 60 * 60 * 1000;

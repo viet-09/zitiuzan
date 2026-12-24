@@ -150,7 +150,7 @@ export function renderFigure(figure) {
   return `<div class="quiz-figure" role="img" aria-label="${escapeHtml(figure.alt)}">${crops}</div>`;
 }
 
-/* ---------- Printed tables ---------- */
+/* --- Printed tables --- */
 
 /** Tables this wide do not fit a phone: they scroll sideways and keep their first column in view. */
 export const WIDE_TABLE_COLUMNS = 4;

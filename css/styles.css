@@ -4,6 +4,9 @@
 .recall-answer { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem 0; }
 .recall-actions, .context-review-list { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
 .flashcard{cursor:pointer}
+.flashcard[aria-pressed=true]{animation:flip .45s}
+@keyframes flip{from{transform:perspective(900px)rotateY(88deg)}}
+@media (prefers-reduced-motion:reduce){.flashcard[aria-pressed=true]{animation:none}}
 .context-review-list { margin: 1rem 0; }
 .context-review-list > h2, .context-review-list > p { flex-basis: 100%; }
 .context-review-list button { text-align: left; white-space: normal; overflow-wrap: anywhere; }
@@ -1273,7 +1276,7 @@ body.furigana-off rt {
 .quiz-passage.script-frame .quiz-passage-stage { color: var(--text-muted); font-style: italic; }
 .quiz-passage.script-frame .quiz-passage-note { color: var(--text-muted); font-size: .8125rem; line-height: 1.9; }
 
-/* Printed table inside a passage: scrolls sideways on a phone instead of squeezing to one character per line. */
+/* Printed table in a passage: scrolls sideways on a phone. */
 .passage-table-wrap { margin: 10px 0 16px; overflow-x: auto; border: 1px solid var(--border-dark); background: var(--bg-card); }
 .passage-table { width: 100%; border-collapse: collapse; font-size: .875rem; line-height: 1.8; }
 .passage-table th,
@@ -3482,7 +3485,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
 .review-session__progress { width: 100%; height: 6px; margin-bottom: clamp(28px, 6vw, 56px); accent-color: var(--accent-red); }
 .review-question { margin-top: 24px; padding: clamp(18px, 4vw, 32px); border-top: 3px solid var(--border-dark); border-bottom: 1px solid var(--border-dark); background: var(--bg-card); }
 .review-question .quiz-q-text { font: 600 clamp(1.15rem, 3vw, 1.65rem)/1.6 var(--font-serif); }
-.review-next { display: block; margin: 18px 0 0 auto; }
+.review-next { display: block; width: 100%; min-height: 52px; margin: 18px 0 0; }
 .review-hint { color: var(--text-muted); font: 600 .72rem/1.4 var(--font-sans); }
 @media (hover: none) { .key-hint { display: none; } }
 .mistake-book { margin: 28px 0; padding-top: 14px; border-top: 3px solid var(--border-dark); }

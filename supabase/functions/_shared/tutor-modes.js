@@ -31,9 +31,11 @@ import { lessonDigest, resolveBookQuestion, LESSON_ID } from './book-source.js';
 /** Sent back with every gemini-proxy answer, so a client knows the server builds its prompts. */
 export const TUTOR_PROTOCOL = 2;
 /** Part of every cache key: bump it when a prompt changes, and old cached answers stop matching. */
-export const PROMPT_VERSION = 'v95.1';
+export const PROMPT_VERSION = 'v96.1';
 
-export const EXPLANATION_CACHE_TTL_SECONDS = 24 * 60 * 60;
+// Book content is static, so a cached explanation stays valid for a week;
+// PROMPT_VERSION above is what invalidates it when a prompt changes.
+export const EXPLANATION_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 export const VOICE_TOPICS = Object.freeze({
   daily: '日常会話', travel: '旅行', work: '仕事・ビジネス', shopping: '買い物',
@@ -187,8 +189,8 @@ function openingRequest(ctx) {
   if (ctx.focus && ctx.socratic) return 'Tôi đã trả lời sai câu trong dữ liệu. Đừng nói đáp án ngay: hãy hỏi tôi một câu gợi mở ngắn để tôi tự tìm ra.';
   if (ctx.focus && ctx.focus.explainFormat === 'distractors') return [
     'Chỉ phân tích theo đúng các mục sau, không thêm mục nào khác:',
-    '3. Các đáp án còn lại: chỉ phân tích đáp án nhiễu đáng chú ý; với đáp án chọn sai, nói rõ trong trường hợp nào thì nó mới dùng được/đúng, và phân biệt trường hợp đúng nghĩa nhưng sai ngữ pháp/cách nối.',
-    '4. Cách nhận ra lần sau: một dấu hiệu ngắn.',
+    '1. Các đáp án còn lại: chỉ phân tích đáp án nhiễu đáng chú ý; với đáp án chọn sai, nói rõ trong trường hợp nào thì nó mới dùng được/đúng, và phân biệt trường hợp đúng nghĩa nhưng sai ngữ pháp/cách nối.',
+    '2. Cách nhận ra lần sau: một dấu hiệu ngắn.',
     'Ví dụ: một câu ví dụ ngắn bằng tiếng Nhật kèm dịch tiếng Việt, nếu phù hợp.',
     'Không giải thích vì sao đáp án đúng, không nhận xét lựa chọn của tôi, không thêm câu hỏi ở cuối. Nếu dữ liệu thiếu hoặc mâu thuẫn, nói rõ giới hạn thay vì khẳng định.',
   ].join('\n');
@@ -371,7 +373,23 @@ export function buildModeRequest(mode, ctx, { user = '', book = null } = {}) {
     case 'tutor.explain': {
       // Built from the item alone — no memory, no mistakes — so it can be shared.
       const system = persona(ctx) + block('Câu người học vừa trả lời', focusLines(ctx.focus, bookQuestion)) + lessonBlock;
-      return { ...base, system, user: openingRequest({ ...ctx, mistakes: [] }), cacheable: chosenIsOption(ctx.focus, bookQuestion) };
+      // v96: the automatic brief is the same analysis whichever surface asked
+      // (session, review, notebook, drill), so its cache identity is the
+      // question itself — resolved from the book when the key names one —
+      // not the whole prompt with its lesson digest and surface gloss. The
+      // chosen answer stays in the identity: the analysis is about it.
+      const focus = ctx.focus;
+      const cacheIdentity = focus.explainFormat === 'distractors' ? [
+        'distractors', focus.key,
+        bookQuestion?.prompt || focus.prompt,
+        bookQuestion?.options?.length ? bookQuestion.options : focus.options,
+        bookQuestion ? bookQuestion.answer : focus.answer,
+        focus.chosen, focus.outcome, focus.passage, focus.evidence,
+        bookQuestion ? Boolean(bookQuestion.answer) : ['book', 'exam'].includes(focus.source),
+        bookQuestion?.explanation || focus.explanation,
+      ] : null;
+      return { ...base, system, user: openingRequest({ ...ctx, mistakes: [] }),
+        cacheable: chosenIsOption(ctx.focus, bookQuestion), cacheIdentity };
     }
     case 'tutor.practice': {
       const source = ctx.focus

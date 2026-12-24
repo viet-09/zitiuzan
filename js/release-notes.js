@@ -1,6 +1,11 @@
 // js/release-notes.js — release notes, newest first.
 
 export const RELEASES = Object.freeze([
+  { v: 96, date: '2026-12-24', notes: [
+    'Câu sai chỉ có đáp án in trong sách giờ được gia sư phân tích, đánh số 1, 2 cho gọn.',
+    'Phân tích tự động giữ 30 lượt AI cuối ngày cho lúc bạn tự hỏi; lời giải đã có được nhớ lâu hơn.',
+    'Thẻ nhớ lật có chuyển động thật; nút Tiếp tục nằm ngang rộng hết hàng, dễ bấm.',
+  ] },
   { v: 95, date: '2026-12-24', notes: [
     'Giải thích đáp án gọn hơn: câu đơn giản bỏ qua, có sẵn không gọi gia sư lại, chưa có sẵn chỉ còn đáp án còn lại + cách nhận ra + ví dụ.',
   ] },
