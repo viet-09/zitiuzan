@@ -1,20 +1,13 @@
-// js/study-state-sync.js — the learner's study state follows them to every device, through
-// one small document per learner (public.user_study_state, migration 20261219150000):
-// bookmarks and Sổ lỗi sai progress (sets, merged item by item), "Học tiếp" (with the device
-// it was made on), Lịch ôn settings, session length/focus/placement, the first-run guide's
-// answer, the companion, listening speed and recent searches (js/study-state-adapters.js has
-// one adapter per key). Sets that can outgrow that document — saved sentences, shadowing
-// ratings — have a row an item instead (public.user_study_items, migration 20261223090000).
-// Not synced, on purpose: the theme and reminders (per device), the AI model, kanji ink
-// sheets, today's session and an exam in progress, caches and AI histories. No secrets.
-//
-// A key is a value {t, v} or a set {t, s: {id: {t, v}}} (v null = removed). The server
-// merges newest-t-first and clamps future times to its clock; mergeEntry mirrors it. Modules
-// keep writing their usual stores: changes are found by comparing each store with what was
-// last seen, wait in n2_study_state_v1 (per learner, like the offline queues) and go out a
-// few seconds later, on tab hide/close (keepalive) and on every pull. Times use the offset
-// to the server clock. Preview syncs nothing; every step re-checks that the same account is
-// signed in and owns the storage; a database without the RPC keeps everything local, quietly.
+// js/study-state-sync.js — study state follows the learner to every device, through one
+// document per learner (public.user_study_state); sets that can outgrow it (saved
+// sentences, shadowing, notebook) have a row an item (public.user_study_items).
+// One adapter per key: js/study-state-adapters.js. Not synced: theme/reminders (per
+// device), AI model, kanji ink, today's session, an exam in progress, caches, AI
+// histories. No secrets. A key is a value {t,v} or a set {t,s:{id:{t,v}}} (v null =
+// removed); the server merges newest-t-first, clamping to its clock (mergeEntry
+// mirrors it). Changes are found by comparing each store with what was last seen,
+// wait in n2_study_state_v1, and go out seconds later, on hide/close and on pull.
+// Preview syncs nothing; a database without the RPC keeps everything local.
 
 import { CONFIG_CACHE_KEY, SESSION_STORAGE_KEY, getClient, storedSessionUser } from './supabase.js';
 import { getSettings, setSettings } from './store.js';
@@ -84,10 +77,7 @@ function compareBytes(a, b) {
   return x.length - y.length;
 }
 
-/**
- * A JSON value as Postgres prints jsonb (keys by length, then bytes; ", " and ": "), which
- * is what public.study_state_merge compares on a tie, so both sides keep the same value.
- */
+// A JSON value as Postgres prints jsonb — what the server compares on a tie.
 export function jsonbText(value) {
   if (value === null || value === undefined) return 'null';
   if (typeof value === 'number') return numericText(value);
@@ -105,12 +95,8 @@ export function jsonbText(value) {
 /** True when `a` wins a tie against `b` (the larger jsonb text, compared byte by byte). */
 const winsTie = (a, b) => compareBytes(jsonbText(a), jsonbText(b)) > 0;
 
-/**
- * One key merged: values by newest t (a tie goes to the larger jsonb text), sets item by
- * item the same way. `now` clamps every t (the server passes its clock). A removal stays
- * until the set runs out of room (the server's size cap), so a device that comes back
- * after months cannot bring a removed item back.
- */
+// One key merged: newest t wins (tie: larger jsonb text), sets item by item.
+// `now` clamps every t. A removal stays until the set runs out of room.
 export function mergeEntry(current, incoming, now = Number.MAX_SAFE_INTEGER) {
   if (!isEntry(incoming)) return current;
   const t = clampTime(incoming.t, now);
@@ -146,11 +132,8 @@ export function mergeDocs(doc, changes, now) {
   return next;
 }
 
-/**
- * The changes as one request may carry them: a set over KEY_BYTES_LIMIT keeps its newest
- * items, a value over it waits (it is reported and never sent), and keys are added while
- * the request stays under REQUEST_BYTES_LIMIT. Returns { changes, skipped }.
- */
+// Changes as one request may carry them: an over-limit set keeps its newest
+// items, an over-limit value waits unsent. Returns { changes, skipped }.
 export function boundChanges(pending, { keyLimit = KEY_BYTES_LIMIT, requestLimit = REQUEST_BYTES_LIMIT } = {}) {
   const changes = {};
   const skipped = [];
@@ -213,12 +196,8 @@ function itemSignature(adapter, item) {
   return adapter.intrinsicTimes ? jsonText([item.t, item.v]) : jsonText(item.v);
 }
 
-/**
- * How `seen` is written. Raise it whenever an adapter reads its store differently (a new
- * normalisation, another signature): a slot written by an older app is then re-read as it
- * stands instead of every difference being sent as an edit made "now", which would beat a
- * newer choice made on another device.
- */
+// How `seen` is written. Raise it when an adapter reads its store differently:
+// an older slot is then re-read as it stands, not sent as edits made "now".
 export const SLOT_FORMAT = 2;
 
 function sameSignatures(a, b) {
@@ -229,15 +208,10 @@ function sameSignatures(a, b) {
   return keys.every((key) => a[key] === b[key]);
 }
 
-/**
- * Compares every synced store with what was last seen and records the differences in
- * slot.pending (stamped `now`, on the server's clock). A key seen for the first time on
- * this device seeds what it holds with an old time (1, or its own time), so it fills the
- * account's document without overriding a choice another device made. Returns the keys
- * that changed; `report.dirty` tells whether the slot changed at all (worth writing), and
- * `report.read` holds the sets that were compared: given back as ctx.settled with the same
- * slot, one that is still the same object is not compared again.
- */
+// Compares every synced store with what was last seen; differences go to
+// slot.pending stamped `now` (server clock). A key first seen here seeds with
+// an old/own time, filling the document without overriding another device.
+// Returns changed keys; report.dirty/read as before (settled sets skip re-read).
 export function captureChanges(slot, ctx, now, report = {}) {
   const changedKeys = [];
   slot.pending ||= {};
@@ -363,12 +337,8 @@ export function readStudyStateStore(storage = globalThis.localStorage) {
   return isPlainObject(value) && isPlainObject(value.users) ? { v: 1, users: value.users } : { v: 1, users: {} };
 }
 
-/**
- * The record as this tab knows it. When storage was full the last write failed and the
- * record lives on in memory, for as long as nobody else has changed the stored one (a
- * sign-out clears it): read back from storage, what this device just applied would look
- * like fresh edits of its own.
- */
+// The record as this tab knows it; if storage was full it lives in memory
+// (reading it back would make just-applied changes look like fresh edits).
 const unsaved = { storage: null, raw: undefined, store: null };
 function recordText(storage) {
   try { return storage?.getItem(STUDY_STATE_STORAGE_KEY) ?? null; } catch { return null; /* blocked */ }
@@ -567,11 +537,8 @@ function learnerBusy() {
   return Boolean(document.querySelector('.modal-overlay') || (active && active !== document.body && active.matches?.('input, select, textarea')));
 }
 
-/**
- * A redraw held back while the learner was busy: { route, options }. It runs once focus leaves
- * the field or the dialog closes (focus moves), if the page is still the one it was held on;
- * a later held redraw replaces it, and going to another page drops it (that page is drawn fresh).
- */
+// A redraw held while the learner was busy; runs when focus leaves, if still
+// on that page. A later one replaces it; navigating away drops it.
 let heldRedraw = null;
 function holdRedraw(route, options) {
   const first = !heldRedraw;
@@ -599,12 +566,8 @@ function holdRedraw(route, options) {
   window.addEventListener('hashchange', retry);
 }
 
-/**
- * Draws the page again after data arrived on its own. While the learner is busy (a dialog, a
- * field being typed in) the redraw waits until they leave it, so what arrived is never lost
- * and nothing moves under their fingers. The dashboard and the curriculum keep their scroll
- * position and focus; `when` adds pages that are safe to draw again in their current state.
- */
+// Redraws after data arrived on its own; while the learner is busy it waits,
+// so nothing moves under their fingers. `when` adds safe pages.
 export async function redrawIfIdle(options = {}) {
   const { routes = ['#/', '#/curriculum'], when = () => false } = options;
   if (typeof document === 'undefined' || typeof location === 'undefined') return false;
@@ -834,14 +797,9 @@ function activityUnsentCount(slot) {
 const STASH_LOGS = 4;
 const STASH_DAYS = ACTIVITY_DAYS_PER_REQUEST;
 
-/**
- * A session that ends on its own (an expired or revoked sign-in, another account signing in)
- * clears the activity log with the rest of the account's data, and its last minute or so has
- * often not gone out yet (pushes wait ACTIVITY_PUSH_DELAY_MS). Those days join the offline
- * queues in the learner's slot (`activityPending`: { logId: { day: DayEntry } }, kept by
- * stripStudyStateToPending) and go out under their own log's id when the owner is back.
- * An explicit sign-out drops them: the learner was told what had not synced and chose to go.
- */
+// A session ending on its own clears the activity log before its last minute
+// went out; those days queue in the slot and go out when the owner is back.
+// An explicit sign-out drops them (the learner was told and chose to go).
 export function stashUnsentActivity({ storage = storageOf(), keepQueues = false } = {}) {
   if (!keepQueues || isPreview()) return false;
   let owner = '';

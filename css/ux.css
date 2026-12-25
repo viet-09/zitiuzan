@@ -1,10 +1,8 @@
-/* ===
-   N2 Study Journal — ux.css
+/* N2 Study Journal — ux.css
    Loaded after styles.css. Holds the dark theme, preview mode, the first-run
    card, "Học tiếp", loading/error states, settings and the shell polish that
    came with them. Same typography-first system: ink on paper, one vermillion
-   accent, hairlines over shadows, ≤4px corners.
-   === */
+   accent, hairlines over shadows, ≤4px corners. */
 
 /* --- Dark theme ("night journal") ---
    Warm charcoal paper with light ink. Accents are lifted so they keep AA
@@ -499,14 +497,12 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
   .lb-table th, .lb-table td { padding: 8px 8px; }
 }
 
-/* ===
-   v50 · Dashboard: one primary action, calm secondary information.
+/* v50 · Dashboard: one primary action, calm secondary information.
    The session card holds the only filled button; "Học tiếp" is a quiet strip
    above it, the session length/focus fold into one line inside it, an
    unmeasured skill card is a sentence instead of five empty bars, and the
    dashboard's search is the masthead's "Tra cứu" (lesson search moved to
-   Giáo trình).
-   === */
+   Giáo trình). */
 .resume-card {
   padding: 10px 12px 10px 16px;
   border-left-width: 3px;
@@ -631,11 +627,9 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
   .stat-label { font-size: .68rem; letter-spacing: .02em; }
 }
 
-/* ===
-   v50 · Lesson flow. The top toggle is a quiet outline (reading comes first);
+/* v50 · Lesson flow. The top toggle is a quiet outline (reading comes first);
    the filled action lives in "Kết thúc bài" at the end: mark it learned, then
-   "Bài tiếp theo". Done reads "✓ Đã học" (COPY_GLOSSARY), not "Bỏ đánh dấu".
-   === */
+   "Bài tiếp theo". Done reads "✓ Đã học" (COPY_GLOSSARY), not "Bỏ đánh dấu". */
 .lesson-toolbar .complete-toggle-btn:not(.is-done) {
   background: transparent;
   color: var(--accent-red);
@@ -693,10 +687,8 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
   .lesson-finish__actions { flex-basis: 100%; }
 }
 
-/* ===
-   v50 · Network mark (js/learning-features.js): "Ngoại tuyến" in the masthead
-   bar while offline, "Đã có mạng" for three seconds when it comes back.
-   === */
+/* v50 · Network mark (js/learning-features.js): "Ngoại tuyến" in the masthead
+   bar while offline, "Đã có mạng" for three seconds when it comes back. */
 .network-status {
   display: inline-flex;
   align-items: center;
@@ -722,11 +714,9 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
   .network-status { margin-left: 0; }
 }
 
-/* ===
-   v50 · Mock exam on a phone: the answer sheet was a 5-column block that took
+/* v50 · Mock exam on a phone: the answer sheet was a 5-column block that took
    half the first screen before question 1. Below 600px it is one scrollable
-   row of 44px cells, so the questions start right under the timer.
-   === */
+   row of 44px cells, so the questions start right under the timer. */
 @media (max-width: 600px) {
   .exam-tracker { max-width: none; padding: 6px 8px 4px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; }
   .exam-tracker-title { display: none; }

@@ -1,4 +1,7 @@
 export const RELEASES = Object.freeze([
+  { v: 98, date: '2026-12-25', notes: [
+    'Hạ nhịp/tạm gác mục cứng đầu và cặp dễ nhầm giờ đi theo tài khoản giữa các máy.',
+  ] },
   { v: 97, date: '2026-12-24', notes: [
     'Mọi câu trong sách có giải thích: chạm đáp án thấy vì sao đúng, không chờ, không tốn lượt AI.',
   ] },

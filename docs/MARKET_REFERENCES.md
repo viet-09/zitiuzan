@@ -52,3 +52,15 @@ Ngày truy cập: **2026-12-24**. Chỉ nguồn chính thức của hãng; chỉ
 | Quizlet / Memrise | Q-Chat ngừng từ tháng 6/2025; Membot/AI Buddies bị gỡ (2026-11-27) vì lỗi thời, nhiều lỗi | Không đặt AI tutor tự do làm trung tâm; lời giải authored/cache và phân loại lỗi có cấu trúc bền hơn, AI có giới hạn và fallback | https://quizlet.com/blog · https://www.memrise.com/blog/changes-to-the-memrise-app |
 
 Áp dụng ở **v96**: câu sai chỉ có đáp án in trong sách vẫn được phân tích (feedback #5), đánh số lại 1/2 (feedback #4), dự trữ 30 lượt AI cuối ngày cho gia sư thủ công và cache giải thích 7 ngày theo danh tính câu hỏi — giải thích lỗi luôn sẵn mà không ăn hết quota. Ứng viên tiếp theo theo cùng bài học: đồng bộ diagnostics/clinic/cặp dễ nhầm còn local-only, authored explanations đợt 2.
+
+## Cập nhật 2026-12-25 (cho v98)
+
+Ngày truy cập: **2026-12-25**. Chỉ nguồn chính thức của hãng; chỉ học ý tưởng, không sao chép giao diện/nội dung/thương hiệu hay cơ chế khóa tính năng, guilt/FOMO.
+
+| Ứng dụng | Điểm mới/đáng dùng | Áp dụng vào zitiuzan | Nguồn chính thức |
+|---|---|---|---|
+| Anki | 26.11 (2026-12-09): đáp án gõ không phân biệt hoa/thường; FSRS load balance/easy days khi xếp lại lịch | Giảm ma sát chấm gõ (zitiuzan đã có ở nghe chép) và cân tải ôn thay vì dồn một ngày; FSRS-6 chưa áp dụng khi cổng hiệu chỉnh v72 chưa đạt dữ liệu | https://forums.ankiweb.net/t/anki-26-11-is-out/74985 |
+| Bunpro | Tổng kết 2025 (2026-01-01): giải thích khác biệt giữa các điểm ngữ pháp liên quan (N5–N1), hàng chục nghìn đáp án thay thế/gợi ý rút từ đáp án thật, 25 đề JLPT luyện tập kèm phản hồi câu sai | Cặp dễ nhầm cần bằng chứng cá nhân đầy đủ trên mọi máy mới đáng tin; gợi ý theo đáp án gần đúng là ứng viên sau | https://community.bunpro.jp/t/a-year-in-review-and-2026/166237 |
+| Duolingo | Tổng kết 2026 (2026-12-09): Explain My Answer miễn phí cho mọi người học ở các khóa phổ biến; mini-unit chia mốc nhỏ cho đoạn giữa khóa | Giải thích lỗi là kỳ vọng cơ bản (đã làm ở v96/v97); chia mục tiêu thành mốc một phiên, không hearts/league/guilt | https://blog.duolingo.com/2026-year-in-review/ |
+
+Áp dụng ở **v98**: kế hoạch phiên sửa mục cứng đầu và bằng chứng cặp dễ nhầm đi theo tài khoản giữa PC và điện thoại (trước đây chỉ một máy), dùng lại document sync sẵn có, không migration. Ứng viên tiếp theo: gợi ý cho đáp án gần đúng kiểu Bunpro, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.

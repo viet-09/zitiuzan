@@ -1,7 +1,6 @@
-// js/study-state-adapters.js — what js/study-state-sync.js syncs: one adapter per key, which reads
-// a store as the account keeps it and writes back what other devices did, checked as the app
-// itself would store it. A key is a value or a set of items. Most share the learner's one
-// document; a set that can outgrow it (`rows`) has a row an item (public.user_study_items).
+// js/study-state-adapters.js — one adapter per synced key: reads a store as the
+// account keeps it, writes back what other devices did, checked as the app would
+// store it. Most keys share one document; `rows` sets have a row an item.
 
 import { writeDurably } from './account-storage.js';
 import { DICTATION_CAPACITY, DICTATION_CHANGED_EVENT, DICTATION_STORAGE_KEY } from './dictation-records.js';
@@ -14,6 +13,10 @@ import { normalizeScheduler } from './review-load.js';
 import { normalizeResume } from './resume.js';
 import { MINED_KEY, mergeMinedItems, minedSyncItems } from './mined-store.js';
 import { SHADOWING_SESSION_KEY, mergeShadowingItems, shadowingSyncItems } from './shadowing-store.js';
+import {
+  CLINIC_HIDE_DAYS, CLINIC_SHELVE_DAYS, CLINIC_SLOW_DAYS, CLINIC_STORAGE_KEY, normalizeClinicPlan,
+} from './leech-clinic.js';
+import { CONFUSABLE_EVIDENCE_KEY } from './confusable-pairs.js';
 
 export const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 export const jsonText = (value) => JSON.stringify(value ?? null);
@@ -70,11 +73,8 @@ export function dispatch(type, detail) {
   } catch { /* announcing is best effort */ }
 }
 
-/**
- * A set as its store holds it, worked out again only when the stored text changed, with what
- * each item is compared by (`sig`): this runs after every click, and a store can hold
- * thousands of entries.
- */
+// A set as its store holds it, recomputed only when the stored text changed
+// (this runs after every click; a store can hold thousands of entries).
 function storedItems(key, build) {
   let memo = null;
   return ({ storage }) => {
@@ -90,18 +90,15 @@ function storedItems(key, build) {
   };
 }
 
-/** Writes what other devices did; false when it changed nothing here. Not fitting is an error: it is asked for again. */
+// Writes what other devices did; false when nothing changed here.
 function store(ctx, key, value) {
   if (!value) return false;
   if (!writeDurably(ctx.storage, key, JSON.stringify(value))) throw new Error('storage is full');
   return true;
 }
 
-/**
- * Nghe chép records: per track the account keeps [best score, attempts] and when it was last
- * practised; the per-line scores stay on the device that made them (they would not fit the
- * document). The newest this many tracks travel (every track of the book fits, a few KB).
- */
+// Nghe chép: per track [best, attempts] + last practised; per-line scores stay
+// on the device that made them. This many newest tracks travel (a few KB).
 export const DICTATION_SYNC_LIMIT = 120;
 const clampScore = (value) => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
 const countOf = (value) => Math.max(0, Math.floor(Number(value) || 0));
@@ -129,6 +126,30 @@ export function readExamDrills(storage = globalThis.localStorage) {
   const stored = readStoredJSON(storage, EXAM_DRILL_STORAGE_KEY, null);
   return Object.fromEntries(Object.entries(isPlainObject(stored) ? stored : {})
     .filter(([key, item]) => isDrillSet(key, item)).sort(([, a], [, b]) => b.t - a.t));
+}
+
+// v98: clinic plan + confusable evidence sync too. Clinic: one item per
+// slowed/shelved entry, v=[until,mode], timed when the learner acted (until
+// minus the mode's days) so an old plan seeds with real times; hiding is the
+// reserved item __hide, keep/unhide tombstones. Evidence: v=[n,lastDay],
+// timed at that day plus n; counts only grow.
+const CLINIC_DAYS = { slow: CLINIC_SLOW_DAYS, shelve: CLINIC_SHELVE_DAYS, hide: CLINIC_HIDE_DAYS };
+const clinicItem = (until, mode) => ({ t: until - CLINIC_DAYS[mode] * 864e5, v: [until, mode] });
+const isClinicValue = (v) => Array.isArray(v) && v[0] > 0 && Number.isFinite(v[0]) && Object.hasOwn(CLINIC_DAYS, v[1]);
+function clinicSyncItems(value) {
+  const plan = normalizeClinicPlan(value); const items = {};
+  for (const [key, item] of Object.entries(plan.items)) if (key.length <= 160) items[key] = clinicItem(item.until, item.mode);
+  if (plan.hideUntil > 0) items.__hide = clinicItem(plan.hideUntil, 'hide');
+  return items;
+}
+const isEvidenceValue = (v) => Array.isArray(v) && Number.isInteger(v[0]) && v[0] >= 1 && v[0] <= 999
+  && typeof v[1] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v[1]) && Number.isFinite(Date.parse(`${v[1]}T00:00:00Z`));
+function evidencePairs(value) {
+  const pairs = {};
+  for (const [id, e] of Object.entries(isPlainObject(value?.pairs) ? value.pairs : {})) {
+    if (id && id.length <= 160 && isEvidenceValue([e?.n, e?.lastDay])) pairs[id] = { n: e.n, lastDay: e.lastDay };
+  }
+  return pairs;
 }
 
 export const ADAPTERS = Object.freeze([
@@ -241,6 +262,43 @@ export const ADAPTERS = Object.freeze([
     readItems: storedItems(SHADOWING_SESSION_KEY, shadowingSyncItems),
     applyItems: (ctx, items) => store(ctx, SHADOWING_SESSION_KEY, mergeShadowingItems(readStoredJSON(ctx.storage, SHADOWING_SESSION_KEY, null), items, ctx.offset)),
   },
+  {
+    key: 'clinicPlan', kind: 'set', tombstones: true, intrinsicTimes: true,
+    readItems: storedItems(CLINIC_STORAGE_KEY, clinicSyncItems),
+    ahead: (mine, theirs) => mine.t > (theirs?.t ?? 0),
+    applyItems: (ctx, items) => {
+      const before = normalizeClinicPlan(readStoredJSON(ctx.storage, CLINIC_STORAGE_KEY, null));
+      const plan = normalizeClinicPlan(before); const local = clinicSyncItems(plan);
+      for (const [key, item] of Object.entries(items)) {
+        if (!key || key.length > 160 || !Number.isFinite(item?.t) || item.t < (local[key]?.t ?? 0)) continue;
+        if (item.v === null) { if (key === '__hide') plan.hideUntil = 0; else delete plan.items[key]; }
+        else if (isClinicValue(item.v) && (key === '__hide') === (item.v[1] === 'hide')) {
+          if (key === '__hide') plan.hideUntil = item.v[0];
+          else plan.items[key] = { until: item.v[0], mode: item.v[1] };
+        }
+      }
+      const next = normalizeClinicPlan(plan);
+      return jsonText(next) !== jsonText(before) && store(ctx, CLINIC_STORAGE_KEY, next);
+    },
+  },
+  {
+    key: 'confusableEvidence', kind: 'set', tombstones: false, intrinsicTimes: true,
+    readItems: storedItems(CONFUSABLE_EVIDENCE_KEY, (value) => Object.fromEntries(
+      Object.entries(evidencePairs(value)).map(([id, e]) => [id, { t: Date.parse(`${e.lastDay}T00:00:00Z`) + e.n, v: [e.n, e.lastDay] }]))),
+    ahead: (mine, theirs) => mine.v[0] > (isEvidenceValue(theirs?.v) ? theirs.v[0] : 0),
+    applyItems: (ctx, items) => {
+      const pairs = evidencePairs(readStoredJSON(ctx.storage, CONFUSABLE_EVIDENCE_KEY, null));
+      let changed = false;
+      for (const [id, item] of Object.entries(items)) {
+        if (!id || id.length > 160 || !isEvidenceValue(item?.v)) continue;
+        const [n, lastDay] = item.v;
+        if (!pairs[id] || n > pairs[id].n || (n === pairs[id].n && lastDay > pairs[id].lastDay)) {
+          pairs[id] = { n, lastDay }; changed = true;
+        }
+      }
+      return changed && store(ctx, CONFUSABLE_EVIDENCE_KEY, { v: 1, pairs });
+    },
+  },
   settingsValue('resume', (value) => normalizeResume(value) || undefined, {
     // Made before this device knew the account's document: its own time decides.
     seedTime: (value) => Date.parse(value.at) || 1,
@@ -249,9 +307,8 @@ export const ADAPTERS = Object.freeze([
   settingsValue('studyMinutes', normalizeStudyMinutes, { defaultValue: 30 }),
   settingsValue('studyFocus', normalizeStudyFocus, { defaultValue: '' }),
   settingsValue('startWeeks', normalizeStartWeeks, { defaultValue: {} }),
-  // A finished or skipped guide is never offered again on another device, but a device
-  // that already has an answer of its own (or was asked to show it again) keeps it.
-  // Asking to see the guide again stays on the device that asked (sticky: never sent as a removal).
+  // A finished/skipped guide is not offered again elsewhere; a device with its
+  // own answer keeps it. Asking to see it again stays local (sticky).
   settingsValue('onboarding', normalizeOnboarding, { fillOnly: (ctx) => Boolean(ctx.settings.get().onboarding), sticky: true }),
   {
     key: 'pet',

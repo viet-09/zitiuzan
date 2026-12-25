@@ -387,11 +387,9 @@ kbd {
   .session-bar__actions { flex-direction: column; align-items: stretch; }
 }
 
-/* ===
-   v53 · Luyện nghe sâu (js/listening-practice.js, js/shadowing.js)
+/* v53 · Luyện nghe sâu (js/listening-practice.js, js/shadowing.js)
    Dictation, transcript aids and shadowing under a lesson's track.
-   Colours come from the theme tokens only, so both themes hold AA contrast.
-   === */
+   Colours come from the theme tokens only, so both themes hold AA contrast. */
 .lp { margin: 0 0 16px; border: 1px solid var(--border-color); border-left: 3px solid var(--cat-listening); background: var(--bg-card); }
 .lp.is-open { border-color: var(--border-dark); border-left-color: var(--cat-listening); }
 .lp__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 8px 6px 12px; }
@@ -585,11 +583,9 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; col
 }
 @media (prefers-reduced-motion: reduce) { .lp-rec.is-recording .lp-rec__dot { animation: none; } }
 
-/* ===
-   v54 · Hán tự: the kanji detail sheet (js/kanji-detail.js), the kanji drills
+/* v54 · Hán tự: the kanji detail sheet (js/kanji-detail.js), the kanji drills
    (js/kanji-drills.js, #/kanji and the session step) and the writing pad's modes.
-   Theme tokens only, so the dark theme needs no rules of its own.
-   === */
+   Theme tokens only, so the dark theme needs no rules of its own. */
 
 /* A kanji as a small button: the character, its âm Hán Việt under it. */
 .kq-kanji__btn {
@@ -781,10 +777,8 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; col
   .kd-strokes .kd-stroke-number { transition: none; }
 }
 
-/* ===
-   v55 · Ngữ pháp: the grammar drills (js/grammar-drills.js, #/grammar and the session step):
-   文の文法1 blanks, 並べ替え ★, 接続 and the "so sánh" card.
-   === */
+/* v55 · Ngữ pháp: the grammar drills (js/grammar-drills.js, #/grammar and the session step):
+   文の文法1 blanks, 並べ替え ★, 接続 and the "so sánh" card. */
 .grammar-drills .section-heading { margin-bottom: 8px; }
 .gq-muted { color: var(--text-muted); }
 .gq-lead { max-width: 640px; margin: 0; color: var(--text-secondary); font: 400 1rem/1.6 var(--font-serif); }
@@ -929,10 +923,8 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
   .gq-mode:hover { transform: none; }
 }
 
-/* ===
-   v56 · Từ vựng: pronunciation (js/speech.js, the 🔊 buttons everywhere) and the vocabulary
-   drills (js/vocab-drills.js, #/vocab and the session step): nghe, gõ, nghĩa, cách đọc, điền từ.
-   === */
+/* v56 · Từ vựng: pronunciation (js/speech.js, the 🔊 buttons everywhere) and the vocabulary
+   drills (js/vocab-drills.js, #/vocab and the session step): nghe, gõ, nghĩa, cách đọc, điền từ. */
 /* The 🔊 buttons read with the device's Japanese voice; without one (or until the device has
    listed its voices) they are not shown at all, nor the listening drill's links. */
 :root:not([data-ja-voice='yes']) :is(.speak-btn, .speak-only) { display: none !important; }
@@ -1069,9 +1061,7 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
   .speak-btn:active { transform: none; }
 }
 
-/* ===
-   v57 · Mock exam: modes, practice checks, results that teach, progress chart
-   === */
+/* v57 · Mock exam: modes, practice checks, results that teach, progress chart */
 
 /* Mode choice on the picker. */
 .exam-mode { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
@@ -1282,11 +1272,9 @@ button.gq-slot:focus-visible { outline: 2px solid var(--accent-red); outline-off
   .exam-audio-progress span { transition: none; }
 }
 
-/* ---
-   v58 · AI tutor: what it is looking at, preferences, remaining uses, the
+/* v58 · AI tutor: what it is looking at, preferences, remaining uses, the
    actions under a reply, generated practice (js/tutor.js, js/tutor-context.js,
-   js/ai-practice.js) and the "Hỏi gia sư về lỗi này" links elsewhere.
-   --- */
+   js/ai-practice.js) and the "Hỏi gia sư về lỗi này" links elsewhere. */
 .tutor-context-chip {
   margin: 0;
   padding: 8px 14px;

@@ -2,7 +2,7 @@
 
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=97';
+import { ensureLessonContent } from './book-content.js?v=98';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -10,7 +10,7 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=97';
+import { recordPetMemory } from './pet.js?v=98';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { isRecallCard } from './learning-engine.js';
@@ -270,7 +270,7 @@ function personalPairsMarkup() {
   const personal = personalPairs(curatedPairs, confusableEvidence.read()).slice(0, 3);
   if (!personal.length) return '';
   return `<section class="notebook-clinic" aria-labelledby="nb-pairs-title"><h2 class="subheading" id="nb-pairs-title">Cặp dễ nhầm của bạn</h2>
-    <p class="notebook__hint">Chỉ hiện khi bạn đã nhầm cùng một cặp ít nhất hai lần trên máy này; bằng chứng chưa đồng bộ giữa các máy.</p>
+    <p class="notebook__hint">Chỉ hiện khi bạn đã nhầm cùng một cặp ít nhất hai lần; số lần nhầm đi theo tài khoản giữa các máy.</p>
     ${personal.map(({ pair, count }) => renderConfusableCard(pair, { count })).join('')}</section>`;
 }
 
@@ -355,7 +355,7 @@ export function renderNotebook(root, param = '') {
     const choice = drill.planChoice[item.key] || 'keep';
     const button = (value, label) => `<button type="button" class="study-btn" data-nb-clinic-action="${value}" aria-pressed="${choice === value}">${label}</button>`;
     return `<div class="nb-clinic-actions" role="group" aria-label="Chọn nhịp cho mục này">
-      <p class="notebook__hint">Vì sao vào phiên này: ${escapeHtml(item.reason || '')}. Lịch ôn chính không đổi; hạ nhịp/tạm gác chỉ dừng gợi ý clinic trên máy này.</p>
+      <p class="notebook__hint">Vì sao vào phiên này: ${escapeHtml(item.reason || '')}. Lịch ôn chính không đổi; hạ nhịp/tạm gác chỉ dừng gợi ý phiên sửa lỗi, và đi theo tài khoản giữa các máy.</p>
       <div class="review-result__actions">${button('keep', 'Giữ lịch')}${button('slow', 'Hạ nhịp 7 ngày')}${button('shelve', 'Tạm gác 14 ngày')}</div>
     </div>`;
   };

@@ -4,7 +4,7 @@
 // fetched once per visit; the service worker keeps them offline.
 
 import { getBookContent, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=97';
+import { ensureLessonContent } from './book-content.js?v=98';
 import { hanVietOf, loadHanViet } from './kanji-hanviet.js';
 import { bookDistractorPairs, buildKanjiIndex, findConfusables } from './kanji-study.js';
 

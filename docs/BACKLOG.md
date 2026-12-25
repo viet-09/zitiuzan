@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v97 (2026-12-24)
+## Hiện trạng — v98 (2026-12-25)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -77,6 +77,7 @@
 | v95 | Rút gọn giải thích đáp án (issue #6) |
 | v96 | Câu sai luôn có lời giải, dự trữ quota AI, thẻ lật có chuyển động (feedback #4–#6) |
 | v97 | Giải thích soạn sẵn cho toàn bộ câu sách, không chờ/tốn lượt AI (feedback #7) |
+| v98 | Đồng bộ clinic + cặp dễ nhầm giữa PC và điện thoại |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
@@ -145,6 +146,16 @@ v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-2
 ```
 
 ## Nhật ký phiên bản
+
+### v98 — Đồng bộ clinic + cặp dễ nhầm giữa PC và điện thoại
+
+- Trạng thái: daily upgrade 2026-12-25, issue #13, spec `docs/V98_SPEC.md`. Chỉ web; không migration, không Edge Function (server document sync generic theo key).
+- Hai adapter mới trong `js/study-state-adapters.js`: `clinicPlan` (set, tombstone, thời gian thật suy từ `until` trừ thời lượng mode; ẩn gợi ý là item `__hide`; bản cũ hơn không undo bản local mới hơn, bản local mới hơn được giữ `ahead` để gửi lên) và `confusableEvidence` (set, `v=[n,lastDay]`, số lần chỉ tăng, lấy max). Copy Sổ lỗi bỏ "chỉ trên máy này" ở hai chỗ tương ứng; chuông báo bản mới có ghi chú v98.
+- Thay đổi riêng tư so với v71: bằng chứng cặp dễ nhầm (chỉ pairId + số lần + ngày) giờ đi theo tài khoản của chính người học như sổ lỗi. Hai máy cùng tăng từ một mốc có thể đếm thiếu một lần — chấp nhận cho nhãn gợi ý.
+- Ngân sách shell giữ nguyên 2.950.000 byte: bù byte code mới bằng rút gọn comment header/banner CSS và comment sync (giữ ý, như v70/v97), không nới budget.
+- Kiểm thử local: test đỏ trước `tests/clinic-confusable-sync-v98.test.mjs` (5 test), cập nhật kỳ vọng data-transfer v90 (import/undo clinic giờ đồng bộ như bookmark); `npm run check` 1.379 pass/75 skipped, syntax 207/207, validate 0 warning, version v98.
+- Chưa kiểm chứng: hai thiết bị thật cùng tài khoản trên production; thiết bị thật nói chung (`docs/DEVICE_VERIFICATION.md`).
+- Rollback: revert commit v98 rồi `node scripts/bump-version.mjs`; hai key thừa trong document bị app cũ bỏ qua, dữ liệu local không đổi.
 
 ### v97 — Giải thích soạn sẵn cho toàn bộ câu sách
 
