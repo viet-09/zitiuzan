@@ -184,7 +184,8 @@ test('neither an import nor its undo tells the account to remove anything of its
   createMinedStore(here).add({ text: '新しい文。', lessonId: 'r2d1' }, '2026-12-22');
   assert.deepEqual(removed(30_000), []);
   undoImport(here);
-  assert.deepEqual(removed(40_000).sort(), ['bookmarks:k1d1', `savedSentences:${card('前の文。').id}`, 'shadowing:cd1/02.mp3|a.3'], 'what the import brought, and only that');
+  // v98: the clinic plan syncs too, so the imported shelve is removed with the rest.
+  assert.deepEqual(removed(40_000).sort(), ['bookmarks:k1d1', 'clinicPlan:g1d1:q3', `savedSentences:${card('前の文。').id}`, 'shadowing:cd1/02.mp3|a.3'], 'what the import brought, and only that');
 });
 
 test('a backup written before v90 cannot tell the two apart, so it is not offered', () => {

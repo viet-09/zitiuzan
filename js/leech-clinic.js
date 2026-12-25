@@ -1,9 +1,7 @@
 // v68 leech clinic: a short, opt-in session for items that keep coming back
-// wrong. Candidates are derived deterministically from the mistake notebook;
-// the only stored state is a local, account-scoped plan (slow down / shelve /
-// hide the suggestion, all time-boxed and reversible). Clinic actions never
-// touch the FSRS record or its due date — answers in the session are recorded
-// exactly like notebook-drill answers, and that is the only schedule change.
+// wrong, derived from the mistake notebook. Stored state is one account-scoped
+// plan (slow/shelve/hide, time-boxed, reversible; synced since v98). Clinic
+// actions never touch FSRS or its due date.
 
 export const CLINIC_STORAGE_KEY = 'n2_leech_clinic_v1';
 export const CLINIC_MAX_ITEMS = 5;

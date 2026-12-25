@@ -1,8 +1,6 @@
-// js/confusable-pairs.js — v71 hand-reviewed confusable pairs (data/confusable-pairs.json,
-// optional fetch, never in the shell) + repeated personal evidence. A card shows only
-// when the correct and chosen answers are definite opposite sides; the personal label
-// needs a repeat (one slip is not a pattern). Evidence is local counts only
-// ({pairId:{n,lastDay}}), account-scoped, never sent anywhere. Spec: docs/V71_SPEC.md.
+// js/confusable-pairs.js — v71 hand-reviewed pairs (data/confusable-pairs.json,
+// optional fetch) + personal evidence {pairId:{n,lastDay}}, account-scoped and
+// synced since v98. A card needs definite opposite sides; the label needs n≥2.
 import { escapeHtml } from './html.js';
 import { dayKey } from './local-days.js';
 

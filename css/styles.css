@@ -10,13 +10,7 @@
 .context-review-list { margin: 1rem 0; }
 .context-review-list > h2, .context-review-list > p { flex-basis: 100%; }
 .context-review-list button { text-align: left; white-space: normal; overflow-wrap: anywhere; }
-/* ===
-   N2 Study Journal — styles.css
-   TYPOGRAPHY FIRST design system: ink on warm paper, one vivid vermillion
-   accent, dramatic type scale, editorial rhythm, restrained snappy motion.
-   Fonts: Fraunces (display/serif), Space Grotesk (UI/sans), Zen Kaku Gothic
-   New (Japanese). See docs/DESIGN_TYPO.md for the full spec this implements.
-   === */
+/* N2 Study Journal — typography-first design system (docs/DESIGN_TYPO.md). */
 
 /* --- Metric-matched fallback faces ---
    The web fonts arrive after first paint (font-display: swap, js/boot.js).
@@ -248,9 +242,7 @@ a {
   padding: 0 var(--container-pad);
 }
 
-/* ===
-   Masthead
-   === */
+/* Masthead */
 .masthead {
   padding: 28px 20px 26px;
   border-bottom: 3px solid var(--border-dark);
@@ -365,9 +357,7 @@ a {
 :root[data-route='tutor'] .masthead-tools,
 :root[data-route='voice'] .masthead-tools { display: none; }
 
-/* ===
-   Editorial stats bar (dashboard)
-   === */
+/* Editorial stats bar (dashboard) */
 .stats-bar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -652,9 +642,7 @@ a {
   cursor: not-allowed;
 }
 
-/* ===
-   Generic back / round icon buttons
-   === */
+/* Generic back / round icon buttons */
 .back-btn {
   display: inline-flex;
   align-items: center;
@@ -714,9 +702,7 @@ a {
   padding: 8px 12px;
 }
 
-/* ===
-   Loading / error / empty states
-   === */
+/* Loading / error / empty states */
 .spinner {
   width: 20px;
   height: 20px;
@@ -744,9 +730,7 @@ a {
   display: none !important;
 }
 
-/* ===
-   Bottom navigation
-   === */
+/* Bottom navigation */
 .bottom-nav {
   position: fixed;
   left: 0;
@@ -801,12 +785,10 @@ a {
   border-top-color: var(--accent-red);
 }
 
-/* ===
-   Furigana / ruby
+/* Furigana / ruby
    Modern Chromium-based Edge handles <ruby> natively; we just style the
    size and color of the reading. Body-level .furigana-off toggles the
-   <rt> off and the line-height collapses so the layout does not jump.
-   === */
+   <rt> off and the line-height collapses so the layout does not jump. */
 ruby {
   ruby-position: over;
   ruby-align: center;
@@ -829,9 +811,7 @@ body.furigana-off rt {
   display: none;
 }
 
-/* ===
-   Lesson page
-   === */
+/* Lesson page */
 .lesson-page {
   padding-bottom: 24px;
 }
@@ -1483,9 +1463,7 @@ body.furigana-off rt {
   letter-spacing: 0.5px;
 }
 
-/* ===
-   "📖 Xem sách" toolbar button + book-page viewer modal
-   === */
+/* "📖 Xem sách" toolbar button + book-page viewer modal */
 .view-book-btn {
   display: inline-flex;
   align-items: center;
@@ -1590,9 +1568,7 @@ body.furigana-off rt {
   color: var(--text-muted);
 }
 
-/* ===
-   Chat UI (tutor.js / voice.js text conversation)
-   === */
+/* Chat UI (tutor.js / voice.js text conversation) */
 .chat-wrap {
   display: flex;
   flex-direction: column;
@@ -1784,9 +1760,7 @@ body.furigana-off rt {
   cursor: not-allowed;
 }
 
-/* ===
-   Voice trainer
-   === */
+/* Voice trainer */
 .voice-page {
   padding-bottom: 24px;
 }
@@ -2062,9 +2036,7 @@ body.furigana-off rt {
   flex-wrap: wrap;
 }
 
-/* ===
-   Modal (shared shell reused by study modal AND settings modal)
-   === */
+/* Modal (shared shell reused by study modal AND settings modal) */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -2237,9 +2209,7 @@ body.furigana-off rt {
 .vq-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px; }
 .vq-feedback .vq-links .learn-link { min-height: 44px; }
 
-/* ===
-   Mobile specific optimizations
-   === */
+/* Mobile specific optimizations */
 @media (max-width: 600px) {
   .container { padding: 0 14px; }
   .masthead { padding: 24px 14px 22px; }
@@ -2265,9 +2235,7 @@ body.furigana-off rt {
   .review-score { font-size: 2rem; }
 }
 
-/* ===
-   v2 book UI, profile, pet, and accessibility additions
-   === */
+/* v2 book UI, profile, pet, and accessibility additions */
 .sr-only {
   position: absolute !important;
   width: 1px !important;
@@ -2916,9 +2884,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
   cursor: zoom-out;
 }
 
-/* ===
-   Leaderboard + auth pill (Supabase-backed)
-   === */
+/* Leaderboard + auth pill (Supabase-backed) */
 .leaderboard {
   margin-top: 32px;
   padding: 20px;
@@ -3369,9 +3335,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
   color: var(--danger);
 }
 
-/* ===
-   Adaptive learning hub
-   === */
+/* Adaptive learning hub */
 .learning-hub {
   margin: 0 0 32px;
   padding: clamp(18px, 3vw, 30px);
@@ -3507,9 +3471,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
   .lesson-item { gap: 6px; }
 }
 
-/* ===
-   Product coach upgrade — Today mode, lesson outline, pet coach and dialogs
-   === */
+/* Product coach upgrade — Today mode, lesson outline, pet coach and dialogs */
 body.modal-open { overflow: hidden; }
 
 .today-primary-action {
@@ -4432,10 +4394,8 @@ body.modal-open { overflow: hidden; }
   .placement-result li { grid-template-columns: 1fr; gap: 4px; }
   .session-cta-actions { width: 100%; }
 }
-/* ===
-   VFinal layout: compact masthead, desktop rail, session-first dashboard.
-   Kept last so it settles the earlier per-route masthead overrides.
-   === */
+/* VFinal layout: compact masthead, desktop rail, session-first dashboard.
+   Kept last so it settles the earlier per-route masthead overrides. */
 .masthead,
 :root[data-route='dashboard'] .masthead {
   display: grid;
