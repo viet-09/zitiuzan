@@ -1,13 +1,12 @@
-// js/shadowing.js — "Nhại theo": record yourself saying a segment of a listening track,
-// then play your take next to the original (A–B), as shadowing apps do.
-//   · The microphone is asked for only when the learner taps "Ghi âm", through the
-//     browser's own prompt; it is released the moment a take ends.
-//   · Takes stay on this device: IndexedDB for a signed-in learner (stamped with the
-//     account, so another account on the same device never sees them), memory only in
-//     preview (gone with the tab). Nothing is ever uploaded. The last MAX_TAKES takes of
-//     each segment are kept; any take, or all of them, can be deleted.
-//   · Without MediaRecorder or a microphone the record button is disabled with the reason,
-//     and the rest (playing the original segment) still works.
+// js/shadowing.js — "Nhại theo": record yourself saying a segment of a listening
+// track, then play your take next to the original (A–B), as shadowing apps do. The
+// microphone is asked for only when the learner taps "Ghi âm", through the browser's
+// own prompt, and released the moment a take ends. Takes stay on this device:
+// IndexedDB for a signed-in learner (stamped with the account, so another account on
+// the same device never sees them), memory only in preview (gone with the tab);
+// nothing is ever uploaded. The last MAX_TAKES takes of each segment are kept; any
+// take, or all of them, can be deleted. Without MediaRecorder or a microphone the
+// record button is disabled with the reason, and playing the original still works.
 // Loaded by js/listening-practice.js when its "Nhại theo" view first opens.
 
 import { STORAGE_OWNER_KEY } from './account-storage.js';

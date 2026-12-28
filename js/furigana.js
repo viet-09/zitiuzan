@@ -1,13 +1,9 @@
-// js/furigana.js
-// Furigana + underlined-word markup renderer, plus the furigana on/off toggle.
-// Markup conventions:
-//   {漢字|かんじ} -> <ruby>漢字<rt>かんじ</rt></ruby>
-//   《下旬》      -> <u>下旬</u>  (JLPT 問題1 "reading of the underlined word"
-//                    questions — the underline is the only way to tell which
-//                    word the question is actually about; see
-//                    scripts/fix_underlined_words.py for how these markers
-//                    get added to exam data)
-// Plain text passes through untouched (aside from HTML-escaping). "\n" becomes <br>.
+// js/furigana.js — furigana + underlined-word markup renderer, plus the furigana
+// on/off toggle. Markup: {漢字|かんじ} -> <ruby>漢字<rt>かんじ</rt></ruby>; 《下旬》 ->
+// <u>下旬</u> (JLPT 問題1 "reading of the underlined word" questions — the underline
+// is the only way to tell which word the question is about; see
+// scripts/fix_underlined_words.py for how these markers get added to exam data).
+// Plain text passes through untouched (aside from HTML-escaping); "\n" becomes <br>.
 
 import { getSettings, setSettings } from './store.js';
 import { escapeHtml } from './html.js';

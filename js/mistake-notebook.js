@@ -1,18 +1,15 @@
 // js/mistake-notebook.js — Sổ lỗi sai: every question or card the learner got wrong,
-// kept until it has been answered right CLEAR_AFTER times in a row (Bunpro/Migii style).
-//
-// The spaced-repetition records (js/learning-state.js) already say what was answered wrong,
-// and they sync to the account. This module only adds what they cannot hold: how many
-// times in a row an item has been right since its last mistake, counted on every correct
-// answer (a same-day re-drill included, which the scheduler deliberately ignores), and
-// when an item was moved to "Đã thuộc". That small record lives on this device under an
-// account-scoped key (js/account-storage.js), so preview keeps nothing and a sign-out
-// clears it. Since v52 its newest entries also follow the account (js/study-state-sync.js:
-// notebookSyncItems / mergeNotebookItems, each entry merged by its last answer's time), so
-// an item learned or put back on one device shows the same on the others. Before an entry
-// arrives, the streak comes from the synced record: the FSRS card counts right answers in a
-// row itself; a record the old scheduler wrote last is read from its interval, which that
-// scheduler only grew 1 → 3 → 7 days on spaced right answers.
+// kept until answered right CLEAR_AFTER times in a row (Bunpro/Migii style). The SRS
+// records (js/learning-state.js) already say what was wrong and sync to the account;
+// this module adds what they cannot hold: right answers in a row since the last
+// mistake (counted on every correct answer, a same-day re-drill included, which the
+// scheduler deliberately ignores) and when an item was moved to "Đã thuộc". That record
+// lives on this device under an account-scoped key (preview keeps nothing, sign-out
+// clears it); since v52 its newest entries also follow the account
+// (js/study-state-sync.js notebookSyncItems/mergeNotebookItems, merged by last
+// answer's time). Before an entry arrives, the streak comes from the synced record:
+// the FSRS card counts right answers in a row itself; a record the old scheduler wrote
+// last is read from its interval, which only grew 1 → 3 → 7 days on spaced rights.
 
 import { isPracticeForm, isRecallCard, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 

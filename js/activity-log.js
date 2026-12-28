@@ -1,19 +1,16 @@
-// js/activity-log.js — a small per-day study log kept on this device.
-// Reviews only remember their latest answer and lesson completions carry no
-// date, so the stats page, the exam plan's recent pace and the daily goal need
-// their own record of what happened on which day. It is written at the points
-// where study happens (an answer recorded, a lesson completed, visible study
-// time) and is account-scoped: js/account-storage.js clears it on sign-out.
-//
-// Since v53 every device's activity counts. Each log has an id of its own (a new
-// one after every sign-out), sends its own days to the account
-// (js/study-state-sync.js, public.user_activity_days) and keeps the other logs'
-// days as last fetched (n2_activity_remote_v1). read() and today() add them up,
-// per day: seconds, answers and skills summed, lessons counted once. Only this
-// log's own days are ever written here, so nothing is counted twice.
-//
+// js/activity-log.js — a small per-day study log kept on this device. Reviews only
+// remember their latest answer and lesson completions carry no date, so the stats
+// page, the exam plan's recent pace and the daily goal need their own record of what
+// happened on which day. Written where study happens (an answer recorded, a lesson
+// completed, visible study time); account-scoped, cleared on sign-out.
+// Since v53 every device's activity counts: each log has its own id (a new one after
+// every sign-out), sends its own days to the account (js/study-state-sync.js,
+// public.user_activity_days) and keeps the other logs' days as last fetched
+// (n2_activity_remote_v1). read() and today() add them up per day: seconds, answers
+// and skills summed, lessons counted once. Only this log's own days are written here,
+// so nothing is counted twice.
 // Shape: { v: 1, id, since: 'YYYY-MM-DD', days: { 'YYYY-MM-DD': DayEntry }, meta }
-// DayEntry: { s: seconds studied, l: lesson ids completed, a: answers, c: correct,
+// DayEntry: { s: seconds, l: lesson ids completed, a: answers, c: correct,
 //             n: { categoryId: answers }, w: { categoryId: wrong answers } }
 
 import { addDays, dayKey, isDayKey } from './local-days.js';

@@ -1,4 +1,7 @@
 export const RELEASES = Object.freeze([
+  { v: 99, date: '2026-12-28', notes: [
+    'Câu luyện do AI tạo giờ đi theo tài khoản giữa các máy; xóa ở máy này thì máy kia cũng xóa.',
+  ] },
   { v: 98, date: '2026-12-25', notes: [
     'Hạ nhịp/tạm gác mục cứng đầu và cặp dễ nhầm giờ đi theo tài khoản giữa các máy.',
   ] },

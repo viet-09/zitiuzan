@@ -1,18 +1,15 @@
 // js/speech.js — pronunciation with the device's own Japanese voice (Web Speech API).
-//
-// A small 🔊 button sits beside a word or an example sentence (speakButton). It reads the
-// text with a ja-JP voice of the device (speechSynthesis), at the learner's listening speed
-// (js/learning-prefs.js, the same 0,75× / 1× / 1,25× as the listening tools). It is a
-// synthetic voice, not the book's CD, and every button says so in its name and tooltip.
-//
-//   · No Japanese voice on the device (or no speech synthesis at all): <html> carries
-//     data-ja-voice="no" and the buttons are hidden by CSS (css/learning.css); Cài đặt
-//     explains it once (js/settings-dialog.js). Until the voices are known the buttons stay
-//     hidden too, so none flashes up and then does nothing.
-//   · Nothing speaks without a tap, except the explicit "Nghe" drill (js/vocab-drills.js),
-//     which plays each word when it appears — the learner chose a listening drill.
-//   · A route change, a hidden tab or a new utterance stops the one playing.
-// Nothing is stored: speech persists no data, in preview or signed in.
+// A small 🔊 button beside a word or example sentence (speakButton) reads the text
+// with a ja-JP voice (speechSynthesis) at the learner's listening speed
+// (js/learning-prefs.js, the same 0,75×/1×/1,25× as the listening tools). It is a
+// synthetic voice, not the book's CD, and every button says so in name and tooltip.
+// No Japanese voice (or no speech synthesis): <html> carries data-ja-voice="no" and
+// the buttons are hidden by CSS (css/learning.css); Cài đặt explains it once
+// (js/settings-dialog.js). Until the voices are known the buttons stay hidden too, so
+// none flashes up and then does nothing. Nothing speaks without a tap, except the
+// explicit "Nghe" drill (js/vocab-drills.js), which plays each word when it appears.
+// A route change, a hidden tab or a new utterance stops the one playing. Nothing is
+// stored: speech persists no data, in preview or signed in.
 
 import { readLearningPrefs } from './learning-prefs.js';
 import { buildFuriganaMarkup } from './furigana.js';

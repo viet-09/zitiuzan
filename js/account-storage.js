@@ -81,14 +81,10 @@ export function announceStudyStateChange(detail = {}) {
   dispatch(STUDY_STATE_CHANGED_EVENT, detail);
 }
 
-/**
- * The offline write queues. Every entry carries the userId it was made by, and
- * every flush sends only the signed-in learner's own entries, so they are kept
- * when a session ends on its own (expired, revoked, signed out in another tab)
- * or another account signs in: the work syncs when its owner signs back in
- * instead of being lost. Only an explicit Sign Out, after the learner was told
- * what has not synced yet, deletes them.
- */
+/** The offline write queues: entries carry their maker's userId and a flush sends
+ * only the signed-in learner's own, so they survive a session ending on its own or
+ * another account signing in, syncing when the owner returns. Only an explicit Sign
+ * Out, after the learner was told what has not synced yet, deletes them. */
 export const SYNC_QUEUE_KEYS = Object.freeze([
   'n2_completion_queue_v1',
   'n2_review_sync_queue_v1',
@@ -256,21 +252,15 @@ function readMigratedKeys(storage) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
 
-/**
- * Carry each present legacy key into the account, one key at a time.
- *
- * Every key is its own idempotent step: it is recorded in LEGACY_MIGRATED_KEYS
- * the moment it succeeds, so a failure (offline, a server limit) retries only
- * the keys still outstanding on the next sign-in, and one bad key never blocks
- * the others or the rest of the sign-in sync. The global marker is set once
- * every key is done. Nothing is deleted here: these keys are still the app's
- * live local stores, and pullFromCloud reconciles them with the server.
- *
- * `definitions[key].migrate(value, userId)` does the work and resolves when it
- * is safe to record the key as done; it throws to leave the key for next time.
- *
- * @returns {Promise<{migrated: boolean, skipped: boolean, done: string[], failed: Array<{key: string, error: unknown}>}>}
- */
+/** Carry each present legacy key into the account, one key at a time. Every key is
+ * its own idempotent step, recorded in LEGACY_MIGRATED_KEYS the moment it succeeds,
+ * so a failure (offline, a server limit) retries only the keys still outstanding on
+ * the next sign-in and one bad key never blocks the others or the rest of the sign-in
+ * sync; the global marker is set once every key is done. Nothing is deleted here:
+ * these keys are still the app's live local stores, and pullFromCloud reconciles them
+ * with the server. `definitions[key].migrate(value, userId)` does the work and
+ * resolves when it is safe to record the key as done; it throws to leave it for next
+ * time. Resolves { migrated, skipped, done, failed: [{ key, error }] }. */
 export async function migrateLegacyStorage({ storage, userId, definitions }) {
   if (!storage || !userId || !definitions) {
     return { migrated: false, skipped: true, done: [], failed: [] };
@@ -328,16 +318,10 @@ export function isQuotaError(error) {
     || error.code === 1014;
 }
 
-/**
- * Store `value` (a string) under `key`. When storage is full, drop the
- * evictable caches and try once more. Returns true when the value is stored;
- * on failure it announces STORAGE_QUOTA_EVENT (quota only) and returns false,
- * so the caller can keep the data some other way instead of losing it.
- *
- * @param {Storage | undefined} storage
- * @param {string} key
- * @param {string} value
- */
+/** Store `value` (a string) under `key`; when storage is full, drop the evictable
+ * caches and try once more. True when stored; on failure announces
+ * STORAGE_QUOTA_EVENT (quota only) and returns false, so the caller can keep the
+ * data some other way instead of losing it. */
 export function writeDurably(storage, key, value, { evictable = EVICTABLE_STORAGE_KEYS } = {}) {
   if (!storage) return false;
   try {

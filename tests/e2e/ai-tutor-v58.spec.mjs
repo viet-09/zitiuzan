@@ -206,7 +206,7 @@ test('"Tạo 3 câu luyện tương tự" shows only well-formed questions, answ
   await page.reload();
   const section = page.locator('[data-aip-section]');
   await expect(section).toContainText('Câu luyện do AI tạo');
-  await expect(section).toContainText('chỉ nằm trên máy này');
+  await expect(section).toContainText('đồng bộ theo tài khoản');
   await section.locator('.quiz-option').first().click();
   await expect(section).toContainText('Đúng.');
   await section.getByRole('button', { name: 'Xóa câu này' }).click();

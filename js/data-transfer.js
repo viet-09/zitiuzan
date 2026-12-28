@@ -36,6 +36,7 @@ const SECTIONS = Object.freeze([
   ['n2_leech_clinic_v1', 'Phiên sửa mục cứng đầu', 'object'],
   ['n2_confusable_evidence_v1', 'Cặp dễ nhầm', 'object'],
   ['n2_shadowing_session_v1', 'Tự đánh giá shadowing', 'object'],
+  ['n2_ai_practice_v1', 'Câu luyện do AI tạo', 'array'],
 ]);
 export const EXPORT_KEYS = Object.freeze(SECTIONS.map(([key]) => key));
 const LABEL = Object.fromEntries(SECTIONS.map(([key, label]) => [key, label]));
@@ -155,6 +156,23 @@ function mergeDictation(mine, file) {
   return { ...mine, items };
 }
 
+/** Kept AI questions (v99): newest first, once per question, the store's cap of 60. */
+function mergeAiPractice(mine, file) {
+  const byId = new Map();
+  for (const item of [...mine, ...file]) {
+    if (!item?.id || typeof item.prompt !== 'string' || !Array.isArray(item.options)) continue;
+    if (Date.parse(item.addedAt) > Date.parse(byId.get(item.id)?.addedAt) || !byId.has(item.id)) byId.set(item.id, item);
+  }
+  const questions = new Set();
+  return [...byId.values()].sort((a, b) => (Date.parse(b.addedAt) || 0) - (Date.parse(a.addedAt) || 0))
+    .filter((item) => {
+      const question = `${item.prompt}\u0000${item.options.join('\u0000')}`;
+      if (questions.has(question)) return false;
+      questions.add(question);
+      return true;
+    }).slice(0, 60);
+}
+
 /** The sections where one of two copies of an entry is known to be the better one. */
 const MERGES = {
   n2_mistake_notebook_v1: (mine, file) => ({
@@ -168,6 +186,7 @@ const MERGES = {
   n2_leech_clinic_v1: (mine, file) => ({ ...mine, items: greater(mine.items, file.items, (item) => item?.until) }),
   n2_confusable_evidence_v1: (mine, file) => ({ ...mine, pairs: greater(mine.pairs, file.pairs, (pair) => pair?.n) }),
   n2_shadowing_session_v1: (mine, file) => mergeShadowingItems(mine, shadowingSyncItems(file)) || mine,
+  n2_ai_practice_v1: mergeAiPractice,
 };
 
 function afterImport(key, file, mine, storage) {

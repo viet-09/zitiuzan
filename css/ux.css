@@ -1,12 +1,10 @@
-/* N2 Study Journal — ux.css
-   Loaded after styles.css. Holds the dark theme, preview mode, the first-run
-   card, "Học tiếp", loading/error states, settings and the shell polish that
-   came with them. Same typography-first system: ink on paper, one vermillion
-   accent, hairlines over shadows, ≤4px corners. */
+/* N2 Study Journal — ux.css, loaded after styles.css: dark theme, preview
+   mode, first-run card, "Học tiếp", loading/error states, settings, shell
+   polish. Same system: ink on paper, one vermillion accent, hairlines over
+   shadows, ≤4px corners. */
 
-/* --- Dark theme ("night journal") ---
-   Warm charcoal paper with light ink. Accents are lifted so they keep AA
-   contrast on the dark paper, and text on an accent fill turns dark
+/* --- Dark theme ("night journal") --- Warm charcoal paper, light ink;
+   accents lifted to keep AA contrast, text on an accent fill turns dark
    (--on-accent) instead of white. */
 :root { color-scheme: light; }
 :root[data-theme='dark'] {

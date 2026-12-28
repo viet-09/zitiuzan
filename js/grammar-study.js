@@ -1,18 +1,14 @@
 // js/grammar-study.js — the model behind the grammar drills (js/grammar-drills.js).
-// Pure module (no DOM, no storage).
-//
-// Everything comes from the book (data/book/grammar.json and its Vietnamese glosses) and
-// the learner's own answers. Three drills, each built the way the JLPT 文法 section asks:
-//   · 並べ替え ★ (問題8): an example sentence of the book cut into four chunks on
-//     bunsetsu-like boundaries read from its furigana markup; put the chunks in order, or
-//     say which chunk lands on ★. Sentences that do not cut cleanly are left out.
-//   · 文の文法1 (問題7): the pattern blanked in its own example sentence; the wrong options
-//     are other patterns the book teaches beside it (same lesson), look-alikes and patterns
-//     whose 接続 cannot follow what precedes the blank — never a pattern a native reader
-//     would accept in its place (js/grammar-meta.js INTERCHANGEABLE).
-//   · 接続: which form goes before the pattern, from the book's connection notes.
-// Every answer goes to the pattern's own recall card (js/knowledge-items.js), so it lands in
-// the FSRS schedule, the Sổ lỗi sai and the cloud like any recall card.
+// Pure module (no DOM, no storage). Everything comes from the book (data/book/
+// grammar.json and its Vietnamese glosses) and the learner's answers. Three drills,
+// as the JLPT 文法 section asks: 並べ替え ★ (問題8 — an example sentence cut into four
+// chunks on bunsetsu-like boundaries from its furigana markup; order them or say which
+// lands on ★; sentences that do not cut cleanly are left out); 文の文法1 (問題7 — the
+// pattern blanked in its example sentence; wrong options are patterns taught beside it,
+// look-alikes and patterns whose 接続 cannot follow the blank, never one a native
+// reader would accept there, js/grammar-meta.js INTERCHANGEABLE); 接続 (which form goes
+// before the pattern, from the book's connection notes). Every answer goes to the
+// pattern's recall card (js/knowledge-items.js): FSRS, Sổ lỗi sai and the cloud.
 
 import { buildKnowledgeItems } from './knowledge-items.js';
 import { dueCutoff } from './learning-engine.js';

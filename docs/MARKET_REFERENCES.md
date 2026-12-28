@@ -64,3 +64,13 @@ Ngày truy cập: **2026-12-25**. Chỉ nguồn chính thức của hãng; chỉ
 | Duolingo | Tổng kết 2026 (2026-12-09): Explain My Answer miễn phí cho mọi người học ở các khóa phổ biến; mini-unit chia mốc nhỏ cho đoạn giữa khóa | Giải thích lỗi là kỳ vọng cơ bản (đã làm ở v96/v97); chia mục tiêu thành mốc một phiên, không hearts/league/guilt | https://blog.duolingo.com/2026-year-in-review/ |
 
 Áp dụng ở **v98**: kế hoạch phiên sửa mục cứng đầu và bằng chứng cặp dễ nhầm đi theo tài khoản giữa PC và điện thoại (trước đây chỉ một máy), dùng lại document sync sẵn có, không migration. Ứng viên tiếp theo: gợi ý cho đáp án gần đúng kiểu Bunpro, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.
+
+## Cập nhật 2026-12-28 (cho v99)
+
+Ngày truy cập: **2026-12-28**. Chỉ nguồn chính thức của hãng; chỉ học ý tưởng, không sao chép giao diện/nội dung/thương hiệu hay cơ chế khóa tính năng, guilt/FOMO.
+
+| Ứng dụng | Điểm mới/đáng dùng | Áp dụng vào zitiuzan | Nguồn chính thức |
+|---|---|---|---|
+| Anki | Đồng bộ qua AnkiWeb: bộ thẻ và lịch sử ôn đi theo tài khoản giữa máy tính và điện thoại, học offline rồi đồng bộ khi có mạng; xóa/sửa ở một máy lan sang máy kia ở lần đồng bộ sau | Mọi kho học tập người học tự tạo phải đi theo tài khoản như sổ lỗi, không kẹt ở một máy; dùng lại document sync sẵn có, xóa lan bằng tombstone, không migration | https://docs.ankiweb.net/manual/syncing |
+
+Áp dụng ở **v99**: câu luyện do AI tạo (kho học tập cuối cùng còn chỉ trên một máy, ngoài diagnostics/cram cố ý giữ local) đi theo tài khoản giữa PC và điện thoại, payload chặn 24.000 byte mới nhất trước để không vượt trần key/document. Ứng viên tiếp theo: gợi ý cho đáp án gần đúng kiểu Bunpro, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.

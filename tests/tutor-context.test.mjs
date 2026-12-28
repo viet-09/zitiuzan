@@ -153,7 +153,7 @@ test('the remaining-uses line is calm, and says so plainly when none are left', 
   assert.equal(aiBudgetLabel({ remaining: 3 }), '');
 });
 
-test('kept AI practice stays on the device, marked as AI, once per question', () => {
+test('kept AI practice syncs with the account, marked as AI, once per question', () => {
   const storage = memoryStorage();
   const store = createAiPracticeStore(storage);
   const item = { prompt: '疲れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: 'mệt một chút' };
@@ -164,7 +164,7 @@ test('kept AI practice stays on the device, marked as AI, once per question', ()
   assert.equal(store.list().length, 1);
   const html = aiPracticeSection(store.list());
   assert.match(html, /Câu luyện do AI tạo/);
-  assert.match(html, /chỉ nằm trên máy này/);
+  assert.match(html, /đồng bộ theo tài khoản/);
   assert.match(html, /nb-badge--ai">AI tạo/);
   store.remove(first.id);
   assert.equal(aiPracticeSection(store.list()), '');

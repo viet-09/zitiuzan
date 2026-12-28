@@ -152,6 +152,57 @@ function evidencePairs(value) {
   return pairs;
 }
 
+// v99: AI-written practice questions sync too, one item per kept question,
+// v=[prompt,options,answerIndex,explanationVi,lessonId,about], timed at addedAt.
+// Sixty maximum-size questions would outgrow the key's 40,000-byte server cap many
+// times over, so only the newest fitting this bound travel (the newest always does);
+// one pushed out is tombstoned elsewhere, like one past the local cap of 60. The key
+// and cap mirror js/ai-practice.js, not imported: that module renders, and this graph
+// is the first screen's.
+const AI_PRACTICE_STORAGE_KEY = 'n2_ai_practice_v1';
+const AI_PRACTICE_MAX = 60;
+const encoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
+const byteLength = (text) => (encoder ? encoder.encode(text).length : text.length);
+const practiceText = (value, max) => (typeof value === 'string' ? value.slice(0, max) : null);
+const practiceQuestion = (v) => `${v[0]}\u0000${v[1].join('\u0000')}`;
+const isPracticeId = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id);
+const byNewest = (a, b) => b.t - a.t || (a.id < b.id ? -1 : 1);
+function normalizePracticeValue(v) {
+  const prompt = Array.isArray(v) ? practiceText(v[0], 400) : null;
+  const options = Array.isArray(v?.[1]) && v[1].length >= 2 && v[1].length <= 4
+    ? v[1].map((option) => practiceText(option, 120)) : null;
+  if (!prompt || !options?.every(Boolean)) return null;
+  if (!Number.isInteger(v[2]) || v[2] < 0 || v[2] >= options.length) return null;
+  return [prompt, options, v[2], practiceText(v[3], 400) || '',
+    /^[kvgrl][1-9]\d?d[1-9]\d?$/.test(v[4] || '') ? v[4] : '', practiceText(v[5], 120) || ''];
+}
+/** Kept questions as rows, newest first; malformed or duplicate ones left out. */
+function practiceEntries(value) {
+  const rows = [];
+  for (const e of Array.isArray(value) ? value : []) {
+    const t = Date.parse(e?.addedAt);
+    const v = isPracticeId(e?.id) && t > 0 && normalizePracticeValue(
+      [e.prompt, e.options, e.answerIndex, e.explanationVi, e.lessonId, e.about]);
+    if (v) rows.push({ id: e.id, t, v });
+  }
+  const seen = new Set();
+  return rows.sort(byNewest).filter(({ id, v }) => {
+    const question = practiceQuestion(v);
+    if (seen.has(id) || seen.has(question)) return false;
+    seen.add(id); seen.add(question);
+    return true;
+  });
+}
+function practiceSyncItems(value) {
+  const items = {}; let size = 2;
+  for (const { id, t, v } of practiceEntries(value)) {
+    const cost = byteLength(jsonText(id)) + byteLength(jsonText({ t, v })) + 2;
+    if (size > 2 && size + cost > 24_000) break;
+    items[id] = { t, v }; size += cost;
+  }
+  return items;
+}
+
 export const ADAPTERS = Object.freeze([
   {
     key: 'bookmarks',
@@ -297,6 +348,38 @@ export const ADAPTERS = Object.freeze([
         }
       }
       return changed && store(ctx, CONFUSABLE_EVIDENCE_KEY, { v: 1, pairs });
+    },
+  },
+  {
+    key: 'aiPractice', kind: 'set', tombstones: true, intrinsicTimes: true,
+    readItems: storedItems(AI_PRACTICE_STORAGE_KEY, practiceSyncItems),
+    ahead: (mine, theirs) => mine.t > (theirs?.t ?? 0),
+    applyItems: (ctx, items) => {
+      const stored = readStoredJSON(ctx.storage, AI_PRACTICE_STORAGE_KEY, []);
+      const before = Array.isArray(stored) ? stored : [];
+      const kept = new Map(practiceEntries(before).map((row) => [row.id, row]));
+      const questions = new Set([...kept.values()].map((row) => practiceQuestion(row.v)));
+      for (const [id, item] of Object.entries(items)) {
+        const t = Math.floor(item?.t - ctx.offset); // server clock to this device's
+        if (!isPracticeId(id) || !Number.isFinite(t) || t < (kept.get(id)?.t ?? 0)) continue;
+        if (item.v === null) {
+          const row = kept.get(id);
+          if (row) { kept.delete(id); questions.delete(practiceQuestion(row.v)); }
+        } else if (!kept.has(id)) {
+          const v = normalizePracticeValue(item.v);
+          if (v && t > 0 && !questions.has(practiceQuestion(v))) {
+            kept.set(id, { id, t, v });
+            questions.add(practiceQuestion(v));
+          }
+        }
+      }
+      const next = [...kept.values()].sort(byNewest)
+        .slice(0, AI_PRACTICE_MAX)
+        .map(({ id, t, v }) => ({
+          id, prompt: v[0], options: v[1], answerIndex: v[2], explanationVi: v[3],
+          lessonId: v[4], about: v[5], addedAt: new Date(t).toISOString(), source: 'ai',
+        }));
+      return jsonText(next) !== jsonText(before) && store(ctx, AI_PRACTICE_STORAGE_KEY, next);
     },
   },
   settingsValue('resume', (value) => normalizeResume(value) || undefined, {

@@ -1,19 +1,14 @@
-// js/achievement-watch.js — v59: notices study that may have earned an achievement and, a
-// moment later, has js/progress-views.js check (that module, with the achievement rules,
-// loads only then: this file is all the first screen carries).
-//
-// Only the learner's own study here is announced, each kind for the achievements it can
-// earn (an answer: practice, Sổ lỗi sai, memory; a lesson: lessons and book parts; a mock
-// exam graded on this device: the exam ones; a study day here: the streak). Data that
-// arrives from another device is recorded without a toast. Nothing is checked or shown
-// during a mock exam: the check waits until the learner leaves #/exam.
-//
-// v60: data from another device is recorded at once, on its own, instead of joining the
-// next check: within the old 1.2 s window an answer here announced whatever the sync had
-// just brought (a new phone said "100 câu trả lời và 6 thành tích khác" after its first
-// answer). Leaving the exam page announces the exam achievements only when an attempt was
-// graded on this device (an attempt from another device arrives with the exam history).
-// The streak is news only after study on this device today, not another device's.
+// js/achievement-watch.js — v59: notices study that may have earned an achievement
+// and, a moment later, has js/progress-views.js check (that module, with the rules,
+// loads only then: this file is all the first screen carries). Only the learner's own
+// study here is announced, each kind for the achievements it can earn (an answer:
+// practice, Sổ lỗi sai, memory; a lesson: lessons and book parts; a mock exam graded
+// on this device: the exam ones; a study day here: the streak). Data from another
+// device is recorded without a toast (v60: at once, on its own — within the old 1.2 s
+// window an answer here announced whatever sync had just brought). Nothing is checked
+// or shown during a mock exam; leaving #/exam announces the exam achievements only
+// when an attempt was graded on this device. The streak is news only after study on
+// this device today, not another device's.
 
 import { ACTIVITY_CHANGED_EVENT, activityLog } from './activity-log.js';
 import { NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';

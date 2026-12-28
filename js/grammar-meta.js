@@ -1,19 +1,14 @@
-// js/grammar-meta.js — what the grammar drills need to know about each pattern of the book
-// that the book's own notation does not say in a machine-readable way. Pure data.
-//
-// Keyed `<lessonId>:<pattern index>` (data/book/grammar.json patterns[] order):
-//   label  the pattern as a learner names it (〜がち)
-//   core   the surfaces of the pattern as its example sentences print them, longest first
-//          when one contains another. A cloze blanks the longest one found in a sentence;
-//          an ordering keeps it inside the chunks to arrange. Tested against every example
-//          (tests/grammar-study.test.mjs): each surface occurs in at least one of them.
-//   takes  what the book's 接続 (connection) says goes before the pattern, as tags of
-//          TAG_LABEL; [] leaves the pattern out of the connection drill.
-//   tail   the pattern as the connection drill prints it after the blank (default: core[0]).
-//   not    forms the book's 接続 leaves out but everyday Japanese allows (言われたまま, 増えた一方で):
-//          never offered as a wrong answer.
-// The book's own connection text is what the drill shows after an answer; these tags only
-// let it ask the question.
+// js/grammar-meta.js — what the grammar drills need to know about each pattern of the
+// book that its own notation does not say machine-readably. Pure data, keyed
+// `<lessonId>:<pattern index>` (data/book/grammar.json patterns[] order): label (the
+// pattern as a learner names it, 〜がち); core (its surfaces as the example sentences
+// print them, longest first when one contains another — a cloze blanks the longest
+// found, an ordering keeps it inside the chunks; tested against every example, each
+// surface occurs in at least one); takes (what the book's 接続 says goes before it, as
+// TAG_LABEL tags; [] leaves it out of the connection drill); tail (the pattern as that
+// drill prints it after the blank, default core[0]); not (forms 接続 leaves out but
+// everyday Japanese allows, 言われたまま/増えた一方で — never a wrong answer). The
+// book's connection text is what the drill shows after an answer; tags only ask.
 
 export const TAG_LABEL = Object.freeze({
   Vru: { jp: 'Vる', vi: 'thể từ điển' },

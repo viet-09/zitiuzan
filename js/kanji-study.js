@@ -1,17 +1,14 @@
 // js/kanji-study.js — the model behind the kanji detail sheet and the kanji drills.
-// Pure module (no DOM, no storage): js/kanji-detail.js and js/kanji-drills.js build on it.
-//
-// Everything comes from the book and the learner's own answers:
-//   · the kanji index: every kanji the book teaches, its readings, âm Hán Việt, gloss,
-//     every clean word of the book that uses it, and the lessons it appears in;
-//   · look-alike and easily confused kanji, scored from five kinds of evidence: the
-//     strokes two kanji draw in the same place (data/kanji-similar.json, derived from the
-//     KanjiVG outlines already in the repo), the same on-reading, the same âm Hán Việt,
-//     the book's own practice questions setting two kanji side by side, and the kanji
-//     the learner picked in place of the right one;
-//   · 10-item rounds of three drills (a word's reading, meaning → word, the right kanji
-//     for a word), answered against the word's own recall card (js/knowledge-items.js),
-//     so every answer lands in the FSRS schedule and the Sổ lỗi sai like any other.
+// Pure module (no DOM, no storage): js/kanji-detail.js and js/kanji-drills.js build on
+// it. Everything comes from the book and the learner's answers: the kanji index (every
+// kanji the book teaches, its readings, âm Hán Việt, gloss, every clean word using it,
+// the lessons it appears in); look-alike and easily confused kanji, scored from five
+// kinds of evidence (strokes drawn in the same place, data/kanji-similar.json from the
+// KanjiVG outlines in the repo; same on-reading; same âm Hán Việt; the book's practice
+// questions setting two kanji side by side; the kanji the learner picked instead of the
+// right one); and 10-item rounds of three drills (a word's reading, meaning → word,
+// the right kanji for a word), answered against the word's recall card
+// (js/knowledge-items.js), so answers land in FSRS and the Sổ lỗi sai like any other.
 
 import { buildKnowledgeItems } from './knowledge-items.js';
 import { dueCutoff } from './learning-engine.js';

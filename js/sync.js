@@ -1,8 +1,6 @@
-// js/sync.js
-// Cloud sync: the offline write queues (lesson completions, reviews), the
-// sign-in pull that refreshes the local caches from the server, and a one-time
-// carry-over of pre-account local data (idempotent per key, see
-// migrateLegacyStorage in js/account-storage.js).
+// js/sync.js — cloud sync: the offline write queues (lesson completions, reviews),
+// the sign-in pull refreshing local caches from the server, and a one-time carry-over
+// of pre-account local data (idempotent per key, js/account-storage.js).
 
 import {
   getClient,
@@ -20,7 +18,7 @@ import { readStreakStatus, statusFromServer, writeStreakStatus } from './streak.
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl, sanitizeProfileName } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
-import { ensureLessonContent } from './book-content.js?v=98';
+import { ensureLessonContent } from './book-content.js?v=99';
 import { examHistoryStore, fetchExamHistory } from './exam-history.js';
 import { migrateLegacyStorage, STORAGE_CLEARED_EVENT, STORAGE_OWNER_KEY, writeDurably } from './account-storage.js';
 import { learningState, REVIEW_CAPACITY } from './learning-state.js';

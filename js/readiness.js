@@ -1,20 +1,15 @@
-// js/readiness.js — "Mức sẵn sàng thi": where a self-studying learner stands before the JLPT
-// N2 date they set, skill by skill, and what would help most next (pure, no DOM).
-//
-// Four kinds of evidence, each shown to the learner as it is, never hidden in one number:
-//   · coverage  — lessons of the skill done (or skipped by the placement check) of the book's total;
-//   · retention — FSRS recall now, averaged over the skill's graded items (js/fsrs.js);
-//   · accuracy  — right answers in the last 30 days of the activity log (every device);
-//   · mock exam — the section estimate of recent complete mock exams (js/exam-score.js
-//                 passLikelihood, without its recall shift: retention is counted here already).
-// Each signal is mapped to 0–1 on fixed, documented ramps and combined with fixed weights.
-// A skill with no performance signal (only coverage) is "Chưa đủ dữ liệu", never guessed.
-// The overall result is a band, not a percentage: a self-study estimate cannot honestly be
-// read to the point, and the JLPT itself is pass/fail on a total and three section floors.
-//
-// Days: `today` is the app's day, the device's local calendar day (js/local-days.js dayKey),
-// the same day the activity log files study under and the study plan counts "days left"
-// from; it defaults to dayKey(now). The exam date is the plan's (settings.examTargetDate).
+// js/readiness.js — "Mức sẵn sàng thi": where a self-studying learner stands before
+// their JLPT N2 date, skill by skill, and what would help most next (pure, no DOM).
+// Four kinds of evidence, each shown as it is, never hidden in one number: coverage
+// (lessons done or placement-skipped of the book's total); retention (FSRS recall now,
+// averaged over the skill's graded items); accuracy (right answers in the last 30 days
+// of the activity log, every device); mock exam (js/exam-score.js passLikelihood of
+// recent complete mocks, without its recall shift — retention is counted here already).
+// Each signal maps to 0–1 on fixed, documented ramps, combined with fixed weights; a
+// skill with only coverage is "Chưa đủ dữ liệu", never guessed. The overall result is a
+// band, not a percentage: the JLPT itself is pass/fail on a total and three section
+// floors. `today` is the device's local calendar day (js/local-days.js dayKey), the day
+// the activity log and study plan count from; the exam date is settings.examTargetDate.
 
 import { addDays, dayKey, diffDays, isDayKey } from './local-days.js';
 import { isRetentionEvidence } from './learning-engine.js';

@@ -1,22 +1,11 @@
-// js/router.js
-// Minimal hash router.
-//   ``, `#`, `#/`      -> routes.dashboard(rootEl)
-//   `#/lesson/<id>`    -> routes.lesson(rootEl, id)
-//   `#/tutor`          -> routes.tutor(rootEl)
-//   `#/voice`          -> routes.voice(rootEl)
-//   `#/leaderboard`    -> routes.leaderboard(rootEl)
-//   `#/exam[/drill[/<type>]]` -> routes.exam(rootEl, section, type) mock exam; drills by question type
-//   `#/review`         -> routes.review(rootEl)
-//   `#/session`        -> routes.session(rootEl)   guided daily session
-//   `#/placement`      -> routes.placement(rootEl) placement check
-//   `#/stats`          -> routes.stats(rootEl)     study statistics
-//   `#/mistakes[/drill|/clinic|/cram]` -> routes.mistakes(rootEl, 'drill'|'clinic'|'cram'|'') mistake notebook
-//   `#/kanji[/<mode>[/<kanji>]]` -> routes.kanji(rootEl, mode, kanji) kanji drills
-//   `#/grammar[/<mode>[/<lesson|pattern>]]` -> routes.grammar(rootEl, mode, focus) grammar drills
-//   `#/vocab[/<mode>[/<lesson|word>]]` -> routes.vocab(rootEl, mode, focus) vocabulary drills
-// Renderers may return `{ cleanup, preserveScroll }`, or a promise of it (a route
-// whose module loads on demand, see js/route-loader.js). Cleanup runs before the
-// next route so microphone/audio and event resources cannot outlive their page.
+// js/router.js — minimal hash router: ``, `#`, `#/` -> dashboard; `#/lesson/<id>`,
+// `#/tutor`, `#/voice`, `#/leaderboard`, `#/review`, `#/session` (guided daily
+// session), `#/placement`, `#/stats`; `#/exam[/drill[/<type>]]` (mock exam, drills by
+// question type); `#/mistakes[/drill|/clinic|/cram]`; `#/kanji[/<mode>[/<kanji>]]`,
+// `#/grammar[/<mode>[/<lesson|pattern>]]`, `#/vocab[/<mode>[/<lesson|word>]]` (drills).
+// Renderers may return `{ cleanup, preserveScroll }`, or a promise of it (a route whose
+// module loads on demand, js/route-loader.js). Cleanup runs before the next route so
+// microphone/audio and event resources cannot outlive their page.
 
 import { controlSelector } from './modal-dialog.js';
 
