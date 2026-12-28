@@ -1,16 +1,13 @@
 // js/exam.js — Mock JLPT exam: pick a sitting and a mode → answer every section under
 // real exam timing → graded instantly with a JLPT-style estimate → results that teach
 // (sections, 問題 types, wrong answers, drills, cards for the wrong ones) → optional AI
-// explanation and targeted retest. Reuses lesson.js's .quiz-* markup.
-//
-// v57 modes:
-//   * "Thi thật" (real): the clock never stops, a part handed in cannot be reopened, the
-//     listening audio plays once with no pause or rewind, nothing is revealed before the
-//     whole sitting is graded.
-//   * "Luyện" (practice): pause (the clock stops, also while the app is closed), go back
-//     to the language part from listening, replay the audio, and see the answer of each
-//     question once it is answered (exam-check grades that one question on the server).
-// Either way the answer key stays on the server until grading (exam-fetch strips it).
+// explanation and targeted retest. Reuses lesson.js's .quiz-* markup. v57 modes: "Thi
+// thật" (real) — the clock never stops, a part handed in cannot be reopened, listening
+// audio plays once with no pause or rewind, nothing revealed before the whole sitting
+// is graded; "Luyện" (practice) — pause (clock stops, also while the app is closed),
+// go back to the language part from listening, replay audio, see each answer once
+// answered (exam-check grades that one question on the server). Either way the answer
+// key stays on the server until grading (exam-fetch strips it).
 
 import { renderFurigana } from './furigana.js';
 import { renderAnswerExplanation } from './answer-explanation.js';

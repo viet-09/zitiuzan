@@ -1,17 +1,11 @@
-// js/book-content.js
-// The lesson bodies, classification, images and Vietnamese explanations total
-// ~2.3 MB — most of it text a learner never opens. Fetching all of it at boot
-// cost several seconds on mobile before the dashboard could settle, so the
-// payload is now fetched one category at a time, on first use.
-//
-// The manifest at data/book/manifest.json carries the lessonIds per category,
-// which is all the router needs to decide which single file a lesson belongs
-// to; the manifest itself is 5 KB and is the only thing loaded at boot.
-//
-// Two in-memory maps are kept here rather than in store.js: `loaded` records
-// the categories whose payload is resident, and `inflight` dedupes concurrent
-// requests for the same category so a fast double-navigation (or a lesson plus
-// a search) cannot issue the same fetch twice.
+// js/book-content.js — lesson bodies, classification, images and Vietnamese
+// explanations total ~2.3 MB, most of it text a learner never opens; fetching all of
+// it at boot cost several seconds on mobile, so the payload is fetched one category
+// at a time, on first use. The manifest at data/book/manifest.json carries the
+// lessonIds per category — all the router needs to decide which file a lesson belongs
+// to — and at 5 KB is the only thing loaded at boot. Two in-memory maps live here
+// rather than in store.js: `loaded` (categories resident) and `inflight` (dedupes
+// concurrent requests for one category, so a fast double-navigation cannot fetch twice).
 
 import {
   getLessonImages,

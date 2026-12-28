@@ -1,12 +1,13 @@
-// js/ai-practice.js — practice questions the AI tutor wrote, kept on this device (v58).
+// js/ai-practice.js — practice questions the AI tutor wrote, kept by the learner (v58).
 //
 // "Tạo 3 câu luyện tương tự" in the tutor (js/tutor.js) writes questions like the one the
 // learner got wrong; each was checked on the server and again in the browser (one right
 // answer, distinct options). A question the learner keeps lands here, and the Sổ lỗi sai
-// page lists them in their own section, clearly marked as written by AI. They stay on
-// this device: they never sync, never enter the spaced-repetition schedule and never
-// count as the book's own questions.
+// page lists them in their own section, clearly marked as written by AI. Since v99 they
+// follow the account between devices (js/study-state-adapters.js 'aiPractice'); they
+// never enter the spaced-repetition schedule and never count as the book's own questions.
 
+import { announceStudyStateChange } from './account-storage.js';
 import { renderFurigana } from './furigana.js';
 import { escapeHtml } from './html.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
@@ -52,10 +53,15 @@ export function createAiPracticeStore(storage = globalThis.localStorage) {
         source: 'ai',
       };
       write(storage, [entry, ...list]);
+      announceStudyStateChange({ key: 'aiPractice' });
       return entry;
     },
     remove(id) {
-      write(storage, read(storage).filter((entry) => entry.id !== id));
+      const list = read(storage);
+      const next = list.filter((entry) => entry.id !== id);
+      if (next.length === list.length) return;
+      write(storage, next);
+      announceStudyStateChange({ key: 'aiPractice' });
     },
   };
 }
@@ -99,7 +105,7 @@ export function aiPracticeSection(list = aiPracticeStore.list()) {
   if (!list.length) return '';
   return `<section class="nb-ai-practice" data-aip-section aria-labelledby="nb-ai-practice-title">
     <h2 class="subheading" id="nb-ai-practice-title">Câu luyện do AI tạo <span class="tutor-practice__badge">AI tạo</span></h2>
-    <p class="nb-ai-practice__note">Gia sư AI viết các câu này theo lỗi sai của bạn. Chúng chỉ nằm trên máy này: không đồng bộ, không vào lịch ôn, và không phải câu của sách — nếu thấy câu nào sai, cứ xóa đi.</p>
+    <p class="nb-ai-practice__note">Gia sư AI viết các câu này theo lỗi sai của bạn. Chúng đồng bộ theo tài khoản của bạn giữa các máy, nhưng không vào lịch ôn và không phải câu của sách — nếu thấy câu nào sai, cứ xóa đi.</p>
     <ol class="nb-list">${list.map(itemMarkup).join('')}</ol>
   </section>`;
 }

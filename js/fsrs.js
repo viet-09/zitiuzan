@@ -1,29 +1,16 @@
-// js/fsrs.js — FSRS-5 memory model (pure, no DOM, no storage).
-//
-// FSRS models each item with a stability S (days until recall probability falls to 90%)
-// and a difficulty D (1–10). After every answer it predicts how likely the learner was
-// to remember (retrievability R), updates S and D, and schedules the next review for the
-// day R is expected to fall to the target retention. Formulas and default weights are the
-// published FSRS-5 ones (open-spaced-repetition/fsrs4anki, "The Algorithm", FSRS-5):
-//   R(t, S)     = (1 + F·t/S)^C            F = 19/81, C = −0.5
-//   I(r, S)     = S/F · (r^(1/C) − 1)      (I = S when r = 0.9)
-//   S0(G)       = w[G−1]
-//   D0(G)       = w4 − e^(w5·(G−1)) + 1
-//   D'(D, G)    = w7·D0(4) + (1 − w7)·(D − w6·(G−3)·(10 − D)/9)
-//   S'r         = S·(e^w8·(11 − D)·S^−w9·(e^(w10·(1−R)) − 1)·hard·easy + 1)
-//   S'f         = min(w11·D^−w12·((S+1)^w13 − 1)·e^(w14·(1−R)), S / e^(w17·w18))
-//   S'short     = S·e^(w17·(G − 3 + w18))           (same-day review)
-//
-// The app asks questions, not timed flashcards, so it adds three rules of its own:
-//   * a wrong answer is due again at once (it joins today's mistakes, as before);
-//   * a second right answer within a day of the last one never moves an item that is not
-//     due yet sooner or later — re-answering the same question in one sitting is not
-//     spacing. An item that IS due today always moves on after a right answer, even when
-//     the last answer was less than 24 hours ago (an evening fix reviewed the next
-//     morning), or it would stay due for good;
-//   * a right answer never brings the due date forward.
-// A card also counts `run`, the right answers in a row since the last wrong one, which the
-// mistake notebook (js/mistake-notebook.js) reads on a device that did not see them.
+// js/fsrs.js — FSRS-5 memory model (pure, no DOM, no storage). Each item has stability
+// S (days until recall falls to 90%) and difficulty D (1–10); after an answer, predicted
+// retrievability R updates S and D and the next review lands when R falls to the target
+// retention. Formulas/weights are the published FSRS-5 ones (open-spaced-repetition/
+// fsrs4anki, "The Algorithm"): R(t,S)=(1+F·t/S)^C, F=19/81, C=−0.5; I(r,S)=S/F·(r^(1/C)−1)
+// (I=S at r=0.9); S0(G)=w[G−1]; D0(G)=w4−e^(w5·(G−1))+1; D'(D,G)=w7·D0(4)+(1−w7)·
+// (D−w6·(G−3)·(10−D)/9); S'r=S·(e^w8·(11−D)·S^−w9·(e^(w10·(1−R))−1)·hard·easy+1);
+// S'f=min(w11·D^−w12·((S+1)^w13−1)·e^(w14·(1−R)), S/e^(w17·w18)); S'short=S·e^(w17·(G−3+w18)).
+// The app asks questions, not timed flashcards, so: a wrong answer is due again at once;
+// a second right answer within a day never moves an item not yet due (same sitting is
+// not spacing), but an item due today always moves on; a right answer never brings the
+// due date forward. `run` counts right answers in a row since the last wrong one, which
+// the mistake notebook reads on a device that did not see them.
 
 export const FSRS_WEIGHTS = Object.freeze([
   0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192,

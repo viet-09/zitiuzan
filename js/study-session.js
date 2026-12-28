@@ -1,7 +1,8 @@
-// Guided daily session: one start button runs a warm-up, the due reviews (mistakes first,
-// ordering, choose-all and written questions in their printed form), due recall cards,
-// lessons that need their passage or audio, the next lessons of the plan, then a summary. Every step comes from the learner's own records or the
-// curriculum; a step with nothing behind it is left out, never padded.
+// Guided daily session: one start button runs a warm-up, the due reviews (mistakes
+// first, ordering/choose-all/written questions in printed form), due recall cards,
+// lessons needing their passage or audio, the plan's next lessons, then a summary.
+// Every step comes from the learner's records or the curriculum; a step with nothing
+// behind it is left out, never padded.
 import { buildDailyPlan, buildMiniTest, getDueReviews, isPracticeForm, isRecallCard, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 import { RECENT_MISTAKE_DAYS, newLessonAllowance, planReviewLoad, visibleReviews } from './review-load.js';
 import { dueKanjiWordReviews } from './kanji-due.js';

@@ -689,7 +689,7 @@ function practicePanel() {
         ${item.explanationVi ? `<p>${renderFurigana(item.explanationVi)}</p>` : ''}
       </div>` : '';
     const add = practice.added[itemIndex]
-      ? '<p class="tutor-practice__added" role="status">Đã thêm vào Sổ lỗi sai (mục "Câu luyện do AI tạo", chỉ trên máy này).</p>'
+      ? '<p class="tutor-practice__added" role="status">Đã thêm vào Sổ lỗi sai (mục "Câu luyện do AI tạo", đồng bộ theo tài khoản).</p>'
       : `<button type="button" class="learn-link" data-practice-add="${itemIndex}">Thêm vào Sổ lỗi sai</button>`;
     return `<li class="tutor-practice__item" data-practice-item="${itemIndex}">
       <p class="tutor-practice__prompt" lang="ja">${renderFurigana(item.prompt)}</p>

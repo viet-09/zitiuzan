@@ -1,22 +1,13 @@
-// js/exam-session.js
-// Persists an in-progress mock exam so a refresh, a crashed tab, or a phone
-// that reclaims memory does not cost the learner the whole 155-minute sit.
-//
-// What is saved: the sitting identity, which phase the learner is in, the
-// absolute phase deadline (so the clock keeps running across the reload
-// instead of restarting), the answers given so far, and the listening part
-// index.
-//
-// What is NOT saved: the exam content itself. It is re-fetched from the
-// exam-fetch Edge Function on resume, which keeps the answer key on the
-// server exactly where it was.
-//
-// Where: localStorage, stamped with the owner's account id (and listed in
-// USER_SCOPED_STORAGE_KEYS, so a sign-out or another account clears it).
-// sessionStorage died with the tab, so a phone that killed the tab in the
-// background — the case this exists for — lost the sitting anyway. A refresh
-// in the same tab resumes at once; a new visit asks first ("Tiếp tục bài thi
-// đang làm"), which the tab-scoped live marker below tells apart.
+// js/exam-session.js — persists an in-progress mock exam so a refresh, a crashed tab
+// or a phone reclaiming memory does not cost the learner the whole 155-minute sit.
+// Saved: the sitting identity, the phase, the absolute phase deadline (the clock keeps
+// running across the reload instead of restarting), answers so far, the listening part
+// index. NOT saved: the exam content, re-fetched from the exam-fetch Edge Function on
+// resume, keeping the answer key on the server. Stored in localStorage stamped with
+// the owner's account id (in USER_SCOPED_STORAGE_KEYS, so sign-out or another account
+// clears it) — sessionStorage died with the tab, losing the sitting in exactly the
+// case this exists for. A refresh in the same tab resumes at once; a new visit asks
+// first ("Tiếp tục bài thi đang làm"), told apart by the tab-scoped live marker below.
 
 import { writeDurably } from './account-storage.js';
 import { cleanSectionMs } from './exam-score.js';

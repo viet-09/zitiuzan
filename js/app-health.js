@@ -1,21 +1,16 @@
 // js/app-health.js — keeps the app dependable when something goes wrong.
-//
-// 1. Updates. sw.js installs a new version in the background and waits. This
-//    shows a small "Có bản cập nhật · Tải lại" bar; only the learner's click
-//    activates the new version (SKIP_WAITING) and reloads. While a mock-exam
-//    sitting is on screen the bar waits, so a deploy never interrupts an exam.
-// 2. Errors. An uncaught error or rejected promise shows one non-blocking
-//    toast, "Có lỗi, thử tải lại", at most once every 30 s and three times per
-//    page. "Báo lỗi" opens the feedback form (js/notices.js) with the error
-//    ready to send. A visitor without an account gets a short diagnostic to
-//    paste instead (app version, screen, error message, time). Neither carries
-//    anything personal, and nothing is sent until the learner taps "Gửi".
-// 3. Full storage. When the browser refuses to store progress that has not
-//    synced yet (js/account-storage.js announces it), a gentle warning says it
-//    is kept for now and asks the learner to get online.
-//
-// Mounted once from js/app.js (installAppHealth). The pure parts are exported
-// for tests/app-health.test.mjs.
+// 1. Updates: sw.js installs a new version in the background and waits; this shows a
+//    "Có bản cập nhật · Tải lại" bar and only the learner's click activates it
+//    (SKIP_WAITING) and reloads. While a mock exam is on screen the bar waits.
+// 2. Errors: an uncaught error or rejected promise shows one non-blocking toast, "Có
+//    lỗi, thử tải lại", at most once every 30 s and three times per page. "Báo lỗi"
+//    opens the feedback form (js/notices.js) with the error ready; a visitor without an
+//    account gets a short diagnostic to paste instead (version, screen, error, time).
+//    Neither carries anything personal; nothing is sent until the learner taps "Gửi".
+// 3. Full storage: when the browser refuses to store unsynced progress
+//    (js/account-storage.js announces it), a warning says it is kept for now and asks
+//    the learner to get online.
+// Mounted once from js/app.js (installAppHealth); pure parts exported for tests.
 
 import { isExamSittingActive } from './exam-session.js';
 import { STORAGE_QUOTA_EVENT } from './account-storage.js';

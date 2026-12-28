@@ -1,27 +1,14 @@
-// Gemini Live API transport for browser voice conversations.
-//
-// One instance is one call: connect, wait for setupComplete, open the microphone, then
-// stream PCM16 both ways until stop() or a failure. Make a new one for the next call.
-//
-// Usage from voice.js: mint a short-lived ephemeral token via the
-// mint-live-token Edge Function (see js/voice.js), then:
-//   const live = createLiveSession({
-//     accessToken,
-//     model: settings.liveModel,
-//     systemInstruction,
-//     callbacks: {
-//       onInputTranscript: ({ text }) => { /* update learner caption */ },
-//       onOutputTranscript: ({ text }) => { /* update model caption */ },
-//       // Transcription messages may arrive after turnComplete. Persist by
-//       // idempotently upserting every onTranscript event. onTranscriptSettled
-//       // is only a non-final UI debounce and may be followed by more text.
-//       onTranscript: ({ direction, text, sequence }) => { /* upsert caption */ },
-//       onTranscriptSettled: ({ snapshot }) => { /* render quiet snapshot */ },
-//       onFallback: ({ error }) => { /* switch to record -> send */ },
-//     },
-//   });
-//   await live.start(); // connect, wait for setupComplete, then open the mic
-//   await live.stop();
+// Gemini Live API transport for browser voice conversations. One instance is one
+// call: connect, wait for setupComplete, open the microphone, then stream PCM16 both
+// ways until stop() or a failure; make a new one for the next call. Usage from
+// voice.js: mint a short-lived ephemeral token via the mint-live-token Edge Function
+// (see js/voice.js), then createLiveSession({ accessToken, model: settings.liveModel,
+// systemInstruction, callbacks }) and await live.start()/live.stop(). Callbacks:
+// onInputTranscript/onOutputTranscript ({ text }) update captions; onTranscript
+// ({ direction, text, sequence }) — transcription may arrive after turnComplete, so
+// persist by idempotently upserting every event; onTranscriptSettled ({ snapshot })
+// is only a non-final UI debounce and may be followed by more text; onFallback
+// ({ error }) switches to record -> send.
 
 const LIVE_INPUT_SAMPLE_RATE = 16000;
 const LIVE_OUTPUT_SAMPLE_RATE = 24000;

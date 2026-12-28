@@ -1,7 +1,7 @@
-// js/book-layout.js — puts a reading or listening lesson back into the book's printed order.
-// The book data keeps passages, questions, CD tracks and the transcript in separate lists, and
-// some questions only make sense beside a figure or a conversation. No DOM in here, so the
-// lesson page, the study session and the tests all share one order.
+// js/book-layout.js — puts a reading or listening lesson back into the book's printed
+// order. The data keeps passages, questions, CD tracks and transcript in separate
+// lists, and some questions only make sense beside a figure or conversation. No DOM:
+// the lesson page, study session and tests all share one order.
 
 const plain = (value) => String(value ?? '').replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1');
 const linesOf = (value) => String(value ?? '').split(/\n+/).filter(Boolean);

@@ -1,7 +1,7 @@
-// js/study-state-sync.js — study state follows the learner to every device, through one
-// document per learner (public.user_study_state); sets that can outgrow it (saved
-// sentences, shadowing, notebook) have a row an item (public.user_study_items).
-// One adapter per key: js/study-state-adapters.js. Not synced: theme/reminders (per
+// js/study-state-sync.js — study state follows the learner to every device, through
+// one document per learner (public.user_study_state); sets that can outgrow it (saved
+// sentences, shadowing, notebook) have a row an item (public.user_study_items). One
+// adapter per key: js/study-state-adapters.js. Not synced: theme/reminders (per
 // device), AI model, kanji ink, today's session, an exam in progress, caches, AI
 // histories. No secrets. A key is a value {t,v} or a set {t,s:{id:{t,v}}} (v null =
 // removed); the server merges newest-t-first, clamping to its clock (mergeEntry

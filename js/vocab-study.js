@@ -1,21 +1,15 @@
 // js/vocab-study.js — the model behind the vocabulary drills (js/vocab-drills.js).
-// Pure module (no DOM, no storage).
-//
-// Everything comes from the book's vocabulary lessons (data/book/vocabulary.json, its
-// Vietnamese glosses and its 練習) and the learner's own answers. Five drills, each the way
-// a vocabulary app or the JLPT 文字・語彙 section asks:
-//   · listen    Nghe → chọn nghĩa: the device reads the word (js/speech.js), pick its meaning;
-//   · type      Nghĩa → gõ từ: the meaning is given, type the word in kana, kanji or romaji
-//               (checked with js/jp-compare.js; the book's alternative forms count, and a
-//               phrase "Nを V" asks only for its last word);
-//   · meaning   Từ → chọn nghĩa;
-//   · reading   Chọn cách đọc (問題1 漢字読み): traps of a long vowel, っ, a voiced kana;
-//   · cloze     Điền từ vào câu (問題3/4 文脈規定): the book's own 練習 sentences with a blank,
-//               and the word blanked in its example sentence.
-// Wrong options are drawn from the same lesson first (the book groups words by topic), then
-// the same week and the same part of speech, never a word glossed the same.
-// Every answer goes to the word's own recall card (js/knowledge-items.js), so it lands in the
-// FSRS schedule, the Sổ lỗi sai and the cloud like any recall card.
+// Pure module (no DOM, no storage). Everything comes from the book's vocabulary lessons
+// (data/book/vocabulary.json, its Vietnamese glosses and 練習) and the learner's answers.
+// Five drills, as a vocabulary app or the JLPT 文字・語彙 section asks: listen (Nghe →
+// chọn nghĩa, the device reads the word via js/speech.js); type (Nghĩa → gõ từ, kana,
+// kanji or romaji checked with js/jp-compare.js, alternative forms count, a phrase
+// "Nを V" asks only its last word); meaning (Từ → chọn nghĩa); reading (問題1 漢字読み,
+// traps of a long vowel, っ, a voiced kana); cloze (問題3/4 文脈規定, the book's 練習
+// sentences and example sentences with the word blanked). Wrong options come from the
+// same lesson first (the book groups by topic), then week and part of speech, never a
+// word glossed the same. Every answer goes to the word's recall card
+// (js/knowledge-items.js), so it lands in FSRS, the Sổ lỗi sai and the cloud.
 
 import { buildKnowledgeItems } from './knowledge-items.js';
 import { dueCutoff } from './learning-engine.js';

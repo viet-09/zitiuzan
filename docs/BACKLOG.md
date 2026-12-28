@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v98 (2026-12-25)
+## Hiện trạng — v99 (2026-12-28)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -78,6 +78,7 @@
 | v96 | Câu sai luôn có lời giải, dự trữ quota AI, thẻ lật có chuyển động (feedback #4–#6) |
 | v97 | Giải thích soạn sẵn cho toàn bộ câu sách, không chờ/tốn lượt AI (feedback #7) |
 | v98 | Đồng bộ clinic + cặp dễ nhầm giữa PC và điện thoại |
+| v99 | Đồng bộ câu luyện AI tạo giữa PC và điện thoại |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
@@ -146,6 +147,17 @@ v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-2
 ```
 
 ## Nhật ký phiên bản
+
+### v99 — Đồng bộ câu luyện AI tạo giữa PC và điện thoại
+
+- Trạng thái: daily upgrade 2026-12-28, issue #15, spec `docs/V99_SPEC.md`. Chỉ web; không migration, không Edge Function (server document sync generic theo key).
+- Adapter mới `aiPractice` trong `js/study-state-adapters.js` (set, tombstone, intrinsic time từ `addedAt`; `v=[prompt,options,answerIndex,explanationVi,lessonId,about]`): xóa câu lan sang máy kia, tombstone cũ không undo bản local mới hơn, bản local chưa lên tài khoản giữ `ahead`, trùng câu khác id không nhân đôi, dữ liệu hỏng bị bỏ khi đọc/apply, apply trần 60 câu mới nhất. Payload chặn 24.000 byte mới nhất trước (60 câu cỡ tối đa ~250 KB, vượt xa trần server 40.000 byte/key và 65.536 byte/document): câu bị đẩy khỏi cửa sổ bị tombstone khỏi máy kia như câu qua trần 60 local, câu cũ nhất có thể ở lại một máy khi nhiều câu dài.
+- Copy mục "Câu luyện do AI tạo" và thông báo gia sư bỏ "chỉ trên máy này", nói đồng bộ theo tài khoản, vẫn không vào lịch ôn/không phải câu sách; thêm/xóa câu phát `announceStudyStateChange`; chuông báo bản mới có ghi chú v99. Câu luyện AI vào xuất/nhập dữ liệu (`js/data-transfer.js`, gộp mới nhất, khử trùng, trần 60; hoàn tác nhập rồi đồng bộ sẽ tombstone khỏi tài khoản). Diagnostics/cram giữ local-only.
+- Riêng tư: câu luyện AI (prompt/lựa chọn/giải thích theo lỗi sai) giờ đi theo tài khoản của chính người học như sổ lỗi, thay vì chỉ một máy.
+- Ngân sách shell 2.950.000 byte và first-screen JS 975.000 byte giữ nguyên: adapter không import `js/ai-practice.js` (module render, ngoài first screen) mà khai báo key/cap tại chỗ như examDrill; bù byte còn lại bằng rút gọn header comment nhiều module (giữ ý, như v97/v98).
+- Kiểm thử local: test đỏ trước `tests/ai-practice-sync-v99.test.mjs` (9 test), cập nhật kỳ vọng copy ở tutor-context + e2e ai-tutor-v58; `npm run check` 1.388 pass/75 skipped, syntax 207/207, validate 0 warning, version v99; coverage line 71,61%/branch 84,43%/function 76,82%; e2e ai-tutor-v58 9/9 và study-state-sync + data-transfer-v75 8/8 (Chromium của Playwright).
+- Chưa kiểm chứng: hai thiết bị thật cùng tài khoản trên production; thiết bị thật nói chung (`docs/DEVICE_VERIFICATION.md`).
+- Rollback: revert commit v99 rồi `node scripts/bump-version.mjs`; key thừa trong document bị app cũ bỏ qua, dữ liệu local không đổi.
 
 ### v98 — Đồng bộ clinic + cặp dễ nhầm giữa PC và điện thoại
 

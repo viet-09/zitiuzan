@@ -1,19 +1,15 @@
-// js/tutor-context.js — what the AI tutor knows about, and how the app hands it over (v58).
-//
-// Since v58 the browser never writes the tutor's prompt: gemini-proxy builds it from a
+// js/tutor-context.js — what the AI tutor knows about, and how the app hands it over
+// (v58). The browser never writes the tutor's prompt: gemini-proxy builds it from a
 // mode and the structured context made here (supabase/functions/_shared/tutor-modes.js
-// bounds every field again). This module:
-//   - turns a review entry, a notebook entry, an exam row or a drill item into a "focus"
-//     (the question, the learner's answer, the right answer, the book's explanation and
-//     the Vietnamese gloss);
-//   - builds the request context from the stored tutor context, the learner's recent
-//     mistakes, their memory note and their preferences, within the server's bounds;
-//   - describes that context for the "Gia sư đang xem: …" chip and removes a part of it;
-//   - checks generated practice questions (the server checks them first; this is the
-//     same rule again, in the browser);
-//   - opens the tutor on an item from anywhere: a "Hỏi gia sư về lỗi này" button carries
-//     its focus in data-tutor-link, and one delegated listener opens the tutor in a sheet
-//     over the current page, so a drill or an exam result is not left behind.
+// bounds every field again). This module turns a review/notebook/exam/drill item into a
+// "focus" (question, learner's answer, right answer, book explanation, Vietnamese
+// gloss); builds the request context from the stored tutor context, recent mistakes,
+// memory note and preferences, within the server's bounds; describes that context for
+// the "Gia sư đang xem: …" chip and removes a part of it; checks generated practice
+// questions (the server checks first; same rule again in the browser); and opens the
+// tutor on an item from anywhere — a "Hỏi gia sư về lỗi này" button carries its focus
+// in data-tutor-link and one delegated listener opens the tutor in a sheet over the
+// current page, so a drill or exam result is not left behind.
 
 import { clearTutorHistory, setTutorContext } from './store.js';
 

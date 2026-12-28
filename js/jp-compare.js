@@ -1,22 +1,16 @@
 // js/jp-compare.js — how close a dictation is to the transcript, for Japanese.
 // Pure module (no DOM): js/dictation.js and js/listening-practice.js build on it.
-//
-// What counts as the same thing heard:
-//   · kana or kanji: a word printed with furigana ({漢字|かんじ}) may be typed as its
-//     kanji, its kana or a common spelling with other okurigana (引越し for 引っ越し);
-//   · katakana and hiragana, full and half width (ｶﾀｶﾅ, ３), letter case;
-//   · punctuation and spaces are ignored; 々 repeats the kanji before it;
-//   · a long vowel written ー or as its vowel (コーヒー / こうひい, せんせい / せんせー);
-//   · romaji when no Japanese keyboard is at hand (kyou → きょう), if the line has no Latin;
-//   · numbers: a figure as kanji (二十, 千五百) or as it is read (にじゅう, じゅっぷん), ヶ as か;
-//   · any kanji the book reads that way (v55): a word printed in kana typed with the IME's
-//     kanji (わかんない → 分かんない, じけん → 事件), a homophone (会う → 合う), or a kanji printed
-//     without furigana typed in kana. The readings come from the book's own furigana
-//     (data/jp-readings.json, scripts/build-jp-readings.mjs), fetched by loadReadings() only
-//     when a line is checked; until it arrives (or offline) the rules above still apply.
-// Near misses, half an error each: a small kana written big (っ/つ, ゃ/や…), じ/ぢ and ず/づ,
-// and the particles は/わ, へ/え, を/お. Anything else is an error: a kana heard wrong, left
-// out, or added. The score is the share of the line's reading that was heard right.
+// Counted as the same thing heard: a furigana word ({漢字|かんじ}) typed as kanji, kana
+// or other okurigana (引越し for 引っ越し); katakana/hiragana, full/half width, case;
+// punctuation and spaces ignored, 々 repeats the kanji before it; a long vowel as ー or
+// its vowel (コーヒー/こうひい); romaji (kyou → きょう) if the line has no Latin; numbers
+// as kanji or as read (二十, にじゅう, じゅっぷん), ヶ as か; and any kanji the book reads
+// that way (v55: わかんない → 分かんない, homophones, kana for kanji without furigana) —
+// readings from the book's furigana (data/jp-readings.json), fetched by loadReadings()
+// only when a line is checked; until it arrives the rules above still apply.
+// Near misses, half an error each: small kana written big (っ/つ, ゃ/や…), じ/ぢ, ず/づ,
+// particles は/わ, へ/え, を/お. Anything else is an error. The score is the share of
+// the line's reading that was heard right.
 
 import { romajiToKana, toHiragana } from './search-index.js';
 

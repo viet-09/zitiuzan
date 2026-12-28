@@ -1,22 +1,14 @@
-// js/preview-mode.js — "Xem thử không đăng nhập".
-//
-// A newcomer may look around before signing in: browse the dashboard and the
-// curriculum, read lessons and try their questions. Nothing they do may outlive
-// the tab, though — progress, reviews, activity and settings written in preview
-// would otherwise sit in localStorage unowned, and claimUserScopedStorage()
-// hands unowned data to whichever account signs in next on this device.
-//
-// So while preview is on, every account-scoped key (USER_SCOPED_STORAGE_KEYS)
-// is served from an in-memory shadow instead of localStorage: the modules that
-// write progress keep working for the visit (answers are graded, a bookmark
-// shows as saved) and the page reload that follows a Google sign-in forgets it
-// all. The shadow starts empty rather than from localStorage, because a session
-// that expired while the app was closed leaves the previous learner's data
-// there, and a preview visitor must not see it.
-//
-// The choice to preview is kept for the tab only (sessionStorage), so a reload
-// does not throw the visitor back to the sign-in gate. The legacy
-// 'n2_guest_mode_v1' flag is never read: preview grants no account action.
+// js/preview-mode.js — "Xem thử không đăng nhập". A newcomer may look around before
+// signing in, but nothing they do may outlive the tab: progress written in preview
+// would sit in localStorage unowned, and claimUserScopedStorage() hands unowned data
+// to whichever account signs in next on this device. So while preview is on, every
+// account-scoped key (USER_SCOPED_STORAGE_KEYS) is served from an in-memory shadow:
+// modules keep working for the visit and the reload after a Google sign-in forgets it
+// all. The shadow starts empty, not from localStorage — a session that expired while
+// the app was closed leaves the previous learner's data there, unseen by the visitor.
+// The choice to preview is kept for the tab only (sessionStorage), so a reload does not
+// throw the visitor back to the sign-in gate. The legacy 'n2_guest_mode_v1' flag is
+// never read: preview grants no account action.
 
 import { USER_SCOPED_STORAGE_KEYS } from './account-storage.js';
 
