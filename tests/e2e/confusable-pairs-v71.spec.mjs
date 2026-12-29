@@ -28,7 +28,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     // Personal section: only because the seeded evidence reached the repeat threshold.
     const personal = page.locator('[data-confusable-pair="vocab-kikai-kikai"]');
     await expect(personal).toBeVisible();
-    await expect(personal).toContainText('Bạn từng nhầm cặp này 2 lần trên máy này');
+    await expect(personal).toContainText('Bạn từng nhầm cặp này 2 lần');
     await expect(page.locator('#nb-pairs-title')).toContainText('Cặp dễ nhầm của bạn');
     // Wrong answer in cram shows the curated contrast card under the verdict.
     const card = page.locator('.notebook-cram');

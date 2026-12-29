@@ -1,13 +1,8 @@
-// js/exam-session.js — persists an in-progress mock exam so a refresh, a crashed tab
-// or a phone reclaiming memory does not cost the learner the whole 155-minute sit.
-// Saved: the sitting identity, the phase, the absolute phase deadline (the clock keeps
-// running across the reload instead of restarting), answers so far, the listening part
-// index. NOT saved: the exam content, re-fetched from the exam-fetch Edge Function on
-// resume, keeping the answer key on the server. Stored in localStorage stamped with
-// the owner's account id (in USER_SCOPED_STORAGE_KEYS, so sign-out or another account
-// clears it) — sessionStorage died with the tab, losing the sitting in exactly the
-// case this exists for. A refresh in the same tab resumes at once; a new visit asks
-// first ("Tiếp tục bài thi đang làm"), told apart by the tab-scoped live marker below.
+// js/exam-session.js — persists an in-progress mock exam (sitting, phase, absolute
+// deadline, answers, listening index; never the content/answer key, re-fetched on
+// resume) so a refresh or crashed tab does not cost the 155-minute sit. localStorage,
+// owner-stamped and user-scoped; same-tab refresh resumes at once, a new visit asks
+// first, told apart by the tab-scoped live marker below.
 
 import { writeDurably } from './account-storage.js';
 import { cleanSectionMs } from './exam-score.js';

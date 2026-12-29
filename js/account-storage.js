@@ -1,7 +1,5 @@
-// Account-safe local storage lifecycle helpers.
-// The legacy migration marker is global to this browser: legacy data belongs
-// to the first account that claims it and must never be replayed into a second
-// account on the same device.
+// Account-safe local storage lifecycle. The legacy migration marker is global to
+// this browser: legacy data belongs to the first account that claims it.
 
 export const LEGACY_MIGRATION_MARKER = 'n2_migrated_v1';
 

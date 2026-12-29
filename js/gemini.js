@@ -1,19 +1,11 @@
-// js/gemini.js — Gemini client + a settings modal for editing the model choice. The
-// raw API key never reaches the browser: every call is proxied through the
-// `gemini-proxy` Edge Function, which holds GEMINI_API_KEY as a server-side secret.
-// AI features (tutor chat, tap-kanji gloss, voice review) therefore require sign-in;
-// there is no anonymous/free-for-all key.
+// js/gemini.js — Gemini client + model-choice modal. The API key never reaches the
+// browser: calls go through the `gemini-proxy` Edge Function, so AI needs sign-in.
 
 import { getSettings, setSettings } from './store.js';
 import { getClient, SESSION_EXPIRED_MESSAGE } from './supabase.js';
 import { activateModalDialog } from './modal-dialog.js';
 
-// ---
-// Internal helpers
-// ---
-
-/** The proxy forwards only the last 40 turns to Gemini; sending more is
- *  bytes on the wire (and a growing body) for nothing. */
+/** The proxy forwards only the last 40 turns to Gemini. */
 export const MAX_HISTORY_TURNS = 40;
 
 /** gemini-proxy forwards at most this many characters of `user` (and of each turn). */
