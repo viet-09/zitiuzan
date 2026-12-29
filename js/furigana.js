@@ -1,18 +1,13 @@
-// js/furigana.js — furigana + underlined-word markup renderer, plus the furigana
-// on/off toggle. Markup: {漢字|かんじ} -> <ruby>漢字<rt>かんじ</rt></ruby>; 《下旬》 ->
-// <u>下旬</u> (JLPT 問題1 "reading of the underlined word" questions — the underline
-// is the only way to tell which word the question is about; see
-// scripts/fix_underlined_words.py for how these markers get added to exam data).
-// Plain text passes through untouched (aside from HTML-escaping); "\n" becomes <br>.
+// js/furigana.js — furigana + underlined-word markup renderer and on/off toggle.
+// {漢字|かんじ} -> ruby; 《下旬》 -> <u> (JLPT 問題1 underlined word; markers added by
+// scripts/fix_underlined_words.py). Plain text is escaped; "\n" becomes <br>.
 
 import { getSettings, setSettings } from './store.js';
 import { escapeHtml } from './html.js';
 
 const FURIGANA_OFF_CLASS = 'furigana-off';
 
-// Matches {base|reading} (base/reading may not contain '{', '}' or '|') OR
-// 《underlined word》 (word may not contain '《'/'》') — whichever appears
-// first wins at each position, same combined left-to-right scan.
+// {base|reading} or 《underlined word》, whichever comes first in one scan.
 const MARKUP_PATTERN = /\{([^{}|]+)\|([^{}|]+)\}|《([^《》]+)》/g;
 const NEWLINE_PATTERN = /\r\n|\r|\n/g;
 const KANJI_RE = /[一-龥㐀-䶿々]/u;
@@ -20,9 +15,7 @@ const KANA_RE = /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u;
 const UNDERLINE_TAG_PATTERN = /<u>([^<>《》]+)<\/u>/giu;
 const LEGACY_RUBY_PATTERN = /<ruby>([^<>]+)<rt>([^<>]+)<\/rt><\/ruby>/giu;
 
-// "(な)", "（の）", "(口・目・本を)" — the bracketed part of a headword is an
-// annotation for the learner ("this takes な", "these are the objects"), not
-// something that is read aloud.
+// A bracketed headword part ("(な)") is an annotation, not read aloud.
 const ANNOTATION_PATTERN = /[（(][^（()）]*[)）]/gu;
 // A kanji's reading never starts with one of these.
 const NO_READING_START = /^[ぁぃぅぇぉゃゅょゎっんー]$/u;

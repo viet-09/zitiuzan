@@ -82,7 +82,7 @@ test('v71: the contrast card shows both sides, the decisive point and the cue', 
   assert.match(html, /data-confusable-pair="grammar-wakeda-hazuda"/);
   assert.match(html, /わけだ/);
   assert.match(html, /はずだ/);
-  assert.match(html, /Bạn từng nhầm cặp này 2 lần trên máy này/);
+  assert.match(html, /Bạn từng nhầm cặp này 2 lần/); // v100: evidence syncs since v98, no longer "on this device"
   assert.doesNotMatch(renderConfusableCard(pair, { count: 1 }), /Bạn từng nhầm/);
   assert.equal(renderConfusableCard(null), '');
 });

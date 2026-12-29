@@ -96,17 +96,20 @@ export function renderAnswerExplanation(input = {}, { tutorContext = input?.tuto
   if (!model) return '';
   const report = model.isCorrect ? '' : reportLinkMarkup(input.questionId);
   if (model.simple && model.isCorrect) return report;
+  // v100: near-miss placeholder, filled lazily on hydrate; removed if no pair matches.
+  const hint = !model.isCorrect && input.nearMiss !== false && model.correctAnswer && model.chosenAnswer
+    ? `<p class="answer-explanation__near-miss" data-near-miss-hint data-correct="${escapeHtml(plain(model.correctAnswer))}" data-chosen="${escapeHtml(plain(model.chosenAnswer))}"></p>` : '';
   if (!model.hasReadyExplanation) {
     const ai = aiRegion(tutorContext || explanationTutorContext(input, model));
     if (!ai) return report;
-    return `<div class="answer-explanation" data-answer-explanation data-explanation-source="${model.source}">${ai}${report}</div>`;
+    return `<div class="answer-explanation" data-answer-explanation data-explanation-source="${model.source}">${ai}${hint}${report}</div>`;
   }
   const wrong = model.whyChosenWrong
     ? `<p class="answer-explanation__why-wrong">${renderFurigana(model.whyChosenWrong)}</p>` : '';
   return `<div class="answer-explanation" data-answer-explanation data-explanation-source="${model.source}">`
     + `<p class="answer-explanation__label">${model.isCorrect ? 'Vì sao đúng?' : 'Vì sao?'}</p>`
     + (model.whyCorrect ? `<p class="answer-explanation__why">${renderFurigana(model.whyCorrect)}</p>` : '')
-    + `${wrong}${evidenceHtml(model.evidence)}${report}</div>`;
+    + `${wrong}${evidenceHtml(model.evidence)}${hint}${report}</div>`;
 }
 const aiCache = new Map();
 let aiActive = 0;
@@ -153,6 +156,19 @@ async function loadAiExplanation(node) {
 }
 export function hydrateAnswerExplanations(root) {
   if (!root?.querySelectorAll) return;
+  const hints = [...root.querySelectorAll('[data-near-miss-hint]:not([data-state])')];
+  if (hints.length) {
+    hints.forEach((node) => { node.dataset.state = 'loading'; });
+    import('./confusable-pairs.js').then(async ({ loadConfusablePairs, matchConfusablePair, renderNearMissHint }) => {
+      const pairs = await loadConfusablePairs();
+      for (const node of hints) {
+        if (!node.isConnected) continue;
+        const html = renderNearMissHint(matchConfusablePair(pairs,
+          { correctAnswer: node.dataset.correct, selectedAnswer: node.dataset.chosen }));
+        if (html) { node.innerHTML = html; node.dataset.state = 'ready'; } else node.remove();
+      }
+    }).catch(() => hints.forEach((node) => node.remove()));
+  }
   const nodes = [...root.querySelectorAll('[data-answer-explanation-ai][data-state="loading"]')];
   const start = (node) => { aiQueue.push(() => loadAiExplanation(node)); pumpAiQueue(); };
   if (typeof IntersectionObserver !== 'function') return nodes.forEach(start);

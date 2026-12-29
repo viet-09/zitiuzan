@@ -74,3 +74,13 @@ Ngày truy cập: **2026-12-28**. Chỉ nguồn chính thức của hãng; chỉ
 | Anki | Đồng bộ qua AnkiWeb: bộ thẻ và lịch sử ôn đi theo tài khoản giữa máy tính và điện thoại, học offline rồi đồng bộ khi có mạng; xóa/sửa ở một máy lan sang máy kia ở lần đồng bộ sau | Mọi kho học tập người học tự tạo phải đi theo tài khoản như sổ lỗi, không kẹt ở một máy; dùng lại document sync sẵn có, xóa lan bằng tombstone, không migration | https://docs.ankiweb.net/manual/syncing |
 
 Áp dụng ở **v99**: câu luyện do AI tạo (kho học tập cuối cùng còn chỉ trên một máy, ngoài diagnostics/cram cố ý giữ local) đi theo tài khoản giữa PC và điện thoại, payload chặn 24.000 byte mới nhất trước để không vượt trần key/document. Ứng viên tiếp theo: gợi ý cho đáp án gần đúng kiểu Bunpro, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.
+
+## Cập nhật 2026-12-29 (cho v100)
+
+Ngày truy cập: **2026-12-29**. Chỉ nguồn chính thức của hãng; chỉ học ý tưởng, không sao chép giao diện/nội dung/thương hiệu hay cơ chế khóa tính năng, guilt/FOMO.
+
+| Ứng dụng | Điểm mới/đáng dùng | Áp dụng vào zitiuzan | Nguồn chính thức |
+|---|---|---|---|
+| Bunpro | Hint riêng cho đáp án gần đúng (2025-11-14): khoảng 12.000 hint N3 viết từ đáp án thật, phân biệt rõ đáp án thay thế/gần đúng với sai hẳn để người học không kẹt vòng lặp đáp án tương tự | Gợi ý phải nhắm đúng đáp án đã chọn ngay lúc sai, không chỉ nói vì sao đáp án đúng; dùng cặp dễ nhầm đã biên soạn của zitiuzan, không tốn lượt AI | https://community.bunpro.jp/t/n3-grammar-alternate-answers-update/158314 |
+
+Áp dụng ở **v100**: một dòng "Gần đúng" dưới lời giải khi đáp án chọn/đúng là hai phía của cặp dễ nhầm đã biên soạn (trước đây thẻ tương phản chỉ ở Sổ lỗi), khớp thêm theo cách đọc kanji khi hai phía khác cách đọc. Ứng viên tiếp theo: mở rộng cặp dễ nhầm theo lỗi sai thật, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.

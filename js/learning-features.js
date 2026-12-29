@@ -174,7 +174,7 @@ function watchApp() {
       queued = false;
       enhanceListening(app);
       addLessonShortcutButton(app);
-      if (app.querySelector('[data-answer-explanation-ai][data-state="loading"]')) {
+      if (app.querySelector('[data-answer-explanation-ai][data-state="loading"], [data-near-miss-hint]:not([data-state])')) {
         void import('./answer-explanation.js').then((module) => module.hydrateAnswerExplanations(app)).catch(() => {});
       }
     });

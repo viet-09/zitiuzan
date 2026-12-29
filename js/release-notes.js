@@ -1,4 +1,7 @@
 export const RELEASES = Object.freeze([
+  { v: 100, date: '2026-12-29', notes: [
+    'Chọn đáp án gần đúng thì lời giải chỉ ngay chỗ khác nhau giữa đáp án bạn chọn và đáp án đúng.',
+  ] },
   { v: 99, date: '2026-12-28', notes: [
     'Câu luyện do AI tạo giờ đi theo tài khoản giữa các máy; xóa ở máy này thì máy kia cũng xóa.',
   ] },

@@ -5157,6 +5157,7 @@ body.modal-open { overflow: hidden; }
   .vocab-item .explain-word-btn { font-size: .96em; }
 }
 .answer-explanation__ai{margin-top:8px}
+.answer-explanation__near-miss{margin:6px 0 0}
 .answer-explanation__ai-label{margin:0 0 4px;font-weight:700}
 .answer-explanation__ai-status{margin:4px 0;color:var(--text-secondary)}
 .answer-explanation__ai-body{overflow-wrap:anywhere}

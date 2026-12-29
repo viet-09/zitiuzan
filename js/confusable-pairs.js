@@ -19,14 +19,18 @@ export function normalizePairs(data) {
   });
 }
 
-// Which side a text names: containment after furigana/punctuation cleanup; when both
-// sides appear (に限り contains 限り) the longer term wins, equal length is ambiguous.
+// Which side a text names: term containment (longer term wins, equal is ambiguous),
+// or (v100) exactly one side's reading, unless both sides share that reading.
 function sideOf(pair, value) {
   const t = text(value);
   if (!t) return null;
   const hits = [pair.a, pair.b].filter((s) => t.includes(text(s.term)));
-  if (hits.length < 2) return hits[0] || null;
-  return hits[0].term.length === hits[1].term.length ? null : hits.sort((x, y) => y.term.length - x.term.length)[0];
+  if (hits.length === 1) return hits[0];
+  if (hits.length === 2) {
+    return hits[0].term.length === hits[1].term.length ? null : hits.sort((x, y) => y.term.length - x.term.length)[0];
+  }
+  const byReading = [pair.a, pair.b].filter((s) => String(s.reading || '').split('・').map(text).includes(t));
+  return byReading.length === 1 ? byReading[0] : null;
 }
 
 export function matchConfusablePair(pairs, { correctAnswer, selectedAnswer } = {}) {
@@ -102,7 +106,14 @@ export function renderConfusableCard(pair, { count = 0 } = {}) {
   if (!pair) return '';
   const cell = (s) => `<div class="confusable-side"><p class="confusable-term" lang="ja">${escapeHtml(s.term)}${s.reading ? ` <small>${escapeHtml(s.reading)}</small>` : ''}</p><p>${escapeHtml(s.gloss)}</p><p lang="ja">${escapeHtml(s.example)}</p></div>`;
   return `<aside class="confusable-card" data-confusable-pair="${escapeHtml(pair.id)}" aria-label="Cặp dễ nhầm">
-    <p class="confusable-title">Cặp dễ nhầm${count >= PERSONAL_THRESHOLD ? ` · Bạn từng nhầm cặp này ${count} lần trên máy này` : ''}</p>
+    <p class="confusable-title">Cặp dễ nhầm${count >= PERSONAL_THRESHOLD ? ` · Bạn từng nhầm cặp này ${count} lần` : ''}</p>
     <div class="confusable-sides">${cell(pair.a)}${cell(pair.b)}</div>
     <p>${escapeHtml(pair.point)}</p><p class="confusable-cue">${escapeHtml(pair.cue)}</p></aside>`;
+}
+
+/** v100: one-line near-miss hint under a wrong answer. */
+export function renderNearMissHint(hit) {
+  if (!hit) return '';
+  const side = (s) => `<strong lang="ja">${escapeHtml(s.term)}</strong> (${escapeHtml(s.gloss)})`;
+  return `Gần đúng: bạn chọn ${side(hit.chosenSide)} — đáp án là ${side(hit.correctSide)}. ${escapeHtml(hit.pair.cue)}`;
 }

@@ -1,8 +1,7 @@
-// js/answer-explanation-producer.js — deterministic book explanation for one question:
-// authored note, knowledge, evidence, or labelled locator; null rather than guess.
-// Glosses ride as content/weekContents arrays or getVietnamese(index, lessonId)
-// (store order accepted); indexes are the book's own. Day-7 may use weekContents;
-// unverified keys are never explained.
+// js/answer-explanation-producer.js — deterministic book explanation for one question
+// (authored note, knowledge, evidence, or locator; null rather than guess). Glosses
+// ride as content/weekContents or getVietnamese(index, lessonId); unverified keys
+// are never explained.
 import { listeningBlocks, readingBlocks } from './book-layout.js';
 
 const list = (value) => (Array.isArray(value) ? value : []);
