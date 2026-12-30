@@ -84,3 +84,14 @@ Ngày truy cập: **2026-12-29**. Chỉ nguồn chính thức của hãng; chỉ
 | Bunpro | Hint riêng cho đáp án gần đúng (2025-11-14): khoảng 12.000 hint N3 viết từ đáp án thật, phân biệt rõ đáp án thay thế/gần đúng với sai hẳn để người học không kẹt vòng lặp đáp án tương tự | Gợi ý phải nhắm đúng đáp án đã chọn ngay lúc sai, không chỉ nói vì sao đáp án đúng; dùng cặp dễ nhầm đã biên soạn của zitiuzan, không tốn lượt AI | https://community.bunpro.jp/t/n3-grammar-alternate-answers-update/158314 |
 
 Áp dụng ở **v100**: một dòng "Gần đúng" dưới lời giải khi đáp án chọn/đúng là hai phía của cặp dễ nhầm đã biên soạn (trước đây thẻ tương phản chỉ ở Sổ lỗi), khớp thêm theo cách đọc kanji khi hai phía khác cách đọc. Ứng viên tiếp theo: mở rộng cặp dễ nhầm theo lỗi sai thật, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.
+
+## Cập nhật 2026-12-30 (cho v101)
+
+Ngày truy cập: **2026-12-30**. Chỉ nguồn chính thức của hãng; chỉ học ý tưởng, không sao chép giao diện/nội dung/thương hiệu hay cơ chế khóa tính năng, guilt/FOMO.
+
+| Ứng dụng | Điểm mới/đáng dùng | Áp dụng vào zitiuzan | Nguồn chính thức |
+|---|---|---|---|
+| WaniKani | Priority Reviews Indicator (2025-10-31): tách mục Apprentice còn yếu/mới khỏi tổng hàng đợi ôn để người học quyết định ôn ngay hay để tối; không có mục ưu tiên thì để sau vẫn ổn | Trang Hôm nay tách mục còn yếu/mới trong phần phiên hôm nay sẽ giao khỏi tổng đến hạn, phần chia sang ngày sau nói rõ bằng copy trung tính; không đổi lịch FSRS | https://blog.wanikani.com/posts/priority-reviews-indicator/ |
+| LingoDeer | Booster SRS Review mở rộng dạng bài ôn (2026-12-05) | Chưa áp dụng: đa dạng dạng bài có rủi ro nhiễu tín hiệu FSRS, cần spec riêng; ứng viên sau | https://blog.lingodeer.com/lingodeer-devlog-template/ |
+
+Áp dụng ở **v101**: dòng "Ôn ưu tiên hôm nay" trong khối phiên học ở trang Hôm nay. Ứng viên tiếp theo: mở rộng cặp dễ nhầm theo lỗi sai thật, đa dạng dạng bài ôn có kiểm soát tín hiệu FSRS, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.

@@ -1,4 +1,7 @@
 export const RELEASES = Object.freeze([
+  { v: 101, date: '2026-12-30', notes: [
+    'Trang Hôm nay tách mục ôn còn yếu/mới nên ôn trước khỏi phần chia sang ngày sau.',
+  ] },
   { v: 100, date: '2026-12-29', notes: [
     'Chọn đáp án gần đúng thì lời giải chỉ ngay chỗ khác nhau giữa đáp án bạn chọn và đáp án đúng.',
   ] },

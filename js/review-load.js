@@ -1,16 +1,6 @@
-// js/review-load.js — scheduler settings and the daily review load (pure, no DOM).
-//
-// Settings live in the account-scoped settings (n2_settings_v2) as
-//   scheduler: { fsrs, retention, reviewsPerDay, newLessonsPerDay, spreadBacklog, backlogDays }
-// and are read through normalizeScheduler, so a missing or damaged value means the defaults.
-//
-// The load plan never changes a due date. It only decides which due items today's session
-// offers: today's own reviews first, and — after a long break — an even share of the
-// overdue backlog, so 300 overdue items become ~43 a day for a week instead of one wall.
-// Mistakes made today always come back the same day and are never counted against the cap;
-// v58: so do the mistakes of the last RECENT_MISTAKE_DAYS days, which a spread backlog would
-// otherwise push back (a 60-day simulation showed one waiting 20 days).
-
+// Scheduler settings + daily review load (pure). The plan never changes a due
+// date: today's own reviews first, then an even share of any overdue backlog;
+// mistakes of the last RECENT_MISTAKE_DAYS days always come back, off-cap (v58).
 import { addDays, dayKey, parseDayKey } from './local-days.js';
 import { dueCutoff, getDueReviews, isRetentionEvidence } from './learning-engine.js';
 import { DEFAULT_RETENTION, MAX_RETENTION, MIN_RETENTION, clampRetention, recallNow } from './fsrs.js';
@@ -139,6 +129,16 @@ export function planReviewLoad(reviews, { now = new Date(), settings } = {}) {
   };
 }
 
+/** v101: weak/new share of today's offered plan (reviewMastery's thresholds); read-only. */
+export function priorityReviewSummary(reviews, { now = new Date(), settings } = {}) {
+  const plan = planReviewLoad(reviews, { now, settings });
+  const since = new Date(now).getTime() - RECENT_MISTAKE_DAYS * 86_400_000;
+  const weak = (r) => r.lastResult !== 'correct' || (Number(r.correctAttempts) || 0) < 3 || (Number(r.intervalDays) || 0) < 3;
+  return { due: plan.total, today: plan.offered.length, priority: plan.offered.filter(weak).length,
+    recentMistakes: plan.offered.filter((r) => r.lastResult === 'wrong' && time(r.lastReviewedAt) >= since).length,
+    deferred: plan.deferred.length, spread: plan.spread, daysToClear: plan.daysToClear };
+}
+
 /** The records a session may use today: everything except the due items the plan defers. */
 export function visibleReviews(reviews, plan) {
   if (!plan?.deferredKeys?.size) return Array.isArray(reviews) ? reviews : [];
@@ -155,12 +155,7 @@ export function newLessonAllowance({ settings, lessonsToday = 0 } = {}) {
   return Math.max(0, s.newLessonsPerDay - Math.max(0, Number(lessonsToday) || 0));
 }
 
-/**
- * Planned reviews for each of the next `days` days: items falling due that day plus the
- * backlog's share, never more than the daily cap (what does not fit moves to the next day).
- * Items are counted once, on the day FSRS (or the old scheduler) set; answering them will
- * schedule them again, which a forecast cannot know yet.
- */
+/** Planned reviews per day for `days` days: due that day plus the backlog share, capped. */
 export function plannedForecast(reviews, { now = new Date(), settings, days = 7 } = {}) {
   const s = normalizeScheduler(settings);
   const plan = planReviewLoad(reviews, { now, settings: s });
