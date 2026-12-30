@@ -1,5 +1,4 @@
-// js/dashboard.js — dashboard list, progress, accessible completion controls,
-// collapsible units, and return-position restoration.
+// Dashboard list, progress and return-position restoration.
 import {
   getLessons,
   countProgress,
@@ -12,7 +11,7 @@ import {
 } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { navigate, rememberOpenDetails } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=100';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=101';
 import { toggleLessonCompletion } from './completion.js';
 import {
   buildDailyPlan,
@@ -31,7 +30,7 @@ import {
 import { learningState } from './learning-state.js';
 import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
-import { ensureAllBookContent } from './book-content.js?v=100';
+import { ensureAllBookContent } from './book-content.js?v=101';
 import { sessionStore } from './study-session.js';
 import { hasNoEvidence, stepDetail, todaysPlan } from './session-plan.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
@@ -42,13 +41,12 @@ import { currentStreakView } from './streak-view.js';
 import { streakStatMarkup } from './streak.js';
 import { isPreview } from './preview-mode.js';
 import { installAchievementWatch } from './achievement-watch.js';
-import { plannedForecast } from './review-load.js';
+import { plannedForecast, priorityReviewSummary } from './review-load.js';
 import { escapeHtml } from './html.js';
 import { buildNotebook, notebookStore } from './mistake-notebook.js';
 import { clinicStore, visibleClinicCandidates } from './leech-clinic.js';
 
 installResumeTracking();
-// v59: achievements are checked after study, in a module loaded only then.
 installAchievementWatch();
 
 const dashboardState = {
@@ -136,8 +134,7 @@ export function renderDashboard(root) {
     },
   });
   renderLearningHub(data);
-  // v60: while the first-run card asks for the exam date and the daily goal, the plan band
-  // below it does not ask the same two questions a second time; it comes back when the card closes.
+  // v60: the plan band waits while the first-run card asks the same questions.
   planBand.hidden = Boolean(onboardingOpen);
   renderPlanBand(planBand); // features: exam plan + daily goal band
   renderCurriculumOverview(data);
@@ -252,6 +249,16 @@ function trendLabel(trend) {
   return 'Ổn định';
 }
 
+/** v101: weak/new reviews today, and what is calmly left for later days. */
+function priorityLine(s) {
+  if (!s?.due) return '';
+  const head = s.priority
+    ? `Ôn ưu tiên hôm nay: ${s.priority} mục còn yếu/mới trong ${s.today} mục phiên sẽ giao${s.recentMistakes ? `, gồm ${s.recentMistakes} lỗi gần đây` : ''}.`
+    : `Không có mục ưu tiên hôm nay; ${s.today} mục đến hạn để tối vẫn ổn.`;
+  const tail = s.deferred ? ` ${s.deferred} mục còn lại ${s.spread ? `đã chia sang các ngày sau (khoảng ${s.daysToClear} ngày)` : 'để sang ngày mai'}.` : '';
+  return `<p class="today-forecast" data-priority-reviews>${escapeHtml(head + tail)}</p>`;
+}
+
 function renderLearningHub(data) {
   const hub = document.getElementById('learning-hub');
   if (!hub) return;
@@ -284,9 +291,7 @@ function renderLearningHub(data) {
     return found ? { type: 'bookmark', lessonId, categoryId: found.category.id, title: found.lesson.title } : null;
   }).filter(Boolean);
   const isNewLearner = hasNoEvidence();
-  // v60: the hub no longer opens with a big "đúng 100%" beside "Hôm nay học gì?": it read as
-  // how ready the learner is, next to the readiness card (js/progress-views.js) saying
-  // "Đang xây nền". The side panel is named for what it measures: recent accuracy.
+  // v60: the side panel is named for what it measures: recent accuracy.
   const skillRows = Object.entries(readiness.byCategory).map(([categoryId, value]) => {
     const evidence = readiness.evidenceByCategory[categoryId] || {};
     const measured = Boolean(evidence.reviewAttempts || evidence.examQuestions);
@@ -333,6 +338,7 @@ function renderLearningHub(data) {
             ${sessionSteps.length ? `<ol class="session-preview">${sessionSteps.map((step, index) => `<li class="${activeSession && index < activeSession.stepIndex ? 'is-done' : ''}">${stepLabel(step)}</li>`).join('')}</ol>` : `<p>${escapeHtml(nextAction.reason)}</p>`}
             <p class="today-guidance"><strong>Vì sao bước này?</strong> ${escapeHtml(guidance.reason)} ${escapeHtml(guidance.advice)}</p>
             <p class="today-forecast" data-today-forecast>${escapeHtml(guidance.forecastText)}</p>
+            ${priorityLine(priorityReviewSummary(reviews, { settings: settings.scheduler }))}
             <details class="session-settings"${dashboardState.sessionSettingsOpen ? ' open' : ''}>
               <summary><span>Phiên <strong data-session-length>${escapeHtml(sessionLength)}</strong> · Ưu tiên <strong>${escapeHtml(focusLabel)}</strong></span><span class="session-settings__change">Đổi</span></summary>
               <div class="study-preferences">
@@ -407,9 +413,7 @@ function renderLearningHub(data) {
 
 function bindLearningHub(data, hub) {
   hub.onclick = (event) => {
-    // The hub already shows the plan: "Bắt đầu phiên học" starts it, straight into step 1
-    // (the #/session overview repeated the same list and asked again, below the fold on a phone).
-    // In preview the session page asks for an account instead.
+    // The hub already shows the plan, so starting goes straight into step 1.
     if (event.target.closest('[data-session-begin]') && !isPreview() && !sessionStore.active()) {
       sessionStore.start(todaysPlan());
       navigate('#/session');
@@ -490,11 +494,8 @@ export function findLessons(index, query, limit = 12) {
 }
 
 function bindLessonSearch(data, scope) {
-  // Title-only index first: the lesson bodies are fetched per category on
-  // demand (js/book-content.js), and waiting for all 2.3 MB before the search
-  // field works would defeat the point of not loading it at boot. Focus alone
-  // downloads nothing; a real query matches titles immediately and upgrades
-  // the index to full body text in the background.
+  // Title-only index first; focus downloads nothing, a real query upgrades
+  // the index to full body text in the background (js/book-content.js).
   let searchIndex = buildSearchIndex(data, getBookContent);
   let fullIndexPending = false;
   const results = scope.querySelector('[data-learning-results]');
