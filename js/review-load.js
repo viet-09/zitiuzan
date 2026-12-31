@@ -1,6 +1,4 @@
-// Scheduler settings + daily review load (pure). The plan never changes a due
-// date: today's own reviews first, then an even share of any overdue backlog;
-// mistakes of the last RECENT_MISTAKE_DAYS days always come back, off-cap (v58).
+// Scheduler settings + daily review load (pure); never changes a due date.
 import { addDays, dayKey, parseDayKey } from './local-days.js';
 import { dueCutoff, getDueReviews, isRetentionEvidence } from './learning-engine.js';
 import { DEFAULT_RETENTION, MAX_RETENTION, MIN_RETENTION, clampRetention, recallNow } from './fsrs.js';
@@ -9,7 +7,7 @@ export const REVIEW_CAP_OPTIONS = Object.freeze([30, 50, 100, 200, 500]);
 export const NEW_LESSON_OPTIONS = Object.freeze([1, 2, 3, 5, 8]);
 export const BACKLOG_DAY_OPTIONS = Object.freeze([3, 5, 7, 14]);
 export const RETENTION_OPTIONS = Object.freeze([0.8, 0.85, 0.9, 0.95]);
-/** A mistake answered this recently (rolling days) is never deferred and never charged to the cap. */
+/** Recent mistakes are never deferred or charged to the cap. */
 export const RECENT_MISTAKE_DAYS = 2;
 /** A backlog smaller than this is simply done today. */
 export const BACKLOG_TRIGGER = 30;
@@ -43,25 +41,16 @@ const time = (value) => {
   return Number.isFinite(parsed) ? parsed : NaN;
 };
 
-/**
- * When today's own reviews fill the cap, the backlog still gets this share of what is left,
- * so a long-overdue item cannot wait behind a steady stream of new due dates for ever.
- */
+/** Backlog share kept even when today's own reviews fill the cap. */
 export const BACKLOG_RESERVE = 0.25;
 
-/** Higher first: wrong last time, then the items most likely still remembered (cheapest to save). */
+/** Higher first: wrong last time, then most likely still remembered. */
 function backlogOrder(now) {
   const score = (review) => (review.lastResult === 'wrong' ? 2 : 0) + (recallNow(review, now) ?? 0);
   return (a, b) => score(b) - score(a) || time(a.dueAt) - time(b.dueAt) || String(a.key).localeCompare(String(b.key));
 }
 
-/**
- * Today's review load.
- * @returns {{ total: number, quota: number, remaining: number, doneToday: number, backlog: number,
- *   spread: boolean, perDay: number, daysToClear: number, offered: object[], deferred: object[], deferredKeys: Set<string> }}
- *   `offered` is what a session may ask today (mistakes of the last RECENT_MISTAKE_DAYS days first,
- *   on top of the cap), `deferred` waits for a later day.
- */
+/** Today's review load: `offered` may be asked today, `deferred` waits. */
 export function planReviewLoad(reviews, { now = new Date(), settings } = {}) {
   const s = normalizeScheduler(settings);
   const today = dayKey(now);
@@ -139,23 +128,19 @@ export function priorityReviewSummary(reviews, { now = new Date(), settings } = 
     deferred: plan.deferred.length, spread: plan.spread, daysToClear: plan.daysToClear };
 }
 
-/** The records a session may use today: everything except the due items the plan defers. */
+/** Records usable today: all but the plan's deferred items. */
 export function visibleReviews(reviews, plan) {
   if (!plan?.deferredKeys?.size) return Array.isArray(reviews) ? reviews : [];
   return (Array.isArray(reviews) ? reviews : []).filter((review) => !plan.deferredKeys.has(review.key));
 }
 
-/**
- * New lessons the session may still start today. A backlog does not stop new lessons:
- * reading and listening coverage matters for the exam (see studyPriorities), and the
- * backlog is already capped by its daily share.
- */
+/** New lessons still allowed today; a backlog does not stop them. */
 export function newLessonAllowance({ settings, lessonsToday = 0 } = {}) {
   const s = normalizeScheduler(settings);
   return Math.max(0, s.newLessonsPerDay - Math.max(0, Number(lessonsToday) || 0));
 }
 
-/** Planned reviews per day for `days` days: due that day plus the backlog share, capped. */
+/** Planned reviews per day: due that day plus backlog share, capped. */
 export function plannedForecast(reviews, { now = new Date(), settings, days = 7 } = {}) {
   const s = normalizeScheduler(settings);
   const plan = planReviewLoad(reviews, { now, settings: s });
@@ -184,7 +169,7 @@ export function plannedForecast(reviews, { now = new Date(), settings, days = 7 
   return result;
 }
 
-/** Mean predicted recall over every graded item now (null with none): the FSRS view of "how much is still there". */
+/** Mean predicted recall over graded items (null with none). */
 export function averageRecall(reviews, now = new Date()) {
   let sum = 0;
   let count = 0;
@@ -195,4 +180,14 @@ export function averageRecall(reviews, now = new Date()) {
     count += 1;
   }
   return count ? sum / count : null;
+}
+
+/** v102: this week vs next planned load. */
+export function forecastOutlook(reviews, { now = new Date(), settings } = {}) {
+  const forecast = plannedForecast(reviews, { now, settings, days: 14 });
+  const week2 = forecast.slice(7), sum = (d) => d.reduce((t, x) => t + x.count, 0);
+  const peak = week2.reduce((b, d) => (d.count > (b?.count || 0) ? d : b), null);
+  return { forecast, week1Total: sum(forecast.slice(0, 7)), week2Total: sum(week2),
+    peakWeek2: peak && { day: peak.day, count: peak.count },
+    capDaysWeek2: week2.filter((d) => d.count >= normalizeScheduler(settings).reviewsPerDay).length };
 }

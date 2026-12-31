@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v101 (2026-12-30)
+## Hiện trạng — v102 (2026-12-31)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -81,10 +81,17 @@
 | v99 | Đồng bộ câu luyện AI tạo giữa PC và điện thoại |
 | v100 | Gợi ý đáp án gần đúng ngay lúc sai |
 | v101 | Ôn ưu tiên hôm nay |
+| v102 | Dự báo ôn 14 ngày |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
 ## Chi tiết backlog
+
+### v102 — Dự báo ôn 14 ngày
+
+- Thống kê giữ biểu đồ 7 cột, thêm dòng tuần sau (8–14 ngày tới): tổng mục theo kế hoạch, ngày nhiều nhất, và tín hiệu trung tính khi có ngày chạm giới hạn ôn mỗi ngày (cân nhắc giảm bài mới vài hôm; không tự đổi cài đặt, không guilt/FOMO).
+- Hàm thuần `forecastOutlook` dùng lại `plannedForecast(days: 14)`; không đổi FSRS/giới hạn/chia tồn/phiên học/schema/sync/quota AI. Spec: `docs/V102_SPEC.md`, issue #21.
+- Tham khảo Bunpro Community 2026-12-27/28 (lookahead 2 tuần để chỉnh nhịp bài mới), ghi ở `docs/MARKET_REFERENCES.md`.
 
 ### v61 — Giải thích tức thì sau câu sai
 

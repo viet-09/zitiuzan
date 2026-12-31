@@ -95,3 +95,15 @@ Ngày truy cập: **2026-12-30**. Chỉ nguồn chính thức của hãng; chỉ
 | LingoDeer | Booster SRS Review mở rộng dạng bài ôn (2026-12-05) | Chưa áp dụng: đa dạng dạng bài có rủi ro nhiễu tín hiệu FSRS, cần spec riêng; ứng viên sau | https://blog.lingodeer.com/lingodeer-devlog-template/ |
 
 Áp dụng ở **v101**: dòng "Ôn ưu tiên hôm nay" trong khối phiên học ở trang Hôm nay. Ứng viên tiếp theo: mở rộng cặp dễ nhầm theo lỗi sai thật, đa dạng dạng bài ôn có kiểm soát tín hiệu FSRS, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.
+
+## Cập nhật 2026-12-31 (cho v102)
+
+Ngày truy cập: **2026-12-31**. Chỉ nguồn chính thức của hãng; chỉ học ý tưởng, không sao chép giao diện/nội dung/thương hiệu hay cơ chế khóa tính năng, guilt/FOMO.
+
+| Ứng dụng | Điểm mới/đáng dùng | Áp dụng vào zitiuzan | Nguồn chính thức |
+|---|---|---|---|
+| Bunpro | Phản hồi UI di động mới (2026-12-27/28): người học tiếc lookahead dự báo 2 tuần, nói rõ họ nhìn số ôn 2 tuần tới để quyết định thêm bài mới hay chỉ ôn; trên 400 mục trong 2 tuần là tín hiệu không thêm bài mới | Dự báo phải nhìn tới tuần sau (ngày 8–14) mới giúp chỉnh nhịp bài mới; copy trung tính, không tự đổi cài đặt | https://community.bunpro.jp/t/feedback-on-the-new-ios-and-android-apparently-bunpro-version/232689 |
+| WaniKani | Last Answers trong Reviews (2026-08-24): xem mọi đáp án đã trả lời trong phiên và giai đoạn SRS mới | Chưa áp dụng: tổng kết phiên của zitiuzan đã liệt kê lỗi sai; ứng viên sau nếu cần | https://blog.wanikani.com/posts/last-answers-in-reviews/ |
+| Anki | 26.11 (2026-12-09): đáp án gõ không phân biệt hoa/thường | Đã có tương đương ở nghe chép; không đổi | https://forums.ankiweb.net/t/anki-26-11-is-out/74985 |
+
+Áp dụng ở **v102**: Thống kê thêm dòng dự báo tuần sau (8–14 ngày tới) kèm tín hiệu ngày chạm giới hạn ôn để cân nhắc giảm bài mới. Ứng viên tiếp theo: mở rộng cặp dễ nhầm theo lỗi sai thật, đa dạng dạng bài ôn có kiểm soát tín hiệu FSRS, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.
