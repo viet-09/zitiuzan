@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v102 (2026-12-31)
+## Hiện trạng — v103 (2026-12-31)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -82,10 +82,17 @@
 | v100 | Gợi ý đáp án gần đúng ngay lúc sai |
 | v101 | Ôn ưu tiên hôm nay |
 | v102 | Dự báo ôn 14 ngày |
+| v103 | Trò chuyện AI chỉ nghe tiếng Nhật, cổng tạp âm (feedback #8) |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
 ## Chi tiết backlog
+
+### v103 — Trò chuyện AI chỉ nghe tiếng Nhật, cổng tạp âm (feedback #8)
+
+- Cổng tạp âm ở client (`js/live.js`): dưới ngưỡng RMS 0.035 (ngưỡng barge-in cũ, không nâng) audio thật không rời máy, gửi khung im lặng giữ nhịp stream; mở cổng khi vượt ngưỡng 2 buffer liên tiếp, pre-roll 3 buffer giữ đầu câu, hangover ~300 ms giữ đuôi câu/khoảng nghỉ ngắn. Click thoáng qua không mở cổng/ngắt lời; barge-in khi nói rõ giữ nguyên; `autoGainControl` giữ nguyên.
+- Setup Live thêm VAD `startOfSpeechSensitivity: START_SENSITIVITY_LOW`; chỉ dẫn luyện nói (Live spoken + fallback phía server) chỉ coi tiếng Nhật rõ ràng là lượt người học, bỏ qua tiếng Việt/ngôn ngữ khác/tiếng xung quanh/TV/tạp âm. Chuỗi legacy non-spoken không đổi; `PROMPT_VERSION` v103.1, deploy lại `gemini-proxy`.
+- Không đổi FSRS/điểm/sync/schema/quota/model; không migration. Spec: `docs/V103_SPEC.md`, issue #23.
 
 ### v102 — Dự báo ôn 14 ngày
 

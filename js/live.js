@@ -1,21 +1,11 @@
-// Gemini Live API transport for browser voice conversations. One instance is one
-// call: connect, wait for setupComplete, open the microphone, then stream PCM16 both
-// ways until stop() or a failure; make a new one for the next call. Usage from
-// voice.js: mint a short-lived ephemeral token via the mint-live-token Edge Function
-// (see js/voice.js), then createLiveSession({ accessToken, model: settings.liveModel,
-// systemInstruction, callbacks }) and await live.start()/live.stop(). Callbacks:
-// onInputTranscript/onOutputTranscript ({ text }) update captions; onTranscript
-// ({ direction, text, sequence }) — transcription may arrive after turnComplete, so
-// persist by idempotently upserting every event; onTranscriptSettled ({ snapshot })
-// is only a non-final UI debounce and may be followed by more text; onFallback
-// ({ error }) switches to record -> send.
+// Gemini Live transport: one instance is one call; make a new one per call.
+// onTranscript may arrive after turnComplete (upsert idempotently);
+// onTranscriptSettled is a non-final debounce; onFallback -> record/send.
 
 const LIVE_INPUT_SAMPLE_RATE = 16000;
 const LIVE_OUTPUT_SAMPLE_RATE = 24000;
 
-// Ephemeral access tokens are only supported on v1alpha (unlike the rest of
-// this app's Gemini calls, which stay on v1beta) — see
-// https://ai.google.dev/gemini-api/docs/ephemeral-tokens
+// Ephemeral tokens need v1alpha (rest of the app stays on v1beta).
 const LIVE_ENDPOINT =
   'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained';
 const SOCKET_OPEN = 1;
@@ -27,6 +17,11 @@ const GO_AWAY_MARGIN_MS = 250;
 /** Louder than this for SPEECH_BUFFERS microphone buffers in a row is the learner speaking. */
 const SPEECH_RMS = 0.035;
 const SPEECH_BUFFERS = 2;
+// Noise gate (v103): below SPEECH_RMS only silent frames leave the device;
+// sustained speech opens it with pre-roll, hangover keeps tails/pauses.
+// Threshold = barge-in one, so quiet/distant learners still get through.
+const GATE_PRE_ROLL_BUFFERS = 3;
+const GATE_HANGOVER_MS = 300;
 const MICROPHONE = Object.freeze({
   channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true,
 });
@@ -151,8 +146,7 @@ class LiveSession {
     this.systemInstruction = systemInstruction;
     this.callbacks = callbacks;
 
-    // idle → connecting → ready → closed (stop) or failed. The last two are final: whatever
-    // was still on its way when the call ended finds it inactive and does nothing.
+    // idle → connecting → ready → closed/failed (final).
     this.state = 'idle';
     this.socket = null;
     this.stream = null;
@@ -176,6 +170,7 @@ class LiveSession {
     this._messageQueue = Promise.resolve();
     this._loudBuffers = 0;
     this._quietBuffers = 0;
+    Object.assign(this, { _gateOpen: false, _gateLoud: 0, _gateQuiet: 0, _gateHangover: 14, _preRoll: [] });
     this._learnerSpeaking = false;
     this._suppressOutput = false;
     this._awaitingServerInterruption = false;
@@ -311,7 +306,7 @@ class LiveSession {
         generationConfig: { responseModalities: ['AUDIO'] },
         realtimeInputConfig: {
           activityHandling: 'START_OF_ACTIVITY_INTERRUPTS',
-          automaticActivityDetection: { disabled: false },
+          automaticActivityDetection: { disabled: false, startOfSpeechSensitivity: 'START_SENSITIVITY_LOW' },
         },
         systemInstruction: { parts: [{ text: this.systemInstruction }] },
         inputAudioTranscription: {},
@@ -450,6 +445,7 @@ class LiveSession {
     }
 
     const context = this.inputContext;
+    this._gateHangover = Math.max(4, Math.round((GATE_HANGOVER_MS / 1000) * context.sampleRate / PROCESSOR_BUFFER_SIZE));
     this.resampler = new StreamingResampler(context.sampleRate, LIVE_INPUT_SAMPLE_RATE);
     this.inputSource = context.createMediaStreamSource(this.stream);
     this.processor = context.createScriptProcessor(PROCESSOR_BUFFER_SIZE, 1, 1);
@@ -475,16 +471,39 @@ class LiveSession {
 
   _handleMicrophoneBuffer(samples) {
     if (!this.ready) return;
-    this._trackSpeech(samples);
+    const loud = audioRms(samples) >= SPEECH_RMS;
+    this._trackSpeech(loud);
     const pcm = float32ToPcm16Bytes(this.resampler.process(samples));
-    // A connection that cannot keep up drops buffers instead of queueing seconds of speech.
-    if (!pcm.length || this.socket.bufferedAmount > MAX_BUFFERED_BYTES) return;
-    this._send({ realtimeInput: { audio: { data: bytesToBase64(pcm), mimeType: `audio/pcm;rate=${LIVE_INPUT_SAMPLE_RATE}` } } });
+    if (!pcm.length) return;
+    for (const frame of this._gateFrames(pcm, loud)) {
+      // A connection that cannot keep up drops buffers instead of queueing seconds of speech.
+      if (this.socket.bufferedAmount > MAX_BUFFERED_BYTES) return;
+      this._send({ realtimeInput: { audio: { data: bytesToBase64(frame), mimeType: `audio/pcm;rate=${LIVE_INPUT_SAMPLE_RATE}` } } });
+    }
+  }
+
+  _gateFrames(pcm, loud) {
+    if (this._gateOpen) {
+      this._gateQuiet = loud ? 0 : this._gateQuiet + 1;
+      if (this._gateQuiet >= this._gateHangover) Object.assign(this, { _gateOpen: false, _gateLoud: 0, _gateQuiet: 0 });
+      return [pcm];
+    }
+    this._gateLoud = loud ? this._gateLoud + 1 : 0;
+    this._preRoll.push(pcm);
+    const frames = this._preRoll.length > GATE_PRE_ROLL_BUFFERS
+      ? [new Uint8Array(this._preRoll.shift().length)] : [];
+    if (this._gateLoud >= SPEECH_BUFFERS) {
+      this._gateOpen = true;
+      this._gateQuiet = 0;
+      frames.push(...this._preRoll);
+      this._preRoll = [];
+    }
+    return frames;
   }
 
   /** The learner speaking silences the reply at once, before the server notices. */
-  _trackSpeech(samples) {
-    if (audioRms(samples) >= SPEECH_RMS) {
+  _trackSpeech(loud) {
+    if (loud) {
       this._loudBuffers += 1;
       this._quietBuffers = 0;
       if (this._learnerSpeaking || this._loudBuffers < SPEECH_BUFFERS) return;
@@ -492,8 +511,7 @@ class LiveSession {
       this._emit('onActivityStart');
       this._suppressOutput = true;
       const interrupted = this._clearPlayback();
-      // Only a reply the server is still sending is announced as interrupted: with all of it
-      // sent, waiting for that would mute the next reply.
+      // Only a reply still being sent counts as interrupted.
       this._awaitingServerInterruption ||= this._modelResponseActive;
       if (interrupted) this._emit('onInterruption');
       return;

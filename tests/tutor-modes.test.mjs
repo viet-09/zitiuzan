@@ -269,6 +269,22 @@ test('v59: "Tạo 3 câu khác" asks for another set, cached on its own — not 
   for (const [raw, round] of [[-3, 0], ['x', 0], [2.7, 2], [99, 5], [null, 0]]) assert.equal(sanitizeContext({ round: raw }).round, round, String(raw));
 });
 
+test('v103: voice prompts only take clear Japanese as the learner turn, ignoring other languages and noise', () => {
+  const topic = CLIENT_TOPICS.find((item) => item.id === 'travel');
+  const spoken = legacyVoiceSystem(topic, { spoken: true });
+  assert.match(spoken, /chỉ coi tiếng Nhật rõ ràng/i);
+  assert.match(spoken, /tiếng Việt\/ngôn ngữ khác/);
+  assert.match(spoken, /không trả lời, không ngắt lời/);
+  // The non-spoken legacy string is hash-recognised for old clients: unchanged.
+  assert.deepEqual(LEGACY_SYSTEMS[sha(legacyVoiceSystem(topic))], { mode: 'voice', topicId: 'travel' });
+  assert.doesNotMatch(legacyVoiceSystem(topic), /chỉ coi tiếng Nhật rõ ràng/i);
+  // The recorded fallback gets the same rule from the server prompt, JSON intact.
+  assert.match(voiceSystem('旅行'), /chỉ coi tiếng Nhật rõ ràng/i);
+  const audio = buildModeRequest('voice.audio', sanitizeContext({ topicId: 'travel' }));
+  assert.match(audio.user, /heard để trống/);
+  assert.match(audio.user, /Chỉ trả JSON đúng schema/);
+});
+
 test('v59: the voice role-play and its review refuse other tasks like the tutor does', () => {
   assert.match(VOICE_REVIEW_SYSTEM, /Chỉ giúp về tiếng Nhật/);
   assert.match(voiceSystem('旅行'), /Chỉ giúp về tiếng Nhật/);

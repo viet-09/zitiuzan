@@ -90,7 +90,7 @@ test('the setup message goes first and alone, and the microphone opens only once
   assert.deepEqual(world.socket.sent, [{ setup: {
     model: 'models/gemini-live',
     generationConfig: { responseModalities: ['AUDIO'] },
-    realtimeInputConfig: { activityHandling: 'START_OF_ACTIVITY_INTERRUPTS', automaticActivityDetection: { disabled: false } },
+    realtimeInputConfig: { activityHandling: 'START_OF_ACTIVITY_INTERRUPTS', automaticActivityDetection: { disabled: false, startOfSpeechSensitivity: 'START_SENSITIVITY_LOW' } },
     systemInstruction: { parts: [{ text: 'Nói tiếng Nhật.' }] },
     inputAudioTranscription: {},
     outputAudioTranscription: {},
@@ -102,7 +102,8 @@ test('the setup message goes first and alone, and the microphone opens only once
   await world.socket.say({ setupComplete: {} });
   assert.equal(await started, session);
   assert.deepEqual(of('onMicrophoneState').map((state) => state.active), [true]);
-  hear(0);
+  // The noise gate holds a short pre-roll, so the first frames leave a few buffers late.
+  hear(0); hear(0); hear(0); hear(0);
   const { audio } = world.socket.sent[1].realtimeInput;
   assert.equal(audio.mimeType, 'audio/pcm;rate=16000');
   assert.ok(Math.abs(atob(audio.data).length / 2 - 1024 / 3) <= 1, '48 kHz in, 16 kHz out');
@@ -153,6 +154,44 @@ test('the reply plays back to back, and the learner speaking stops it until the 
   for (let i = 0; i < 4; i += 1) hear(0);
   await speak();
   assert.equal(world.played.length, 4);
+  await session.stop();
+});
+
+test('the noise gate sends silence below the threshold, opens on sustained speech with its pre-roll, and closes after a hangover', async () => {
+  const { session, of } = await connect();
+  const frames = () => world.socket.sent.filter((message) => message.realtimeInput?.audio)
+    .map(({ realtimeInput }) => atob(realtimeInput.audio.data));
+  const silent = (frame) => [...frame].every((char) => char === '\0');
+  const times = (count, level) => { for (let i = 0; i < count; i += 1) hear(level); };
+
+  // Background noise below the speech threshold never leaves as real audio,
+  // but the stream keeps its rhythm with silent frames of the same length.
+  times(6, 0.01);
+  assert.ok(frames().length >= 3, 'silent frames keep the stream going');
+  assert.ok(frames().every(silent), 'below-threshold audio is sent as silence');
+
+  // A single loud click does not open the gate or interrupt.
+  const beforeClick = frames().length;
+  hear(0.5);
+  times(5, 0.01);
+  assert.ok(frames().slice(beforeClick).every(silent), 'a lone click stays silence');
+  assert.equal(of('onActivityStart').length, 0);
+
+  // Sustained speech opens the gate and the pre-roll (the first loud buffer
+  // included) goes out as real audio, so the start of the sentence survives.
+  const beforeSpeech = frames().length;
+  times(3, 0.5);
+  const speech = frames().slice(beforeSpeech);
+  assert.ok(speech.some((frame) => !silent(frame)), 'sustained speech is sent as real audio');
+  assert.equal(of('onActivityStart').length, 1, 'barge-in still fires on clear speech');
+
+  // A short pause inside the sentence stays real audio (hangover)...
+  const beforePause = frames().length;
+  times(5, 0.01);
+  assert.ok(frames().slice(beforePause).every((frame) => !silent(frame)), 'hangover keeps the gate open');
+  // ...then the gate closes again and quiet audio returns to silence.
+  times(20, 0.01);
+  assert.ok(frames().slice(-3).every(silent), 'the gate closes after the hangover');
   await session.stop();
 });
 
