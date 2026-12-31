@@ -1,4 +1,7 @@
 export const RELEASES = Object.freeze([
+  { v: 102, date: '2026-12-31', notes: [
+    'Thống kê thêm dự báo ôn 8–14 ngày tới để chỉnh nhịp bài mới.',
+  ] },
   { v: 101, date: '2026-12-30', notes: [
     'Trang Hôm nay tách mục ôn còn yếu/mới nên ôn trước khỏi phần chia sang ngày sau.',
   ] },

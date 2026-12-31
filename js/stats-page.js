@@ -1,6 +1,4 @@
-// js/stats-page.js — #/stats: activity heatmap, mistakes by skill, accuracy
-// trend and the 7-day review forecast. Charts are plain HTML/CSS and inline
-// SVG; each has a text summary and a data table for screen readers.
+// js/stats-page.js — #/stats. Charts are HTML/CSS/SVG with text summaries.
 
 import { learningState } from './learning-state.js';
 import { activityLog, ACTIVITY_CHANGED_EVENT } from './activity-log.js';
@@ -9,7 +7,7 @@ import {
 } from './study-stats.js';
 import { dayKey, longDate, shortDate, weekdayLong, weekdayShort } from './local-days.js';
 import { getSettings } from './store.js';
-import { averageRecall, normalizeScheduler, planReviewLoad, plannedForecast } from './review-load.js';
+import { averageRecall, forecastOutlook, normalizeScheduler, planReviewLoad } from './review-load.js';
 import { currentStreakView } from './streak-view.js';
 import { restDayBadge } from './streak.js';
 import { activitySyncAvailable, getStudySyncStatus } from './study-state-sync.js';
@@ -199,8 +197,9 @@ function forecastLabel(day, index) {
   return { top: weekdayShort(day), bottom: shortDate(day) };
 }
 
-function renderForecast(forecast, { plan, recall, scheduler }) {
-  const total = forecast.reduce((sum, day) => sum + day.count, 0);
+function renderForecast(outlook, { plan, recall, scheduler }) {
+  const forecast = outlook.forecast.slice(0, 7);
+  const total = outlook.week1Total;
   const max = Math.max(1, ...forecast.map((day) => day.count));
   const peak = forecast.reduce((best, day) => (day.count > best.count ? day : best), forecast[0]);
   const parts = [];
@@ -214,11 +213,15 @@ function renderForecast(forecast, { plan, recall, scheduler }) {
   else if (plan.deferred.length) parts.push(`${plan.deferred.length} mục vượt giới hạn ${scheduler.reviewsPerDay} mục mỗi ngày được dời sang các ngày sau.`);
   const recallText = recall == null ? '' : `Ước tính bạn còn nhớ khoảng ${Math.round(recall * 100)}% các mục đã học (mục tiêu ${Math.round(scheduler.retention * 100)}%).`;
   const summary = parts.join(' ');
+  const week2Text = outlook.week2Total
+    ? `Tuần sau nữa (8–14 ngày tới): ${outlook.week2Total} mục theo kế hoạch, nhiều nhất ${weekdayLong(outlook.peakWeek2.day)} ${shortDate(outlook.peakWeek2.day)} (${outlook.peakWeek2.count} mục).${outlook.capDaysWeek2 ? ` Có ${outlook.capDaysWeek2} ngày chạm giới hạn ${scheduler.reviewsPerDay} mục mỗi ngày — cân nhắc giảm bài mới vài hôm nếu muốn nhẹ nhịp.` : ''}`
+    : total ? 'Tuần sau nữa (8–14 ngày tới) chưa có mục nào đến hạn theo kế hoạch.' : '';
   return `
     <section class="stats-section" aria-labelledby="stats-forecast-title">
       <header class="stats-section__head">
         <h2 id="stats-forecast-title">Lịch ôn 7 ngày tới</h2>
         <p class="stats-section__summary" data-stats-forecast-summary>${escapeHtml(summary)}</p>
+        ${week2Text ? `<p class="stats-section__summary" data-stats-forecast-week2>${escapeHtml(week2Text)}</p>` : ''}
         ${scheduler.fsrs && recallText ? `<p class="stats-section__summary stats-recall" data-stats-recall>${escapeHtml(recallText)}</p>` : ''}
       </header>
       ${total ? `<ol class="forecast" aria-label="Số mục ôn theo kế hoạch mỗi ngày">
@@ -238,7 +241,7 @@ function renderForecast(forecast, { plan, recall, scheduler }) {
 
 // --- mock exams (v57) ---
 
-/** v88: the strongest and the weakest question type over the latest answers, with the way to all of them. */
+/** v88: strongest/weakest question type over the latest answers. */
 function renderTypeLine(history) {
   const results = typeResults({ drills: readExamDrills(), history });
   if (!results.length) return '';
@@ -251,7 +254,7 @@ function renderTypeLine(history) {
       <p><a class="learn-link" href="#/exam/drill">Xem tiến bộ từng dạng câu</a></p>`;
 }
 
-/** The mock exam's estimated scores over attempts and the pass estimate, from the cached history. */
+/** Mock-exam estimated scores from the cached history. */
 function renderExamSection(reviews, now) {
   const history = examHistoryStore.get();
   return `
@@ -271,7 +274,7 @@ function renderExamSection(reviews, now) {
 
 // --- v67 learning diagnostics ---
 
-/** True retention / repeat errors / session completion, local aggregates with denominators. */
+/** Local diagnostic aggregates with denominators. */
 function renderDiagnostics(reviews, now) {
   const diagnostics = diagnosticsStore.read();
   const summary = summarizeDiagnostics(diagnostics);
@@ -334,7 +337,7 @@ function bindDiagnostics(root, reviews, now) {
 
 // --- page ---
 
-/** Apply data-bar / data-grow values through the CSSOM (the CSP allows no inline style attributes). */
+/** Apply data-bar/data-grow via CSSOM (CSP: no inline styles). */
 function applyBars(root) {
   root.querySelectorAll('[data-bar]').forEach((el) => el.style.setProperty('--bar', `${el.dataset.bar}%`));
   root.querySelectorAll('[data-grow]').forEach((el) => { el.style.flexGrow = el.dataset.grow; });
@@ -371,10 +374,7 @@ function bindHeatmap(root, cells) {
   });
 }
 
-/**
- * Whose activity the page adds up: every device of the account, or (preview, signed out, or
- * a database without the v53 activity table) this device alone — said once, calmly.
- */
+/** Whose activity this is: the account's devices, or this device alone. */
 export function activityScope({ state = getStudySyncStatus().state, available = activitySyncAvailable() } = {}) {
   const account = !['preview', 'signed-out'].includes(state);
   if (account && available) return { everyDevice: true, lede: '16 tuần gần nhất, trên mọi thiết bị bạn đăng nhập.', where: 'trên mọi thiết bị của bạn' };
@@ -385,7 +385,7 @@ export function activityScope({ state = getStudySyncStatus().state, available = 
   };
 }
 
-/** v59: the week the report shows, 0 = this week (kept while the page is redrawn in place). */
+/** v59: week shown, 0 = this week. */
 let weekOffset = 0;
 
 export function renderStatsPage(root) {
@@ -416,7 +416,7 @@ function paintStats(root) {
   const heatmap = buildHeatmap(series, { now, weeks: HEATMAP_WEEKS });
   const buckets = weeklyBuckets(series, { now, weeks: TREND_WEEKS });
   const scheduler = normalizeScheduler(getSettings().scheduler);
-  const forecast = plannedForecast(reviews, { now, settings: scheduler });
+  const forecast = forecastOutlook(reviews, { now, settings: scheduler });
   const plan = planReviewLoad(reviews, { now, settings: scheduler });
   const recall = averageRecall(reviews, now);
   const accuracy = recentAccuracy(series, 30);
