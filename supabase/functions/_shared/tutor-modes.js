@@ -31,7 +31,7 @@ import { lessonDigest, resolveBookQuestion, LESSON_ID } from './book-source.js';
 /** Sent back with every gemini-proxy answer, so a client knows the server builds its prompts. */
 export const TUTOR_PROTOCOL = 2;
 /** Part of every cache key: bump it when a prompt changes, and old cached answers stop matching. */
-export const PROMPT_VERSION = 'v96.1';
+export const PROMPT_VERSION = 'v103.1';
 
 // Book content is static, so a cached explanation stays valid for a week;
 // PROMPT_VERSION above is what invalidates it when a prompt changes.
@@ -221,6 +221,8 @@ export function voiceSystem(topicJp) {
     '3) Tổng hợp: khoảng mỗi 2–3 lượt trao đổi (tự ước lượng dựa trên lịch sử hội thoại), thay vì hỏi câu mới hãy gộp lại ý chính vừa trao đổi thành MỘT câu hoàn chỉnh, trau chuốt, và mời người học lặp lại câu đó để ghi nhớ ngữ cảnh/từ vựng.',
     'Câu tiếng Nhật ngắn, rõ, dễ nhại lại theo.',
     'Trả về JSON {correction, reply, replyFurigana, vi} — correction = phiên bản sửa tự nhiên/đúng của câu người học vừa nói, chú furigana dạng {漢字|かんじ}, để trống "" nếu không cần sửa; reply = câu nói chính của bạn (câu hỏi tiếp theo, hoặc câu tổng hợp mời lặp lại); replyFurigana = đúng câu reply nhưng chú {漢字|かんじ} cho mỗi từ có kanji; vi = dịch tiếng Việt của reply.',
+    // v103 (feedback #8): only clear Japanese counts as the learner's turn.
+    'Với âm thanh nghe được: chỉ coi tiếng Nhật rõ ràng, đủ lớn là lượt nói của người học. Bỏ qua tiếng Việt/ngôn ngữ khác, tiếng người xung quanh, TV và tạp âm — không trả lời, không ngắt lời, không chép chúng thành câu của người học.',
     // v59: the role-play keeps the tutor's scope (it had none, so a typed turn could ask for anything).
     SCOPE_RULES,
   ].join(' ');
@@ -229,7 +231,7 @@ export function voiceSystem(topicJp) {
 export const VOICE_REVIEW_SYSTEM = 'Bạn là giáo viên N2 khó tính nhưng thân thiện. Đánh giá đoạn hội thoại của người học. ' + SCOPE_RULES;
 
 const VOICE_AUDIO_REQUEST = 'Hãy nghe đoạn ghi âm tiếng Nhật của người học và trả lời JSON với: '
-  + '(1) heard = chép lại chính xác câu tiếng Nhật người học vừa nói (giữ nguyên, không tự sửa lỗi); '
+  + '(1) heard = chép lại chính xác câu tiếng Nhật người học vừa nói (giữ nguyên, không tự sửa lỗi); nếu không nghe rõ tiếng Nhật (chỉ tạp âm hoặc ngôn ngữ khác) thì heard để trống "" và correction để trống "", reply mời người học nói lại bằng tiếng Nhật ngắn gọn; '
   + '(2) reply = câu tiếng Nhật tự nhiên, ngắn gọn để tiếp tục hội thoại; '
   + '(3) replyFurigana = đúng câu reply nhưng chú thích {漢字|かんじ} cho mỗi từ có kanji; '
   + '(4) vi = bản dịch tiếng Việt của reply. Chỉ trả JSON đúng schema, không thêm chữ nào khác.';

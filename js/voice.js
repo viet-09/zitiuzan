@@ -25,8 +25,7 @@ async function mintLiveAccessToken(model) {
   if (!sb) throw new Error('Chưa đăng nhập — vui lòng đăng nhập để dùng luyện nói trực tiếp.');
   const { data, error } = await sb.functions.invoke('mint-live-token', { body: { model } });
   if (error?.context?.status === 401) throw new Error(SESSION_EXPIRED_MESSAGE);
-  // A spent daily AI budget (429) or an unavailable budget check (503) comes
-  // with the server's own Vietnamese message; show that, not a generic error.
+  // Budget errors (429/503) carry the server's own message: show that.
   if (error) throw await extractFunctionError(error);
   if (!data || typeof data.accessToken !== 'string' || !data.accessToken) {
     throw new Error((data && data.error) || 'Chưa mở được phiên luyện nói (máy chủ không gửi mã phiên).');
@@ -34,12 +33,9 @@ async function mintLiveAccessToken(model) {
   return data.accessToken;
 }
 
-// A Live token is single-use and its session ends after 15 minutes, so a call
-// is never resumed on the old token: every (re)connection mints a new one
-// (startLiveConversation). When a running call is closed by the server — the
-// 15-minute ceiling, a goAway, a dropped socket — it reconnects with a fresh
-// token and the conversation so far, a few times at most, instead of dropping
-// the learner into record-and-send mode.
+// Live tokens are single-use (15-minute sessions): every (re)connection mints
+// a new one and reconnects with the conversation so far, a few times at most,
+// instead of dropping the learner into record-and-send mode.
 export const MAX_LIVE_RECONNECTS = 3;
 const MIN_LIVE_RUN_BEFORE_RECONNECT_MS = 20_000;
 const RECONNECTABLE_LIVE_CODES = new Set(['server-go-away', 'websocket-closed']);
@@ -57,8 +53,7 @@ export function shouldReconnectLive({ error, wasActive, connectedAt, attempts, n
 let liveReconnects = 0;
 let liveConnectedAt = 0;
 
-// The response schemas and the role-play prompt live in js/tutor-prompt.js: since v58 the
-// server builds them (gemini-proxy, mode voice.*); this copy only reaches a not-yet-updated server.
+// Schemas/prompt in js/tutor-prompt.js; since v58 the server builds them.
 const { opening: OPENING_SCHEMA, turn: TURN_SCHEMA, review: REVIEW_SCHEMA } = VOICE_SCHEMAS;
 
 // ---
@@ -320,7 +315,7 @@ async function onRecordingStop() {
     const audioBase64 = await blobToBase64(blob);
     const promptText =
       'Hãy nghe đoạn ghi âm tiếng Nhật của người học và trả lời JSON với: ' +
-      '(1) heard = chép lại chính xác câu tiếng Nhật người học vừa nói (giữ nguyên, không tự sửa lỗi); ' +
+      '(1) heard = chép lại chính xác câu tiếng Nhật người học vừa nói (giữ nguyên, không tự sửa lỗi); không nghe rõ tiếng Nhật thì heard/correction để trống "", reply mời nói lại ngắn gọn; ' +
       '(2) reply = câu tiếng Nhật tự nhiên, ngắn gọn để tiếp tục hội thoại; ' +
       '(3) replyFurigana = đúng câu reply nhưng chú thích {漢字|かんじ} cho mỗi từ có kanji; ' +
       '(4) vi = bản dịch tiếng Việt của reply. Chỉ trả JSON đúng schema, không thêm chữ nào khác.';
@@ -417,9 +412,7 @@ function upsertLiveTranscript({ direction, text, sequence }) {
   if (numericSequence) liveSeenTranscriptSequences.add(numericSequence);
 
   const pendingTurn = liveObservedTurnCount + 1;
-  // Local speech/text starts establish the client turn before either transcript
-  // direction arrives, so reordered and post-turnComplete fragments remain on
-  // the correct logical turn.
+  // Local starts establish the turn before transcripts arrive (reordering).
   const turnNumber = direction === 'input'
     ? (liveCurrentLearnerTurn || allocateLiveLearnerTurn())
     : liveCurrentLearnerTurn > liveObservedTurnCount
@@ -500,8 +493,7 @@ function settleLiveTranscript(snapshot) {
     renderView();
   } else if (sequence > liveCommittedSequence
       && liveCurrentLearnerTurn <= liveCommittedTurnCount) {
-    // A final late fragment for an already completed turn should not leave the
-    // live-caption panel populated forever.
+    // A late fragment must not leave the caption panel populated.
     liveInputCaption = '';
     liveOutputCaption = '';
     updateLiveCaptionDom();
@@ -631,7 +623,7 @@ async function startLiveConversation({ reconnecting = false } = {}) {
         },
         onMicrophoneState: ({ active }) => {
           if (token !== mountToken) return;
-          state.liveStatus = active ? 'Đang nghe liên tục · có thể ngắt lời AI' : 'Microphone đã dừng';
+          state.liveStatus = active ? 'Đang nghe tiếng Nhật · nói rõ để AI bắt, có thể ngắt lời AI' : 'Microphone đã dừng';
           const status = rootEl?.querySelector('#live-call-status');
           if (status) status.textContent = state.liveStatus;
         },
@@ -659,7 +651,7 @@ async function startLiveConversation({ reconnecting = false } = {}) {
     state.liveActive = true;
     liveConnectedAt = Date.now();
     state.pending = false;
-    state.liveStatus = 'Đang nghe liên tục · có thể ngắt lời AI';
+    state.liveStatus = 'Đang nghe tiếng Nhật · nói rõ để AI bắt, có thể ngắt lời AI';
     renderView();
     if (state.history.length) {
       session.sendClientContent(state.history.map((turn) => ({

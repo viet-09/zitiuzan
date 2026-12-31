@@ -3,7 +3,7 @@
 // so the evaluation set (data/ai-eval, scripts/eval-tutor.mjs) and its
 // regression test build exactly the prompts the app sends.
 
-/** Cap on the lesson JSON handed to the tutor. The largest book lesson (l5d1, with furigana) is ~14.6k characters. */
+/** Cap on lesson JSON for the tutor (largest lesson ~14.6k chars). */
 export const TUTOR_CONTEXT_MAX_CHARS = 16000;
 
 const FIRST_CHALLENGE_PROMPT = '始めましょう。最初の課題をください。';
@@ -75,16 +75,10 @@ export function normalizeTutorReply(text) {
     (token, base, reading, closed) => closed && reading ? token : base);
 }
 
-// ---
-// v57 prompts, kept only for a server that has not been updated yet.
-// Since v58 gemini-proxy builds every prompt itself from a mode and structured
-// context (supabase/functions/_shared/tutor-modes.js) and ignores these. Until
-// a client has seen the new server answer once (js/gemini.js aiProtocol), it
-// sends them along, so the web app can be deployed before the functions. The
-// server recognises exactly these strings from a v57 client by their SHA-256
-// (supabase/functions/_shared/legacy-prompts.js; tests/tutor-modes.test.mjs
-// keeps the two in step): do not reword them.
-// ---
+// v57 prompts: since v58 gemini-proxy builds prompts itself and ignores
+// these, but clients send them until they have seen the new server answer.
+// The server recognises exactly these strings by SHA-256
+// (_shared/legacy-prompts.js): do not reword them.
 
 /** The v57 tutor persona suffix appended to TUTOR_SYSTEM_PROMPT by buildTutorSystemPrompt. */
 export const LEGACY_TUTOR_SUFFIX = '\nGiữ nguyên chính tả và cách ghi từ trong đề. Chỉ thêm furigana cho từ mới, theo cả từ như {禁止|きんし}. Nếu không chắc cách đọc, chỉ viết từ gốc. Không xuất dấu ngoặc dang dở.';
@@ -162,6 +156,7 @@ export function legacyVoiceSystem(topic, { spoken = false } = {}) {
 
   if (spoken) {
     workflow.push('Đây là hội thoại bằng âm thanh trực tiếp — nói tất cả nội dung trên thành lời tự nhiên (câu sửa + mời lặp lại, rồi câu hỏi hoặc câu tổng hợp), không cần theo format JSON. Không đọc bản dịch tiếng Việt thành tiếng.');
+    workflow.push('Với âm thanh: chỉ coi tiếng Nhật rõ ràng, đủ lớn là lượt của người học; bỏ qua tiếng Việt/ngôn ngữ khác, tiếng xung quanh, TV, tạp âm — không trả lời, không ngắt lời, không chép thành câu của người học.');
   } else {
     workflow.push('Trả về JSON {correction, reply, replyFurigana, vi} — correction = phiên bản sửa tự nhiên/đúng của câu người học vừa nói, chú furigana dạng {漢字|かんじ}, để trống "" nếu không cần sửa; reply = câu nói chính của bạn (câu hỏi tiếp theo, hoặc câu tổng hợp mời lặp lại); replyFurigana = đúng câu reply nhưng chú {漢字|かんじ} cho mỗi từ có kanji; vi = dịch tiếng Việt của reply.');
   }

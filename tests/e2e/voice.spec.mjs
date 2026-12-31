@@ -146,7 +146,7 @@ test('a Live call streams the microphone, shows the reply, and lets go of everyt
 
   await page.goto('/#/voice');
   await page.locator('.voice-topic-btn').first().click();
-  await expect(page.locator('#live-call-status')).toHaveText('Đang nghe liên tục · có thể ngắt lời AI');
+  await expect(page.locator('#live-call-status')).toHaveText('Đang nghe tiếng Nhật · nói rõ để AI bắt, có thể ngắt lời AI');
   expect(sent[0].setup.model).toMatch(/^models\//);
   await expect.poll(() => sent.some((message) => message.realtimeInput?.text === '会話を始めましょう。')).toBe(true);
   await expect.poll(() => audio().length).toBeGreaterThan(10);
