@@ -2,7 +2,7 @@
  "category": "grammar",
  "scope": "g1d7-g8d7 実戦問題 (160 câu, đáp án sách ở 別冊 không có trong PDF)",
  "method": "Giải mù độc lập hai lượt trong cùng phiên: lượt 1 chỉ đọc prompt/options không nhìn answerIndex lưu sẵn; lượt 2 đối chiếu mẫu tuần d1-d6 tương ứng. Chỉ ghi câu hai lượt khớp đáp án lưu sẵn và căn cứ mẫu rõ. Không flip answerSource, không authored cho unverified; coordinator quyết flip.",
- "verifiedCount": 132,
+ "verifiedCount": 131,
  "disputedIds": [
   "g3d7[13]",
   "g3d7[15]",
@@ -31,9 +31,10 @@
   "g8d7[15]",
   "g8d7[16]",
   "g8d7[17]",
-  "g8d7[18]"
+  "g8d7[18]",
+  "g8d7[19]"
  ],
- "disputedNote": "Câu tranh cãi không ghi vào entries: đáp án giải mù lệch đáp án lưu sẵn hoặc lựa chọn lỗi định dạng (g5d7[10] かのようなだ, g8d7[18] mảnh câu trùng). Cần coordinator/別冊 quyết, đặc biệt g4d7[2] 入り次第 (lưu sẵn 入る) và g3d7[13] わけにはいきません (lưu sẵn ありません).",
+ "disputedNote": "Câu tranh cãi không ghi vào entries: đáp án giải mù lệch đáp án lưu sẵn hoặc lựa chọn lỗi định dạng (g5d7[10] かのようなだ, g8d7[18] mảnh câu trùng). Cần coordinator/別冊 quyết, đặc biệt g4d7[2] 入り次第 (lưu sẵn 入る), g3d7[13] わけにはいきません (lưu sẵn ありません) và g8d7[19] ★=つまり (テーマは「エコ」、すなわちエコロジー、つまり環境を考える; lưu sẵn 環境を考える, xếp vậy mảnh すなわちエコロジー không đặt được).",
  "entries": [
   {
    "id": "g1d7[0]",
@@ -820,12 +821,6 @@
    "answerIndex": 2,
    "pattern": "したがって",
    "evidence": "したがって卒業できない: thiếu tín chỉ do đó không tốt nghiệp"
-  },
-  {
-   "id": "g8d7[19]",
-   "answerIndex": 3,
-   "pattern": "つまり",
-   "evidence": "テーマはエコ、つまり環境を考える: chủ đề eco tức nghĩ về môi trường"
   }
  ]
 }
