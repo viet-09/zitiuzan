@@ -38,7 +38,7 @@
 
 ## v107 — giải thích soạn sẵn mọi câu sách
 
-- Authored thật 679/1.814 → 1.814/1.814: soạn 523 kanji + 319 từ vựng + 293 ngữ pháp (282 derived + 11 inline), rà authored cũ, bổ sung nhận diện đọc/nghe. Producer ưu tiên authored hơn inline ngắn. Grammar d7 giải mù 132/160, chưa flip unverified. Spec `docs/V107_SPEC.md`.
+- Authored thật 679/1.814 → 1.814/1.814: soạn 523 kanji + 319 từ vựng + 293 ngữ pháp (282 derived + 11 inline), rà authored cũ, bổ sung nhận diện đọc/nghe. Producer ưu tiên authored hơn inline ngắn. Grammar d7 giải mù 131/160, chưa flip unverified. Spec `docs/V107_SPEC.md`.
 
 ## v106 — trò chuyện AI + nhất quán thời gian
 

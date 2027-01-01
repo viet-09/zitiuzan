@@ -18,7 +18,7 @@ Derived là khuôn "Mục cần nhớ: X — nghĩa", không bám câu/lựa ch�
 
 - Soạn authored cho 523 kanji + 319 vocabulary + 282 grammar derived và 11 grammar inline; rà/viết lại authored cũ yếu, bổ sung điểm nhận diện cho reading/listening. Mỗi giải thích bám dấu hiệu câu, vì sao đáp án đúng, vì sao nhiễu gần nhất sai/khi nào dùng được, cách nhận diện lần sau.
 - Producer ưu tiên authored enrichment hơn dòng sửa inline ngắn trong sách.
-- Grammar d7: giải mù hai lượt, 132/160 khớp có căn cứ mẫu ghi ở `data/book/verification/grammar-d7.json`; chưa flip `answerSource`, chưa authored cho unverified vì đáp án chưa đối chiếu sách in. 28 câu tranh cãi giữ unverified.
+- Grammar d7: giải mù hai lượt, 131/160 khớp có căn cứ mẫu ghi ở `data/book/verification/grammar-d7.json`; chưa flip `answerSource`, chưa authored cho unverified vì đáp án chưa đối chiếu sách in. 28 câu tranh cãi giữ unverified.
 - Test khóa: mọi câu verified có authored thật, không derived template, enrichment căn đúng bài/câu, không trùng nguyên văn/placeholder.
 
 ## Ngoài phạm vi version này
