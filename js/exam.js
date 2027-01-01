@@ -1120,6 +1120,7 @@ function leftOpen() {
   return open;
 }
 
+/** The 問題 number out of a part label. */
 function partOrdinal(part, index) {
   const digits = /(\d+)/.exec(String(part ?? ''));
   return digits ? digits[1] : String(index + 1);
