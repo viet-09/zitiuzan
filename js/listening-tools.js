@@ -1,22 +1,12 @@
-// js/listening-tools.js — a practice bar under every listening track (lesson pages and
-// the daily session): playback speed, a 3-second rewind and skip, an A–B loop for one
-// sentence, and "Dừng để nhắc lại": after each pass of the loop the audio waits as long
-// as the sentence lasted, so the learner can say it back (shadowing) before it repeats.
-// Keyboard: Space play/pause, ←/→ 3 seconds, L sets A, B, then clears the loop, , and .
-// change the speed. The transcripts carry no timings, so loops are set by ear (or from a
-// line's estimated place, by js/listening-practice.js).
-// Loaded on demand by js/learning-features.js the first time a track is on screen. Under a
-// lesson's track it also brings in the deeper practice panel (v53): Nghe chép (dictation),
-// Lời thoại (the transcript with word look-up and "Câu này nghe khó") and Nhại theo
-// (shadowing with the learner's own recordings), js/listening-practice.js.
+// js/listening-tools.js — practice bar under every listening track: speed, ±3s,
+// A–B loop, "Dừng để nhắc lại" shadowing gap. Keyboard: Space, ←/→, L, , and .
+// Transcripts have no timings, so loops are set by ear or estimated place.
 
 import { readLearningPrefs, updateLearningPrefs } from './learning-prefs.js';
 
 export const RATES = Object.freeze([0.75, 1, 1.25]);
 export const SKIP_SECONDS = 3;
-/** A loop shorter than this is a slip of the finger, not a sentence. */
 export const MIN_LOOP_SECONDS = 0.6;
-/** Dispatched on an <audio> whenever its A–B loop changes (js/listening-practice.js follows it). */
 export const LOOP_CHANGED_EVENT = 'listenloopchange';
 const GAP_MIN = 2;
 const GAP_MAX = 12;
@@ -26,13 +16,11 @@ export function normalizeRate(value) {
   return RATES.includes(rate) ? rate : 1;
 }
 
-/** One step slower (-1) or faster (+1) along RATES, stopping at the ends. */
 export function stepRate(rate, direction) {
   const index = RATES.indexOf(normalizeRate(rate));
   return RATES[Math.min(RATES.length - 1, Math.max(0, index + Math.sign(direction)))];
 }
 
-/** "1:05"; minutes are not padded, hours appear only when needed. */
 export function formatClock(seconds) {
   const total = Math.max(0, Math.floor(Number(seconds) || 0));
   const hours = Math.floor(total / 3600);
@@ -41,10 +29,6 @@ export function formatClock(seconds) {
   return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
 }
 
-/**
- * The loop after one press of "A–B" at `time`: nothing → A set → A and B set → nothing.
- * A B before A swaps the two; a B too close to A is ignored (the press does nothing).
- */
 export function nextLoop(loop, time) {
   const at = Math.max(0, Number(time) || 0);
   if (!loop || loop.a == null) return { a: at, b: null };
@@ -55,12 +39,10 @@ export function nextLoop(loop, time) {
   return null;
 }
 
-/** True when playback at `time` has reached the end of a complete loop. */
 export function loopEnded(loop, time) {
   return Boolean(loop && loop.b != null && Number(time) >= loop.b - 0.03);
 }
 
-/** How long "Dừng để nhắc lại" waits after a pass: as long as the sentence, within 2–12 s. */
 export function shadowGap(loop) {
   if (!loop || loop.b == null) return 0;
   return Math.round(Math.min(GAP_MAX, Math.max(GAP_MIN, loop.b - loop.a)));
@@ -189,15 +171,10 @@ function pressLoop(audio) {
   loopChanged(audio);
 }
 
-/** The track's A–B loop ({ a, b }, b null while only A is set) or null. */
 export function getLoop(audio) {
   return audio instanceof HTMLMediaElement ? stateOf(audio).loop : null;
 }
 
-/**
- * Sets (or with null clears) a complete A–B loop, as if A and B had been pressed there.
- * `play` starts it from A. Returns the loop set.
- */
 export function setLoop(audio, loop, { play = false, say = true } = {}) {
   if (!(audio instanceof HTMLMediaElement)) return null;
   const state = stateOf(audio);
@@ -226,10 +203,6 @@ function finishOnce(audio, reached) {
   once.resolve(reached);
 }
 
-/**
- * Plays a..b once and stops there, whatever the loop (shadowing's "Bản gốc").
- * Resolves true at b, false when the learner paused, seeked away or another segment began.
- */
 export function playSegmentOnce(audio, { a, b }) {
   if (!(audio instanceof HTMLMediaElement) || !(Number(b) > Number(a))) return Promise.resolve(false);
   const state = stateOf(audio);
@@ -248,7 +221,6 @@ export function playSegmentOnce(audio, { a, b }) {
   });
 }
 
-/** Called on every frame while a loop plays, so the jump back lands on the sentence's end, not up to 250 ms late. */
 function watch(audio) {
   const state = stateOf(audio);
   if (state.frame) cancelAnimationFrame(state.frame);
@@ -322,7 +294,6 @@ function onToolChange(event) {
   }
 }
 
-/** Adds the practice bar under one `<audio>`; safe to call again on the same element. */
 export function enhanceAudio(audio) {
   if (!(audio instanceof HTMLMediaElement) || audio.dataset.listenEnhanced !== undefined) return false;
   audio.dataset.listenEnhanced = '';
@@ -381,7 +352,6 @@ function inViewport(element) {
   return rect.bottom > 0 && rect.top < (window.innerHeight || 0) && rect.width > 0;
 }
 
-/** The track keys act on: the one last used, else on a listening page the first one in view. */
 export function keyTarget() {
   if (activeAudio?.isConnected) return activeAudio;
   if (!document.querySelector('#app .listening-section, #app .review-question .lesson-audio-track')) return null;
@@ -428,7 +398,6 @@ function bindKeys() {
   document.addEventListener('keydown', handleListeningKey);
 }
 
-/** Forget the active track (route change). */
 export function resetListening() {
   activeAudio = null;
 }

@@ -2,7 +2,7 @@
 // type, meaning, reading, cloze); answers land on the word's recall card.
 
 import { getBookContent, getExampleSentence, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=109';
+import { ensureLessonContent } from './book-content.js?v=110';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -187,7 +187,7 @@ function feedbackMarkup(item, answer) {
   const focus = vocabTutorFocus(item, answer);
   parts.push(renderAnswerExplanation({
     isCorrect: Boolean(answer.correct), correctAnswer: focus.answer, chosenAnswer: focus.chosen,
-    explanation: meaningText(word), questionId: focus.key, prompt: focus.prompt, options: focus.options,
+    manualTutor: true, questionId: focus.key, prompt: focus.prompt, options: focus.options,
     gloss: focus.gloss, lessonId: focus.lessonId, categoryId: 'v', kind: focus.kind, source: 'book',
   }));
   const tutor = answer.correct ? '' : tutorLinkMarkup({ focus, origin: 'drill', socratic: true });
@@ -554,7 +554,6 @@ export function renderVocabDrills(root, mode = '', param = '') {
   };
 }
 
-/** The daily session's "Từ vựng" step. Returns { destroy }. */
 export function mountVocabStep(host, step, { onAnswer = () => {}, onDone = () => {}, since = '' } = {}) {
   let disposed = false;
   let runner = null;

@@ -1,16 +1,7 @@
-// js/jp-compare.js — how close a dictation is to the transcript, for Japanese.
-// Pure module (no DOM): js/dictation.js and js/listening-practice.js build on it.
-// Counted as the same thing heard: a furigana word ({漢字|かんじ}) typed as kanji, kana
-// or other okurigana (引越し for 引っ越し); katakana/hiragana, full/half width, case;
-// punctuation and spaces ignored, 々 repeats the kanji before it; a long vowel as ー or
-// its vowel (コーヒー/こうひい); romaji (kyou → きょう) if the line has no Latin; numbers
-// as kanji or as read (二十, にじゅう, じゅっぷん), ヶ as か; and any kanji the book reads
-// that way (v55: わかんない → 分かんない, homophones, kana for kanji without furigana) —
-// readings from the book's furigana (data/jp-readings.json), fetched by loadReadings()
-// only when a line is checked; until it arrives the rules above still apply.
-// Near misses, half an error each: small kana written big (っ/つ, ゃ/や…), じ/ぢ, ず/づ,
-// particles は/わ, へ/え, を/お. Anything else is an error. The score is the share of
-// the line's reading that was heard right.
+// js/jp-compare.js — how close a dictation is to the transcript (pure). Furigana/
+// kana/width/case/punctuation variants, long vowels, romaji, number readings and
+// book readings count as heard; small-kana and particle near misses cost half.
+// Score = share of the line's reading heard right.
 
 import { romajiToKana, toHiragana } from './search-index.js';
 
@@ -19,20 +10,16 @@ const COMPARABLE = /[\p{L}\p{N}ー]/u;
 const HAN = /\p{Script=Han}/u;
 const KANA = /[\u3041-\u3096ー]/u;
 const MARKUP = /\{([^{}|]+)\|([^{}|]+)\}|《([^《》]+)》/g;
-/** How a digit standing alone may be heard and typed in kana. */
 const DIGIT_READINGS = Object.freeze({
   0: ['ぜろ', 'れい'], 1: ['いち'], 2: ['に'], 3: ['さん'], 4: ['よん', 'し'], 5: ['ご'], 6: ['ろく'], 7: ['なな', 'しち'], 8: ['はち'], 9: ['きゅう', 'く'],
 });
 
-/** How each digit is read in a place of a number (the ones place: alone). Rendaku included. */
 const ONES = Object.freeze({ 1: ['いち'], 2: ['に'], 3: ['さん'], 4: ['よん', 'し'], 5: ['ご'], 6: ['ろく'], 7: ['なな', 'しち'], 8: ['はち'], 9: ['きゅう', 'く'] });
 const TENS = Object.freeze({ 1: ['じゅう'], 2: ['にじゅう'], 3: ['さんじゅう'], 4: ['よんじゅう', 'しじゅう'], 5: ['ごじゅう'], 6: ['ろくじゅう'], 7: ['ななじゅう', 'しちじゅう'], 8: ['はちじゅう'], 9: ['きゅうじゅう'] });
 const HUNDREDS = Object.freeze({ 1: ['ひゃく'], 2: ['にひゃく'], 3: ['さんびゃく'], 4: ['よんひゃく'], 5: ['ごひゃく'], 6: ['ろっぴゃく'], 7: ['ななひゃく'], 8: ['はっぴゃく'], 9: ['きゅうひゃく'] });
 const THOUSANDS = Object.freeze({ 1: ['せん', 'いっせん'], 2: ['にせん'], 3: ['さんぜん'], 4: ['よんせん'], 5: ['ごせん'], 6: ['ろくせん'], 7: ['ななせん'], 8: ['はっせん'], 9: ['きゅうせん'] });
-/** The last sound of a number may close up before a counter (じゅっぷん, いっぽん, ろっかい). */
 const CLOSED = Object.freeze([['いち', 'いっ'], ['はち', 'はっ'], ['ろく', 'ろっ'], ['じゅう', 'じゅっ'], ['じゅう', 'じっ'], ['ひゃく', 'ひゃっ']]);
 
-/** The ways a number of 2 to 4 digits (10–9999) is read aloud, or [] for any other figure. */
 export function numberReadings(digits) {
   const text = String(digits ?? '');
   if (!/^[1-9][0-9]{1,3}$/.test(text)) return [];
@@ -49,7 +36,6 @@ export function numberReadings(digits) {
 
 const KANJI_NUMERAL_VALUE = Object.freeze({ 〇: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 });
 const KANJI_UNIT_VALUE = Object.freeze({ 十: 10, 百: 100, 千: 1000 });
-/** 二十 → 20, 千五百 → 1500, 十 → 10; null when the run is not a number written that way. */
 export function kanjiNumberValue(run) {
   let total = 0;
   let digit = null;
@@ -75,7 +61,6 @@ export const READINGS_URL = 'data/jp-readings.json';
 let loadedReadings = null;
 let readingsPromise = null;
 
-/** data/jp-readings.json as { map: Map(key → [[kana…]…]), longest }, or null when unusable. */
 export function readingsFromJson(json) {
   const words = json && typeof json === 'object' && json.words && typeof json.words === 'object' ? json.words : null;
   if (!words) return null;
@@ -91,11 +76,6 @@ export function readingsFromJson(json) {
   return map.size ? { map, longest } : null;
 }
 
-/**
- * Fetches the readings once (later calls share the request). Resolves to the dictionary, or
- * null when it cannot be had (offline): the next call tries again. `fresh` drops what was
- * loaded (tests).
- */
 export function loadReadings({ fetch = globalThis.fetch, fresh = false } = {}) {
   if (fresh) {
     loadedReadings = null;
@@ -120,7 +100,6 @@ export function loadReadings({ fetch = globalThis.fetch, fresh = false } = {}) {
   return readingsPromise;
 }
 
-/** For each position of `chars`, the dictionary keys that start there: [{ size, options }]. */
 function keysAt(chars, readings) {
   const found = chars.map(() => null);
   if (!readings) return found;
@@ -138,9 +117,7 @@ function keysAt(chars, readings) {
 
 const startsWith = (chars, at, part) => at + part.length <= chars.length && part.every((ch, offset) => chars[at + offset] === ch);
 
-/** Small kana and the big kana they are mistaken for. */
 const SMALL_PAIRS = Object.freeze({ ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', っ: 'つ', ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ゎ: 'わ', ゕ: 'か', ゖ: 'け' });
-/** Kana that sound the same (or are the same particle), written differently. */
 const SAME_SOUND = Object.freeze([['じ', 'ぢ'], ['ず', 'づ'], ['は', 'わ'], ['へ', 'え'], ['を', 'お']]);
 export const NEAR_COST = 0.5;
 
@@ -154,7 +131,6 @@ const VOWEL_OF = (() => {
   return map;
 })();
 
-/** The vowels a long vowel after `previous` may be written with (ー too). */
 function longVowelSpellings(previous) {
   const vowel = VOWEL_OF[previous];
   if (!vowel) return [];
@@ -163,11 +139,6 @@ function longVowelSpellings(previous) {
   return [vowel];
 }
 
-/**
- * Text as it is compared, character by character: NFKC (full/half width), lower case,
- * katakana as hiragana, kanji digits as digits, dashes as ー, 々 as the kanji before it.
- * Characters that are not letters or digits are kept here; isComparable() drops them.
- */
 export function foldText(text) {
   const folded = toHiragana(String(text ?? '').normalize('NFKC').toLowerCase())
     // A number written with 十百千 (二十, 千五百) as its figure; the counter-like ヶ as か.
@@ -186,16 +157,10 @@ export function foldText(text) {
 
 export const isComparable = (ch) => COMPARABLE.test(ch);
 
-/** The comparable characters of a text, folded. */
 export function comparableChars(text) {
   return [...foldText(text)].filter(isComparable);
 }
 
-/**
- * A transcript line in furigana markup as units: each {漢字|かな} group is one unit
- * (surface and reading), every other character its own unit. `skip` units (punctuation,
- * spaces) are shown but not compared. Underline marks 《》 are dropped.
- */
 export function parseTarget(markup) {
   const text = String(markup ?? '');
   const units = [];
@@ -235,13 +200,8 @@ export function parseTarget(markup) {
   return merged;
 }
 
-/** A line read aloud: every furigana group replaced by its reading. */
 export const readingOf = (markup) => String(markup ?? '').replace(/\{[^{}|]+\|([^{}|]+)\}/g, '$1').replace(/[《》]/g, '');
 
-/**
- * What the learner typed, as comparable characters. Latin letters are read as romaji when
- * the line itself has none (so "kyou" is きょう, but an English word in a line stays itself).
- */
 export function normalizeInput(input, { romaji = true } = {}) {
   let text = String(input ?? '').normalize('NFKC');
   if (romaji && /[a-z]/i.test(text)) {
@@ -266,7 +226,6 @@ function charCost(expected, typed, previousExpected) {
 const kanaOnly = (chars) => chars.filter((ch) => KANA.test(ch)).join('');
 const kanjiOnly = (chars) => chars.filter((ch) => HAN.test(ch)).join('');
 
-/** True when `chars` is in kana a subsequence of `of` (okurigana dropped, never invented). */
 function isKanaSubsequence(chars, of) {
   let at = 0;
   for (const ch of chars) {
@@ -277,7 +236,6 @@ function isKanaSubsequence(chars, of) {
   return true;
 }
 
-/** A kanji word written half in kanji, half in kana, both ways round (memoised per word). */
 const mixedCache = new Map();
 function mixedForms(surface, reading) {
   const key = `${surface.join('')}|${reading.join('')}`;
@@ -295,10 +253,6 @@ function mixedForms(surface, reading) {
   return forms;
 }
 
-/**
- * A written form of a kanji word other than the printed one: the same kanji in the same
- * order, and only okurigana the printed form has (引越し for 引っ越し, 申込 for 申し込み).
- */
 function isSpellingVariant(typed, surfaceChars) {
   const skeleton = kanjiOnly(surfaceChars);
   if (!skeleton || kanjiOnly(typed) !== skeleton) return false;
@@ -306,15 +260,6 @@ function isSpellingVariant(typed, surfaceChars) {
   return isKanaSubsequence(kanaOnly(typed), kanaOnly(surfaceChars));
 }
 
-/**
- * Compares a dictation with its line.
- * Returns {
- *   score: 0–100, cost, length (kana of the line's reading),
- *   units: [{ surface, reading, ruby, skip, status: 'ok'|'near'|'wrong'|'missed', via: 'surface'|'reading',
- *             chars: [{ ch, status, typed }], extraBefore: '' }],
- *   extraAfter: '', issues: [{ expected, typed, kind }], perfect, empty
- * }.
- */
 export function compareDictation(targetMarkup, input, { readings = loadedReadings } = {}) {
   const units = parseTarget(targetMarkup);
   const hasLatin = units.some((unit) => !unit.skip && /[a-z]/.test(unit.reading));
@@ -438,10 +383,6 @@ export function compareDictation(targetMarkup, input, { readings = loadedReading
   };
 }
 
-/**
- * The misheard parts in reading order: each run of wrong, missing or near characters (and
- * what was typed there, added characters included) as { expected, typed, kind }.
- */
 export function collectIssues(units, extraAfter = '') {
   const issues = [];
   let run = null;
@@ -475,7 +416,6 @@ export function collectIssues(units, extraAfter = '') {
   return issues;
 }
 
-/** A word for the score. */
 export function scoreLabel(score) {
   if (score >= 100) return 'Chính xác tuyệt đối';
   if (score >= 90) return 'Rất tốt';
@@ -484,10 +424,8 @@ export function scoreLabel(score) {
   return 'Nghe lại từng đoạn ngắn';
 }
 
-/** A dictation this good counts as heard right (js/mistake-notebook.js listening marks). */
 export const HEARD_RIGHT = 90;
 
-/** Grade a dialogue: align typed lines to turns; total weighted by length. */
 export function compareDialogue(turns, input, { readings } = {}) {
   const list = Array.isArray(turns) ? turns : [];
   const speakers = [...new Set(list.map((turn) => turn?.speaker).filter(Boolean))];

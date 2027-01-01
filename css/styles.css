@@ -233,6 +233,9 @@ a {
   color: var(--text-muted);
   flex-wrap: wrap;
 }
+
+.masthead-brand { white-space: nowrap; }
+
 .masthead-title {
   font-family: var(--font-display);
   font-weight: 900;
@@ -4157,18 +4160,18 @@ body.modal-open { overflow: hidden; }
 }
 .plan-date__picks { display: flex; flex-wrap: wrap; gap: 6px; }
 .plan-date .plan-link { justify-self: start; }
-:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table) > summary {
+:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical) > summary {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px;
   border-top: 1px solid var(--border-color); color: var(--text-muted); cursor: pointer; list-style: none;
   font: 700 .74rem/1.2 var(--font-sans); letter-spacing: .07em; text-transform: uppercase;
 }
-:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table) > summary::-webkit-details-marker { display: none; }
-:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table) > summary::after {
+:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical) > summary::-webkit-details-marker { display: none; }
+:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical) > summary::after {
   content: ''; width: 7px; height: 7px; flex: none; margin-right: 5px;
   border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
-:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table)[open] > summary::after { transform: rotate(225deg); }
-:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table) > summary:hover { color: var(--text-primary); }
+:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical)[open] > summary::after { transform: rotate(225deg); }
+:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical) > summary:hover { color: var(--text-primary); }
 .plan-date-details[open] > .plan-date, .goal-change[open] > .goal-picker { padding-bottom: 10px; }
 /* Daily goal */
 .goal-card { min-width: 0; padding: 16px 18px; border: 1px solid var(--border-color); background: var(--bg-card); }

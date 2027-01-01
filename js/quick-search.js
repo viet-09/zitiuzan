@@ -8,7 +8,7 @@
 // service worker once fetched); reading and listening are never needed here.
 
 import { findLesson, getBookContent, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=109';
+import { ensureLessonContent } from './book-content.js?v=110';
 import { hanVietOf, loadHanViet, formatHanViet } from './kanji-hanviet.js';
 import { formatKanjiReading, splitKanjiReadings } from './kanji-readings.js';
 import { renderFurigana } from './furigana.js';
@@ -38,7 +38,6 @@ let loading = null;
 let open = null;
 
 
-/** First lesson of each category, whose load brings in the whole category file. */
 function categoryLeads() {
   const lessons = getLessons();
   return CATEGORIES.map(({ id, label }) => {
@@ -47,7 +46,6 @@ function categoryLeads() {
   }).filter((entry) => entry.lessonId);
 }
 
-/** Loads the three categories (once), then builds the index. Resolves with the categories that failed. */
 function ensureIndex() {
   if (index && !failedCategories.length) return Promise.resolve(failedCategories);
   loading ||= (async () => {
@@ -72,7 +70,6 @@ function ensureIndex() {
 const OPENERS = '[(（「【『';
 const CLOSERS = '])）」】』';
 
-/** Splits on line breaks and slashes that are not inside brackets or quotes. */
 function topLevelParts(value) {
   const parts = [];
   let depth = 0;
@@ -89,12 +86,6 @@ function topLevelParts(value) {
   return parts.map((part) => part.replace(/\s+/g, ' ').trim());
 }
 
-/**
- * The book prints some words with their example on the next line ("学者\n言語学者") or
- * with alternatives side by side ("同僚 / 仕事仲間"). The first form is the headword;
- * the rest follow on a quieter line. A lone particle line ("を") stays with its word.
- * The reading is split the same way when it lines up with the forms, else kept whole.
- */
 export function splitHeadword(jp, reading = '') {
   const forms = topLevelParts(jp);
   const readings = topLevelParts(reading);
@@ -211,7 +202,6 @@ function rememberItem(item) {
   updateLearningPrefs({ recentSearch: [item.id, ...ids.filter((id) => id !== item.id)].slice(0, RECENT_LIMIT) });
 }
 
-/** Opens the search dialog (or focuses it if it is already open). */
 export function openQuickSearch({ trigger = null, query = '' } = {}) {
   if (open) {
     open.input.focus();
@@ -403,7 +393,6 @@ export function openQuickSearch({ trigger = null, query = '' } = {}) {
 
 // --- opening an item ---
 
-/** Where an item sits in the rendered lesson. */
 export function itemSelector(target) {
   if (target.kind === 'kanji') return { selector: '.kanji-grid > .kanji-item', index: target.index };
   if (target.kind === 'kanji-word') return { selector: '.kanji-grid > .kanji-item', index: target.index, sub: '.kanji-word-list > li', subIndex: target.sub };
@@ -419,7 +408,6 @@ function findItemElement(lessonRoot, target) {
 
 let pendingHighlight = 0;
 
-/** Opens the item's lesson and brings the item into view, marked for a moment. */
 export function openItem(item) {
   const hash = `#/lesson/${encodeURIComponent(item.lessonId)}`;
   const token = ++pendingHighlight;

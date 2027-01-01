@@ -53,11 +53,24 @@ export async function deleteCachedAudio(url, { caches: cachesApi = globalThis.ca
   return cache.delete(url);
 }
 
-/** A blob URL for the cached copy, or '' when it is not downloaded. Caller revokes it. */
 export async function cachedAudioObjectUrl(url, { caches: cachesApi = globalThis.caches, urlApi = globalThis.URL } = {}) {
   if (!isCacheableAudioUrl(url) || !cachesApi?.open || !urlApi?.createObjectURL) return '';
   const cache = await openCache(cachesApi);
   const hit = await cache.match(url);
   if (!hit) return '';
   return urlApi.createObjectURL(await hit.blob());
+}
+
+export async function downloadAudioSet(urls, { status = audioCacheStatus, download = downloadAudio, onProgress = () => {} } = {}) {
+  const list = [...new Set((urls || []).filter(Boolean))];
+  const result = { total: list.length, cached: 0, downloaded: 0, failed: 0, bytes: 0 };
+  for (const [index, url] of list.entries()) {
+    try {
+      const before = await status(url);
+      if (before.state === 'cached') { result.cached += 1; result.bytes += before.bytes || 0; }
+      else { const saved = await download(url); result.downloaded += 1; result.bytes += saved.bytes || 0; }
+    } catch { result.failed += 1; }
+    onProgress(index + 1, list.length, { ...result });
+  }
+  return result;
 }

@@ -5,8 +5,8 @@
 
 import { currentUser, signInWithGoogle, signOut, ready as supabaseReady } from './supabase.js';
 import { getProfile, renderAvatar, openProfileDialog, saveProfile } from './profile.js';
-import { PET_TYPES, getPetEvolution, getPetMemories, getPetPreferences, getPetSkins, setPetPreferences, renderPet } from './pet.js?v=109';
-import { mountPetMotion } from './pet-motion.js?v=109';
+import { PET_TYPES, getPetEvolution, getPetMemories, getPetPreferences, getPetSkins, setPetPreferences, renderPet } from './pet.js?v=110';
+import { mountPetMotion } from './pet-motion.js?v=110';
 import { clearUserScopedStorage } from './account-storage.js';
 import { learningState } from './learning-state.js';
 import { flushBeforeSignOut } from './sync.js';
@@ -20,7 +20,6 @@ import { escapeHtml } from './html.js';
 
 let profilePreviewMotion = null;
 let stopSyncStatus = null;
-/** What the page was last drawn from. */
 let drawn = '';
 const pageData = () => JSON.stringify([getProfile(), achievementsFrom(progressInputs())]);
 
@@ -69,10 +68,6 @@ export function renderProfilePage(root) {
   };
 }
 
-/**
- * v59: in preview the profile is the "needs an account" page, with this tab's achievements
- * below it (worked out from the preview's in-memory study, kept nowhere).
- */
 export function renderPreviewProfile(root) {
   const result = renderAccountRequired(root, 'profile');
   root.querySelector('.account-required')?.insertAdjacentHTML('afterend', renderAchievementsSection(achievementsFrom(progressInputs()), { preview: true }));

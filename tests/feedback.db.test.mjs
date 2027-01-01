@@ -58,14 +58,40 @@ test('size, status and row limits hold', { skip }, async () => {
       await refused(q(SEND, [message, context]), /violates check constraint/);
     }
     await q(SEND, ['x'.repeat(2000), { ua: 'x'.repeat(3900) }]);
-    // One is already stored for B and one was just added.
-    await q(`insert into public.app_feedback (message) select 'x' from generate_series(1, 198)`);
+  });
+  // Fill B to the 200-row total with old rows (outside the 24h rate window).
+  // B has one stored message; the size probes above rolled back.
+  await ctx.as('service_role', null, async (q) => {
+    await q(`insert into public.app_feedback (user_id, message, created_at)
+             select $1, 'x', now() - interval '2 days' from generate_series(1, 199)`, [B]);
+  }, { commit: true });
+  await ctx.as('authenticated', B, async (q) => {
     await refused(q(SEND, ['x', {}]), /row_limit_reached/);
   });
   await ctx.as('service_role', null, async (q) => {
     await refused(q(`update public.app_feedback set status = 'later'`), /violates check constraint/);
     await refused(q('update public.app_feedback set reply = $1', ['x'.repeat(501)]), /violates check constraint/);
   });
+});
+
+test('at most 20 in any rolling 24 hours; older rows free the window', { skip }, async () => {
+  // A already has one recent message; add 19 more as the server.
+  await ctx.as('service_role', null, async (q) => {
+    await q(`insert into public.app_feedback (user_id, message) select $1, 'x' from generate_series(1, 19)`, [A]);
+  }, { commit: true });
+  await ctx.as('authenticated', A, async (q) => {
+    await refused(q(SEND, ['thứ 21', {}]), /feedback_rate_limited/);
+  });
+  // Move one message outside the rolling window: sending works again.
+  await ctx.db.query(`update public.app_feedback set created_at = now() - interval '24 hours 1 minute'
+                       where id = (select min(id) from public.app_feedback where user_id = $1)`, [A]);
+  await ctx.as('authenticated', A, async (q) => { await q(SEND, ['sau cửa sổ', {}]); });
+  // Migration is idempotent and its rollback keeps every message.
+  await ctx.db.query(ctx.read('supabase/migrations/20270101120000_feedback_rate_limit.sql'));
+  const before = (await ctx.db.query('select count(*)::int as n from public.app_feedback where user_id = $1', [A])).rows[0].n;
+  await ctx.db.query(ctx.read('supabase/rollback/20270101_feedback_rate_limit.sql'));
+  assert.equal((await ctx.db.query('select count(*)::int as n from public.app_feedback where user_id = $1', [A])).rows[0].n, before);
+  await ctx.db.query(ctx.read('supabase/migrations/20270101120000_feedback_rate_limit.sql'));
 });
 
 test('it goes with the account, runs again cleanly, and the rollback removes it', { skip }, async () => {
@@ -75,9 +101,10 @@ test('it goes with the account, runs again cleanly, and the rollback removes it'
 
   const verify = /const feedbackQuery = `([\s\S]*?)`;/.exec(ctx.read('scripts/verify-schema.mjs'))[1];
   const state = async () => (await ctx.db.query(`select ${verify} as state`)).rows[0].state;
-  assert.deepEqual(await state(), { has_feedback_table: true, browser_can_answer_feedback: false });
+  assert.deepEqual(await state(), { has_feedback_table: true, browser_can_answer_feedback: false, has_feedback_rate_limit: true });
+  const kept = (await ctx.db.query('select count(*)::int as n from public.app_feedback')).rows[0].n;
   await ctx.db.query(ctx.read('supabase/migrations/20261222150000_feedback.sql'));
-  assert.equal((await ctx.db.query('select count(*)::int as n from public.app_feedback')).rows[0].n, 1, 'kept by a second run');
+  assert.equal((await ctx.db.query('select count(*)::int as n from public.app_feedback')).rows[0].n, kept, 'kept by a second run');
   await ctx.db.query(ctx.read('supabase/rollback/20261222_feedback.sql'));
-  assert.deepEqual(await state(), { has_feedback_table: false, browser_can_answer_feedback: false });
+  assert.deepEqual(await state(), { has_feedback_table: false, browser_can_answer_feedback: false, has_feedback_rate_limit: false });
 });

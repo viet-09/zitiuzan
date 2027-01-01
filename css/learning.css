@@ -492,6 +492,7 @@ body.furigana-off .lp-diff .lp-u rt, .lp-diff .lp-u rt { display: ruby-text; col
 }
 .lp-line:first-child { border-top: 0; }
 .lp-line.is-marked { background: linear-gradient(90deg, var(--accent-red-bg), transparent 70%); }
+.lp-line.is-current { outline: 2px solid var(--accent, currentColor); outline-offset: -2px; }
 .lp-line__num { padding-top: .35em; color: var(--text-muted); font: 700 .74rem/1.4 var(--font-sans); font-variant-numeric: tabular-nums; text-align: right; }
 .lp-line__body { position: relative; min-width: 0; }
 .lp-line__who { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--border-color); border-radius: 3px; color: var(--text-muted); font: 700 .74rem/1.6 var(--font-jp); }

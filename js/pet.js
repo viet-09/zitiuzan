@@ -4,7 +4,7 @@
 
 import { getSettings, setSettings } from './store.js';
 import { buildNextBestAction, isRetentionEvidence } from './learning-engine.js';
-import { renderPetArt } from './pet-art.js?v=109';
+import { renderPetArt } from './pet-art.js?v=110';
 import { renderFurigana } from './furigana.js';
 import { escapeHtml } from './html.js';
 
@@ -12,7 +12,6 @@ export const PET_UPDATED_EVENT = 'n2:pet-updated';
 export const PET_COMPLETION_EVENT = 'n2:lesson-complete';
 export const PET_CONTEXT_EVENT = 'n2:pet-context';
 export const PET_MEMORY_STORAGE_KEY = 'n2_pet_memories_v1';
-/** Where the fox docks at the screen edge (js/pet-companion.js TAB_BAR_LAYOUT). */
 export const DOCKED_PET_LAYOUT = '(max-width: 1099px)';
 
 export const PET_TYPES = Object.freeze([
@@ -88,7 +87,6 @@ export function getPetMastery(reviews = []) {
   };
 }
 
-/** Three calm evolution stages based on repaired mistakes and skill balance. */
 export function getPetEvolution(reviews = []) {
   const mastery = getPetMastery(reviews);
   if (mastery.mastered >= 20 && mastery.balancedSkills >= 4) {
@@ -104,7 +102,6 @@ const CATEGORY_LABELS = Object.freeze({
   kanji: 'hán tự', vocabulary: 'từ vựng', grammar: 'ngữ pháp', reading: 'đọc hiểu', listening: 'nghe hiểu',
 });
 
-/** Turn the learning engine snapshot into one emotionally supportive quest. */
 export function buildPetCoachState({ dailyPlan = [], weaknessProfile = {}, miniTest = [], readiness = {}, reviews = [], guidance = null, clinic = null } = {}) {
   const evolution = getPetEvolution(reviews);
   const due = Math.max(0, Number(weaknessProfile?.due) || 0);
@@ -192,7 +189,6 @@ export function recordPetMemory(memory, storage = globalThis.localStorage) {
   return next;
 }
 
-/** Stable streak tiers used by both the character label and dashboard copy. */
 export function getPetTier(streakValue) {
   const streak = safeStreak(streakValue);
   if (streak === 0) {
@@ -235,10 +231,6 @@ export function getPetTier(streakValue) {
   };
 }
 
-/**
- * Render one full-body raster character. All dynamic values are normalized to
- * fixed allow-lists before reaching markup.
- */
 export function renderPet(options = {}) {
   const petType = lookup(PET_TYPES, options.type || options.petType || DEFAULT_PET.petType).id;
   const preferences = { petType, petSkin: lookupSkin(petType, options.petSkin || DEFAULT_PET.petSkin).id };
@@ -274,7 +266,6 @@ function reactionCopy(kind, type) {
   return `${type.sound} Mình học tiếp cùng nhau nhé!`;
 }
 
-/** Broadcast a completion so any currently mounted dashboard pet can react. */
 export function announceLessonCompleted(detail = {}) {
   if (typeof window === 'undefined' || typeof CustomEvent !== 'function') return;
   window.dispatchEvent(new CustomEvent(PET_COMPLETION_EVENT, {
@@ -282,12 +273,6 @@ export function announceLessonCompleted(detail = {}) {
   }));
 }
 
-/**
- * Resolves once `win` has loaded and then gone idle (at most 1.5 s past load).
- * The corner companion is decoration: its sprite sheet (~130 KB) and motion
- * code wait for this, so on a slow phone they do not compete with the app's
- * own modules and lesson index for the first screen.
- */
 export function waitForFirstScreen(win) {
   return new Promise((resolve) => {
     if (!win?.document) { resolve(); return; }
@@ -302,10 +287,6 @@ export function waitForFirstScreen(win) {
 let firstScreenSettled = null;
 const afterFirstScreen = () => (firstScreenSettled ||= waitForFirstScreen(typeof window === 'undefined' ? null : window));
 
-/**
- * Mount the corner pet and optional accessible selectors. Returns a controller
- * with update/react/destroy methods for dashboard and lesson-completion wiring.
- */
 export function mountPet(target, options = {}) {
   if (typeof document === 'undefined') return null;
   const host = resolveTarget(target);
@@ -380,7 +361,7 @@ export function mountPet(target, options = {}) {
     if (held) mount.querySelector(`[${held}]`)?.focus({ preventScroll: true });
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
-    afterFirstScreen().then(() => import('./pet-companion.js?v=109')).then(({ mountPetCompanion }) => {
+    afterFirstScreen().then(() => import('./pet-companion.js?v=110')).then(({ mountPetCompanion }) => {
       if (destroyed || loadToken !== companionLoadToken || !companionHost?.isConnected) return;
       petCompanionController = mountPetCompanion(companionHost, {
         mount,
@@ -412,8 +393,7 @@ export function mountPet(target, options = {}) {
     if (panelOpen) markNoteRead();
   }
 
-  /** True where a bubble would sit over the page: the docked fox on the tab-bar layout. */
-  function bubbleWouldCoverPage() {
+    function bubbleWouldCoverPage() {
     return !panelOpen && Boolean(window.matchMedia?.(DOCKED_PET_LAYOUT)?.matches);
   }
 
@@ -422,8 +402,7 @@ export function mountPet(target, options = {}) {
     mount.querySelector('[data-pet-quest-toggle]')?.removeAttribute('data-unread');
   }
 
-  /** Keeps the fox's latest words in its panel, for when there is no room for a bubble. */
-  function keepNote(text) {
+    function keepNote(text) {
     note = String(text || '');
     const node = mount.querySelector('[data-pet-note]');
     if (node) {
@@ -435,8 +414,7 @@ export function mountPet(target, options = {}) {
     mount.querySelector('[data-pet-quest-toggle]')?.setAttribute('data-unread', 'true');
   }
 
-  /** Hide whatever speech bubble is mounted right now. */
-  function hideBubble() {
+    function hideBubble() {
     if (statusTimer) window.clearTimeout(statusTimer);
     statusTimer = null;
     // Re-queried rather than captured: render() replaces the widget's markup,

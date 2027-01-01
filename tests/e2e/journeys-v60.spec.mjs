@@ -56,7 +56,7 @@ test('a returning learner: one story on the dashboard, words that mean one thing
   // No big "đúng 100%" beside the title: the readiness card tells how ready, the side panel
   // is named for what it measures.
   await expect(hub.locator('.readiness-score')).toHaveCount(0);
-  await expect(hub.getByRole('complementary', { name: 'Độ chính xác gần đây' })).toBeVisible();
+  await expect(hub.getByRole('complementary', { name: 'Chỉ số sẵn sàng ước tính' })).toBeVisible();
   await expect(page.locator('.readiness-mini')).toBeVisible();
   await expect(page.getByText('Năng lực hiện tại')).toHaveCount(0);
 

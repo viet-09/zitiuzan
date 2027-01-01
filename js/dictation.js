@@ -13,9 +13,7 @@ import { asRecords, dayNumber, emptyRecords, trackKey } from './dictation-record
 
 export * from './dictation-records.js';
 
-/** A line longer than this (in printed characters) is cut at its sentence ends. */
 export const SPLIT_OVER = 44;
-/** A cut piece shorter than this goes with the piece before it. */
 const MIN_PIECE = 8;
 
 // Mirrors js/quiz-items.js: a speaker name (with furigana or a footnote mark) and a colon.
@@ -24,7 +22,6 @@ const plain = (text) => String(text ?? '').replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1
 const isNoteLine = (line) => /^(?:[（(]注\d*[）)]|＊|（.*）$)/.test(plain(line).trim());
 const isStageLine = (line) => /^《.+》$/.test(String(line).trim());
 
-/** A short stable fingerprint of a line (FNV-1a), so a mark notices when the text changed. */
 export function lineHash(text) {
   let hash = 0x811c9dc5;
   for (const ch of plain(text)) {
@@ -34,7 +31,6 @@ export function lineHash(text) {
   return hash.toString(36).padStart(7, '0').slice(-6);
 }
 
-/** A transcript line as it is dictated: no speaker, numbering, notes in brackets or ※. */
 export function cleanLine(line) {
   let text = String(line ?? '');
   let speaker = '';
@@ -54,7 +50,6 @@ export function cleanLine(line) {
   return { speaker, text };
 }
 
-/** Cuts a long line after 。！？, never leaving a piece shorter than MIN_PIECE. */
 export function splitSentences(text) {
   if (plain(text).length <= SPLIT_OVER) return [text];
   const pieces = String(text).match(/[^。！？!?]+[。！？!?」』]*|[。！？!?」』]+/g) || [text];
@@ -67,14 +62,8 @@ export function splitSentences(text) {
   return merged.map((piece) => piece.trim()).filter(Boolean);
 }
 
-/** How long a piece takes to say, in kana of its reading (at least 1). */
 export const spokenLength = (markup) => Math.max(1, comparableChars(readingOf(markup)).length);
 
-/**
- * The dictation lines of one transcript: [{ id, line, part, text, speaker, start, end }],
- * `start`/`end` the share of the track (0–1) the line roughly takes. Every transcript line
- * counts toward the timing, also the ones not offered for dictation (notes aside).
- */
 export function dictationLines(transcript) {
   const pieces = [];
   (Array.isArray(transcript) ? transcript : []).forEach((raw, line) => {
@@ -97,17 +86,10 @@ export function dictationLines(transcript) {
 
 // --- the track's own pauses (v54) ---
 
-/**
- * Each track's speech segments, measured once from the recordings (ffmpeg silencedetect,
- * -35 dB, pauses of 0.4 s or more): { tracks: { src: { d: duration, s: [[start, end], …] } } }
- * in tenths of a second. The answer pauses of the exam-style tracks (often 3–7 s) are
- * where a line placed by its share of the transcript drifted furthest.
- */
 export const TIMINGS_URL = 'data/book/listening.timings.json';
 let timingsPromise = null;
 let timings = null;
 
-/** Loads the measured segments once (a failure leaves the estimate as it was). */
 export function loadTrackTimings({ fetchImpl = null } = {}) {
   if (timingsPromise) return timingsPromise;
   if (!fetchImpl && typeof globalThis.fetch !== 'function') return Promise.resolve(null);
@@ -123,16 +105,11 @@ export function loadTrackTimings({ fetchImpl = null } = {}) {
   return timingsPromise;
 }
 
-/** The measured segments of a track, once loaded; null otherwise. */
 export function trackTiming(src) {
   const timing = timings?.[src];
   return timing && Array.isArray(timing.s) && timing.s.length && Number(timing.d) > 0 ? timing : null;
 }
 
-/**
- * The second at which share `f` (0–1) of the track's speech has been said. Exactly between
- * two segments it is where the next one starts, or with `ending` where the last one ended.
- */
 export function speechTimeAt(timing, f, { ending = false } = {}) {
   const segments = timing.s;
   const total = segments.reduce((sum, [a, b]) => sum + (b - a), 0);
@@ -146,7 +123,6 @@ export function speechTimeAt(timing, f, { ending = false } = {}) {
   return segments.at(-1)[1] / 10;
 }
 
-/** Where speech starts at or around `t` (seconds): the segment start just before or after, when close. */
 function snapStart(timing, t, reach = 1.2) {
   let best = t;
   let distance = Infinity;
@@ -161,7 +137,6 @@ function snapStart(timing, t, reach = 1.2) {
   return best;
 }
 
-/** Where the speech around `t` ends: the end of its segment, when close. */
 function snapEnd(timing, t, reach = 1.2) {
   for (const [a, b] of timing.s) {
     const start = a / 10;
@@ -171,12 +146,6 @@ function snapEnd(timing, t, reach = 1.2) {
   return t;
 }
 
-/**
- * Where a line roughly is, in seconds, given the track's duration, padded so its start is
- * not cut off. With the track's measured speech (`timing`, see TIMINGS_URL) the line is
- * placed by its share of the speech, not of the whole track, and its ends move to the
- * nearest pause. Returns null while the duration is unknown.
- */
 export function estimateBounds(line, duration, { pad = 1.2, timing = null } = {}) {
   const total = Number(duration);
   if (!line || !Number.isFinite(total) || total <= 0) return null;
@@ -192,12 +161,28 @@ export function estimateBounds(line, duration, { pad = 1.2, timing = null } = {}
   return { a: Math.round(a * 10) / 10, b: Math.round(Math.max(b, a + 1) * 10) / 10 };
 }
 
-/** Identity of a track in the records: lesson and CD track. */
+export function transcriptBounds(lines, duration, { timing = null } = {}) {
+  const total = Number(duration);
+  const list = (Array.isArray(lines) ? lines : []).filter((line) => line && (line.length || plain(line.text).trim()));
+  if (!list.length || !Number.isFinite(total) || total <= 0) return [];
+  const measured = Boolean(timing && Math.abs(timing.d / 10 - total) <= 1.5 && timing.s?.length);
+  const chars = list.reduce((sum, line) => sum + (line.length || plain(line.text).replace(/\s/g, '').length), 0);
+  const rate = chars / total;
+  const confidence = measured && rate >= 1 && rate <= 14 ? 'high' : rate >= 1 && rate <= 14 ? 'medium' : 'low';
+  const bounds = [];
+  let previous = 0;
+  list.forEach((line, index) => {
+    const startShare = Number.isFinite(line.start) ? line.start : index / list.length;
+    const raw = measured ? speechTimeAt(timing, startShare) : startShare * total;
+    const a = Math.min(total, Math.max(previous, raw));
+    bounds.push({ id: line.id, a: Math.round(a * 10) / 10, b: total, confidence });
+    previous = a;
+  });
+  bounds.forEach((bound, index) => { bound.b = index + 1 < bounds.length ? bounds[index + 1].a : total; });
+  return bounds;
+}
 
-/**
- * The listening block of a lesson that plays `trackSrc`, with its dictation lines:
- * { lessonId, block, index, lines } or null.
- */
+
 export function findTrackBlock(lessonId, content, trackSrc) {
   if (!content || !trackSrc) return null;
   const blocks = listeningBlocks(lessonId, content);
@@ -207,7 +192,6 @@ export function findTrackBlock(lessonId, content, trackSrc) {
   return { lessonId, block, index, lines: dictationLines(block.transcript || []), turns: dictationTurns(block.transcript || []) };
 }
 
-/** Whole turns: one transcript line each; `parts` only for old records/marks. */
 export function dictationTurns(transcript) {
   const turns = [];
   (Array.isArray(transcript) ? transcript : []).forEach((raw, line) => {
@@ -226,7 +210,6 @@ export function dictationTurns(transcript) {
   });
 }
 
-/** Session dialogue: whole short track, else weakest window ≤220 sounds/14 turns. */
 export function pickSessionDialogue(lessonId, content, records = emptyRecords(), { day = '' } = {}) {
   const safe = asRecords(records);
   const candidates = [];

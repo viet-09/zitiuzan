@@ -8,8 +8,13 @@ import { askText } from './gemini.js';
 import { renderTutor } from './tutor.js';
 import { getQuestionClassification, getLessonImages, getVietnameseExplanation, getKanjiWordVietnamese } from './store.js';
 import { questionTypeInfo } from './question-types.js';
-import { QUIZ_ACTIONS, bindTableScroll, handleQuizAction, handleQuizKeydown, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer, renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions, } from './quiz-items.js';
-import { aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, passageSegments, readingBlocks, readingIntro, splitBilingualIntro, } from './book-layout.js';
+import {
+  QUIZ_ACTIONS, bindTableScroll, handleQuizAction, handleQuizKeydown, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer,
+  renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions,
+} from './quiz-items.js';
+import {
+  aroundFigure, exampleGroups, isLeadSentence, isTimedReadingPassage, listeningBlocks, missingPracticePage, passageParts, passageSegments, readingBlocks, readingIntro, splitBilingualIntro, timedReadingChars,
+} from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
 import { STUDY_STATE_APPLIED_EVENT } from './study-state-sync.js';
 import { LEGACY_EXPLAIN_SYSTEM, lessonContentForTutor } from './tutor-prompt.js';
@@ -20,13 +25,13 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=109';
-import { openKanjiSheet } from './kanji-sheet.js?v=109';
-import { announceLessonCompleted } from './pet.js?v=109';
+import { openKanjiWritingPad } from './kanji-writing.js?v=110';
+import { openKanjiSheet } from './kanji-sheet.js?v=110';
+import { announceLessonCompleted } from './pet.js?v=110';
 import { currentStreakView } from './streak-view.js';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=109';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=110';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 import { speakButton, spokenWord, stopSpeech } from './speech.js';
 import { escapeHtml, flashAttrs, flashHint, flipKey, gradeBtns, innerCtl } from './html.js';
@@ -290,7 +295,7 @@ function renderReading(lessonId, content) {
   // A passage of nothing but footnotes is not worth reading aloud.
   const isNotes = (text) => /^(?:（注|[＊*])/.test(plainJapanese(text));
   // A title that is a whole sentence introduces the examples: a paragraph, not a heading.
-  const renderPassage = ({ title, text, figure, layout }) => {
+  const renderPassage = (passage) => { const { title, text, figure, layout } = passage;
     const lead = title && isLeadSentence(title);
     const { before, after } = aroundFigure(text, figure);
     const examples = before ? null : exampleGroups(after);
@@ -301,6 +306,7 @@ function renderReading(lessonId, content) {
       ${before ? renderPassageBody(before, layout) : ''}
       ${renderFigure(figure)}
       ${examples ? renderPassageExamples(examples) : renderPassageBody(after, layout)}
+      ${isTimedReadingPassage(passage) ? `<p class="lp-audio-cache"><button type="button" class="study-btn" data-action="timed-reading" data-chars="${timedReadingChars(text)}" aria-pressed="false">Đọc tính giờ (${timedReadingChars(text)} ký tự)</button><span role="status" data-timed-reading-status>Chỉ tính tại chỗ, không ghi lịch ôn.</span></p>` : ''}
     </article>`;
   };
   // A 練習 page the source scans lost still has its place in the lesson, said once.
@@ -357,7 +363,13 @@ function renderListening(lessonId, content) {
   const introMarkup = introTracks.length
     ? `<details class="lesson-audio-intros"><summary>Audio giới thiệu chương (${introTracks.length})</summary>${introTracks.map((track) => renderAudioTrack(track)).join('')}</details>`
     : '';
-  const body = listeningBlocks(lessonId, content).map((block) => `
+  const blocks = listeningBlocks(lessonId, content);
+  const trackKeys = [...new Set([...introTracks, ...blocks.map((block) => block.track)].map((track) => track?.src).filter(Boolean))];
+  const allMarkup = trackKeys.length > 1 ? `<div class="lp-audio-cache" data-lesson-audio-all data-tracks="${escapeHtml(JSON.stringify(trackKeys))}">
+      <button type="button" class="study-btn" data-lesson-audio-all-btn>Tải cả bài nghe để nghe ngoại tuyến (${trackKeys.length} track)</button>
+      <span role="status" data-lesson-audio-all-status>Chỉ tải khi bạn bấm; nên dùng Wi-Fi.</span>
+    </div>` : '';
+  const body = blocks.map((block) => `
     ${block.title ? `<h3 class="quiz-section-title" lang="ja">${escapeHtml(block.title)}</h3>` : ''}
     ${block.instruction ? `<p class="passage-instruction listening-instruction" lang="ja">${renderFurigana(block.instruction)}</p>` : ''}
     ${block.form ? `<p class="listening-task">${escapeHtml(block.form)}</p>` : ''}
@@ -372,7 +384,7 @@ function renderListening(lessonId, content) {
   return `
     <section class="content-section listening-section">
       <h2 class="section-heading">Nghe hiểu</h2>
-      ${coverageMarkup}${introMarkup}
+      ${coverageMarkup}${allMarkup}${introMarkup}
       ${body}
     </section>`;
 }
@@ -884,6 +896,23 @@ export function renderLesson(root, id) {
     const action = button.dataset.action;
     if (action === 'back') navigate(getLessonReturnRoute());
     else if (action === 'jump-to') jumpToSection(button.closest('.lesson-page'), button.dataset.target);
+    else if (action === 'timed-reading') {
+      const status = button.parentElement?.querySelector('[data-timed-reading-status]');
+      const started = Number(button.dataset.startedAt) || 0;
+      if (!started) {
+        button.dataset.startedAt = String(Date.now());
+        button.setAttribute('aria-pressed', 'true');
+        button.textContent = 'Đang đọc… bấm khi đọc xong';
+        if (status) status.textContent = 'Đang tính giờ tại chỗ.';
+      } else {
+        const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
+        const chars = Number(button.dataset.chars) || 0;
+        delete button.dataset.startedAt;
+        button.setAttribute('aria-pressed', 'false');
+        button.textContent = `Đọc tính giờ (${chars} ký tự)`;
+        if (status) status.textContent = `Đọc xong trong ${seconds} giây · khoảng ${Math.round(chars / seconds * 60)} ký tự/phút. Không ghi lịch ôn.`;
+      }
+    }
     else if (action === 'session-next') advanceSessionFromLesson(id);
     else if (action === 'session-later') advanceSessionFromLesson(id, { learned: false });
     else if (action === 'session-finish') {

@@ -33,7 +33,7 @@ test('Cỡ chữ is kept on this device and applied before the app itself loads'
 /** Every element of the page with words of its own, and the size they are drawn in; not a sign in a round button. */
 const textSizes = (page) => page.evaluate(() => [...document.querySelectorAll('#app *')]
   .filter((el) => el.checkVisibility() && !el.closest('svg, .tts-btn, .furigana-toggle-btn, .kanji-writing-trigger, .sr-only') && [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()))
-  .map((el) => [`${el.localName}.${el.className} “${el.textContent.trim().slice(0, 24)}”`, Number.parseFloat(getComputedStyle(el).fontSize)]));
+  .map((el) => [`${el.localName}.${el.className} “${el.classList.contains('exam-timer-clock') ? 'clock' : el.textContent.trim().slice(0, 24)}”`, Number.parseFloat(getComputedStyle(el).fontSize)]));
 
 for (const [name, path, ready] of [
   ['Hôm nay', '/', '#learning-hub-title'], ['Giáo trình', '/#/curriculum', '.lesson-item'], ['a kanji lesson', '/#/lesson/k1d1', '.kanji-item'],

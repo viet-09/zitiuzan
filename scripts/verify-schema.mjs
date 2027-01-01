@@ -306,14 +306,17 @@ function reportExamCards(state) {
 const feedbackQuery = `json_build_object(
     'has_feedback_table', to_regclass('public.app_feedback') is not null,
     'browser_can_answer_feedback', coalesce(has_column_privilege('authenticated', to_regclass('public.app_feedback'), 'status', 'INSERT, UPDATE'), false)
-      or coalesce(has_table_privilege('anon', to_regclass('public.app_feedback'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+      or coalesce(has_table_privilege('anon', to_regclass('public.app_feedback'), 'SELECT, INSERT, UPDATE, DELETE'), false),
+    'has_feedback_rate_limit', exists (select 1 from pg_trigger where tgrelid = to_regclass('public.app_feedback') and tgname = 'app_feedback_rate_limit')
+      and to_regprocedure('public.limit_feedback_rate()') is not null
+      and to_regclass('public.app_feedback_user_created_idx') is not null
   )`;
 
 function reportFeedback(state) {
-  const ok = state?.has_feedback_table === true && state.browser_can_answer_feedback === false;
+  const ok = state?.has_feedback_table === true && state.browser_can_answer_feedback === false && state.has_feedback_rate_limit === true;
   console.log('FEEDBACK (20261222150000):', ok ? 'OK' : 'PROBLEMS');
   if (ok) return;
-  console.log('  - apply supabase/migrations/20261222150000_feedback.sql:', JSON.stringify(state));
+  console.log('  - apply supabase/migrations/20261222150000_feedback.sql and 20270101120000_feedback_rate_limit.sql:', JSON.stringify(state));
   process.exitCode = 1;
 }
 

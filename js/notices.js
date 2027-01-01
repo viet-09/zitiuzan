@@ -16,7 +16,6 @@ import { getClient, storedSessionUser } from './supabase.js';
 
 const STATUS_LABELS = { new: 'Đã nhận', fixed: 'Đã sửa', wontfix: 'Không sửa' };
 
-/** What is in the box, kept for when the dialog closes or the page reloads; it goes with the account's data. */
 const DRAFT_KEY = 'n2_feedback_draft_v1';
 const SEND_TIMEOUT_MS = 20_000;
 
@@ -37,7 +36,6 @@ const noteMarkup = ({ v, date, notes }) => `
     <ul>${notes.map((note) => `<li>${escapeHtml(note)}</li>`).join('')}</ul>
   </article>`;
 
-/** What goes along with a message, to find the fault: this copy of the app, the screen, the last error. */
 function feedbackContext(error) {
   return {
     v: appVersion(),
@@ -56,7 +54,7 @@ function formMarkup(error) {
       <h3 class="settings-group__title" id="notices-feedback"><span lang="ja">ご意見</span> · Báo lỗi / góp ý</h3>
       <label for="feedback-text">Bạn gặp lỗi gì, hay muốn app tốt hơn ở đâu?</label>
       <textarea id="feedback-text" rows="4" maxlength="2000" aria-describedby="feedback-context"></textarea>
-      <p class="settings-group__hint" id="feedback-context">Gửi kèm để tìm lỗi: số bản v${escapeHtml(appVersion())}, trang đang mở, cỡ màn hình, giao diện, loại máy và trình duyệt, app đã cài hay chưa${error ? `, cùng lỗi vừa gặp (${escapeHtml(error)})` : ''}.</p>
+      <p class="settings-group__hint" id="feedback-context">Mỗi tài khoản gửi tối đa 20 góp ý trong 24 giờ. Gửi kèm để tìm lỗi: số bản v${escapeHtml(appVersion())}, trang đang mở, cỡ màn hình, giao diện, loại máy và trình duyệt, app đã cài hay chưa${error ? `, cùng lỗi vừa gặp (${escapeHtml(error)})` : ''}.</p>
       <div class="feedback-form__send">
         <button type="submit" class="complete-modal-btn">Gửi</button>
         <span class="settings-status" role="status" data-feedback-status></span>
@@ -89,7 +87,6 @@ async function readMine() {
 
 const countWaiting = (rows) => rows.filter(({ status }) => status === 'new').length;
 
-/** Lights the bell when a message that was waiting has been answered. js/app.js asks once, as the app starts. */
 export async function checkReplies() {
   try {
     if (countWaiting(await readMine()) < Number(localStorage.getItem(FEEDBACK_WAITING_KEY))) paintBell({ replied: true });
@@ -98,7 +95,6 @@ export async function checkReplies() {
   }
 }
 
-/** The learner's own messages and their answers; the section stays away when there are none to read. */
 async function showMine() {
   try {
     const rows = await readMine();
@@ -117,14 +113,13 @@ async function insertFeedback(row) {
     const client = await getClient();
     const { error } = await client.from('app_feedback').insert(row).abortSignal(AbortSignal.timeout?.(SEND_TIMEOUT_MS));
     if (error) throw error;
-    return true;
+    return 'sent';
   } catch (error) {
     console.warn('[feedback] not sent:', error?.message || error);
-    return false;
+    return /feedback_rate_limited/.test(error?.message || '') ? 'rate' : 'failed';
   }
 }
 
-/** Writes the status line of the open form. */
 function setStatus(text) {
   const form = active?.overlay.querySelector('[data-feedback-form]');
   if (!form) return;
@@ -133,7 +128,6 @@ function setStatus(text) {
   form.querySelector('[data-feedback-status]').textContent = sending ? 'Đang gửi…' : text;
 }
 
-/** Sends the message once, also when the dialog is closed or opened again meanwhile. */
 async function sendMessage(box, error) {
   if (sending) return;
   const message = box.value.trim();
@@ -146,8 +140,10 @@ async function sendMessage(box, error) {
   setStatus();
   const sent = await insertFeedback({ message, context: feedbackContext(error) });
   sending = false;
-  if (!sent) {
-    setStatus('Chưa gửi được. Kiểm tra mạng rồi bấm Gửi lại; chữ bạn gõ vẫn còn đây.');
+  if (sent !== 'sent') {
+    setStatus(sent === 'rate'
+      ? 'Bạn đã gửi 20 góp ý trong 24 giờ qua. Chữ bạn gõ vẫn còn đây; hãy gửi lại sau khi qua 24 giờ từ góp ý cũ nhất.'
+      : 'Chưa gửi được. Kiểm tra mạng rồi bấm Gửi lại; chữ bạn gõ vẫn còn đây.');
     return;
   }
   keepDraft('');
@@ -164,7 +160,6 @@ function closeNotices({ restoreFocus = true } = {}) {
   overlay.remove();
 }
 
-/** Open "Thông báo". With `report` (the error toast, "Báo câu này") the form is ready to send and has the focus. */
 export function openNotices({ trigger = null, report = '' } = {}) {
   if (active) return;
   const signedIn = Boolean(storedSessionUser());

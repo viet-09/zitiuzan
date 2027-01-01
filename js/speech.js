@@ -1,33 +1,17 @@
-// js/speech.js — pronunciation with the device's own Japanese voice (Web Speech API).
-// A small 🔊 button beside a word or example sentence (speakButton) reads the text
-// with a ja-JP voice (speechSynthesis) at the learner's listening speed
-// (js/learning-prefs.js, the same 0,75×/1×/1,25× as the listening tools). It is a
-// synthetic voice, not the book's CD, and every button says so in name and tooltip.
-// No Japanese voice (or no speech synthesis): <html> carries data-ja-voice="no" and
-// the buttons are hidden by CSS (css/learning.css); Cài đặt explains it once
-// (js/settings-dialog.js). Until the voices are known the buttons stay hidden too, so
-// none flashes up and then does nothing. Nothing speaks without a tap, except the
-// explicit "Nghe" drill (js/vocab-drills.js), which plays each word when it appears.
-// A route change, a hidden tab or a new utterance stops the one playing. Nothing is
-// stored: speech persists no data, in preview or signed in.
+// js/speech.js — device Japanese voice (Web Speech). Buttons say it is synthetic,
+// not the book CD; no ja voice = buttons hidden + Cài đặt explains. Nothing speaks
+// without a tap (except the explicit Nghe drill); route/hidden/new utterance stops.
 
 import { readLearningPrefs } from './learning-prefs.js';
 import { buildFuriganaMarkup } from './furigana.js';
 import { ROUTE_CHANGED_EVENT } from './router.js';
 import { escapeHtml } from './html.js';
 
-/** The listening speeds the app offers (js/listening-tools.js RATES); anything else reads at 1×. */
 const RATES = [0.75, 1, 1.25];
-/** How long the device may take to list its voices before we say it has none. */
 export const VOICE_WAIT_MS = 3000;
 export const SPEAK_LABEL_NOTE = 'giọng đọc máy của thiết bị, không phải CD của sách';
-/** v57: the longest part read as one utterance (Chrome stops one after about 15 seconds). */
 export const SPEECH_CHUNK_MAX = 80;
 
-/**
- * v57: a text in parts of at most SPEECH_CHUNK_MAX characters, cut after a sentence end (。！？),
- * else after a comma, else anywhere; together they are the text again.
- */
 export function speechChunks(text, max = SPEECH_CHUNK_MAX) {
   const parts = [];
   let rest = String(text ?? '');
@@ -43,10 +27,6 @@ export function speechChunks(text, max = SPEECH_CHUNK_MAX) {
   return parts;
 }
 
-/**
- * v57: how long a text can take to read, in ms, generously (a kana or kanji is well under a
- * quarter second at 1×): past this, an engine that never fired its end is taken as done.
- */
 export function spokenDuration(text, rate = 1) {
   return Math.round((String(text ?? '').length * 250) / (Number(rate) || 1)) + 3000;
 }
@@ -54,10 +34,6 @@ export function spokenDuration(text, rate = 1) {
 const RUBY = /\{([^{}|]+)\|([^{}|]+)\}/g;
 
 
-/**
- * What is read aloud for a piece of book text: furigana markup as its printed text, the
- * book's notation (〜, ※, ＊, brackets of usage notes, arrows) taken out, one line.
- */
 export function spokenText(value) {
   return String(value ?? '')
     .replace(RUBY, '$1')
@@ -68,12 +44,6 @@ export function spokenText(value) {
     .trim();
 }
 
-/**
- * What a book headword is read as: its reading when the book gives one for every kanji of it
- * (神に祈る / かみ いの → かみにいのる, aligned by js/furigana.js), so the device says the
- * word the way the book reads it; else the word as printed. The first line, without the
- * book's notation (〜, brackets of usage notes, alternatives after ／).
- */
 export function spokenWord(jp, reading = '') {
   const first = (value) => String(value ?? '').split('\n')[0].split(/[／/]/)[0].trim();
   const word = first(jp).replace(/[(（][^()（）]*[)）]/gu, '').replace(/[〜～~※＊*\s]/gu, '');
@@ -87,10 +57,6 @@ export function spokenWord(jp, reading = '') {
   return /^[\u3041-\u3096\u30A1-\u30FAー]+$/u.test(spoken) ? spoken : word;
 }
 
-/**
- * The device's Japanese voice: a ja-JP voice that works offline first (localService), then
- * any ja-JP, then any voice whose language starts with "ja" (ja, ja_JP on some Androids).
- */
 export function pickJapaneseVoice(voices) {
   const list = Array.isArray(voices) ? voices.filter(Boolean) : [];
   const lang = (voice) => String(voice.lang || '').replace('_', '-').toLowerCase();
@@ -101,21 +67,12 @@ export function pickJapaneseVoice(voices) {
   return [...japanese].sort((a, b) => rank(a) - rank(b))[0];
 }
 
-/** The learner's listening speed as a speech rate. */
 export function preferredRate(prefs = null) {
   let value;
   try { value = Number((prefs || readLearningPrefs()).listeningRate); } catch { value = 1; }
   return RATES.includes(value) ? value : 1;
 }
 
-/**
- * A speech engine over a speechSynthesis-like object (tests pass a fake). Exposes:
- *   status: 'unknown' | 'yes' | 'no'   (no = unsupported or no Japanese voice)
- *   voice(): the chosen voice or null
- *   speak(text, { onStart, onEnd }): Promise<boolean> — true once read to the end, false
- *     when stopped, replaced, failed or impossible
- *   stop(), onChange(listener) → unsubscribe, refresh()
- */
 export function createSpeech({
   synth = globalThis.speechSynthesis,
   Utterance = globalThis.SpeechSynthesisUtterance,
@@ -164,13 +121,7 @@ export function createSpeech({
     finish(entry, false);
   };
 
-  /**
-   * Reads `text` (v57: in sentence-sized parts queued in one go, so a long sentence is not cut
-   * off and every part is started by the tap itself, as iOS asks). `id` names the button: a
-   * second tap on the one playing stops it. Past spokenDuration with no end event (some
-   * Android engines fire none), the reading counts as done.
-   */
-  const speak = (text, { onStart = null, onEnd = null, id = '' } = {}) => {
+    const speak = (text, { onStart = null, onEnd = null, id = '' } = {}) => {
     const spoken = spokenText(text);
     if (!spoken || !supported) return Promise.resolve(false);
     if (id && current && current.id === id) {
@@ -243,7 +194,6 @@ export function createSpeech({
 
 let engine = null;
 
-/** The shared engine (created on first use; marks <html> with data-ja-voice). */
 export function getSpeech() {
   if (engine) return engine;
   engine = createSpeech();
@@ -255,7 +205,6 @@ export function getSpeech() {
 }
 
 
-/** Resolves 'yes' or 'no' once the device has said whether it can read Japanese (at most VOICE_WAIT_MS). */
 export function voiceKnown() {
   const speech = getSpeech();
   if (speech.status !== 'unknown') return Promise.resolve(speech.status);
@@ -271,11 +220,6 @@ export function voiceKnown() {
 export const stopSpeech = () => engine?.stop();
 export const speak = (text, options) => getSpeech().speak(text, options);
 
-/**
- * A 🔊 button for `text` (a word or a sentence, furigana markup allowed). `say` is what is
- * read when it differs from what is shown (a word's reading); `label` names it for screen
- * readers. Hidden by CSS while the device has no Japanese voice.
- */
 export function speakButton(text, { say = '', label = '', className = '' } = {}) {
   const spoken = spokenText(say || text);
   if (!spoken) return '';
@@ -283,7 +227,6 @@ export function speakButton(text, { say = '', label = '', className = '' } = {})
   return `<button type="button" class="speak-btn${className ? ` ${className}` : ''}" data-speak="${escapeHtml(spoken)}" aria-label="Nghe 「${escapeHtml(name)}」 (${SPEAK_LABEL_NOTE})" title="Nghe phát âm · ${SPEAK_LABEL_NOTE}"><span aria-hidden="true">🔊</span></button>`;
 }
 
-/** Marks the button that is reading while it reads. */
 let buttonIds = 0;
 
 function playFrom(button) {
@@ -300,7 +243,6 @@ function playFrom(button) {
 
 let wired = false;
 
-/** One listener for every 🔊 button of the app, and the stops (route change, hidden tab). */
 export function wireSpeakButtons(doc = globalThis.document) {
   if (wired || !doc) return;
   wired = true;

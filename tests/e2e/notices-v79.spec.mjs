@@ -192,7 +192,7 @@ for (const [width, height] of [[360, 740], [390, 844], [768, 1024], [1440, 900]]
       expect(mine.height).toBeGreaterThanOrEqual(44);
       expect(mine.x + mine.width, `beside the avatar on ${path}`).toBeLessThanOrEqual(avatar.x + 0.5);
       expect(brand.x + brand.width, `clear of the brand on ${path}`).toBeLessThanOrEqual(mine.x);
-      expect(brand.height, `the brand stays on one line on ${path}`).toBeLessThan(26);
+      await expect.poll(async () => (await page.locator('.masthead-brand').boundingBox()).height, { message: `the brand stays on one line on ${path}` }).toBeLessThan(26);
     }
     await bell(page).click();
     await expect(box(page)).toBeVisible();

@@ -232,7 +232,7 @@ test('a due weakness launches a mini-test and updates readiness evidence', async
   await expect(page.getByRole('heading', { name: 'Mini-test điểm yếu' })).toBeVisible();
   await page.getByRole('button', { name: 'に違いない' }).click();
   await page.getByRole('button', { name: 'Xem kết quả' }).click();
-  await expect(page.getByText(/Độ chính xác hiện tại/)).toBeVisible();
+  await expect(page.getByText(/Chỉ số sẵn sàng ước tính/)).toBeVisible();
   await expect(page.getByRole('button', { name: /Hỏi gia sư về điểm yếu/ })).toBeVisible();
 });
 

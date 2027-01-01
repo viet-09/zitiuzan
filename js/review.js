@@ -9,7 +9,7 @@ import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { captureDashboardState } from './dashboard.js';
 import { CATEGORY_NAME } from './session-page.js';
-import { recordPetMemory } from './pet.js?v=109';
+import { recordPetMemory } from './pet.js?v=110';
 import { dueKanjiWordReviews } from './kanji-due.js';
 import { dueGrammarReviews } from './grammar-due.js';
 import { dueVocabReviews } from './vocab-due.js';
@@ -115,15 +115,15 @@ export function renderReview(root) {
       recordPetMemory({
         type: 'mini-test',
         title: `Hoàn thành mini-test ${score}/${questions.length}`,
-        detail: `${deltaLabel} điểm phần trăm độ chính xác`,
+        detail: `${deltaLabel} điểm phần trăm chỉ số sẵn sàng`,
       });
     }
     root.innerHTML = `
       <section class="review-session review-result">
         <p class="eyebrow">Vòng lặp đã cập nhật</p>
         <h1 class="section-heading" data-route-heading>${score}/${questions.length} câu đúng</h1>
-        <div class="review-result__readiness" aria-label="Độ chính xác hiện tại ${current.overall}%">
-          <span>Độ chính xác hiện tại</span><strong>${current.measuredCategories ? current.overall + '%' : '—'}</strong><small>${deltaLabel} điểm phần trăm sau mini-test · độ tin cậy ${current.confidence === 'high' ? 'cao' : current.confidence === 'medium' ? 'vừa' : 'thấp'}</small>
+        <div class="review-result__readiness" aria-label="Chỉ số sẵn sàng ước tính ${current.overall}%">
+          <span>Chỉ số sẵn sàng ước tính</span><strong>${current.measuredCategories ? current.overall + '%' : '—'}</strong><small>${deltaLabel} điểm phần trăm sau mini-test · độ tin cậy ${current.confidence === 'high' ? 'cao' : current.confidence === 'medium' ? 'vừa' : 'thấp'}</small>
         </div>
         <p>Kết quả vừa được ghi lại vào lịch ôn. Khi bạn mở gia sư, hồ sơ luyện tập mới nhất sẽ được dùng để gợi ý bài ôn.</p>
         <div class="review-result__actions">

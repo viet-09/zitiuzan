@@ -1,16 +1,7 @@
-// js/fsrs.js — FSRS-5 memory model (pure, no DOM, no storage). Each item has stability
-// S (days until recall falls to 90%) and difficulty D (1–10); after an answer, predicted
-// retrievability R updates S and D and the next review lands when R falls to the target
-// retention. Formulas/weights are the published FSRS-5 ones (open-spaced-repetition/
-// fsrs4anki, "The Algorithm"): R(t,S)=(1+F·t/S)^C, F=19/81, C=−0.5; I(r,S)=S/F·(r^(1/C)−1)
-// (I=S at r=0.9); S0(G)=w[G−1]; D0(G)=w4−e^(w5·(G−1))+1; D'(D,G)=w7·D0(4)+(1−w7)·
-// (D−w6·(G−3)·(10−D)/9); S'r=S·(e^w8·(11−D)·S^−w9·(e^(w10·(1−R))−1)·hard·easy+1);
-// S'f=min(w11·D^−w12·((S+1)^w13−1)·e^(w14·(1−R)), S/e^(w17·w18)); S'short=S·e^(w17·(G−3+w18)).
-// The app asks questions, not timed flashcards, so: a wrong answer is due again at once;
-// a second right answer within a day never moves an item not yet due (same sitting is
-// not spacing), but an item due today always moves on; a right answer never brings the
-// due date forward. `run` counts right answers in a row since the last wrong one, which
-// the mistake notebook reads on a device that did not see them.
+// js/fsrs.js — FSRS-5 memory model (pure). Published formulas/weights; stability S,
+// difficulty D, retrievability R. App rules: wrong = due at once; a second right
+// answer within a day never moves an item not yet due; right never brings due forward.
+// `run` counts right answers in a row since the last wrong (mistake notebook reads it).
 
 export const FSRS_WEIGHTS = Object.freeze([
   0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192,
@@ -23,7 +14,6 @@ export const STATES = Object.freeze(['new', 'learning', 'review', 'relearning'])
 export const DEFAULT_RETENTION = 0.9;
 export const MIN_RETENTION = 0.8;
 export const MAX_RETENTION = 0.95;
-/** No item waits longer than a year: the JLPT is at most a few months away for most learners. */
 export const MAX_INTERVAL_DAYS = 365;
 const MIN_STABILITY = 0.01;
 const MAX_STABILITY = 36500;
@@ -38,26 +28,22 @@ export function clampRetention(value) {
   return Math.round(clamp(number, MIN_RETENTION, MAX_RETENTION) * 100) / 100;
 }
 
-/** 'again'|'hard'|'good'|'easy' or 1–4 → 1–4 (anything else is Good). */
 export function toRating(grade) {
   if (typeof grade === 'number' && grade >= 1 && grade <= 4) return Math.round(grade);
   return RATING[String(grade || '').toLowerCase()] || RATING.good;
 }
 
-/** Probability of recall after `elapsedDays` for an item of stability `stability`. */
 export function retrievability(elapsedDays, stability) {
   const t = Math.max(0, Number(elapsedDays) || 0);
   const s = Math.max(MIN_STABILITY, Number(stability) || MIN_STABILITY);
   return (1 + (FACTOR * t) / s) ** DECAY;
 }
 
-/** Days from the review until recall probability reaches `retention` (unrounded). */
 export function rawInterval(stability, retention = DEFAULT_RETENTION) {
   const r = clampRetention(retention);
   return (Math.max(MIN_STABILITY, stability) / FACTOR) * (r ** (1 / DECAY) - 1);
 }
 
-/** Whole days to the next review, at least 1 and at most `maxInterval`. */
 export function nextInterval(stability, retention = DEFAULT_RETENTION, maxInterval = MAX_INTERVAL_DAYS) {
   return clamp(Math.round(rawInterval(stability, retention)), 1, Math.max(1, maxInterval));
 }
@@ -98,7 +84,6 @@ export function shortTermStability(stability, rating, w = FSRS_WEIGHTS) {
   return clamp(stability * Math.exp(w[17] * (toRating(rating) - 3 + w[18])), MIN_STABILITY, MAX_STABILITY);
 }
 
-/** A stored card made safe, or null when it is not a usable card. */
 export function normalizeCard(card) {
   if (!card || typeof card !== 'object') return null;
   const { s, d } = card;
@@ -116,13 +101,11 @@ export function normalizeCard(card) {
   };
 }
 
-/** Rounded for storage: four significant decimals is far more than the model's precision. */
 export function compactCard(card) {
   const round = (value) => Math.round(value * 10000) / 10000;
   return { s: round(card.s), d: round(card.d), reps: card.reps, lapses: card.lapses, run: card.run || 0, state: card.state, at: card.at };
 }
 
-/** FNV-1a: a stable, cheap hash (the fuzz below, js/data-transfer.js). */
 export function hash(text) {
   let value = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) {
@@ -132,10 +115,6 @@ export function hash(text) {
   return value;
 }
 
-/**
- * Spreads intervals of a week or more by up to ±5% (at least ±1 day), the same way for the same
- * item and review count, so items learned together do not all fall due on one day.
- */
 export function fuzzInterval(interval, seed, maxInterval = MAX_INTERVAL_DAYS) {
   if (!seed || interval < 7) return interval;
   const spread = Math.max(1, Math.round(interval * 0.05));
@@ -143,16 +122,6 @@ export function fuzzInterval(interval, seed, maxInterval = MAX_INTERVAL_DAYS) {
   return clamp(interval + offset, 6, Math.max(6, maxInterval));
 }
 
-/**
- * Applies one answer to a card.
- * @param {object|null} card  normalized card, or null for an item answered for the first time
- * @param {number|string} grade  1–4 or 'again'|'hard'|'good'|'easy'
- * @param {{ now?: Date, retention?: number, weights?: number[], maxInterval?: number,
- *           previousDueAt?: string, fuzzSeed?: string, dayStart?: number, dayEnd?: number }} options
- *   `dayStart`/`dayEnd` bound the learner's local calendar day (ms); without them the day is
- *   taken as "the 24 hours since the last answer" and "due" as "due by now".
- * @returns {{ card: object, intervalDays: number, dueAt: string, recall: number|null, sameDay: boolean }}
- */
 export function reviewCard(card, grade, {
   now = new Date(), retention = DEFAULT_RETENTION, weights = FSRS_WEIGHTS, maxInterval = MAX_INTERVAL_DAYS,
   previousDueAt = '', fuzzSeed = '', dayStart, dayEnd,
@@ -226,16 +195,6 @@ export function reviewCard(card, grade, {
   return { card: compactCard(next), intervalDays, dueAt: new Date(dueTime).toISOString(), recall, sameDay };
 }
 
-/**
- * A card for a record scheduled by the old multiplier scheduler (×2.2 on a right answer,
- * capped at 60 days; 0 after a wrong one). The record's due date is NOT changed: the card
- * only says how strong the memory is, so the queue looks the same the day FSRS is turned on.
- *   S = the interval the old scheduler gave after the last right answer (at 90% retention
- *       FSRS waits exactly S days, so the next review continues the old rhythm), or the
- *       first-"Again" stability after a wrong one.
- *   D = first-"Good" difficulty moved by the item's smoothed error rate.
- * Returns null for a record with no graded answer.
- */
 export function cardFromLegacy(review, w = FSRS_WEIGHTS) {
   const attempts = Math.max(0, Math.floor(Number(review?.attempts) || 0));
   const interval = Math.max(0, Number(review?.intervalDays) || 0);
@@ -265,7 +224,6 @@ export function cardFromLegacy(review, w = FSRS_WEIGHTS) {
   return compactCard({ s, d, reps: attempts, lapses, run, state, at: new Date(at).toISOString() });
 }
 
-/** The record's card if it belongs to its latest answer, else one derived from the legacy fields. */
 export function cardForReview(review, w = FSRS_WEIGHTS) {
   const stored = normalizeCard(review?.fsrs);
   const at = Date.parse(review?.lastReviewedAt);
@@ -273,7 +231,6 @@ export function cardForReview(review, w = FSRS_WEIGHTS) {
   return cardFromLegacy(review, w);
 }
 
-/** Probability the learner still remembers the item now (null when it has no answer yet). */
 export function recallNow(review, now = new Date()) {
   const card = cardForReview(review);
   if (!card) return null;
