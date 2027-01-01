@@ -147,14 +147,13 @@ test('a Live call streams the microphone, shows the reply, and lets go of everyt
   await page.goto('/#/voice');
   await page.locator('.voice-topic-btn').first().click();
   await expect(page.locator('#live-call-status')).toHaveText('Đang nghe tiếng Nhật · nói rõ để AI bắt, có thể ngắt lời AI');
-  // v107: the microphone meter with its threshold tick, and no retry hint yet.
+  // v106: the microphone meter with its threshold tick, and no retry hint yet.
   const meter = page.locator('#live-mic-meter');
   await expect(meter).toBeVisible();
   await expect(meter).toHaveAttribute('role', 'meter');
   await expect(meter).toHaveAttribute('aria-valuemax', '100');
   await expect(page.locator('.live-mic-meter-note')).toContainText('ngưỡng bắt tiếng nói');
   await expect(page.locator('#live-retry-hint')).toBeHidden();
-  await expect.poll(async () => Number(await meter.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
   expect(sent[0].setup.model).toMatch(/^models\//);
   await expect.poll(() => sent.some((message) => message.realtimeInput?.text === '会話を始めましょう。')).toBe(true);
   await expect.poll(() => audio().length).toBeGreaterThan(10);
@@ -164,6 +163,7 @@ test('a Live call streams the microphone, shows the reply, and lets go of everyt
     const pcm = Buffer.from(realtimeInput.audio.data, 'base64');
     return Array.from({ length: pcm.length / 2 }, (_, i) => Math.abs(pcm.readInt16LE(i * 2))).some((level) => level > 1000);
   })).toBe(true);
+  await expect.poll(async () => Number(await meter.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
 
   say({ serverContent: { outputTranscription: { text: 'いらっしゃいませ。' }, modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: Buffer.alloc(24_000).toString('base64') } }] } } });
   say({ serverContent: { turnComplete: true } });

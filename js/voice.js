@@ -340,7 +340,7 @@ const micOver = () => liveMicLevel.gateOpen || liveMicLevel.rms >= liveMicLevel.
 function updateLiveMicMeterDom() {
   const meter = rootEl?.querySelector('#live-mic-meter');
   if (!meter) return;
-  const percent = Math.round(micMeterPercent(liveMicLevel.rms));
+  const percent = liveMicLevel.rms > 0 ? Math.max(1, Math.ceil(micMeterPercent(liveMicLevel.rms))) : 0;
   meter.querySelector('.live-mic-meter__fill').style.width = `${percent}%`;
   meter.setAttribute('aria-valuenow', percent);
   meter.setAttribute('aria-valuetext', micOver() ? 'Đã qua ngưỡng bắt tiếng nói' : 'Chưa qua ngưỡng bắt tiếng nói');
