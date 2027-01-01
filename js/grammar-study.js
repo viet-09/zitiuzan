@@ -396,7 +396,7 @@ export function buildGrammarIndex({ lessons, getContent, getVietnamese = () => '
         key, lessonId: row.lessonId, index, week: row.week, day: row.day,
         form: String(raw?.form ?? ''), label: meta.label, meaningEn: String(raw?.meaningEn ?? '').split('\n')[0].trim(),
         meaningVi: firstGloss(getVietnamese(row.lessonId, index)),
-        connection: String(raw?.connection ?? ''),
+        connection: String(raw?.connection || meta.connection || ''),
         examples, core: [...(meta.core || [])], takes: [...(meta.takes || [])], not: [...(meta.not || [])], tail: meta.tail || meta.core?.[0] || '',
         connector: /^g8/.test(row.lessonId), bookOrders: [],
         recall: recall ? { key: recall.key, prompt: recall.prompt, correctAnswer: recall.correctAnswer } : null,

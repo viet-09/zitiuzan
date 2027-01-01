@@ -1,10 +1,7 @@
-// js/kanji-data.js — loads what the kanji detail sheet and the kanji drills read: the
-// kanji book (and, for the detail sheet, the vocabulary book), the âm Hán Việt and the
-// look-alike table, and builds the index of js/kanji-study.js from them. Each file is
-// fetched once per visit; the service worker keeps them offline.
+// Loads the kanji book, âm Hán Việt and look-alikes; builds the kanji index.
 
-import { getBookContent, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=108';
+import { getBookContent, getExampleSentence, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
+import { ensureLessonContent } from './book-content.js?v=109';
 import { hanVietOf, loadHanViet } from './kanji-hanviet.js';
 import { bookDistractorPairs, buildKanjiIndex, findConfusables } from './kanji-study.js';
 
@@ -29,11 +26,7 @@ function leadLesson(categoryId) {
   return category?.weeks?.[0]?.lessons?.[0]?.id || '';
 }
 
-/**
- * The kanji index, built from what is loaded. `vocabulary: true` also brings in the
- * vocabulary book (words that use a kanji outside the kanji lessons).
- * Resolves { index, kanji: 'loaded'|'failed'|'missing', vocabulary: same or 'skipped' }.
- */
+/** The kanji index; `vocabulary: true` also loads the vocabulary book. */
 export async function loadKanjiIndex({ vocabulary = false } = {}) {
   const [kanjiStatus, vocabularyStatus] = await Promise.all([
     ensureLessonContent(leadLesson('kanji')),
@@ -49,6 +42,7 @@ export async function loadKanjiIndex({ vocabulary = false } = {}) {
       getVietnamese: getVietnameseExplanation,
       getKanjiWordVietnamese,
       hanViet: hanVietOf,
+      getExample: (id, i) => getExampleSentence('kanji', id, i),
     });
     const kanjiLessons = getLessons()?.categories?.find((entry) => entry.id === 'kanji')?.weeks?.flatMap((week) => week.lessons || []) || [];
     cached = { signature, index, bookPairs: bookDistractorPairs(kanjiLessons.map((lesson) => getBookContent(lesson.id)).filter(Boolean)) };

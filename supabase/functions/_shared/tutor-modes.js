@@ -288,7 +288,10 @@ const normOption = (text) => String(text ?? '').replace(/\{([^{}|]+)\|[^{}]*\}/g
 
 /**
  * The generated practice items that are well formed: a prompt, 3–4 distinct
- * options, exactly one answer index inside them, a short explanation. At most 3.
+ * options, exactly one answer index inside them, and a substantive Vietnamese
+ * explanation (v109: at least 40 chars — why the answer is right, why the main
+ * distractor is wrong, how to recognise it; a stub is not an explanation).
+ * At most 3.
  * @param {unknown} value parsed model output ({ items } or an array)
  * @returns {Array<{ prompt: string, options: string[], answerIndex: number, explanationVi: string }>}
  */
@@ -304,6 +307,7 @@ export function validatePracticeItems(value) {
     if (!prompt || options.length < 3 || options.length > 4 || options.some((option) => !option)) continue;
     if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex >= options.length) continue;
     if (new Set(options.map(normOption)).size !== options.length) continue;
+    if (cleanText(item.explanationVi, 400).length < 40) continue;
     const promptKey = normOption(prompt);
     if (seenPrompts.has(promptKey)) continue;
     seenPrompts.add(promptKey);
@@ -400,7 +404,7 @@ export function buildModeRequest(mode, ctx, { user = '', book = null } = {}) {
       if (!source) return { ok: false, status: 400, error: 'Thiếu câu hoặc bài để tạo câu luyện.' };
       const system = [
         `Bạn là người ra đề JLPT ${ctx.level}. Viết đúng 3 câu trắc nghiệm MỚI luyện cùng điểm kiến thức với câu mẫu trong dữ liệu (cùng mẫu ngữ pháp, cùng từ/chữ Hán hoặc cùng dạng câu hỏi), không chép lại câu mẫu.`,
-        'Mỗi câu: đề bằng tiếng Nhật; đúng 4 lựa chọn khác nhau, cùng loại từ; ĐÚNG MỘT lựa chọn đúng; answerIndex là vị trí (từ 0) của lựa chọn đúng; explanationVi là giải thích tiếng Việt dưới 200 ký tự vì sao đáp án đúng.',
+        'Mỗi câu: đề bằng tiếng Nhật; đúng 4 lựa chọn khác nhau, cùng loại từ; ĐÚNG MỘT lựa chọn đúng; answerIndex là vị trí (từ 0) của lựa chọn đúng; explanationVi là giải thích tiếng Việt 2–4 câu (khoảng 120–400 ký tự) gồm: vì sao đáp án đúng, vì sao đáp án nhiễu chính sai, và dấu hiệu nhận diện lần sau. Giải thích này được lưu cùng câu để người học xem lại mà không tốn lượt AI, nên phải tự đứng được.',
         'Không đánh số hay đánh chữ a/b/c trong lựa chọn. Furigana dạng {漢字|かんじ} cho kanji khó.',
         ctx.round ? `Đây là lần tạo thứ ${ctx.round + 1} cho cùng câu mẫu: chọn tình huống, từ và chỗ trống khác hẳn những bộ câu thường gặp nhất, để người học có câu mới.` : '',
         SCOPE_RULES,

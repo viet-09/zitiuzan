@@ -100,10 +100,14 @@ export function renderAnswerExplanation(input = {}, { tutorContext = input?.tuto
   if (model.simple && model.isCorrect) return report;
   // v100: near-miss placeholder, filled lazily on hydrate; removed if no pair matches.
   const hint = !model.isCorrect && input.nearMiss !== false && model.correctAnswer && model.chosenAnswer
-    ? `<p class="answer-explanation__near-miss" data-near-miss-hint data-correct="${escapeHtml(plain(model.correctAnswer))}" data-chosen="${escapeHtml(plain(model.chosenAnswer))}"></p>` : '';
+    ? `<p class="answer-explanation__near-miss" data-near-miss-hint data-correct="${encodeURIComponent(model.correctAnswer)}" data-chosen="${encodeURIComponent(model.chosenAnswer)}"></p>` : '';
   if (!model.hasReadyExplanation) {
-    const ai = aiRegion(tutorContext || explanationTutorContext(input, model));
-    if (!ai) return report;
+    const context = tutorContext || explanationTutorContext(input, model);
+    if (!context) return report;
+    // manualAi: ask only on tap, never automatically.
+    const ai = input.manualAi
+      ? `<button type="button" class="learn-link" data-answer-explanation-ask data-tutor-context="${escapeHtml(JSON.stringify(context))}">Hỏi gia sư về câu này</button>`
+      : aiRegion(context);
     return `<div class="answer-explanation" data-answer-explanation data-explanation-source="${model.source}">${ai}${hint}${report}</div>`;
   }
   const wrong = model.whyChosenWrong
@@ -158,15 +162,31 @@ async function loadAiExplanation(node) {
 }
 export function hydrateAnswerExplanations(root) {
   if (!root?.querySelectorAll) return;
+  for (const b of root.querySelectorAll('[data-answer-explanation-ask]:not([data-state])')) {
+    b.dataset.state = 'bound';
+    b.addEventListener('click', () => {
+      let context = null;
+      try { context = JSON.parse(b.dataset.tutorContext || 'null'); } catch { /* no context */ }
+      const host = b.parentElement;
+      b.outerHTML = aiRegion(context);
+      const node = host?.querySelector('[data-answer-explanation-ai][data-state="loading"]');
+      if (node) { aiQueue.push(() => loadAiExplanation(node)); pumpAiQueue(); }
+    });
+  }
   const hints = [...root.querySelectorAll('[data-near-miss-hint]:not([data-state])')];
   if (hints.length) {
     hints.forEach((node) => { node.dataset.state = 'loading'; });
-    import('./confusable-pairs.js').then(async ({ loadConfusablePairs, matchConfusablePair, renderNearMissHint }) => {
-      const pairs = await loadConfusablePairs();
+    import('./confusable-pairs.js').then(async (mod) => {
+      const pairs = await mod.loadConfusablePairs();
+      let index = null;
       for (const node of hints) {
         if (!node.isConnected) continue;
-        const html = renderNearMissHint(matchConfusablePair(pairs,
-          { correctAnswer: node.dataset.correct, selectedAnswer: node.dataset.chosen }));
+        const answers = { correctAnswer: decodeURIComponent(node.dataset.correct || ''), selectedAnswer: decodeURIComponent(node.dataset.chosen || '') };
+        let html = mod.renderNearMissHint(mod.matchConfusablePair(pairs, answers));
+        if (!html) {
+          index ??= await mod.loadNearMissIndex();
+          html = index ? mod.renderDerivedNearMissHint(mod.matchDerivedNearMiss(index, answers)) : '';
+        }
         if (html) { node.innerHTML = html; node.dataset.state = 'ready'; } else node.remove();
       }
     }).catch(() => hints.forEach((node) => node.remove()));

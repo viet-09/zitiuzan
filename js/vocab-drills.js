@@ -1,7 +1,8 @@
-// js/vocab-drills.js — "Luyện từ vựng" (#/vocab): short rounds over the words of the book's vocabulary lessons, to
-// hear, say back and produce them.
-import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=108';
+// "Luyện từ vựng" (#/vocab[/<mode>[/<lesson|word>]]): 10-item rounds (listen,
+// type, meaning, reading, cloze); answers land on the word's recall card.
+
+import { getBookContent, getExampleSentence, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
+import { ensureLessonContent } from './book-content.js?v=109';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -41,7 +42,7 @@ async function loadVocabIndex() {
   const loaded = Boolean(getBookContent(lead));
   const signature = `${status}|${loaded}`;
   if (cached.signature !== signature || !cached.index) {
-    cached = { signature, index: buildVocabIndex({ lessons: getLessons(), getContent: getBookContent, getVietnamese: getVietnameseExplanation }) };
+    cached = { signature, index: buildVocabIndex({ lessons: getLessons(), getContent: getBookContent, getVietnamese: getVietnameseExplanation, getExample: (id, i) => getExampleSentence('vocabulary', id, i) }) };
   }
   return { index: cached.index, status };
 }
@@ -173,7 +174,14 @@ function feedbackMarkup(item, answer) {
   if (item.mode === 'cloze') {
     const sentence = `${item.before}${item.answerMarkup || item.answer}${item.after}`;
     parts.push(`<p class="vq-example"><span lang="ja">${renderFurigana(item.before)}<mark>${renderFurigana(item.answerMarkup || item.answer)}</mark>${renderFurigana(item.after)}</span>${speakButton(sentence, { label: plain(sentence) })}</p>`);
-  } else if (word.example) {
+  }
+  // Reused example, feedback only (never leaks an answer).
+  const reused = word.exampleSentence?.jp
+    && !(item.mode === 'cloze' && plain(word.exampleSentence.jp) === plain(`${item.before}${item.answerMarkup || item.answer}${item.after}`))
+    ? word.exampleSentence : null;
+  if (reused && (reused.vi || !word.example || item.mode === 'cloze')) {
+    parts.push(`<p class="vq-example"><span class="vq-example__key">Ví dụ</span> <span lang="ja">${renderFurigana(reused.jp)}</span>${speakButton(reused.jp)}${reused.vi ? `<small>${escapeHtml(reused.vi)}</small>` : ''}</p>`);
+  } else if (item.mode !== 'cloze' && word.example) {
     parts.push(`<p class="vq-example"><span class="vq-example__key">Ví dụ</span> <span lang="ja">${renderFurigana(word.example.markup)}</span>${speakButton(word.example.markup)}${word.example.en ? `<small lang="en">${escapeHtml(word.example.en)}</small>` : ''}</p>`);
   }
   const focus = vocabTutorFocus(item, answer);
@@ -545,7 +553,8 @@ export function renderVocabDrills(root, mode = '', param = '') {
     },
   };
 }
-/* * * The daily session's "Từ vựng" step: the due word cards it names (step.keys), asked as a * mixed round in `host` (a sentence, the word typed, its meaning heard or picked, in turn). * onAnswer(correct, item) feeds the session's results; onDone() runs once every item is * answered. Returns { destroy }. */
+
+/** The daily session's "Từ vựng" step. Returns { destroy }. */
 export function mountVocabStep(host, step, { onAnswer = () => {}, onDone = () => {}, since = '' } = {}) {
   let disposed = false;
   let runner = null;

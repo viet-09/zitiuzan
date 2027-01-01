@@ -48,6 +48,7 @@
 !/data/kanji-hanviet.json
 !/data/kanji-similar.json
 !/data/confusable-pairs.json
+!/data/near-miss-index.json
 !/data/jp-readings.json
 !/data/book
 /data/book/*

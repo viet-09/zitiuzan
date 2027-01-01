@@ -1,4 +1,5 @@
 import { listeningBlocks, readingBlocks } from './book-layout.js';
+import { PATTERN_META } from './grammar-meta.js';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const text = (value) => String(value ?? '');
@@ -563,7 +564,7 @@ function grammarItems(lessonId, content, entry, fns) {
   return list(content?.patterns)
     .map((pattern, index) => {
       if (!pattern?.form) return null;
-      const connection = text(pattern.connection)
+      const connection = text(pattern.connection || PATTERN_META[`${lessonId}:${index}`]?.connection)
         .split('\n')
         .filter((line) => line.trim() && !/^\s*(?:◆|\[れい\]|!|！)/.test(line))
         .map((line) => plain(line))

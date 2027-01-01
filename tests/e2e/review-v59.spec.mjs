@@ -91,7 +91,7 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'sma
         const body = route.request().postDataJSON() || {};
         if (body.mode === 'status') return route.fulfill({ json: { protocol: 2, budget: { used: 2, limit: 240, remaining: 238 } } });
         if (body.mode === 'tutor.practice') {
-          const item = (n) => ({ prompt: `{彼|かれ}は{疲|つか}れ（　）だ。${n}`, options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ' });
+          const item = (n) => ({ prompt: `{彼|かれ}は{疲|つか}れ（　）だ。${n}`, options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ gắn sau thân động từ để nói hơi có vẻ mệt; がち là thói quen hay xảy ra nên không hợp ở đây.' });
           return route.fulfill({ json: { protocol: 2, text: JSON.stringify({ items: [item(1), item(2), item(3)] }) } });
         }
         return route.fulfill({ json: { protocol: 2, text: 'Đáp án đúng là {水|みず}っぽくて: 〜っぽい nói khuynh hướng, cảm giác giống như. Ví dụ: この{牛乳|ぎゅうにゅう}は{水|みず}っぽくて、おいしくない。Bạn thử nói: {子供|こども}っぽい nghĩa là gì?' } });
@@ -190,8 +190,8 @@ test('"Tạo 3 câu khác" asks for a new set instead of the cached first one, a
   });
   const calls = [];
   const sets = [
-    { items: [{ prompt: '{彼|かれ}は{疲|つか}れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ' }] },
-    { items: [{ prompt: '{風邪|かぜ}（　）で{休|やす}む。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ' }] },
+    { items: [{ prompt: '{彼|かれ}は{疲|つか}れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ gắn sau thân động từ để nói hơi có vẻ mệt; がち là thói quen hay xảy ra nên không hợp ở đây.' }] },
+    { items: [{ prompt: '{風邪|かぜ}（　）で{休|やす}む。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ gắn sau thân động từ để nói hơi có vẻ mệt; がち là thói quen hay xảy ra nên không hợp ở đây.' }] },
   ];
   await page.route('**/functions/v1/gemini-proxy', async (route) => {
     const body = route.request().postDataJSON() || {};

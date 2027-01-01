@@ -229,7 +229,7 @@ test('a spent budget says so, with nothing left, before Gemini is asked', async 
 });
 
 test('generated practice reaches the learner only when well formed', async () => {
-  const good = { prompt: '彼は疲れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: 'mệt một chút' };
+  const good = { prompt: '彼は疲れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ gắn sau thân động từ để nói hơi có vẻ mệt; がち là thói quen hay xảy ra nên không hợp ở đây.' };
   const fetch = siteAndGemini(JSON.stringify({ items: [good, { ...good, prompt: 'X', options: ['a', 'a', 'b', 'c'] }, { ...good, prompt: 'Y', answerIndex: 9 }] }));
   const client = fakeClient();
   const res = await load(client, fetch)(post({ mode: 'tutor.practice', context: { focus: { key: 'g1d1:q0', chosen: 'b. {気味|ぎみ}で' } } }));

@@ -4,9 +4,7 @@
 
 import { STORAGE, DEFAULT_SETTINGS } from './config.js';
 
-// ---
 // Generic localStorage helpers (never throw)
-// ---
 
 function readJSON(key, fallback) {
   try {
@@ -27,13 +25,7 @@ function writeJSON(key, value) {
   }
 }
 
-// Streak dates must agree with the database, which computes "today" in
-// Asia/Tokyo (see touch_user_streak and the leaderboard's today_study_ms).
-// When the client used the device's own calendar day instead, a learner in
-// Vietnam (UTC+7) studying between 22:00 and midnight local time got a
-// server-side last_study_date of "tomorrow". getStreak() then compared that
-// against the local date, found no match for today or yesterday, and showed
-// a freshly-earned streak as 0.
+// Streak dates use Asia/Tokyo, as the database does.
 const STREAK_TIME_ZONE = 'Asia/Tokyo';
 
 const STREAK_DATE_FORMATTER = (() => {
@@ -91,9 +83,7 @@ function previousLocalDateString() {
   return '';
 }
 
-// ---
 // Lessons (in-memory, set once at boot from data/lessons.json)
-// ---
 
 let _lessons = null;
 const _bookById = new Map();
@@ -114,6 +104,7 @@ export function resetBookContent() {
   _vietnameseById.clear();
   _kanjiWordViById.clear();
   _authoredById.clear();
+  _examplesById.clear();
 }
 
 // ---
@@ -126,6 +117,7 @@ const _imagesById = new Map();
 const _vietnameseById = new Map();
 const _kanjiWordViById = new Map();
 const _authoredById = new Map(); // v70 authored reading/listening explanations
+const _examplesById = new Map(); // v109 examples by `${category}:${lessonId}`
 
 export function setQuestionClassification(lessonId, entries) {
   if (typeof lessonId !== 'string' || !lessonId) return;
@@ -152,10 +144,7 @@ export function getLessonImages(lessonId) {
   return _imagesById.get(String(lessonId || '')) || null;
 }
 
-/** entries: string[], one Vietnamese explanation per item, in the exact same
- * order the lesson's own primary array (kanji[]+reviewKanji[], flattened
- * sections[].words[], or patterns[]) is iterated in — see js/lesson.js's
- * renderKanji/renderVocabulary/renderGrammar for the matching iteration. */
+/** Vietnamese explanations aligned to the lesson's primary array. */
 export function setVietnameseExplanations(lessonId, entries) {
   if (typeof lessonId !== 'string' || !lessonId) return;
   if (Array.isArray(entries)) _vietnameseById.set(lessonId, entries);
@@ -169,8 +158,7 @@ export function getVietnameseExplanation(lessonId, index) {
   return typeof value === 'string' && value ? value : null;
 }
 
-/** entries: string[], one Vietnamese gloss per example word inside the
- * kanji cards, in the order renderKanji flattens kanji[].words[]. */
+/** Vietnamese explanations aligned to the lesson's primary array. */
 export function setKanjiWordVietnamese(lessonId, entries) {
   if (typeof lessonId !== 'string' || !lessonId) return;
   if (Array.isArray(entries)) _kanjiWordViById.set(lessonId, entries);
@@ -189,6 +177,14 @@ export function setAuthoredExplanations(lessonId, entries) {
 export function getAuthoredExplanation(lessonId, index) {
   const value = _authoredById.get(String(lessonId || ''))?.[index];
   return typeof value === 'string' && value.trim() ? value : null;
+}
+
+export function setExampleSentences(categoryId, lessonId, entries) {
+  if (lessonId && Array.isArray(entries)) _examplesById.set(`${categoryId}:${lessonId}`, entries);
+}
+export function getExampleSentence(categoryId, lessonId, index) {
+  const v = _examplesById.get(`${categoryId}:${lessonId || ''}`)?.[index];
+  return Array.isArray(v) && v[0] ? { jp: v[0], vi: v[1] || '' } : null;
 }
 
 /**
@@ -272,9 +268,7 @@ export function countProgress() {
   return result;
 }
 
-// ---
 // Progress (done/not-done per lesson id)
-// ---
 
 function readProgressMap() {
   const map = readJSON(STORAGE.progress, {});
@@ -328,9 +322,7 @@ export function toggleDone(id) {
   }
 }
 
-// ---
 // Streak
-// ---
 
 function readStreak() {
   const s = readJSON(STORAGE.streak, { streak: 0, lastDate: '' });
@@ -383,9 +375,7 @@ export function writeStreak(value) {
   writeJSON(STORAGE.streak, safe);
 }
 
-// ---
 // Tutor chat history: array of { role: 'user'|'model', text }
-// ---
 
 export function getTutorHistory() {
   const arr = readJSON(STORAGE.tutor, []);
@@ -421,9 +411,7 @@ export function setTutorMemory(note) {
   writeJSON(STORAGE.tutorMemory, typeof note === 'string' ? note.trim().slice(0, 600) : '');
 }
 
-// ---
 // Voice transcript + tap-kanji explanation cache
-// ---
 
 export function getVoiceTranscript() {
   const value = readJSON(STORAGE.voice, []);
@@ -451,9 +439,7 @@ export function setKanjiGloss(key, value) {
   writeJSON(STORAGE.kanjiGloss, safeMap);
 }
 
-// ---
 // Settings (merged over DEFAULT_SETTINGS)
-// ---
 
 export function getSettings() {
   try {

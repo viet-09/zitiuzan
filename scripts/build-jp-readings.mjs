@@ -129,7 +129,8 @@ export function buildJpReadings(dir = root) {
     for (const match of text.matchAll(GROUP)) pair(match[1], match[2]);
   };
   const bookDir = join(dir, 'data', 'book');
-  for (const file of readdirSync(bookDir).filter((name) => name.endsWith('.json')).sort()) {
+  // v109 example enrichment is derived reuse, not a book source for readings.
+  for (const file of readdirSync(bookDir).filter((name) => name.endsWith('.json') && !name.endsWith('.examples.json')).sort()) {
     visit(JSON.parse(readFileSync(join(bookDir, file), 'utf8')), onText, onWord);
   }
   const words = {};

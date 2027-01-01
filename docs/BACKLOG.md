@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v108 (2027-01-01)
+## Hiện trạng — v109 (2027-01-01)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -36,6 +36,10 @@
 - Còn chờ:
   - Thiết bị thật: `docs/DEVICE_VERIFICATION.md`.
 
+
+## v109 — câu ví dụ + near-miss
+
+- Vocab examples 67/1.478 → 310; kanji compounds 0/2.107 → 823; near-miss 11/3.703 → 211; grammar connection đủ; AI practice giải thích kèm từ lúc tạo. Spec `docs/V109_SPEC.md`.
 
 ## v108 — thi thật không rời bài vô tình
 
@@ -110,6 +114,7 @@
 | v106 | Trò chuyện AI nghe đầu câu + nhất quán thời gian |
 | v107 | Giải thích soạn sẵn mọi câu sách đã kiểm chứng |
 | v108 | Thi thật: hỏi trước khi rời bài, thẻ bài đang dở |
+| v109 | Câu ví dụ + near-miss mở rộng + drill/AI explanation |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
