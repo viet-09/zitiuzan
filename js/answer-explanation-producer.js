@@ -1,7 +1,3 @@
-// js/answer-explanation-producer.js — deterministic book explanation for one question
-// (authored note, knowledge, evidence, or locator; null rather than guess). Glosses
-// ride as content/weekContents or getVietnamese(index, lessonId); unverified keys
-// are never explained.
 import { listeningBlocks, readingBlocks } from './book-layout.js';
 
 const list = (value) => (Array.isArray(value) ? value : []);
