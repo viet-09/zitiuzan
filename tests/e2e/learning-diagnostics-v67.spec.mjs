@@ -16,6 +16,8 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     await setUp(page, 'account');
     await page.goto('/#/stats');
     const section = page.locator('.stats-diagnostics');
+    // v110 folds technical diagnostics; open it like a learner would.
+    await section.locator('summary').click();
     await expect(section).toContainText('Chẩn đoán học tập');
     await expect(section).toContainText('9/10 đúng (90%)');
     await expect(section).toContainText('chỉ trên máy này');
