@@ -1,9 +1,7 @@
 // js/exam-results.js — the results screen of a graded mock exam, as HTML strings for
-// js/exam.js: the JLPT-style estimate (labelled as an estimate), each section against its
-// 19-point floor with the time it took, the 問題 breakdown with a drill for each weak
-// type, the learner's answer against the right one for every question they answered
-// wrong, the blank ones (whose key is never sent — see supabase/functions/_shared/
-// exam-rules.js), progress over attempts and a careful pass likelihood.
+// js/exam.js: the JLPT-style estimate, each section against its 19-point floor, the
+// 問題 breakdown, wrong answers with their authored explanation (v111), the blank ones
+// (whose key is never sent — supabase/functions/_shared/exam-rules.js) and progress.
 
 import { renderFurigana } from './furigana.js';
 import {
@@ -19,7 +17,7 @@ import { focusFromExamRow, installTutorLinks, tutorLinkMarkup } from './tutor-co
 import { isSimpleRecognitionQuestion, renderAnswerExplanation } from './answer-explanation.js';
 import { escapeHtml as esc } from './html.js';
 
-// v58: "Hỏi gia sư về lỗi này" under each wrong answer opens the tutor in a sheet on it.
+// v58: the tutor link opens the tutor in a sheet.
 installTutorLinks();
 
 
@@ -171,8 +169,7 @@ function reviewItem(row, content, flagged = false) {
   const id = parseQuestionId(row.question_id);
   const found = id && content ? findExamQuestion(content, id.section, id.part, id.number) : null;
   const prompt = String(found?.question?.prompt ?? '').trim();
-  // The options with the right one and the learner's marked, when the question is loaded.
-  // A right answer comes without a key: it is the one the learner gave.
+  // Options with right/learner's marked; a right answer's key is the one given.
   const options = found && !found.question?.audioOnly ? optionList(found.question, row.user_answer, row.is_correct ? row.user_answer : row.correct_answer) : '';
   const where = id ? `${SECTION_LABEL_JA[id.section] || id.section} ${id.part} · câu ${id.number}` : String(row.question_id ?? '');
   const type = id ? mondaiType(id.section, id.part) : null;
@@ -185,12 +182,12 @@ function reviewItem(row, content, flagged = false) {
       <div class="exam-review-id" lang="ja">${flagged ? '⚑ ' : ''}${esc(where)}${flagged ? ' · đã đánh dấu' : ''}</div>
       ${prompt ? `<p class="exam-review-prompt" lang="ja">${renderFurigana(prompt)}</p>` : found?.question?.audioOnly ? '<p class="exam-review-prompt">🎧 Câu nghe không in trên đề.</p>' : ''}
       ${row.is_correct ? `${options}<p class="exam-answer-legend">✓ Bạn trả lời đúng${options ? '' : `: <span lang="ja">${esc(row.user_answer)}</span>`}</p>
-      ${simpleCorrect ? '' : `<details class="answer-explanation__locator"><summary>Vì sao đúng?</summary>${renderAnswerExplanation({ isCorrect: true, correctAnswer: row.user_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '', prompt, options: found?.question?.options, passage: found?.question?.passage || found?.question?.context, categoryId: type?.category || '', questionType: type?.key || '', source: 'exam' })}</details>`}
+      ${simpleCorrect ? '' : `<details class="answer-explanation__locator"><summary>Vì sao đúng?</summary>${renderAnswerExplanation({ isCorrect: true, correctAnswer: row.user_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '', prompt, options: found?.question?.options, passage: found?.question?.passage || found?.question?.context, categoryId: type?.category || '', questionType: type?.key || '', source: 'exam', manualAi: true })}</details>`}
     </article>` : `${options ? `${options}<p class="exam-answer-legend">✓ đáp án đúng · ✗ bạn chọn</p>` : `
       <div class="correction-original">Bạn chọn: <span lang="ja">${esc(row.user_answer)}</span></div>
       ${row.correct_answer ? `<div class="correction-fixed">Đáp án đúng: <span lang="ja">${esc(row.correct_answer)}</span></div>` : ''}`}
-      ${renderAnswerExplanation({ isCorrect: false, correctAnswer: row.correct_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '', prompt, options: found?.question?.options, passage: found?.question?.passage || found?.question?.context, categoryId: type?.category || '', questionType: type?.key || '', source: 'exam' })}
-      <p class="exam-review-tutor">${tutorLinkMarkup({ focus: focusFromExamRow(row, found?.question || null, where), origin: 'exam' })}</p>
+      ${renderAnswerExplanation({ isCorrect: false, correctAnswer: row.correct_answer, chosenAnswer: row.user_answer, explanation: row.explanation, whyChosenWrong: row.remediation_rule ? `Quy tắc cần nhớ: ${row.remediation_rule}` : '', questionId: content ? examReviewKey(content.level, content.sitting, row.question_id) : '', prompt, options: found?.question?.options, passage: found?.question?.passage || found?.question?.context, categoryId: type?.category || '', questionType: type?.key || '', source: 'exam', manualAi: true })}
+      ${row.explanation || row.remediation_rule ? `<p class="exam-review-tutor">${tutorLinkMarkup({ focus: focusFromExamRow(row, found?.question || null, where), origin: 'exam' })}</p>` : ''}
     </article>`}`;
 }
 
@@ -290,8 +287,7 @@ export function renderResults({ review, content = null, meta, history = [], revi
     : wrongCount ? `<button type="button" class="complete-modal-btn" data-action="exam-add-review"${content ? '' : ' disabled'}>Ôn lại các câu sai (${wrongCount})</button>${content ? '' : '<small class="exam-review-wait">Đang tải đề để tạo thẻ ôn…</small>'}` : '';
   const retest = review?.retest_generated && Array.isArray(review.retest_questions) && review.retest_questions.length
     ? `<button type="button" class="study-btn" data-action="exam-start-retest">Làm bài luyện tập củng cố (${review.retest_questions.length} câu)</button>` : '';
-  // One request explains what fits in a prompt; the button stays while some of the 30 wrong
-  // answers the server explains per attempt (MAX_EXPLAINED_QUESTIONS) are still waiting.
+  // The button stays while some of the 30 explained-per-attempt rows still wait.
   const canExplain = wrongRows.slice(0, 30).some((row) => !row.explanation && !row.explain_attempted);
   // Explained, but the second AI call gave no retest: it can be asked for by itself.
   const ask = canExplain ? 'Nhờ AI giải thích câu sai'

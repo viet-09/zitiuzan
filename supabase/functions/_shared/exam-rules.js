@@ -92,17 +92,19 @@ export function rowsToExplain(detailedReview, max = MAX_EXPLAINED_QUESTIONS) {
 
 /**
  * The stored review as the browser may see it. The live row keeps the answer
- * key for the explanation step; the browser only ever gets the correct answer
- * — and any explanation — for a question it answered and got wrong.
+ * key for the explanation step; the browser gets the correct answer only for
+ * a question it answered and got wrong, and an explanation (v111: authored,
+ * or AI-written later) for any question it answered. A blank question
+ * reveals nothing, whatever its is_correct says.
  * @param {unknown} detailedReview
  */
 export function forClient(detailedReview) {
   if (!Array.isArray(detailedReview)) return [];
   return detailedReview.map((row) => {
     const entry = /** @type {Record<string, unknown>} */ (row ?? {});
-    if (!entry.is_correct && isAnsweredRow(entry)) return entry;
-    if (entry.is_correct) return { ...entry, correct_answer: '' };
-    return { ...entry, correct_answer: '', explanation: '', remediation_rule: '' };
+    if (!isAnsweredRow(entry)) return { ...entry, correct_answer: '', explanation: '', remediation_rule: '' };
+    if (!entry.is_correct) return entry;
+    return { ...entry, correct_answer: '' };
   });
 }
 

@@ -1017,9 +1017,8 @@ function practiceCheckHtml(key, selected, options, question = null) {
       correctAnswer: right || '',
       chosenAnswer: options[selected] || '',
       explanation: check.e || '',
-      whyChosenWrong: check.n ? `Ghi chú: ${check.n}` : '',
       questionId: examReviewKey(state.level, state.sitting, key),
-      prompt: question?.prompt || '', options, passage: question?.passage || question?.context || '', questionType: mondaiType(...key.split(':')).key, source: 'exam',
+      prompt: question?.prompt || '', options, passage: question?.passage || question?.context || '', questionType: mondaiType(...key.split(':')).key, source: 'exam', manualAi: true,
     });
     return verdictHtml({ isCorrect: check.c, correctIndex: check.i, options, extra: explanation });
   }
@@ -1380,7 +1379,7 @@ async function checkQuestion(key, token) {
     if (check?.gradable === false) {
       state.checkErrors.set(key, 'Câu này chưa có đáp án để chấm.');
     } else if (check && Number.isInteger(check.correct_index) && state.answers.get(key) === selectedIndex) {
-      state.checks.set(key, { c: check.is_correct === true, i: check.correct_index, ...(check.is_correct !== true && typeof check.explanation === 'string' ? { e: check.explanation.slice(0, 1200) } : {}), ...(check.is_correct !== true && typeof check.reference_note === 'string' ? { n: check.reference_note.slice(0, 600) } : {}) });
+      state.checks.set(key, { c: check.is_correct === true, i: check.correct_index, ...(typeof check.explanation === 'string' && check.explanation ? { e: check.explanation.slice(0, 1200) } : {}) });
       persistSession();
     }
   } catch (err) {
