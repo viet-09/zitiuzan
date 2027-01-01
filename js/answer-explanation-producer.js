@@ -924,7 +924,7 @@ export function explainBookQuestion(input = {}) {
       ? list(content?.practice)[questionIndex] || list(content?.questions)[questionIndex]
       : null);
   if (!question || !categoryId || question.answerSource === 'unverified') return null;
-  const authored = text(question.explanation).trim() || text(input.authoredExplanation).trim();
+  const authored = text(input.authoredExplanation).trim() || text(question.explanation).trim();
   const shape = questionShape(question);
   if (categoryId === 'reading' || categoryId === 'listening') {
     const found = shape ? explainEvidence(categoryId, lessonId, content, question, questionIndex, block, shape) : null;

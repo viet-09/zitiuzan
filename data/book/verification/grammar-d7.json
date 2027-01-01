@@ -1,0 +1,831 @@
+{
+ "category": "grammar",
+ "scope": "g1d7-g8d7 実戦問題 (160 câu, đáp án sách ở 別冊 không có trong PDF)",
+ "method": "Giải mù độc lập hai lượt trong cùng phiên: lượt 1 chỉ đọc prompt/options không nhìn answerIndex lưu sẵn; lượt 2 đối chiếu mẫu tuần d1-d6 tương ứng. Chỉ ghi câu hai lượt khớp đáp án lưu sẵn và căn cứ mẫu rõ. Không flip answerSource, không authored cho unverified; coordinator quyết flip.",
+ "verifiedCount": 132,
+ "disputedIds": [
+  "g3d7[13]",
+  "g3d7[15]",
+  "g3d7[16]",
+  "g3d7[18]",
+  "g4d7[2]",
+  "g4d7[16]",
+  "g4d7[17]",
+  "g4d7[18]",
+  "g4d7[19]",
+  "g5d7[10]",
+  "g5d7[15]",
+  "g5d7[16]",
+  "g6d7[2]",
+  "g6d7[13]",
+  "g6d7[15]",
+  "g6d7[16]",
+  "g6d7[18]",
+  "g6d7[19]",
+  "g7d7[15]",
+  "g7d7[16]",
+  "g7d7[17]",
+  "g7d7[18]",
+  "g7d7[19]",
+  "g8d7[1]",
+  "g8d7[15]",
+  "g8d7[16]",
+  "g8d7[17]",
+  "g8d7[18]"
+ ],
+ "disputedNote": "Câu tranh cãi không ghi vào entries: đáp án giải mù lệch đáp án lưu sẵn hoặc lựa chọn lỗi định dạng (g5d7[10] かのようなだ, g8d7[18] mảnh câu trùng). Cần coordinator/別冊 quyết, đặc biệt g4d7[2] 入り次第 (lưu sẵn 入る) và g3d7[13] わけにはいきません (lưu sẵn ありません).",
+ "entries": [
+  {
+   "id": "g1d7[0]",
+   "answerIndex": 1,
+   "pattern": "Vますがち",
+   "evidence": "野菜不足になりがち: xu hướng thiếu rau khi ăn ngoài"
+  },
+  {
+   "id": "g1d7[1]",
+   "answerIndex": 0,
+   "pattern": "Vものの",
+   "evidence": "読んではいるものの内容が入らない: tuy đọc nhưng không vào đầu"
+  },
+  {
+   "id": "g1d7[2]",
+   "answerIndex": 1,
+   "pattern": "Vます気味",
+   "evidence": "太り気味なので歩く: hơi béo lên nên đi bộ"
+  },
+  {
+   "id": "g1d7[3]",
+   "answerIndex": 3,
+   "pattern": "自信なさげ",
+   "evidence": "自信なさげな顔: vẻ thiếu tự tin, cặp với 自信ありげ g1d1"
+  },
+  {
+   "id": "g1d7[4]",
+   "answerIndex": 2,
+   "pattern": "Vれるものなら",
+   "evidence": "代われるものなら代わってやりたい: nếu thay được thì muốn thay"
+  },
+  {
+   "id": "g1d7[5]",
+   "answerIndex": 2,
+   "pattern": "Vますっぽい",
+   "evidence": "怒りっぽくなった: Vます+っぽい hay cáu"
+  },
+  {
+   "id": "g1d7[6]",
+   "answerIndex": 1,
+   "pattern": "naなもんだから",
+   "evidence": "静かなもんだから: na-adj + な + もんだから nêu lý do"
+  },
+  {
+   "id": "g1d7[7]",
+   "answerIndex": 2,
+   "pattern": "Nはまだしも",
+   "evidence": "傘ぐらいならまだしも大事なかばん: ô còn đỡ, cặp vẫn g1d3"
+  },
+  {
+   "id": "g1d7[8]",
+   "answerIndex": 2,
+   "pattern": "Nはもとより〜も",
+   "evidence": "国内はもとより海外でも: trong nước đã đành, nước ngoài cũng biết"
+  },
+  {
+   "id": "g1d7[9]",
+   "answerIndex": 3,
+   "pattern": "Vないこともない",
+   "evidence": "使えないこともない: không phải không dùng được"
+  },
+  {
+   "id": "g1d7[10]",
+   "answerIndex": 0,
+   "pattern": "Vてばかりもいられない",
+   "evidence": "休んでばかりもいられない: không thể cứ nghỉ mãi"
+  },
+  {
+   "id": "g1d7[11]",
+   "answerIndex": 1,
+   "pattern": "〜んだもの",
+   "evidence": "いらないんだもの: thanh minh vì không cần điện thoại"
+  },
+  {
+   "id": "g1d7[12]",
+   "answerIndex": 2,
+   "pattern": "Vないこともない",
+   "evidence": "行きたくないこともないが: không phải không muốn đi"
+  },
+  {
+   "id": "g1d7[13]",
+   "answerIndex": 1,
+   "pattern": "Aくてたまらない",
+   "evidence": "眠くてたまらない: buồn ngủ không chịu nổi dù uống cà phê"
+  },
+  {
+   "id": "g1d7[14]",
+   "answerIndex": 0,
+   "pattern": "Nは抜きにして",
+   "evidence": "話は抜きにしてやってみましょう: bỏ qua chuyện khó, cứ thử chơi"
+  },
+  {
+   "id": "g1d7[15]",
+   "answerIndex": 3,
+   "pattern": "Nはともかく",
+   "evidence": "体はともかく気持ちは元気とはいえない: gác thể chất, tinh thần chưa khỏe"
+  },
+  {
+   "id": "g1d7[16]",
+   "answerIndex": 0,
+   "pattern": "Aくてしかたない",
+   "evidence": "かわいくてしかたないという顔で: mặt như thể yêu cháu không chịu nổi"
+  },
+  {
+   "id": "g1d7[17]",
+   "answerIndex": 3,
+   "pattern": "Vないこともない",
+   "evidence": "買えないこともないけれど買う気はない: mua được nhưng không muốn"
+  },
+  {
+   "id": "g1d7[18]",
+   "answerIndex": 0,
+   "pattern": "Nをぬきにしては",
+   "evidence": "彼の活躍ぬきにしては優勝はありえなかった: không có anh ấy thì không vô địch"
+  },
+  {
+   "id": "g1d7[19]",
+   "answerIndex": 1,
+   "pattern": "Vないではいられない",
+   "evidence": "注意せずにはいられない: không thể không cảnh báo nguy hiểm thuốc lá"
+  },
+  {
+   "id": "g2d7[0]",
+   "answerIndex": 1,
+   "pattern": "Vますかける",
+   "evidence": "編みかけて途中でやめた: mới đan dở đã bỏ"
+  },
+  {
+   "id": "g2d7[1]",
+   "answerIndex": 3,
+   "pattern": "Nを目的として",
+   "evidence": "身を守ることを目的として考え出された: lấy bảo vệ thân làm mục đích"
+  },
+  {
+   "id": "g2d7[2]",
+   "answerIndex": 3,
+   "pattern": "Vないうちに",
+   "evidence": "冷めないうちに召し上がって: ăn trước khi nguội"
+  },
+  {
+   "id": "g2d7[3]",
+   "answerIndex": 1,
+   "pattern": "Vますぬく",
+   "evidence": "悩みぬいて真実を話した: trăn trở đến cùng rồi nói thật"
+  },
+  {
+   "id": "g2d7[4]",
+   "answerIndex": 0,
+   "pattern": "Vない限り",
+   "evidence": "やる気を出さない限り上達しない: chừng nào chưa có động lực"
+  },
+  {
+   "id": "g2d7[5]",
+   "answerIndex": 2,
+   "pattern": "Nにかぎって",
+   "evidence": "勉強していないところにかぎって出る: cứ chỗ chưa học lại ra thi"
+  },
+  {
+   "id": "g2d7[6]",
+   "answerIndex": 2,
+   "pattern": "Vますきる",
+   "evidence": "使いきってから新しいのを使う: dùng hết rồi mới dùng cái mới"
+  },
+  {
+   "id": "g2d7[7]",
+   "answerIndex": 3,
+   "pattern": "VるかVないかのうちに",
+   "evidence": "明けるか明けないかのうちに働き始める: vừa hửng sáng đã làm"
+  },
+  {
+   "id": "g2d7[8]",
+   "answerIndex": 1,
+   "pattern": "Nにかぎり",
+   "evidence": "お子さんにかぎりプレゼント: chỉ riêng trẻ em mới có quà"
+  },
+  {
+   "id": "g2d7[9]",
+   "answerIndex": 2,
+   "pattern": "からこそ",
+   "evidence": "健康を考えるからこそ飲ませない: chính vì lo sức khỏe"
+  },
+  {
+   "id": "g2d7[10]",
+   "answerIndex": 2,
+   "pattern": "Nさえ〜ば",
+   "evidence": "体さえ元気なら生活していける: chỉ cần khỏe là sống được"
+  },
+  {
+   "id": "g2d7[11]",
+   "answerIndex": 0,
+   "pattern": "数量限り",
+   "evidence": "1回限りです: giới hạn một lần duy nhất"
+  },
+  {
+   "id": "g2d7[12]",
+   "answerIndex": 2,
+   "pattern": "ありえない",
+   "evidence": "ありえない: người tốt vậy không thể làm việc xấu"
+  },
+  {
+   "id": "g2d7[13]",
+   "answerIndex": 1,
+   "pattern": "Nにしたがって",
+   "evidence": "メニューにしたがって作る: làm theo thực đơn"
+  },
+  {
+   "id": "g2d7[14]",
+   "answerIndex": 0,
+   "pattern": "Nにともなって",
+   "evidence": "訪問にともなって混雑が予想される: nhân chuyến thăm, đường dự kiến tắc"
+  },
+  {
+   "id": "g2d7[15]",
+   "answerIndex": 0,
+   "pattern": "Vますさえすれば",
+   "evidence": "文法さえやればいい: chỉ cần học ngữ pháp là đủ"
+  },
+  {
+   "id": "g2d7[16]",
+   "answerIndex": 1,
+   "pattern": "Nにしたら",
+   "evidence": "休日しか旅行できない人にしたらつらい: với người chỉ nghỉ lễ mới đi được thì khổ"
+  },
+  {
+   "id": "g2d7[17]",
+   "answerIndex": 2,
+   "pattern": "Vるばかりだ",
+   "evidence": "あとはお客様を待つばかりだ: chỉ còn chờ khách"
+  },
+  {
+   "id": "g2d7[18]",
+   "answerIndex": 3,
+   "pattern": "Nにともない",
+   "evidence": "景気の悪化にともない就職率が低下: suy thoái kéo theo việc làm giảm"
+  },
+  {
+   "id": "g2d7[19]",
+   "answerIndex": 3,
+   "pattern": "Vるにつれて",
+   "evidence": "普及するにつれて公衆電話は使われなくなった: điện thoại di động phổ biến dần"
+  },
+  {
+   "id": "g3d7[0]",
+   "answerIndex": 1,
+   "pattern": "数量きり",
+   "evidence": "一度きりです: chỉ đến lớp một lần duy nhất"
+  },
+  {
+   "id": "g3d7[1]",
+   "answerIndex": 3,
+   "pattern": "Nのあまり",
+   "evidence": "うれしさのあまり叫んだ: vì quá vui mà hét lên"
+  },
+  {
+   "id": "g3d7[2]",
+   "answerIndex": 2,
+   "pattern": "naなことに",
+   "evidence": "残念なことにウサギは死んだ: đáng tiếc thay"
+  },
+  {
+   "id": "g3d7[3]",
+   "answerIndex": 3,
+   "pattern": "Nだらけ",
+   "evidence": "傷だらけになっている: đồ đạc đầy vết xước"
+  },
+  {
+   "id": "g3d7[4]",
+   "answerIndex": 2,
+   "pattern": "Vたとおりに",
+   "evidence": "言われたとおりにしている: làm đúng như bác sĩ dặn"
+  },
+  {
+   "id": "g3d7[5]",
+   "answerIndex": 3,
+   "pattern": "Vたあげく",
+   "evidence": "待たせたあげく中止したいと言った: bắt chờ rồi còn đòi hủy"
+  },
+  {
+   "id": "g3d7[6]",
+   "answerIndex": 1,
+   "pattern": "Vた末のN",
+   "evidence": "考えた末の結論: kết luận sau khi cân nhắc"
+  },
+  {
+   "id": "g3d7[7]",
+   "answerIndex": 2,
+   "pattern": "Nのあまり",
+   "evidence": "恐怖のあまり動けなかった: vì quá sợ không cử động được"
+  },
+  {
+   "id": "g3d7[8]",
+   "answerIndex": 0,
+   "pattern": "Aいことに",
+   "evidence": "申し訳ないことに本を汚した: thật áy náy, làm bẩn sách"
+  },
+  {
+   "id": "g3d7[9]",
+   "answerIndex": 0,
+   "pattern": "Vたところ",
+   "evidence": "計ってみたところ39度あった: đo xong phát hiện sốt 39 độ"
+  },
+  {
+   "id": "g3d7[10]",
+   "answerIndex": 0,
+   "pattern": "Vたきり",
+   "evidence": "貸したきり返してもらっていない: cho mượn rồi chưa được trả"
+  },
+  {
+   "id": "g3d7[11]",
+   "answerIndex": 0,
+   "pattern": "Nに反して",
+   "evidence": "住民の意思に反して建設された: trái ý dân mà xây"
+  },
+  {
+   "id": "g3d7[12]",
+   "answerIndex": 3,
+   "pattern": "Vる一方だ",
+   "evidence": "なくなる一方だ: rừng chỉ mất dần"
+  },
+  {
+   "id": "g3d7[14]",
+   "answerIndex": 3,
+   "pattern": "わけではありません",
+   "evidence": "やめるわけではありません: nghỉ tạm chứ không phải bỏ việc"
+  },
+  {
+   "id": "g3d7[17]",
+   "answerIndex": 2,
+   "pattern": "Nどころか",
+   "evidence": "暑いどころか寒くてセーターを着ている: không nóng mà còn lạnh"
+  },
+  {
+   "id": "g3d7[19]",
+   "answerIndex": 0,
+   "pattern": "Vたとおりに",
+   "evidence": "教えてもらったとおりに行ったのに見つからなかった: đi đúng chỉ dẫn"
+  },
+  {
+   "id": "g4d7[0]",
+   "answerIndex": 3,
+   "pattern": "Nにあたり",
+   "evidence": "受験にあたり注意してください: khi dự thi xin lưu ý"
+  },
+  {
+   "id": "g4d7[1]",
+   "answerIndex": 1,
+   "pattern": "N向け",
+   "evidence": "日本向けに輸出される: xuất khẩu hướng tới Nhật Bản"
+  },
+  {
+   "id": "g4d7[3]",
+   "answerIndex": 0,
+   "pattern": "Aな上に",
+   "evidence": "簡単な上に材料費も安い: dễ làm thêm nữa rẻ"
+  },
+  {
+   "id": "g4d7[4]",
+   "answerIndex": 2,
+   "pattern": "Vますながらも",
+   "evidence": "驚きながらもうれしそう: ngạc nhiên mà vẫn vui"
+  },
+  {
+   "id": "g4d7[5]",
+   "answerIndex": 0,
+   "pattern": "Nに先立ち",
+   "evidence": "会議に先立ちアンケートが行われた: khảo sát trước cuộc họp"
+  },
+  {
+   "id": "g4d7[6]",
+   "answerIndex": 1,
+   "pattern": "Nの上では",
+   "evidence": "数字の上では回復している: trên số liệu thì hồi phục"
+  },
+  {
+   "id": "g4d7[7]",
+   "answerIndex": 2,
+   "pattern": "N次第で",
+   "evidence": "考え方次第で幸せにも不幸にも: tùy cách nghĩ"
+  },
+  {
+   "id": "g4d7[8]",
+   "answerIndex": 1,
+   "pattern": "Nにそって",
+   "evidence": "試験形式にそって作られている: làm theo định dạng thi thật"
+  },
+  {
+   "id": "g4d7[9]",
+   "answerIndex": 3,
+   "pattern": "Nにわたる",
+   "evidence": "6年間にわたる観測データ: dữ liệu suốt 6 năm"
+  },
+  {
+   "id": "g4d7[10]",
+   "answerIndex": 2,
+   "pattern": "Vた上で",
+   "evidence": "実物を見た上で決める: xem hàng thật rồi mới quyết"
+  },
+  {
+   "id": "g4d7[11]",
+   "answerIndex": 1,
+   "pattern": "Vますつつ",
+   "evidence": "言いつつ大人が勉強しない: bảo trẻ học mà người lớn không học"
+  },
+  {
+   "id": "g4d7[12]",
+   "answerIndex": 2,
+   "pattern": "ことになっている",
+   "evidence": "入ってはいけないことになっている: quy định cấm phụ nữ vào"
+  },
+  {
+   "id": "g4d7[13]",
+   "answerIndex": 1,
+   "pattern": "Vられつつある",
+   "evidence": "忘れられつつある: truyền thống đang dần bị quên"
+  },
+  {
+   "id": "g4d7[14]",
+   "answerIndex": 1,
+   "pattern": "にすぎない",
+   "evidence": "一時的な流行にすぎない: chỉ là trào lưu nhất thời"
+  },
+  {
+   "id": "g4d7[15]",
+   "answerIndex": 2,
+   "pattern": "Vざるをえない",
+   "evidence": "真実を話さざるをえない: bị hỏi thì không thể không nói thật"
+  },
+  {
+   "id": "g5d7[0]",
+   "answerIndex": 1,
+   "pattern": "ことから",
+   "evidence": "有名なことからあじさい寺と呼ばれる: vì nổi tiếng hoa cẩm tú cầu nên gọi vậy"
+  },
+  {
+   "id": "g5d7[1]",
+   "answerIndex": 2,
+   "pattern": "ばかりに",
+   "evidence": "背が高いばかりに目立つ: chỉ vì cao mà nổi bật"
+  },
+  {
+   "id": "g5d7[2]",
+   "answerIndex": 3,
+   "pattern": "Nに応じて",
+   "evidence": "ご予算に応じて楽しめる: theo ngân sách mà thưởng thức"
+  },
+  {
+   "id": "g5d7[3]",
+   "answerIndex": 0,
+   "pattern": "Vないことには",
+   "evidence": "聞いてみないことには理由はわからない: không hỏi thì không biết lý do"
+  },
+  {
+   "id": "g5d7[4]",
+   "answerIndex": 2,
+   "pattern": "Vるに際して",
+   "evidence": "入るに際して規則を読んで: khi vào ký túc xá đọc quy định"
+  },
+  {
+   "id": "g5d7[5]",
+   "answerIndex": 0,
+   "pattern": "だけあって",
+   "evidence": "認めているだけあって確かにあきっぽい: quả như tự nhận, mau chán"
+  },
+  {
+   "id": "g5d7[6]",
+   "answerIndex": 3,
+   "pattern": "Nに基づいて",
+   "evidence": "表に基づいて計算: tính thuế dựa trên bảng"
+  },
+  {
+   "id": "g5d7[7]",
+   "answerIndex": 2,
+   "pattern": "ばかりか",
+   "evidence": "運転者ばかりかほかの人々をも: không chỉ tài xế mà cả người khác"
+  },
+  {
+   "id": "g5d7[8]",
+   "answerIndex": 0,
+   "pattern": "Nの下で",
+   "evidence": "教育者の下で学ばせたい: cho con học dưới thầy đáng tin"
+  },
+  {
+   "id": "g5d7[9]",
+   "answerIndex": 1,
+   "pattern": "Vますがたい",
+   "evidence": "理解しがたい: khó hiểu đối với người thường"
+  },
+  {
+   "id": "g5d7[11]",
+   "answerIndex": 1,
+   "pattern": "Vようではないか",
+   "evidence": "応援しに行こうではないか: hãy cùng đi cổ vũ"
+  },
+  {
+   "id": "g5d7[12]",
+   "answerIndex": 1,
+   "pattern": "Vますっこない",
+   "evidence": "守れっこない: hứa điều không thể thì không giữ nổi"
+  },
+  {
+   "id": "g5d7[13]",
+   "answerIndex": 2,
+   "pattern": "Vますかねます",
+   "evidence": "お教えしかねます: từ chối lịch sự không thể cho biết thông tin"
+  },
+  {
+   "id": "g5d7[14]",
+   "answerIndex": 3,
+   "pattern": "Vますかねない",
+   "evidence": "体をこわしかねない: thức 3 ngày có thể hại sức khỏe"
+  },
+  {
+   "id": "g5d7[17]",
+   "answerIndex": 2,
+   "pattern": "Nのことだから",
+   "evidence": "彼のことだからきっと怒る: tính anh ấy chắc chắn giận"
+  },
+  {
+   "id": "g5d7[18]",
+   "answerIndex": 2,
+   "pattern": "ことなく",
+   "evidence": "あきらめることなく練習を続けた: không bỏ cuộc mà tập tiếp"
+  },
+  {
+   "id": "g5d7[19]",
+   "answerIndex": 3,
+   "pattern": "も同然だ",
+   "evidence": "言っているのも同然だ: thái độ như thể nói ghét vậy"
+  },
+  {
+   "id": "g6d7[0]",
+   "answerIndex": 3,
+   "pattern": "からには",
+   "evidence": "招待するからには楽しいパーティーに: đã mời thì làm cho vui"
+  },
+  {
+   "id": "g6d7[1]",
+   "answerIndex": 1,
+   "pattern": "Vるまい",
+   "evidence": "二度と誘うまい: quyết không mời nữa"
+  },
+  {
+   "id": "g6d7[3]",
+   "answerIndex": 2,
+   "pattern": "Nにおいて",
+   "evidence": "広場において演説がある: diễn thuyết tại quảng trường"
+  },
+  {
+   "id": "g6d7[4]",
+   "answerIndex": 2,
+   "pattern": "NからNにかけて",
+   "evidence": "梅雨から夏にかけて暑い: từ mùa mưa sang hè"
+  },
+  {
+   "id": "g6d7[5]",
+   "answerIndex": 1,
+   "pattern": "Vてからでないと",
+   "evidence": "準備運動をしてからでないと泳いではいけない: khởi động trước mới được bơi"
+  },
+  {
+   "id": "g6d7[6]",
+   "answerIndex": 3,
+   "pattern": "Nにかけては",
+   "evidence": "一生懸命さにかけては負けない: về chăm chỉ không thua ai"
+  },
+  {
+   "id": "g6d7[7]",
+   "answerIndex": 0,
+   "pattern": "Vる以上",
+   "evidence": "共同生活をする以上規則を守る: đã sống chung thì giữ quy tắc"
+  },
+  {
+   "id": "g6d7[8]",
+   "answerIndex": 0,
+   "pattern": "Nからして",
+   "evidence": "色からして辛そうだ: chỉ màu đã thấy cay"
+  },
+  {
+   "id": "g6d7[9]",
+   "answerIndex": 2,
+   "pattern": "Nからみると",
+   "evidence": "よそから来た人からみると受け入れがたい: với người ngoài thì khó chấp nhận"
+  },
+  {
+   "id": "g6d7[10]",
+   "answerIndex": 3,
+   "pattern": "に相違ない",
+   "evidence": "あの人に相違ない: chắc chắn là người đó"
+  },
+  {
+   "id": "g6d7[11]",
+   "answerIndex": 2,
+   "pattern": "Nにおける",
+   "evidence": "アジアにおける日本の役割: vai trò Nhật Bản ở châu Á"
+  },
+  {
+   "id": "g6d7[12]",
+   "answerIndex": 2,
+   "pattern": "Nをはじめとする",
+   "evidence": "英語をはじめとする7ヵ国語: 7 ngôn ngữ đứng đầu là tiếng Anh"
+  },
+  {
+   "id": "g6d7[14]",
+   "answerIndex": 0,
+   "pattern": "にほかならない",
+   "evidence": "教わるということにほかならない: dạy chính là học"
+  },
+  {
+   "id": "g6d7[17]",
+   "answerIndex": 3,
+   "pattern": "からといって",
+   "evidence": "もったいないからといって電気をつけずに勉強したら: tiếc điện mà học tối hại mắt"
+  },
+  {
+   "id": "g7d7[0]",
+   "answerIndex": 0,
+   "pattern": "にしろ〜にしろ",
+   "evidence": "買うにしろ借りるにしろ持参すること: mua hay mượn cũng mang theo"
+  },
+  {
+   "id": "g7d7[1]",
+   "answerIndex": 0,
+   "pattern": "Nを契機として",
+   "evidence": "入院を契機として保険に入った: lấy nhập viện làm bước ngoặt mua bảo hiểm"
+  },
+  {
+   "id": "g7d7[2]",
+   "answerIndex": 1,
+   "pattern": "心のこもった",
+   "evidence": "心のこもった贈り物: món quà chứa đựng tấm lòng"
+  },
+  {
+   "id": "g7d7[3]",
+   "answerIndex": 1,
+   "pattern": "Nも〜Nも",
+   "evidence": "耳も聞こえなくて目も見えなかった: tai không nghe mắt không thấy"
+  },
+  {
+   "id": "g7d7[4]",
+   "answerIndex": 2,
+   "pattern": "のもかまわず",
+   "evidence": "汚れるのもかまわず抱きかかえた: bất chấp bẩn mà bế người bị thương"
+  },
+  {
+   "id": "g7d7[5]",
+   "answerIndex": 0,
+   "pattern": "Nを問わず",
+   "evidence": "国の内外を問わず活躍: hoạt động trong ngoài nước"
+  },
+  {
+   "id": "g7d7[6]",
+   "answerIndex": 1,
+   "pattern": "Nを通じて",
+   "evidence": "活動を通じて社会に貢献: qua hoạt động tình nguyện cống hiến"
+  },
+  {
+   "id": "g7d7[7]",
+   "answerIndex": 2,
+   "pattern": "やら〜やら",
+   "evidence": "雷が鳴るやら地震が起きるやら: nào sấm nào động đất"
+  },
+  {
+   "id": "g7d7[8]",
+   "answerIndex": 1,
+   "pattern": "ものだ",
+   "evidence": "欲しがるものだ: con người vốn muốn thứ mình không có"
+  },
+  {
+   "id": "g7d7[9]",
+   "answerIndex": 2,
+   "pattern": "Vるにつけ",
+   "evidence": "着るにつけ母を思い出す: mỗi lần mặc lại nhớ mẹ"
+  },
+  {
+   "id": "g7d7[10]",
+   "answerIndex": 1,
+   "pattern": "恐れがある",
+   "evidence": "うつる恐れがある: có nguy cơ lây sang người"
+  },
+  {
+   "id": "g7d7[11]",
+   "answerIndex": 3,
+   "pattern": "というものでもない",
+   "evidence": "食べればいいというものでもない: tốt cũng không hẳn ăn nhiều là tốt"
+  },
+  {
+   "id": "g7d7[12]",
+   "answerIndex": 2,
+   "pattern": "ものがある",
+   "evidence": "心をなごませるものがある: thị trấn có nét làm dịu lòng"
+  },
+  {
+   "id": "g7d7[13]",
+   "answerIndex": 0,
+   "pattern": "Nをもとにして",
+   "evidence": "教材をもとにして作られている: làm dựa trên giáo trình đã dùng"
+  },
+  {
+   "id": "g7d7[14]",
+   "answerIndex": 1,
+   "pattern": "Nの際には",
+   "evidence": "ご予約の際にはパスワードが必要: khi đặt chỗ cần mật khẩu"
+  },
+  {
+   "id": "g8d7[0]",
+   "answerIndex": 2,
+   "pattern": "ただし",
+   "evidence": "ただし保護者の許可が必要: được vào nhưng cần phép phụ huynh"
+  },
+  {
+   "id": "g8d7[2]",
+   "answerIndex": 0,
+   "pattern": "あるいは",
+   "evidence": "免許証あるいは保険証: bằng lái hoặc thẻ bảo hiểm"
+  },
+  {
+   "id": "g8d7[3]",
+   "answerIndex": 2,
+   "pattern": "そこで",
+   "evidence": "そこでこの商品を開発した: vì khổ mở nắp nên phát triển sản phẩm"
+  },
+  {
+   "id": "g8d7[4]",
+   "answerIndex": 3,
+   "pattern": "そういえば",
+   "evidence": "そういえばお隣の猫見かけない: chợt nhớ mèo nhà bên"
+  },
+  {
+   "id": "g8d7[5]",
+   "answerIndex": 0,
+   "pattern": "すなわち",
+   "evidence": "ギャラリーすなわち観客: gallery tức khán giả"
+  },
+  {
+   "id": "g8d7[6]",
+   "answerIndex": 1,
+   "pattern": "それが",
+   "evidence": "それが忘れてしまって: vậy mà quên mất thư"
+  },
+  {
+   "id": "g8d7[7]",
+   "answerIndex": 2,
+   "pattern": "だって",
+   "evidence": "だって いらないんだもの: tại không cần biên lai mà"
+  },
+  {
+   "id": "g8d7[8]",
+   "answerIndex": 0,
+   "pattern": "ということは",
+   "evidence": "ということは結婚しているのかな: nhẫn ở ngón áp út vậy là đã cưới"
+  },
+  {
+   "id": "g8d7[9]",
+   "answerIndex": 1,
+   "pattern": "というのは",
+   "evidence": "というのは転職するんです: là vì tôi chuyển việc"
+  },
+  {
+   "id": "g8d7[10]",
+   "answerIndex": 1,
+   "pattern": "それなら",
+   "evidence": "それならこのコースを受けるといい: vậy thì học khóa này"
+  },
+  {
+   "id": "g8d7[11]",
+   "answerIndex": 3,
+   "pattern": "それはそうと",
+   "evidence": "それはそうと高橋選手メダルとりましたね: chuyển chuyện huy chương"
+  },
+  {
+   "id": "g8d7[12]",
+   "answerIndex": 1,
+   "pattern": "なお",
+   "evidence": "なおこのメールは自動返信: bổ sung thông tin thư tự động"
+  },
+  {
+   "id": "g8d7[13]",
+   "answerIndex": 0,
+   "pattern": "すると",
+   "evidence": "開いた。すると写真がはさんであった: mở sách thấy ảnh cũ"
+  },
+  {
+   "id": "g8d7[14]",
+   "answerIndex": 2,
+   "pattern": "したがって",
+   "evidence": "したがって卒業できない: thiếu tín chỉ do đó không tốt nghiệp"
+  },
+  {
+   "id": "g8d7[19]",
+   "answerIndex": 3,
+   "pattern": "つまり",
+   "evidence": "テーマはエコ、つまり環境を考える: chủ đề eco tức nghĩ về môi trường"
+  }
+ ]
+}
