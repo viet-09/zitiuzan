@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v103 (2026-12-31)
+## Hiện trạng — v104 (2027-01-01)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -83,10 +83,17 @@
 | v101 | Ôn ưu tiên hôm nay |
 | v102 | Dự báo ôn 14 ngày |
 | v103 | Trò chuyện AI chỉ nghe tiếng Nhật, cổng tạp âm (feedback #8) |
+| v104 | Đáp án vừa rồi trong tổng kết phiên |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 
 ## Chi tiết backlog
+
+### v104 — Đáp án vừa rồi trong tổng kết phiên
+
+- `results.answers` giữ 30 đáp án gần nhất (câu hỏi + thẻ nhớ, đúng và sai); tổng kết phiên thêm mục gấp/mở "Đáp án vừa rồi (N)", mới nhất trước, đúng/sai bằng chữ kèm đáp án đúng, và nói rõ khi chỉ hiện một phần. "Lỗi sai cần nhớ" ghi tổng số và nói rõ khi chỉ hiện 6 lỗi gần nhất (trước đây cắt im lặng).
+- Không đổi FSRS/chấm/sổ lỗi/schema/sync/quota/giải thích; kết quả phiên cũ thiếu `answers` vẫn mở được. Spec: `docs/V104_SPEC.md`, issue #25.
+- Tham khảo WaniKani Last Answers (2026-08-24), ghi ở `docs/MARKET_REFERENCES.md`.
 
 ### v103 — Trò chuyện AI chỉ nghe tiếng Nhật, cổng tạp âm (feedback #8)
 

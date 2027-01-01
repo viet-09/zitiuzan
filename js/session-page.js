@@ -2,7 +2,7 @@
 // plus the bar a lesson shows while it is a step of today's session.
 import { getBookContent, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=103';
+import { ensureLessonContent } from './book-content.js?v=104';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { addResult, dueLeftToday, dueTomorrow, sessionStore } from './study-session.js';
@@ -197,6 +197,8 @@ function summaryMarkup(session) {
   const { results } = session;
   const lessons = results.lessons.map((lessonId) => `<li lang="ja">${renderFurigana(lessonName(lessonId).title)}</li>`).join('');
   const mistakes = results.mistakes.slice(-6).map((item) => `<li><span lang="ja">${renderFurigana(firstLine(item.prompt))}</span> → <strong lang="ja">${escapeHtml(plain(item.correctAnswer))}</strong></li>`).join('');
+  const answers = [...(results.answers || [])].reverse(); // v104, newest first
+  const answerRows = answers.map((item) => `<li>${item.correct ? 'Đúng' : 'Chưa đúng'} · <span lang="ja">${renderFurigana(firstLine(item.prompt))}</span> → <strong lang="ja">${escapeHtml(plain(item.correctAnswer))}</strong></li>`).join('');
   const tomorrow = dueTomorrow(learningState.getReviews());
   const left = dueLeftToday(learningState.getReviews(), { scheduler: getSettings()?.scheduler });
   return `
@@ -210,7 +212,8 @@ function summaryMarkup(session) {
     </div>
     ${left ? `<p class="session-load-note" data-session-left>Hôm nay còn ${left} mục đến hạn chưa ôn. Muốn ôn thêm thì bấm “Ôn 3 phút” ở trang chính; không thì chúng chờ bạn ở phiên sau.</p>` : ''}
     ${lessons ? `<section class="session-summary-list"><h2 class="subheading">Kiến thức mới</h2><ul>${lessons}</ul></section>` : ''}
-    ${mistakes ? `<section class="session-summary-list"><h2 class="subheading">Lỗi sai cần nhớ</h2><ul>${mistakes}</ul><p class="readiness-evidence">Các câu này đã được đặt lại để ôn sớm và ghi vào Sổ lỗi sai.</p></section>` : ''}
+    ${mistakes ? `<section class="session-summary-list"><h2 class="subheading">Lỗi sai cần nhớ (${results.mistakes.length})</h2><ul>${mistakes}</ul><p class="readiness-evidence">${results.mistakes.length > 6 ? 'Đang hiện 6 lỗi gần nhất; các lỗi còn lại ở Sổ lỗi sai. ' : ''}Các câu này đã được đặt lại để ôn sớm và ghi vào Sổ lỗi sai.</p></section>` : ''}
+    ${answers.length ? `<details class="session-summary-list session-last-answers"><summary>Đáp án vừa rồi (${answers.length})</summary><ul>${answerRows}</ul>${results.answered + results.cards > answers.length ? `<p class="readiness-evidence">Đang hiện ${answers.length} đáp án gần nhất của phiên.</p>` : ''}</details>` : ''}
     <div class="review-result__actions">
       <button type="button" class="complete-modal-btn" data-session-finish>Kết thúc phiên học</button>
       ${mistakes ? '<button type="button" class="study-btn" data-session-tutor>Hỏi gia sư về lỗi sai</button><a class="study-btn session-notebook-link" href="#/mistakes">Mở sổ lỗi sai</a>' : ''}
@@ -419,7 +422,7 @@ export function renderStudySession(root) {
       const easy = card.dataset.sessionCard === 'easy';
       const correct = easy || card.dataset.sessionCard === 'right';
       learningState.recordReview({ key: item.reviewKey, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.prompt, correctAnswer: item.correctAnswer, correct, grade: easy ? 'easy' : undefined, source: 'flashcard', selectedAnswer: easy ? 'Dễ' : correct ? 'Đã nhớ' : 'Chưa nhớ' });
-      return advance(session, { results: addResult(session.results, { kind: 'card', correct }) });
+      return advance(session, { results: addResult(session.results, { kind: 'card', correct, prompt: item.prompt, correctAnswer: item.correctAnswer }) });
     }
     const open = target.closest('[data-session-open]');
     if (open) return navigate(`#/lesson/${encodeURIComponent(open.dataset.sessionOpen)}`);

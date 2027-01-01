@@ -107,3 +107,14 @@ Ngày truy cập: **2026-12-31**. Chỉ nguồn chính thức của hãng; chỉ
 | Anki | 26.11 (2026-12-09): đáp án gõ không phân biệt hoa/thường | Đã có tương đương ở nghe chép; không đổi | https://forums.ankiweb.net/t/anki-26-11-is-out/74985 |
 
 Áp dụng ở **v102**: Thống kê thêm dòng dự báo tuần sau (8–14 ngày tới) kèm tín hiệu ngày chạm giới hạn ôn để cân nhắc giảm bài mới. Ứng viên tiếp theo: mở rộng cặp dễ nhầm theo lỗi sai thật, đa dạng dạng bài ôn có kiểm soát tín hiệu FSRS, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.
+
+## Cập nhật 2027-01-01 (cho v104)
+
+Ngày truy cập: **2027-01-01**. Chỉ nguồn chính thức của hãng; chỉ học ý tưởng, không sao chép giao diện/nội dung/thương hiệu hay cơ chế khóa tính năng, guilt/FOMO.
+
+| Ứng dụng | Điểm mới/đáng dùng | Áp dụng vào zitiuzan | Nguồn chính thức |
+|---|---|---|---|
+| WaniKani | Last Answers trong Reviews (2026-08-24): thay tab Last 10, xem mọi đáp án đúng và sai đã trả lời trong phiên, kèm giai đoạn SRS mới | Tổng kết phiên học thêm mục gấp/mở "Đáp án vừa rồi" (30 đáp án gần nhất, mới nhất trước, đúng/sai bằng chữ); mục lỗi sai nói rõ phần bị cắt thay vì im lặng cắt ở 6 | https://blog.wanikani.com/posts/last-answers-in-reviews/ |
+| Anki | 26.11 (2026-12-09): đáp án gõ không phân biệt hoa/thường, tìm kiếm số | Đã có tương đương ở nghe chép; không đổi | https://forums.ankiweb.net/t/anki-26-11-is-out/74985 |
+
+Áp dụng ở **v104**: đáp án vừa rồi trong tổng kết phiên. Ứng viên tiếp theo: mở rộng cặp dễ nhầm theo lỗi sai thật, đa dạng dạng bài ôn có kiểm soát tín hiệu FSRS, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.

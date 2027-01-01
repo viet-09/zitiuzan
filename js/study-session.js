@@ -18,11 +18,7 @@ const PHASE_MINUTES_PER_ITEM = { warmup: 0.5, review: 1, recall: 0.5 };
 /** v57: a mistake this recent comes back even when the daily limit spreads the backlog (v58: planReviewLoad's own rule). */
 export { RECENT_MISTAKE_DAYS };
 
-/**
- * The records a session may use today: what the daily load plan offers (js/review-load.js
- * visibleReviews). v58: the plan itself never defers a mistake of the last RECENT_MISTAKE_DAYS
- * days, so the v57 top-up here is gone.
- */
+/** The records a session may use today (js/review-load.js visibleReviews); the plan never defers a recent mistake. */
 export function sessionReviews(allReviews, loadPlan) {
   return visibleReviews(allReviews, loadPlan);
 }
@@ -35,12 +31,7 @@ export function localDay(now = new Date()) {
 
 const questionStep = (phase, title, items) => items.length && { kind: 'questions', phase, title, items };
 
-/**
- * The steps of today's session. `minutes` is the planned length (15/30/60/90); a
- * step's `minutes` is an estimate for display only. `scheduler` (Cài đặt) caps the day's
- * reviews and new lessons and spreads a backlog (js/review-load.js); `lessonsToday` is how
- * many lessons were already finished today. The session's `load` says what was held back.
- */
+/** Today's session steps; `minutes` is the planned length, a step's `minutes` is display only, `load` says what was held back. */
 export function buildStudySession({ lessons, progress = {}, reviews: allReviews = [], minutes = 30, focus = '', startWeeks = {}, examHistory = [], now = new Date(), scheduler = null, lessonsToday = 0 }) {
   const budget = [15, 30, 60, 90].includes(Number(minutes)) ? Number(minutes) : 30;
   const loadPlan = planReviewLoad(allReviews, { now, settings: scheduler });
@@ -104,24 +95,12 @@ export const KANJI_STEP_MAX = 8;
 /** Every due step (Hán tự, Ngữ pháp, Từ vựng) takes about 3 minutes. */
 const OPTIONAL_STEP_MINUTES = 3;
 
-/**
- * Adds a 3-minute "Hán tự" step (js/kanji-drills.js mountKanjiStep) when at least
- * KANJI_STEP_MIN word cards of the kanji book are due: those words are asked as readings
- * and look-alike kanji instead of plain recall cards, so they leave the recall step (a
- * recall step left empty goes). Placed after the recall step, before the lessons. Due
- * cards are taken from the same capped view of the day's reviews the plan used.
- */
+/** Adds a 3-minute Hán tự drill step when enough kanji word cards are due; they leave the recall step. */
 export function addKanjiStep(plan, { reviews = [], now = new Date(), scheduler = null } = {}) {
   return addDueStep(plan, { kind: 'kanji', title: 'Hán tự', min: KANJI_STEP_MIN, max: KANJI_STEP_MAX, due: dueKanjiWordReviews }, { reviews, now, scheduler });
 }
 
-/**
- * A 3-minute step that asks due recall cards in drills of their own (Hán tự, Ngữ pháp, Từ
- * vựng): those cards leave the recall step (a recall step left empty goes); the step goes
- * after the recall cards (or the reviews), before any lesson, the dictation and the summary.
- * Due cards are taken from the same capped view of the day's reviews the plan used. The
- * plan is returned as it is when the step is there already or fewer than `min` cards are due.
- */
+/** A 3-minute due-card drill step after recall, before lessons; unchanged plan when present already or too few due. */
 function addDueStep(plan, { kind, title, min, max, due }, { reviews = [], now = new Date(), scheduler = null } = {}) {
   if (!plan || !Array.isArray(plan.steps) || plan.steps.some((step) => step.kind === kind)) return plan;
   const visible = sessionReviews(reviews, planReviewLoad(reviews, { now, settings: scheduler }));
@@ -146,13 +125,7 @@ function insertDueStep(plan, step) {
 export const GRAMMAR_STEP_MIN = 2;
 export const GRAMMAR_STEP_MAX = 6;
 
-/**
- * Adds a 3-minute "Ngữ pháp" step (js/grammar-drills.js mountGrammarStep) when at least
- * GRAMMAR_STEP_MIN grammar recall cards are due: those patterns are asked in a sentence (a
- * blank, an ordering, a connection) instead of as plain recall cards, so they leave the
- * recall step (a recall step left empty goes). Placed after the recall step and the "Hán tự"
- * step, before the lessons, like addKanjiStep.
- */
+/** Adds a 3-minute Ngữ pháp drill step when enough grammar cards are due, like addKanjiStep. */
 export function addGrammarStep(plan, { reviews = [], now = new Date(), scheduler = null } = {}) {
   return addDueStep(plan, { kind: 'grammar', title: 'Ngữ pháp', min: GRAMMAR_STEP_MIN, max: GRAMMAR_STEP_MAX, due: dueGrammarReviews }, { reviews, now, scheduler });
 }
@@ -161,12 +134,7 @@ export function addGrammarStep(plan, { reviews = [], now = new Date(), scheduler
 export const VOCAB_STEP_MIN = 3;
 export const VOCAB_STEP_MAX = 8;
 
-/**
- * Adds a 3-minute "Từ vựng" step (js/vocab-drills.js mountVocabStep) when at least
- * VOCAB_STEP_MIN word cards of the vocabulary book are due: those words are heard, typed
- * and put back in their sentences instead of turned as plain recall cards. Placed like
- * addKanjiStep.
- */
+/** Adds a 3-minute Từ vựng drill step when enough vocab cards are due, like addKanjiStep. */
 export function addVocabStep(plan, { reviews = [], now = new Date(), scheduler = null } = {}) {
   return addDueStep(plan, { kind: 'vocab', title: 'Từ vựng', min: VOCAB_STEP_MIN, max: VOCAB_STEP_MAX, due: dueVocabReviews }, { reviews, now, scheduler });
 }
@@ -193,12 +161,7 @@ function dayNumber(day) {
   return Number.isFinite(parsed) ? Math.floor(parsed / 86400000) : 0;
 }
 
-/**
- * How much each optional step is needed today: a due step by its share of a full step (each
- * of its `mistakes` counts half again), the dictation at DICTATION_NEED, the exam questions at the
- * need they come with; plus a small turn of the day
- * (at most 0.3) so that steps needed alike take turns from one day to the next.
- */
+/** How much each optional step is needed today, plus a small turn of the day so alike steps rotate. */
 export function stepScore(step, day = '', mistakes = 0) {
   const kindIndex = TURN_KINDS.indexOf(step.kind);
   const need = step.kind === 'dictation' ? DICTATION_NEED : step.kind === 'exam' ? step.need
@@ -207,24 +170,7 @@ export function stepScore(step, day = '', mistakes = 0) {
   return Math.round((need + 0.3 * turn) * 1000) / 1000;
 }
 
-/**
- * v56: the day's optional steps (Từ vựng, Hán tự, Ngữ pháp, Nghe chép, v84 Đề thật) chosen
- * together, so a session never grows by twelve minutes because everything is due at once:
- *   · each step that applies is a candidate (the due steps as addVocabStep/addKanjiStep/
- *     addGrammarStep build them; `dictation` is the step js/dictation-records.js
- *     addDictationStep made and `exam` the one js/session-plan.js examStep made, or null);
- *   · the highest stepScore go first, at most optionalStepCap(plan.minutes), each only while
- *     the session keeps its length with MIN_LESSON_MINUTES for every lesson (a due step's
- *     cards leave the recall step, which gives some of its time back);
- *   · v57: a turn of the day takes the first place (see below), so no step waits for ever;
- *   · v57: the first step is made room for when it does not fit: known questions and recall
- *     cards wait for tomorrow (mistakes never do), then the last new lessons; a step that
- *     still does not fit waits; v84: room is made for the exam questions too, or their longer
- *     step would never fit second (a 60-day simulation at 30 minutes: 2 days in 54);
- *   · a due step that is left out leaves its cards in the recall step, so nothing due is lost;
- *   · lesson minutes are worked out again for the time that is left.
- * The plan carries `optional: { cap, chosen: [kind], held: [kind], room: { questions, cards, lessons } }`.
- */
+/** v56: the day's optional steps chosen together by need and turn, within the session length; held steps keep their cards due. */
 export function withOptionalSteps(plan, { reviews = [], now = new Date(), scheduler = null, dictation = null, exam = null } = {}) {
   if (!plan || !Array.isArray(plan.steps)) return plan;
   const base = { ...plan, steps: plan.steps.filter((step) => !OPTIONAL_STEP_KINDS.includes(step.kind)) };
@@ -294,12 +240,7 @@ function placeOptionalStep(plan, step) {
   return { ...plan, steps };
 }
 
-/**
- * Room for the first optional step of a full session: the known questions at the end of the
- * review step wait for another day (they stay due; mistakes are always asked), then the
- * last new lessons (tomorrow's plan offers them again), then (v58) all but one lesson review in
- * context.
- */
+/** Room for the first optional step: known questions and recall cards wait, then last new lessons; mistakes never wait. */
 function makeRoom(plan, budget, room) {
   let steps = plan.steps.map((step) => (Array.isArray(step.items) ? { ...step, items: [...step.items] } : step));
   const over = () => overBudget({ steps }, budget);
@@ -334,7 +275,7 @@ function makeRoom(plan, budget, room) {
   return { ...plan, steps };
 }
 
-const emptyResults = () => ({ answered: 0, correct: 0, cards: 0, remembered: 0, mistakes: [], lessons: [] });
+const emptyResults = () => ({ answered: 0, correct: 0, cards: 0, remembered: 0, mistakes: [], lessons: [], answers: [] });
 
 /** Today's session in progress, kept per account (js/account-storage.js clears it on sign-out). */
 export function createSessionStore(storage = globalThis.localStorage) {
@@ -377,9 +318,11 @@ export function createSessionStore(storage = globalThis.localStorage) {
 /** One answered question or card folded into the session results (returns a new object). */
 export function addResult(results, { kind, correct, prompt = '', correctAnswer = '', lessonId = '' }) {
   const next = { ...emptyResults(), ...results };
-  if (kind === 'card') return { ...next, cards: next.cards + 1, remembered: next.remembered + (correct ? 1 : 0) };
+  // v104: the last answers, right and wrong, for the summary (newest 30).
+  const answers = prompt ? [...(next.answers || []), { prompt, correctAnswer, correct }].slice(-30) : next.answers || [];
+  if (kind === 'card') return { ...next, answers, cards: next.cards + 1, remembered: next.remembered + (correct ? 1 : 0) };
   const mistakes = correct ? next.mistakes : [...next.mistakes, { prompt, correctAnswer, lessonId }].slice(-20);
-  return { ...next, answered: next.answered + 1, correct: next.correct + (correct ? 1 : 0), mistakes };
+  return { ...next, answers, answered: next.answered + 1, correct: next.correct + (correct ? 1 : 0), mistakes };
 }
 
 /** How many verified items fall due tomorrow, so the summary can say what comes next. */
