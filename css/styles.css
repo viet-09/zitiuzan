@@ -1901,6 +1901,7 @@ body.furigana-off rt {
 /* v59: a vocabulary drill's wrong answer offers the lesson and the tutor side by side. */
 .vq-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px; }
 .vq-feedback .vq-links .learn-link { min-height: 44px; }
+.answer-explanation .learn-link { min-height: 44px; margin: 6px 10px 6px 0; }
 /* Mobile specific optimizations */
 @media (max-width: 600px) {
   .container { padding: 0 14px; }

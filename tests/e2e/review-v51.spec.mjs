@@ -105,6 +105,8 @@ test.describe('tutor error advice', () => {
   test('an empty AI reply does not tell a signed-in learner to sign in', async ({ page, baseURL }) => {
     await account(page, baseURL, { rows: { user_profiles: [{ display_name: 'Learner', avatar_type: 'fox', streak: 1 }] } });
     await page.goto('/#/tutor');
+    await page.locator('#tutor-input').fill('こんにちは');
+    await page.locator('#tutor-input').press('Enter');
     const error = page.locator('.chat-error');
     await expect(error).toBeVisible();
     await expect(error).toContainText('nội dung trống');
@@ -197,7 +199,6 @@ test.describe('tutor chat', () => {
     await account(page, baseURL, { rows: { user_profiles: [{ display_name: 'Learner', avatar_type: 'fox', streak: 1 }] } });
     await page.route('**/functions/v1/gemini-proxy', (route) => route.fulfill({ json: { text: 'はい、どうぞ。' } }));
     await page.goto('/#/tutor');
-    await expect(page.locator('.chat-msg.model').first()).toBeVisible();
     await page.locator('#tutor-input').fill('わけにはいかない の意味は？');
     await page.locator('#tutor-input').press('Enter');
     await expect(page.locator('.chat-msg.user')).toHaveCount(1);
