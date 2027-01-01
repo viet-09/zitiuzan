@@ -93,7 +93,7 @@ function questionCard(question) {
         chosenAnswer: question.options[selected], explanation: check.explanation || '',
         questionId: examReviewKey(LEVEL, set.sitting, key), prompt: question.prompt, options: question.options,
         passage: question.passage || question.context, questionType: set.type, source: 'exam',
-      }) + (check.is_correct ? '' : tutorLinkMarkup({ focus: focusFromExamRow(rowOf(question, answer), question, `Đề ${set.sitting} ${set.part.part} · câu ${question.number}`), origin: 'exam' })),
+      }) + (check.is_correct || !check.explanation ? '' : tutorLinkMarkup({ focus: focusFromExamRow(rowOf(question, answer), question, `Đề ${set.sitting} ${set.part.part} · câu ${question.number}`), origin: 'exam' })),
     });
   }
   return `

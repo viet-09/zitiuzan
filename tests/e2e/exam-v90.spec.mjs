@@ -109,6 +109,7 @@ test('a real sitting remembers how far the recording had played when the page is
     el.dispatchEvent(new Event('timeupdate'));
   });
   await go(page, '#/stats');
+  await page.getByRole('button', { name: 'Rời bài thi' }).click();
   await expect(page.locator('.exam-timer-bar')).toHaveCount(0);
   expect(before.audioTime || 0).toBeLessThan(600);
   expect((await snapshot(page)).audioTime).toBeGreaterThanOrEqual(600);

@@ -187,7 +187,7 @@ export function isSessionResumable(snapshot, now = Date.now()) {
  * state, so a reset (sign-out/switch) lets navigation through. */
 export function shouldConfirmExamLeave(state, now = Date.now()) {
   return Boolean(state && state.view === 'taking' && state.mode !== 'practice'
-    && Number(state.phaseDeadline) > now);
+    && !state.submitting && !state.submitPending && Number(state.phaseDeadline) > now);
 }
 
 /** v107: Hôm nay's unfinished real sitting from its snapshot: `resume`
