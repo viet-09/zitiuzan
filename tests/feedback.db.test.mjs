@@ -60,9 +60,10 @@ test('size, status and row limits hold', { skip }, async () => {
     await q(SEND, ['x'.repeat(2000), { ua: 'x'.repeat(3900) }]);
   });
   // Fill B to the 200-row total with old rows (outside the 24h rate window).
+  // B has one stored message; the size probes above rolled back.
   await ctx.as('service_role', null, async (q) => {
     await q(`insert into public.app_feedback (user_id, message, created_at)
-             select $1, 'x', now() - interval '2 days' from generate_series(1, 198)`, [B]);
+             select $1, 'x', now() - interval '2 days' from generate_series(1, 199)`, [B]);
   }, { commit: true });
   await ctx.as('authenticated', B, async (q) => {
     await refused(q(SEND, ['x', {}]), /row_limit_reached/);

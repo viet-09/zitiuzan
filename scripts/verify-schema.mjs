@@ -307,12 +307,9 @@ const feedbackQuery = `json_build_object(
     'has_feedback_table', to_regclass('public.app_feedback') is not null,
     'browser_can_answer_feedback', coalesce(has_column_privilege('authenticated', to_regclass('public.app_feedback'), 'status', 'INSERT, UPDATE'), false)
       or coalesce(has_table_privilege('anon', to_regclass('public.app_feedback'), 'SELECT, INSERT, UPDATE, DELETE'), false),
-    'has_feedback_rate_limit', exists (
-      select 1 from pg_trigger
-       where tgname = 'app_feedback_rate_limit'
-         and tgrelid = to_regclass('public.app_feedback')
-         and not tgisinternal
-    )
+    'has_feedback_rate_limit', exists (select 1 from pg_trigger where tgrelid = to_regclass('public.app_feedback') and tgname = 'app_feedback_rate_limit')
+      and to_regprocedure('public.limit_feedback_rate()') is not null
+      and to_regclass('public.app_feedback_user_created_idx') is not null
   )`;
 
 function reportFeedback(state) {
