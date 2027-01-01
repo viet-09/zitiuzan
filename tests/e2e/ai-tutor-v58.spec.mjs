@@ -224,17 +224,14 @@ test('a mock exam\'s wrong answer opens the tutor on it, with the learner\'s ans
   // v111: no authored explanation in the fixture, so nothing calls AI until
   // the learner taps the manual ask button.
   expect(calls.filter((call) => call.mode === 'tutor.explain')).toHaveLength(0);
-  await wrongItem.getByRole('button', { name: 'Hỏi gia sư về lỗi này' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Hỏi gia sư AI' });
-  await expect(sheet.locator('.chat-msg.model:not(.chat-loading)').first()).toBeVisible();
+  await wrongItem.getByRole('button', { name: 'Hỏi gia sư về câu này' }).click();
+  await expect(wrongItem.locator('[data-answer-explanation-ai]')).toContainText('khuynh hướng');
   const opening = calls.find((call) => call.mode === 'tutor.explain');
   expect(opening.context.focus.prompt).toContain('規則');
   expect(opening.context.focus.options).toHaveLength(4);
   expect(opening.context.focus.source).toBe('exam');
   expect(opening.context.focus.answer).toMatch(/きそく/);
   expect(opening.context.focus.chosen).toMatch(/ぎそく/);
-  await expect(sheet.locator('[data-tutor-context] summary')).toContainText('問題1');
-  await sheet.getByRole('button', { name: 'Đóng gia sư AI' }).click();
   await expect(page.getByRole('heading', { name: /Kết quả: 1\/13 câu đúng/ })).toBeVisible();
 });
 
