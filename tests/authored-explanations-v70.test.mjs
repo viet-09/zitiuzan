@@ -30,11 +30,11 @@ test('v70: enrichment authored explanation wins over locator and keeps evidence'
   assert.equal(out.knowledge, undefined, 'no invented gloss');
 });
 
-test('v70: book explanation beats enrichment; unverified is never explained', () => {
+test('v107: authored enrichment beats short inline; unverified is never explained', () => {
   const base = { categoryId: 'reading', lessonId: 'r1d1', questionIndex: 0, content: readingContent, authoredExplanation: 'enrichment' };
   assert.equal(
     explainBookQuestion({ ...base, question: { ...readingContent.questions[0], explanation: 'trong sách' } }).explanation,
-    'trong sách',
+    'enrichment',
   );
   assert.equal(
     explainBookQuestion({ ...base, question: { ...readingContent.questions[0], answerSource: 'unverified' } }),
