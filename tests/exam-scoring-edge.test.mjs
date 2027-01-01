@@ -203,16 +203,70 @@ test('exam-review-explain returns an estimate for an attempt stored before v57',
   assert.deepEqual(data.section_ms, {});
 });
 
-test('v61 patch: exam-check returns authored explanation only for an answered wrong question', async () => {
+test('v111: exam-check returns authored explanation for an answered question, right or wrong', async () => {
   const withExplanation = JSON.parse(JSON.stringify(content));
   withExplanation.sections[1].parts[0].questions[0].explanation = 'Vì đoạn văn nói đáp án đúng.';
   withExplanation.sections[1].parts[0].questions[0].referenceNote = 'Chú ý phủ định.';
+  // A question with only the raw reference note: legacy fallback for a wrong
+  // answer (old practice client), nothing for a right one.
+  withExplanation.sections[1].parts[0].questions[1].referenceNote = 'Ghi chú gốc.';
   const client = fakeClient({ rows: { exam_content: { content: withExplanation } }, rpc: checksLeft(() => 3) });
   const handle = loadEdgeFunction('exam-check', { createClient: () => client });
-  const wrong = await (await handle(post({ level: 'N2', sitting: '2024-07', section: 'reading', part: '問題10', number: 6, selectedIndex: 0 }))).json();
+  const check = async (number, selectedIndex) => (await handle(post({
+    level: 'N2', sitting: '2024-07', section: 'reading', part: '問題10', number, selectedIndex,
+  }))).json();
+  const wrong = await check(6, 0);
   assert.equal(wrong.check.explanation, 'Vì đoạn văn nói đáp án đúng.');
-  assert.equal(wrong.check.reference_note, 'Chú ý phủ định.');
-  const right = await (await handle(post({ level: 'N2', sitting: '2024-07', section: 'reading', part: '問題10', number: 6, selectedIndex: 1 }))).json();
-  assert.equal('explanation' in right.check, false);
+  assert.equal('reference_note' in wrong.check, false, 'authored supersedes the raw note');
+  const right = await check(6, 1);
+  assert.equal(right.check.is_correct, true);
+  assert.equal(right.check.explanation, 'Vì đoạn văn nói đáp án đúng.');
   assert.equal('reference_note' in right.check, false);
+  const noteOnlyWrong = await check(7, 0);
+  assert.equal('explanation' in noteOnlyWrong.check, false);
+  assert.equal(noteOnlyWrong.check.reference_note, 'Ghi chú gốc.');
+  const noteOnlyRight = await check(7, 1);
+  assert.equal('explanation' in noteOnlyRight.check, false);
+  assert.equal('reference_note' in noteOnlyRight.check, false);
+  // Quota and sitting-seen still gate the reveal: at the limit, no authored
+  // text leaks; a blank answer spends nothing and reveals nothing.
+  const spent = fakeClient({ rows: { exam_content: { content: withExplanation } }, rpc: checksLeft(() => -1) });
+  const limited = await loadEdgeFunction('exam-check', { createClient: () => spent })(
+    post({ level: 'N2', sitting: '2024-07', section: 'reading', part: '問題10', number: 6, selectedIndex: 1 }));
+  assert.equal(limited.status, 429);
+  assert.doesNotMatch(await limited.text(), /đoạn văn|explanation/);
+  const blank = await handle(post({ level: 'N2', sitting: '2024-07', section: 'reading', part: '問題10', number: 6, selectedIndex: -1 }));
+  assert.equal(blank.status, 400);
+  assert.doesNotMatch(await blank.text(), /đoạn văn|explanation/);
+});
+
+test('v111: exam-review copies authored explanation for answered questions, blank stays cut', async () => {
+  const withExplanation = JSON.parse(JSON.stringify(content));
+  withExplanation.sections[0].parts[0].questions[0].explanation = 'x'.repeat(2_000);
+  withExplanation.sections[1].parts[0].questions[0].explanation = 'Vì đoạn văn nói đáp án đúng.';
+  withExplanation.sections[1].parts[0].questions[1].explanation = 'Câu bỏ trống không được lộ.';
+  const client = fakeClient({ rows: { exam_content: { content: withExplanation } } });
+  const handle = loadEdgeFunction('exam-review', { createClient: () => client });
+  const res = await handle(post({
+    level: 'N2', sitting: '2024-07', mode: 'practice',
+    answers: [
+      answer('vocab_grammar', '問題1', 1, 1), // wrong, answered
+      answer('reading', '問題10', 6, 1), // right, answered; 7 blank
+    ],
+  }));
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  const stored = JSON.parse(JSON.stringify(client.log.insert[0].row));
+  for (const rows of [data.detailed_review, stored.detailed_review]) {
+    const wrong = rows.find((row) => row.question_id === 'vocab_grammar:問題1:1');
+    assert.equal(wrong.explanation.length, 1_200, 'authored is capped like exam-check');
+    assert.equal(wrong.correct_answer, '正');
+    const right = rows.find((row) => row.question_id === 'reading:問題10:6');
+    assert.equal(right.explanation, 'Vì đoạn văn nói đáp án đúng.');
+    assert.equal(right.correct_answer, '', 'the key still only goes out for a wrong answer');
+    const blank = rows.find((row) => row.question_id === 'reading:問題10:7');
+    assert.equal(blank.explanation, '');
+    assert.equal(blank.correct_answer, '');
+    assert.equal(blank.remediation_rule, '');
+  }
 });

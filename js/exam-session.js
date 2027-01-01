@@ -38,7 +38,7 @@ function cleanChecks(value) {
   return value.filter((entry) => Array.isArray(entry) && typeof entry[0] === 'string' && entry[1] && typeof entry[1] === 'object'
     && Number.isInteger(entry[1].i) && entry[1].i >= 0)
     .slice(0, MAX_ANSWERS)
-    .map(([key, check]) => [key, { c: check.c === true, i: check.i, ...(check.c !== true && typeof check.e === 'string' && check.e.trim() ? { e: check.e.slice(0, 1200) } : {}), ...(check.c !== true && typeof check.n === 'string' && check.n.trim() ? { n: check.n.slice(0, 600) } : {}) }]);
+    .map(([key, check]) => [key, { c: check.c === true, i: check.i, ...(typeof check.e === 'string' && check.e.trim() ? { e: check.e.slice(0, 1200) } : {}) }]);
 }
 
 // Signed-in account, as module state (set by js/app.js auth wiring) so the

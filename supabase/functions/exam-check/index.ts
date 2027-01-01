@@ -15,7 +15,10 @@
 //
 // POST /functions/v1/exam-check
 // Body: { level: "N2", sitting: "2019-12", section, part, number, selectedIndex }
-// Response: { check: { question_id, gradable: true, is_correct, correct_index, remaining } }
+// Response: { check: { question_id, gradable: true, is_correct, correct_index, remaining,
+//             explanation? } } — v111: the authored explanation of an answered
+//             question, right or wrong; reference_note only as a legacy
+//             fallback for a wrong answer with no authored explanation.
 //        or { check: { question_id, gradable: false } } for a question with no key.
 //
 // Auth: Supabase verifies the Authorization JWT automatically. Anonymous → 401.
@@ -137,11 +140,15 @@ Deno.serve(async (req) => {
       is_correct: isCorrect,
       correct_index: answerIndex,
       remaining: Math.max(0, EXAM_CHECKS_PER_DAY - used),
-      // v61: authored explanation is revealed only after an answered wrong
-      // practice check; sanitizeExamContent still strips it before answering.
-      ...(!isCorrect && typeof question.explanation === 'string' && question.explanation.trim()
-        ? { explanation: question.explanation.slice(0, 1200) } : {}),
-      ...(!isCorrect && typeof question.referenceNote === 'string' && question.referenceNote.trim()
+      // v111: authored explanation goes out for an answered question, right
+      // or wrong (quota and sitting-seen above still gate it);
+      // sanitizeExamContent still strips it before answering. The raw
+      // reference note is only a legacy fallback when there is no authored
+      // text and the answer was wrong — new clients never render it.
+      ...(typeof question.explanation === 'string' && question.explanation.trim()
+        ? { explanation: question.explanation.trim().slice(0, 1200) } : {}),
+      ...(!isCorrect && !(typeof question.explanation === 'string' && question.explanation.trim())
+        && typeof question.referenceNote === 'string' && question.referenceNote.trim()
         ? { reference_note: question.referenceNote.slice(0, 600) } : {}),
     },
   });

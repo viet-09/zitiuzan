@@ -36,14 +36,24 @@ test('only answered-and-wrong rows are explained, capped in count', () => {
   assert.deepEqual(rowsToExplain('nope'), []);
 });
 
-test('the browser gets the key only for questions it answered wrong', () => {
-  const [wrong, right, blank] = forClient([row('1'), row('2', { correct: true }), row('3', { answered: false })]);
+test('the browser gets the key only for wrong answers, the authored explanation for answered ones', () => {
+  const [wrong, right, blank, blankRight] = forClient([
+    row('1'), row('2', { correct: true }), row('3', { answered: false }),
+    row('4', { correct: true, answered: false }),
+  ]);
   assert.equal(wrong.correct_answer, 'A');
   assert.equal(wrong.explanation, 'why');
+  // v111: an answered question keeps its authored explanation either way;
+  // the key itself still only goes out for a wrong answer.
   assert.equal(right.correct_answer, '');
+  assert.equal(right.explanation, 'why');
   assert.equal(blank.correct_answer, '');
   assert.equal(blank.explanation, '');
   assert.equal(blank.remediation_rule, '');
+  // A blank row reveals nothing even if is_correct is somehow true.
+  assert.equal(blankRight.correct_answer, '');
+  assert.equal(blankRight.explanation, '');
+  assert.equal(blankRight.remediation_rule, '');
   assert.deepEqual(forClient(null), []);
 });
 

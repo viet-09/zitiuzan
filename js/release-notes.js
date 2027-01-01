@@ -1,4 +1,7 @@
 export const RELEASES = Object.freeze([
+  { v: 111, date: '2027-01-01', notes: [
+    'Đề thi thật có giải thích soạn sẵn cho từng câu đã trả lời.',
+  ] },
   { v: 110, date: '2027-01-01', notes: [
     'Thống kê gọn hơn, tải audio cả bài nghe, đọc tính giờ.',
   ] },

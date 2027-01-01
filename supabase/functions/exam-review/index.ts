@@ -27,8 +27,10 @@
 //   estimate (v57) is the JLPT-style 0–60 / 0–180 estimate computed HERE from the
 //   graded answers (_shared/exam-score.js) and stored with the attempt; the client
 //   never supplies it. Questions may carry `weight` (or their part) in exam_content.
-//   detailed_review rows have empty explanation/remediation_rule until
-//   exam-review-explain fills them in. Each row also carries `answered`.
+//   detailed_review rows carry the authored explanation (v111) for answered
+//   questions, right or wrong, and '' for blank ones; remediation_rule stays
+//   empty until exam-review-explain fills it in. Each row also carries
+//   `answered`.
 //
 // A submission with no answers at all (a timed-out blank sheet) is graded as
 // all-unanswered rather than refused. Attempts are capped per learner by the
@@ -59,6 +61,7 @@ interface Question {
   options: string[];
   answerIndex: number;
   weight: number;
+  explanation: string;
 }
 
 function flattenQuestions(content: Record<string, unknown>): Question[] {
@@ -78,6 +81,7 @@ function flattenQuestions(content: Record<string, unknown>): Question[] {
           options: Array.isArray(q.options) ? q.options.map(String) : [],
           answerIndex: typeof q.answerIndex === 'number' ? q.answerIndex : -1,
           weight: questionWeight(q, part),
+          explanation: typeof q.explanation === 'string' ? q.explanation : '',
         });
       }
     }
@@ -212,10 +216,9 @@ Deno.serve(async (req) => {
 
     const wasAnswered = selectedIndex >= 0 && selectedIndex < q.options.length;
     const userAnswerText = wasAnswered ? q.options[selectedIndex] : UNANSWERED_LABEL;
-    // The response only explains the questions the learner actually got
-    // wrong. Returning the key for every question turned a single throwaway
-    // submission into a full answer key: post one answer, read all 200. The
-    // stored attempt keeps the complete key for exam-review-explain.
+    // The key only goes out for a question the learner answered wrong.
+    // Returning it for every question turned a single throwaway submission
+    // into a full answer key: post one answer, read all 200.
     const revealedAnswer = !isCorrect && selectedIndex >= 0 ? q.options[q.answerIndex] ?? '' : '';
 
     detailedReview.push({
@@ -224,7 +227,10 @@ Deno.serve(async (req) => {
       correct_answer: revealedAnswer,
       is_correct: isCorrect,
       answered: wasAnswered,
-      explanation: '',
+      // v111: authored explanation for an answered question, right or
+      // wrong (capped like exam-check); a blank one reveals nothing, in
+      // the response and in the stored row alike (history reads it back).
+      explanation: wasAnswered ? q.explanation.trim().slice(0, 1200) : '',
       remediation_rule: '',
     });
   }

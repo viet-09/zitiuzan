@@ -174,8 +174,13 @@ export function hydrateAnswerExplanations(root) {
       try { context = JSON.parse(b.dataset.tutorContext || 'null'); } catch { /* no context */ }
       const host = b.parentElement;
       b.outerHTML = aiRegion(context);
-      const node = host?.querySelector('[data-answer-explanation-ai][data-state="loading"]');
-      if (node) { aiQueue.push(() => loadAiExplanation(node)); pumpAiQueue(); }
+      // The tap itself is the ask: load now, no second tap on the idle region.
+      const node = host?.querySelector('[data-answer-explanation-ai][data-state="idle"]');
+      if (node) {
+        node.dataset.state = 'loading';
+        node.innerHTML = '<p class="answer-explanation__ai-status">Gia sư đang phân tích…</p>';
+        aiQueue.push(() => loadAiExplanation(node)); pumpAiQueue();
+      }
     });
   }
   const hints = [...root.querySelectorAll('[data-near-miss-hint]:not([data-state])')];
