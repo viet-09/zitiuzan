@@ -246,14 +246,14 @@ for (const viewport of [{ name: 'desktop', width: 1440, height: 900 }, { name: '
       await expect(readout).toContainText(/^Thứ Hai, /);
 
       await expect(page.locator('.mistake-chart > li')).toHaveCount(8);
-      await expect(page.getByRole('img', { name: /Độ chính xác theo tuần/ })).toBeVisible();
+      await expect(page.getByRole('img', { name: /Tỉ lệ đúng theo tuần/ })).toBeVisible();
       const forecast = page.getByRole('list', { name: 'Số mục ôn theo kế hoạch mỗi ngày' });
       await expect(forecast.locator('li')).toHaveCount(7);
       await expect(forecast.locator('li').first()).toContainText('Hôm nay');
       await expect(forecast.locator('li').first().locator('.sr-only')).toHaveText(/Hôm nay .*: 3 mục/);
 
       await page.getByText('Xem bảng số liệu 8 tuần').click();
-      const table = page.getByRole('region', { name: 'Bảng lỗi sai và độ chính xác theo tuần' }).locator('table');
+      const table = page.getByRole('region', { name: 'Bảng lỗi sai và tỉ lệ đúng theo tuần' }).locator('table');
       await expect(table.locator('tbody tr')).toHaveCount(8);
       await expect(table.locator('tbody tr').first()).toContainText(/\d+%/);
       await expectNoHorizontalOverflow(page);

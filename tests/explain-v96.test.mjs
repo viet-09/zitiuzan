@@ -50,7 +50,7 @@ test('v96: a correct simple question still shows no explanation and never calls 
 });
 
 test('v96: a wrong simple question with a ready explanation shows it without AI', () => {
-  const input = { ...kawase, knowledge: { title: '為替', reading: 'かわせ', meaningVi: 'hối đoái' } };
+  const input = { ...kawase, explanation: '為替 đọc là かわせ trong ngữ cảnh hối đoái; りょうがえ là 両替.' };
   const model = buildAnswerExplanation(input);
   assert.equal(model.hasReadyExplanation, true);
   assert.equal(explanationNeedsTutor(model), false);

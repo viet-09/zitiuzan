@@ -1,22 +1,12 @@
-// js/app-health.js — keeps the app dependable when something goes wrong.
-// 1. Updates: sw.js installs a new version in the background and waits; this shows a
-//    "Có bản cập nhật · Tải lại" bar and only the learner's click activates it
-//    (SKIP_WAITING) and reloads. While a mock exam is on screen the bar waits.
-// 2. Errors: an uncaught error or rejected promise shows one non-blocking toast, "Có
-//    lỗi, thử tải lại", at most once every 30 s and three times per page. "Báo lỗi"
-//    opens the feedback form (js/notices.js) with the error ready; a visitor without an
-//    account gets a short diagnostic to paste instead (version, screen, error, time).
-//    Neither carries anything personal; nothing is sent until the learner taps "Gửi".
-// 3. Full storage: when the browser refuses to store unsynced progress
-//    (js/account-storage.js announces it), a warning says it is kept for now and asks
-//    the learner to get online.
-// Mounted once from js/app.js (installAppHealth); pure parts exported for tests.
+// js/app-health.js — dependability: update bar (only the learner's click activates
+// a waiting version; waits during a mock exam), one non-blocking error toast with
+// a feedback/diagnostic path (nothing personal, nothing sent without a tap), and a
+// full-storage warning. Mounted once from js/app.js; pure parts exported for tests.
 
 import { isExamSittingActive } from './exam-session.js';
 import { STORAGE_QUOTA_EVENT } from './account-storage.js';
 import { isPreview } from './preview-mode.js';
 
-/** sw.js looks for this cache to know a page can offer updates. */
 export const UPDATE_UI_CACHE = 'n2-update-ui';
 
 export const ERROR_TOAST_INTERVAL_MS = 30_000;
@@ -24,14 +14,12 @@ export const ERROR_TOAST_MAX_PER_PAGE = 3;
 export const UPDATE_CHECK_INTERVAL_MS = 30 * 60_000;
 const QUOTA_TOAST_INTERVAL_MS = 5 * 60_000;
 const DEFER_RECHECK_MS = 15_000;
-/** How long "Tải lại" waits for the new worker to take over before it reloads anyway. */
 const TAKEOVER_WAIT_MS = 4_000;
 
 // ---
 // Pure helpers
 // ---
 
-/** The release number from the app's own script URL (…/js/app.js?v=N), or ''. */
 export function appVersion(doc = globalThis.document) {
   try {
     const src = doc?.querySelector?.('script[src*="js/app.js"]')?.getAttribute('src') || '';
@@ -41,17 +29,12 @@ export function appVersion(doc = globalThis.document) {
   }
 }
 
-/** The screen, as a route pattern: "#/lesson/g1d1" stays, anything odd becomes "#/…". */
 export function routeLabel(hash = '') {
   const value = String(hash || '').split('?')[0];
   if (!value || value === '#' || value === '#/') return '#/';
   return /^#\/[\w/-]{0,80}$/.test(value) ? value : '#/…';
 }
 
-/**
- * An error message with anything that could identify the learner or a session
- * taken out: e-mail addresses, ids, tokens, long numbers, and URL queries.
- */
 export function scrubMessage(message, max = 300) {
   return String(message ?? '')
     .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '<email>')
@@ -65,17 +48,14 @@ export function scrubMessage(message, max = 300) {
     .slice(0, max);
 }
 
-/** Where an error happened: the first frames of its stack, without the site's address. */
 export function errorWhere(stack, origin = '') {
   return String(stack || '').split('\n').filter((line) => /:\d+:\d+/.test(line)).slice(0, 3)
     .map((line) => line.trim().replaceAll(`${origin}/`, '')).join(' < ');
 }
 
 let lastError = '';
-/** The last uncaught error of this page load: its screen, message and place in the code, or ''. */
 export const lastErrorReport = () => lastError;
 
-/** The text "Báo lỗi" copies. No user id, name, e-mail, storage or URL query. */
 export function buildDiagnostic({ version = '', hash = '', message = '', now = new Date(), online = true, standalone = false } = {}) {
   return [
     `N2 Study Journal${version ? ` v${version}` : ''}`,
@@ -94,7 +74,6 @@ const IGNORED_MESSAGES = [
   /The user aborted a request/i,
 ];
 
-/** The message of an error event or a rejection reason. */
 export function errorMessage(value) {
   if (value == null) return '';
   if (typeof value === 'string') return value;
@@ -107,11 +86,6 @@ export function errorMessage(value) {
   return String(value);
 }
 
-/**
- * Whether an error is noise the learner cannot act on: a browser extension's,
- * a cross-origin script's, an aborted request or blocked autoplay, or a
- * network failure while offline (the app already says it is offline).
- */
 export function shouldIgnoreError({ message = '', name = '', filename = '', origin = '', online = true } = {}) {
   if (name === 'AbortError' || name === 'NotAllowedError') return true;
   if (!message && !name) return true;
@@ -122,7 +96,6 @@ export function shouldIgnoreError({ message = '', name = '', filename = '', orig
   return false;
 }
 
-/** Rate limit: at most one toast per `interval`, and `max` per page. */
 export function createErrorGate({ interval = ERROR_TOAST_INTERVAL_MS, max = ERROR_TOAST_MAX_PER_PAGE, now = () => Date.now() } = {}) {
   let shown = 0;
   let last = -Infinity;
@@ -138,17 +111,11 @@ export function createErrorGate({ interval = ERROR_TOAST_INTERVAL_MS, max = ERRO
   };
 }
 
-/**
- * The update decision, apart from the DOM: a waiting worker is offered unless
- * an exam is on screen, in which case it is offered once the exam is not.
- */
-/** Whether the optional shell may download in the background on this connection. */
 export function shouldCacheOptionalShell({ online = true, connection = null } = {}) {
   if (!online || connection?.saveData) return false;
   return !['slow-2g', '2g'].includes(connection?.effectiveType || '');
 }
 
-/** Ask the active worker to cache exam/tutor/voice once the app is idle. */
 export function scheduleOptionalShell(win = globalThis.window) {
   const sw = win?.navigator?.serviceWorker;
   if (!sw || !shouldCacheOptionalShell({ online: win.navigator?.onLine !== false, connection: win.navigator?.connection })) return false;
@@ -175,14 +142,10 @@ export function createUpdateController({ isBusy = () => false, show = () => {}, 
     return 'shown';
   };
   return {
-    /** A new version finished installing and waits for the learner. */
-    offer(worker) { if (worker && worker !== waiting) { waiting = worker; dismissed = false; } return evaluate(); },
-    /** Re-check after a route change or the end of an exam. */
-    evaluate,
-    /** "Để sau": hide until the next new version. */
-    dismiss() { dismissed = true; return evaluate(); },
-    /** The learner chose to reload: activate the waiting version. */
-    accept() {
+        offer(worker) { if (worker && worker !== waiting) { waiting = worker; dismissed = false; } return evaluate(); },
+        evaluate,
+        dismiss() { dismissed = true; return evaluate(); },
+        accept() {
       // Another tab may have activated it already: then a plain reload is what is left to do.
       if (!waiting || ['activating', 'activated', 'redundant'].includes(waiting.state)) return false;
       waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -217,7 +180,6 @@ function region(doc) {
   return el;
 }
 
-/** A toast with plain-text content; `actions` are [label, onClick] pairs. */
 function toast(doc, { kind, text, detail = '', actions = [], timeout = 0 }) {
   doc.querySelector(`.app-health__toast[data-kind="${kind}"]`)?.remove();
   const el = doc.createElement('div');
@@ -414,11 +376,6 @@ function installUpdatePrompt(win, doc) {
 
 let installed = null;
 
-/**
- * Mount the update prompt, the error boundary and the storage warning. Safe to
- * call more than once; returns the update controller (null without a service
- * worker) for tests.
- */
 export function installAppHealth({ win = globalThis.window, doc = globalThis.document } = {}) {
   if (installed || !win || !doc?.body) return installed?.update ?? null;
   installed = { update: null };

@@ -18,7 +18,7 @@ import { readStreakStatus, statusFromServer, writeStreakStatus } from './streak.
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl, sanitizeProfileName } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
-import { ensureLessonContent } from './book-content.js?v=109';
+import { ensureLessonContent } from './book-content.js?v=110';
 import { examHistoryStore, fetchExamHistory } from './exam-history.js';
 import { migrateLegacyStorage, STORAGE_CLEARED_EVENT, STORAGE_OWNER_KEY, writeDurably } from './account-storage.js';
 import { learningState, REVIEW_CAPACITY } from './learning-state.js';
@@ -113,11 +113,6 @@ const LEGACY_KEYS = {
   },
 };
 
-/**
- * One-time carry-over of this browser's pre-account data. Returns true when
- * something was migrated. Never throws for a single key: what fails is retried
- * at the next sign-in, and the sign-in sync goes on regardless.
- */
 export async function maybeMigrateLocalData(userId) {
   const sb = await getClient();
   if (!sb) return false;
@@ -180,7 +175,6 @@ function writeReviewQueue(queue) {
   writeQueue(REVIEW_QUEUE_KEY, queue.slice(-REVIEW_CAPACITY));
 }
 
-/** How many queued writes live only in this page's memory (storage refused them). */
 export function unsavedQueueCount(userId) {
   let count = 0;
   for (const queue of unsavedQueues.values()) count += queue.filter((item) => !userId || item.userId === userId).length;
@@ -191,7 +185,6 @@ export function queueReviewMutation(review, userId) {
   queueReviewMutations([review], userId);
 }
 
-/** Queue several reviews in one read and one write of the queue. */
 function queueReviewMutations(reviews, userId) {
   const fresh = new Map();
   for (const review of reviews || []) if (review?.key) fresh.set(review.key, review);
@@ -208,11 +201,9 @@ function queueReviewMutations(reviews, userId) {
 // columns, with the interval capped at the old 60 days (the due date is sent unchanged).
 let reviewColumnsV51 = null;
 
-/** For tests: what this tab believes about the review columns. */
 export function reviewColumnsState() { return reviewColumnsV51; }
 export function resetReviewColumnsState() { reviewColumnsV51 = null; }
 
-/** PostgREST's answer for a column the database does not have, or the old 60-day check. */
 export function isMissingV51ReviewColumns(error) {
   const message = String(error?.message || '');
   if (error?.code === 'PGRST204' || error?.code === '42703') return /fsrs/.test(message) || !message;
@@ -223,7 +214,6 @@ const reviewRows = (reviews, userId, updatedAt) => reviews.map((review) => ({
   ...reviewToRow(review, userId, { fsrs: reviewColumnsV51 !== false }), updated_at: updatedAt,
 }));
 
-/** One upsert (one row is sent as an object, as before); against a database without the v51 columns it is sent again without them. */
 async function upsertReviewRows(sb, reviews, userId) {
   // This device's own clock, right or wrong: the server reads from it how far the answers' times are off.
   const updatedAt = new Date().toISOString();
@@ -247,15 +237,8 @@ export async function pushReviewRemote(review, userId) {
   return row;
 }
 
-/** Reviews per upsert request: a few hundred KB at most. */
 export const REVIEW_BATCH_SIZE = 200;
 
-/**
- * Upsert many reviews, REVIEW_BATCH_SIZE to a request. A batch the server
- * refuses for one bad row (a CHECK, the row cap) is retried row by row so the
- * others still land. Resolves with the keys that reached the server; never
- * throws. `shouldStop()` is asked between requests (an account change).
- */
 async function pushReviewsRemote(reviews, userId, { shouldStop = () => false } = {}) {
   const sent = new Set();
   const unique = [...new Map((reviews || []).filter((review) => review?.key && review?.lessonId)
@@ -330,7 +313,6 @@ export async function flushReviewQueue(userId) {
 // Distinguishes two toggles of one lesson queued within the same millisecond.
 let completionSequence = 0;
 
-/** Queue a completion toggle (replacing this learner's earlier one for the lesson); returns the entry. */
 export function queueCompletionMutation(mutation, user) {
   if (!user?.id || !mutation?.lessonId) return null;
   const queue = readCompletionQueue().filter((item) => !(
@@ -381,26 +363,18 @@ export async function setLessonCompletionRemote({ lessonId, categoryId, done }) 
   return row ? { streak: Number(row.streak) || 0, lastDate: row.last_date || '' } : null;
 }
 
-/** The server's answer when a learner passes 40 new completions in one Tokyo day. */
 export const DAILY_COMPLETION_LIMIT_ERROR = 'lesson_completion_daily_limit';
 
 export function isDailyCompletionLimit(error) {
   return String(error?.message || error?.details || error?.hint || error || '').includes(DAILY_COMPLETION_LIMIT_ERROR);
 }
 
-/** Drop exactly this queued entry — never a later toggle of the same lesson that replaced it. */
 function removeCompletionEntry(entry) {
   const queue = readCompletionQueue();
   const next = queue.filter((item) => !sameEntry(item, entry));
   if (next.length !== queue.length) writeCompletionQueue(next);
 }
 
-/**
- * Send one completion toggle, outbox first: the mutation is queued before the
- * request and removed only once the server has it. A tab closed mid-request,
- * or a cloud pull that lands while the request is in flight, therefore still
- * sees the learner's intent and never rolls the checkbox back.
- */
 export async function syncCompletion(mutation, user) {
   const entry = queueCompletionMutation(mutation, user);
   if (isOffline()) throw new Error('offline');
@@ -411,11 +385,6 @@ export async function syncCompletion(mutation, user) {
   });
 }
 
-/**
- * Push this learner's queued completions. Returns how many of theirs are still
- * pending. Over the daily cap the remaining new completions stay queued for a
- * later day (un-checks still go through); nothing is dropped.
- */
 export async function flushCompletionQueue(userId) {
   if (!userId) return 0;
   const queue = readCompletionQueue();
@@ -446,22 +415,12 @@ export async function flushCompletionQueue(userId) {
   return pending.filter((item) => item.userId === userId).length;
 }
 
-/**
- * Everything of this learner's that waits on this device. Answers go first: recording a lesson
- * (like asking for the streak) settles the days before today from the answers the server has by
- * then, so yesterday's offline answers sent after it came too late to keep the streak.
- */
 export async function flushQueues(userId) {
   await flushReviewQueue(userId);
   await flushCompletionQueue(userId);
   await flushProfile(userId);
 }
 
-/**
- * Last push before an explicit sign-out. Gives the queues `timeoutMs` to
- * drain and resolves with how many of this learner's writes are still not on
- * the server (0 = safe to sign out). Never throws.
- */
 export async function flushBeforeSignOut(userId, { timeoutMs = 8000 } = {}) {
   if (!userId) return 0;
   let timer;
@@ -474,24 +433,17 @@ export async function flushBeforeSignOut(userId, { timeoutMs = 8000 } = {}) {
   return pendingSyncCount(userId);
 }
 
-/** How many queued writes of this learner have not reached the server yet (study state keys included). */
 export function pendingSyncCount(userId) {
   if (!userId) return 0;
   return queuedSyncCount(userId) + studyStatePendingCount(userId);
 }
 
-/** The lesson, review and profile queues alone. */
 export function queuedSyncCount(userId) {
   if (!userId) return 0;
   return [COMPLETION_QUEUE_KEY, REVIEW_QUEUE_KEY, PROFILE_QUEUE_KEY]
     .reduce((sum, key) => sum + readQueue(key).filter((item) => item.userId === userId).length, 0);
 }
 
-/**
- * "Đồng bộ ngay": push this learner's queues and study state now, then take what the
- * account's other devices did (lessons, answers, study state, activity), as on sign-in.
- * Resolves with { pending, offline }; never throws.
- */
 export async function syncNow(userId) {
   if (!userId) return { pending: 0, offline: isOffline() };
   try {
@@ -504,7 +456,6 @@ export async function syncNow(userId) {
   return { pending: pendingSyncCount(userId), offline: isOffline() };
 }
 
-/** Queues out first (a pull rewrites the local copies), then the account's data in. */
 export async function refreshFromAccount(userId) {
   if (!userId || isOffline()) return false;
   try {
@@ -529,17 +480,6 @@ onAppReturn(async (userId) => {
   });
 });
 
-/**
- * The learner's completed lessons after a pull: the server's set, with this
- * learner's own not-yet-synced toggles laid over it. The server is the source
- * of truth — an un-check made on another device removes the lesson here too —
- * and the overlay keeps offline work visible until its queued write lands.
- *
- * @param {Iterable<string>} serverLessonIds
- * @param {Array<{userId:string, lessonId:string, done:boolean}>} queue
- * @param {string} userId
- * @returns {Record<string, true>}
- */
 export function mergeServerProgress(serverLessonIds, queue, userId) {
   const map = {};
   for (const id of serverLessonIds || []) if (id) map[id] = true;
@@ -551,25 +491,11 @@ export function mergeServerProgress(serverLessonIds, queue, userId) {
   return map;
 }
 
-/** Ceiling for a stored avatar, matched by a CHECK constraint on the row. */
 export const AVATAR_DATA_MAX = 200_000;
 // The row's own spelling of a valid avatar (user_profiles_avatar_data_format), case included.
 const PRESET_AVATAR_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const SERVER_IMAGE_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/;
 
-/**
- * Decide what the local profile should look like after a cloud pull.
- *
- * The server row is authoritative now that photos sync, so a picture chosen on
- * another device arrives here. The one exception is the window between
- * saveProfile writing locally and pushProfile landing: the row still says
- * 'upload' but carries no bytes yet, and copying that over would snap the
- * fresh photo back to the pet sprite. The pull runs on every sign-in and token
- * refresh, so that window is hit often enough to matter.
- *
- * @param {{display_name?: string, avatar_type?: string, avatar_data?: string}} row
- * @param {{avatarType?: string, avatarData?: string}} local
- */
 export function mergeProfileFromCloud(row, local) {
   const remotePhoto = row?.avatar_type === 'upload' && isSafeImageDataUrl(row?.avatar_data);
   const localPhoto = local?.avatarType === 'upload' && isSafeImageDataUrl(local?.avatarData);
@@ -603,10 +529,6 @@ async function fetchAllReviews(sb, userId) {
   return { data, error: null };
 }
 
-/**
- * A lesson un-checked on another device leaves this device's activity log as well (its days
- * then go out without it), so no device keeps counting it on the day it was first learned.
- */
 function forgetUndoneLessons(progress, log = activityLog) {
   try {
     const listed = new Set(Object.values(log.readLocal().days).flatMap((day) => day.l));
@@ -616,10 +538,6 @@ function forgetUndoneLessons(progress, log = activityLog) {
   }
 }
 
-/**
- * Pull the authed user's data from Supabase and seed the in-memory caches
- * so the rest of the app can keep reading from store.js as before.
- */
 export async function pullFromCloud(userId) {
   const sb = await getClient();
   if (!sb || !userId) return;
@@ -711,11 +629,6 @@ let goalColumnsMissing = false;
 const isMissingFunction = (error) => error?.code === 'PGRST202' || error?.code === '42883' || /get_streak_status/.test(String(error?.message || ''));
 const isMissingColumn = (error) => error?.code === 'PGRST204' || error?.code === '42703';
 
-/**
- * The daily goal travels with the account so the server can count goal days toward rest
- * days. This device's goal is sent when it changed since this device last sent it; a
- * device with no goal of its own takes the account's (another device set it).
- */
 async function syncDailyGoal(sb, userId, previous) {
   if (goalColumnsMissing) return;
   const local = normalizeGoal(getSettings().dailyGoal);
@@ -731,11 +644,6 @@ async function syncDailyGoal(sb, userId, previous) {
   return goalKey(local);
 }
 
-/**
- * Ask the server for the streak (settling it first) and store it for every screen. Against
- * a database without the v51 migration it reads the profile's streak columns as before.
- * Returns the stored status, or null when offline / signed out / the request failed.
- */
 export async function refreshStreakStatus(userId) {
   const sb = await getClient();
   if (!sb || !userId || isOffline()) return null;
@@ -779,13 +687,6 @@ async function loadLegacySources() {
   await Promise.all([...categories.values()].map(ensureLessonContent));
 }
 
-/**
- * If the server profile has no display name yet, seed it from the Google
- * OAuth profile (user_metadata.full_name / name) so a first-time Google
- * sign-in shows a real name on the leaderboard without a manual prompt.
- * Never overwrites an existing name — call before pullFromCloud so the
- * seeded value gets mirrored locally in the same pass.
- */
 export async function maybeSeedProfileFromGoogle(user) {
   const sb = await getClient();
   if (!sb || !user?.id) return;
@@ -802,15 +703,6 @@ export async function maybeSeedProfileFromGoogle(user) {
   await pushProfile(user.id, { displayName: googleName });
 }
 
-/**
- * The user_profiles columns for a profile change, only as the row accepts them.
- *
- * The avatar travels with the account: a chosen photo is stored on the row so
- * the same picture shows on every device the learner signs in from, and on the
- * leaderboard for everyone else. js/profile.js has already cropped it to 256px
- * and re-encoded it, so what goes up is tens of KB — the length guard here and
- * the matching CHECK constraint keep it that way.
- */
 function profilePatch({ displayName, avatarType, avatarData, examTargetDate }) {
   const patch = {};
   // display_name may hold no control characters (CHECK user_profiles_display_name_plain);
@@ -839,7 +731,6 @@ function keepPendingProfile(userId, patch) {
   writeQueue(PROFILE_QUEUE_KEY, Object.keys(patch).length ? [...rest, { userId, patch }] : rest);
 }
 
-/** A change the learner made to their own profile here: kept until the account has it, offline or not. */
 export async function syncProfile(userId, change) {
   if (typeof userId !== 'string' || !userId) return;
   keepPendingProfile(userId, { ...pendingProfile(userId), ...profilePatch(change) });
@@ -861,12 +752,6 @@ async function flushProfile(userId) {
   keepPendingProfile(userId, Object.fromEntries(Object.entries(pendingProfile(userId)).filter(([column, value]) => patch[column] !== value)));
 }
 
-/**
- * Fill in the account's profile (the Google name, pre-account data) once, now or not at all:
- * the caller tries again at the next sign-in. The learner's own changes go through syncProfile.
- * `user_id` is always derived from the authed session — never trusted
- * from the caller. The trigger + RLS WITH CHECK still guards writes.
- */
 export async function pushProfile(userId, change, { throwOnError = false } = {}) {
   const sb = await getClient();
   if (!sb) return;

@@ -25,7 +25,6 @@ import { escapeHtml as esc } from './html.js';
 
 export const progressMarks = createProgressMarks();
 
-/** What the three views read, gathered once. */
 export function progressInputs(now = new Date()) {
   const settings = getSettings();
   const reviews = learningState.getReviews();
@@ -70,7 +69,6 @@ function timingText(timing) {
   }
 }
 
-/** Four pips for a level (decoration: the level is written beside it). */
 function pips(rank) {
   return `<span class="readiness-pips" aria-hidden="true">${[1, 2, 3, 4].map((n) => `<span${n <= rank ? ' class="is-on"' : ''}></span>`).join('')}</span>`;
 }
@@ -83,12 +81,10 @@ function actionList(actions, className) {
     </a></li>`).join('')}</ol>`;
 }
 
-/** Nothing learned and nothing answered in any skill (v60: one sentence, not five empty rows). */
 export function nothingYet(result) {
   return result.measured === 0 && !result.skills.some((row) => row.signals.coverage?.covered);
 }
 
-/** The #/stats section. */
 export function renderReadinessSection(result) {
   const rank = BANDS[result.band].rank;
   return `
@@ -116,8 +112,8 @@ export function renderReadinessSection(result) {
       <details class="readiness-basis">
         <summary>Ước tính thế nào</summary>
         <ul>
-          <li>Mỗi kỹ năng dựa trên tối đa bốn nguồn: số bài đã học, trí nhớ FSRS của các mục đã học (từ ${MIN_RECALL_ITEMS} mục), độ chính xác 30 ngày qua (từ ${MIN_ACCURACY_ANSWERS} câu) và điểm thi thử gần đây. Có nguồn nào thì dùng nguồn đó; chỉ có số bài thì ghi "chưa đủ dữ liệu".</li>
-          <li>Thi thử nặng nhất (40%), rồi độ chính xác (25%), trí nhớ (20%), số bài (15%). Một phần thi dưới 19/60 giữ kỹ năng đó ở mức "Cần củng cố", vì JLPT trượt nếu một phần dưới 19.</li>
+          <li>Mỗi kỹ năng dựa trên tối đa bốn nguồn: số bài đã học, trí nhớ FSRS của các mục đã học (từ ${MIN_RECALL_ITEMS} mục), tỉ lệ đúng 30 ngày qua (từ ${MIN_ACCURACY_ANSWERS} câu) và điểm thi thử gần đây. Có nguồn nào thì dùng nguồn đó; chỉ có số bài thì ghi "chưa đủ dữ liệu".</li>
+          <li>Thi thử nặng nhất (40%), rồi tỉ lệ đúng (25%), trí nhớ (20%), số bài (15%). Một phần thi dưới 19/60 giữ kỹ năng đó ở mức "Cần củng cố", vì JLPT trượt nếu một phần dưới 19.</li>
           <li>Mức chung cần ít nhất ba kỹ năng đã đo, tính cả kỹ năng yếu nhất. Chưa có đề thi thử đủ ba phần trong 180 ngày thì mức chung không vượt quá "Gần sẵn sàng".</li>
           <li>Đây là chỉ báo để định hướng ôn tập, không phải điểm JLPT hay lời hứa đỗ.</li>
         </ul>
@@ -125,7 +121,6 @@ export function renderReadinessSection(result) {
     </section>`;
 }
 
-/** The dashboard's compact card (empty string when there is nothing to say yet). */
 export function renderReadinessCard(result) {
   if (nothingYet(result)) return '';
   // The exam date is set in the plan right below the card, so the card names the next study step.
@@ -158,7 +153,6 @@ export function weeklyFrom(input, offset = 0) {
   return buildWeeklyReport({ days: input.days, notebookEntries: input.notebookEntries, today: input.today, offset, notebookActive: input.notebookActive });
 }
 
-/** v60: an empty past week is "Tuần trước…", not "Tuần này…". */
 export function emptyWeekText(report) {
   if (report.isCurrent) return 'Tuần này chưa có buổi học nào được ghi lại. Nghỉ ngơi cũng là một phần của việc học. Khi sẵn sàng, một phiên ngắn là đủ để bắt đầu lại.';
   return `${weekTitle(report)} không có buổi học nào được ghi lại. Nghỉ ngơi cũng là một phần của việc học.`;
@@ -170,15 +164,10 @@ function weekTitle(report) {
   return `${-report.offset} tuần trước`;
 }
 
-/**
- * v60: nothing this week and nothing in the week it is compared with: a grid of zeros
- * "bằng trước" and a button to share them say nothing, so the section keeps its words alone.
- */
 export function blankWeek(report) {
   return Boolean(report.empty && !report.previous.activeDays && !report.previous.answered && !report.fixedPrevious);
 }
 
-/** The #/stats section with its week navigation. */
 export function renderWeeklySection(report, { streak = null } = {}) {
   const c = report.current;
   const against = comparisonLabel(report);
@@ -204,7 +193,7 @@ export function renderWeeklySection(report, { streak = null } = {}) {
         <div><dt>Ngày có học</dt><dd>${c.activeDays}<small>/${report.elapsedDays}</small>${report.restDays ? `<small> · ${report.restDays} ngày không học</small>` : ''}</dd></div>
         ${streak && report.isCurrent ? `<div><dt>Chuỗi hiện tại</dt><dd>${esc(streak.value)}<small> ngày</small></dd></div>` : ''}
       </dl>`}
-      ${skillRows.length ? `<div class="stats-table weekly-report__skills"><div class="stats-table__scroll" tabindex="0" role="region" aria-label="Độ chính xác theo kỹ năng trong tuần">
+      ${skillRows.length ? `<div class="stats-table weekly-report__skills"><div class="stats-table__scroll" tabindex="0" role="region" aria-label="Tỉ lệ đúng theo kỹ năng trong tuần">
         <table>
           <caption class="sr-only">Số câu và tỉ lệ đúng theo kỹ năng, tuần đang xem so với ${esc(against)}</caption>
           <thead><tr><th scope="col">Kỹ năng</th><th scope="col">Câu</th><th scope="col">Đúng</th><th scope="col">Trước đó</th></tr></thead>
@@ -229,10 +218,6 @@ export function renderWeeklySection(report, { streak = null } = {}) {
     </section>`;
 }
 
-/**
- * Share the report as plain text: the Web Share API where there is one, else the clipboard,
- * else the text shown selected so it can be copied by hand.
- */
 export async function shareReport(report, section, nav = globalThis.navigator) {
   const text = shareText(report);
   const status = section?.querySelector('[data-week-status]');
@@ -262,7 +247,6 @@ export async function shareReport(report, section, nav = globalThis.navigator) {
   }
 }
 
-/** The dashboard's recap of last week, on the first visits of a new week until dismissed. */
 export function renderWeekRecap(report) {
   const c = report.current;
   return `
@@ -280,17 +264,12 @@ export function renderWeekRecap(report) {
     </section>`;
 }
 
-/** Last week's report when the dashboard should offer it, else null. */
 export function recapToShow(input, marks = progressMarks.read()) {
   const report = weeklyFrom(input, -1);
   if (report.empty || marks.recap === report.start) return null;
   return report;
 }
 
-/**
- * Fill the dashboard's progress band: last week's recap (once per week, dismissible) and the
- * compact readiness card. `container` is the band; `onDismiss` puts the focus back.
- */
 export function mountDashboardProgress(container, { now = new Date(), onDismiss = null } = {}) {
   if (!container?.isConnected) return;
   const input = progressInputs(now);
@@ -336,11 +315,6 @@ function achievementItem(entry) {
         </li>`;
 }
 
-/**
- * Earned ones, then the next mark of each kind (the locked one of its group closest to done),
- * and the farther marks folded away (v60: a new learner used to scroll past 24 locked cards,
- * most at 0, before reaching the rest of the profile).
- */
 export function achievementSplit(list) {
   const groups = [...new Set(ACHIEVEMENTS.map((entry) => entry.group))];
   const earned = list.filter((entry) => entry.earned);
@@ -350,7 +324,6 @@ export function achievementSplit(list) {
   return { earned, next, later };
 }
 
-/** The profile's section: earned first, the next mark of each kind, the farther ones folded. */
 export function renderAchievementsSection(list, { preview = false } = {}) {
   const { earned, next, later } = achievementSplit(list);
   return `
@@ -378,7 +351,6 @@ const prefersReducedMotion = () => Boolean(globalThis.matchMedia?.('(prefers-red
 
 export const TOAST_MS = 6500;
 
-/** One quiet toast for what was just earned. Never more than one on screen. */
 export function showAchievementToast(fresh, doc = globalThis.document) {
   const text = toastText(fresh);
   if (!text || !doc?.body) return null;
@@ -406,11 +378,6 @@ export function showAchievementToast(fresh, doc = globalThis.document) {
   return toast;
 }
 
-/**
- * Work out the achievements, remember the new ones, and announce those in `announce` (the
- * groups the triggering study can have earned). Others are recorded quietly: an achievement
- * earned on another device and arriving with a sync is not news here. Returns the fresh ones.
- */
 export function checkAchievements({ announce = [], now = new Date() } = {}) {
   if (!getLessons()) return [];
   const list = achievementsFrom(progressInputs(now));

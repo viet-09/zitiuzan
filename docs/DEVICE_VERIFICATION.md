@@ -1,6 +1,6 @@
 # Kiểm chứng thiết bị thật — ma trận v67
 
-> **Trạng thái hiện tại (2026-12-21): chưa test thiết bị thật.** Môi trường triển khai v67 không có iPhone/Android/PC của người học hay tài khoản thật. Mọi ô dưới đây là **Chưa test thiết bị thật** cho tới khi có người chạy và ghi bằng chứng. Chromium headless + backend giả trong CI **không** thay thế ma trận này. Không điền số LCP/INP/CLS, retention hay độ phủ production khi chưa đo.
+> **Trạng thái hiện tại (2027-01-01, gồm chuẩn bị v110): chưa test thiết bị thật.** Môi trường triển khai v67 không có iPhone/Android/PC của người học hay tài khoản thật. Mọi ô dưới đây là **Chưa test thiết bị thật** cho tới khi có người chạy và ghi bằng chứng. Chromium headless + backend giả trong CI **không** thay thế ma trận này. Không điền số LCP/INP/CLS, retention hay độ phủ production khi chưa đo.
 
 ## Cách chạy và ghi bằng chứng
 
@@ -30,6 +30,11 @@ Trạng thái mọi ô hiện tại: **Chưa test thiết bị thật**.
 | 12 | Hiệu năng thực địa: LCP/INP/CLS dashboard/phiên/bài/thi trên mạng di động; cuộn bài dài, mở tra cứu, chuyển câu | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
 | 13 | Cỡ chữ Rất lớn trong Cài đặt, cộng cỡ chữ lớn của hệ điều hành (v89) → không tràn ngang, mọi nút chạm được; chạm ô chọn, ô ngày thi, ô tìm giáo trình (v90) → trang không phóng to | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
 | 14 | Chuông → gửi một góp ý (v79) → `npm run feedback` đọc được, trả lời xong thì người gửi thấy câu trả lời dưới chuông | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
+| 15 | Thống kê v110: phần kỹ thuật gấp/mở được, nhãn tỉ lệ đúng/chỉ số sẵn sàng không tràn ở cỡ chữ Rất lớn | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
+| 16 | Offline v110: mất mạng khi chưa từng mở app → trang ngoại tuyến, ping thành công mới tải lại; app đã mở thì không tự reload khi mạng chập chờn | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
+| 17 | Nghe v110: một nút tải cả bài (tiến độ, lỗi một track, nghe offline sau đó); highlight lời thoại ước lượng không giật/tràn | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
+| 18 | Đọc tính giờ v110 + giải thích kanji/từ vựng không lặp nghĩa: nút đủ 44px, bàn phím ảo không che, nút báo câu/gia sư còn dùng được | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
+| 19 | Góp ý v110: gửi tới trần 20/24 giờ (chỉ khi migration đã áp) → thông báo trần, chữ đã gõ còn nguyên | Chưa test | Chưa test | Chưa test | Chưa test | Chưa test |
 
 ## Việc production chỉ đọc (chưa làm ở v67 này)
 
@@ -42,3 +47,4 @@ Trạng thái mọi ô hiện tại: **Chưa test thiết bị thật**.
 | Ngày | Thiết bị/OS/trình duyệt | Bản app | Kịch bản | Kết quả | Bằng chứng / lỗi |
 |---|---|---|---|---|---|
 | — | — | v67 (chưa deploy) | — | Chưa test thiết bị thật | Môi trường triển khai không có thiết bị/tài khoản thật |
+| 2027-01-01 | — | v110 chuẩn bị local (chưa phát hành) | 15–19 | Chưa test thiết bị thật | Chỉ test tự động/Chromium giả lập; không tuyên bố máy thật |

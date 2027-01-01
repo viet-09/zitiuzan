@@ -1,28 +1,15 @@
-// js/activity-log.js — a small per-day study log kept on this device. Reviews only
-// remember their latest answer and lesson completions carry no date, so the stats
-// page, the exam plan's recent pace and the daily goal need their own record of what
-// happened on which day. Written where study happens (an answer recorded, a lesson
-// completed, visible study time); account-scoped, cleared on sign-out.
-// Since v53 every device's activity counts: each log has its own id (a new one after
-// every sign-out), sends its own days to the account (js/study-state-sync.js,
-// public.user_activity_days) and keeps the other logs' days as last fetched
-// (n2_activity_remote_v1). read() and today() add them up per day: seconds, answers
-// and skills summed, lessons counted once. Only this log's own days are written here,
-// so nothing is counted twice.
-// Shape: { v: 1, id, since: 'YYYY-MM-DD', days: { 'YYYY-MM-DD': DayEntry }, meta }
-// DayEntry: { s: seconds, l: lesson ids completed, a: answers, c: correct,
-//             n: { categoryId: answers }, w: { categoryId: wrong answers } }
+// js/activity-log.js — per-day study log on this device, account-scoped. Each log
+// sends its own days to the account and keeps other logs' days as last fetched;
+// read()/today() sum them (lessons once), only own days are written here.
+// Shape: { v:1, id, since, days:{day:{s,l,a,c,n,w}}, meta }.
 
 import { addDays, dayKey, isDayKey } from './local-days.js';
 
 export const ACTIVITY_STORAGE_KEY = 'n2_activity_log_v1';
-/** The other logs' days as last fetched: { v: 1, logs: { logId: { day: DayEntry } } }. */
 export const ACTIVITY_REMOTE_KEY = 'n2_activity_remote_v1';
 export const ACTIVITY_CHANGED_EVENT = 'n2:activity-changed';
 export const LOG_ID_PATTERN = /^[A-Za-z0-9-]{8,40}$/;
-/** Days kept; the stats page looks back 16 weeks, the rest is headroom. */
 export const ACTIVITY_RETENTION_DAYS = 400;
-/** One tick of study time never credits more than this (sleep, a frozen tab). */
 export const MAX_SECONDS_PER_TICK = 60;
 
 const emptyLog = (now) => ({ v: 1, since: dayKey(now), days: {}, meta: {} });
@@ -31,7 +18,6 @@ export function emptyDay() {
   return { s: 0, l: [], a: 0, c: 0, n: {}, w: {} };
 }
 
-/** A stored day made safe to read: every field present and of the right type. */
 export function normalizeDay(entry) {
   const day = emptyDay();
   if (!entry || typeof entry !== 'object') return day;
@@ -64,13 +50,11 @@ export function normalizeLog(value, now = new Date()) {
   return log;
 }
 
-/** A new log id: random, never derived from the account or the device. */
 export function newLogId() {
   const made = globalThis.crypto?.randomUUID?.();
   return made && LOG_ID_PATTERN.test(made) ? made : `log-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/** The other logs' days as stored, made safe to read. */
 export function normalizeRemote(value) {
   const logs = {};
   for (const [id, days] of Object.entries(value?.logs && typeof value.logs === 'object' ? value.logs : {})) {
@@ -82,7 +66,6 @@ export function normalizeRemote(value) {
   return { v: 1, logs };
 }
 
-/** Two day entries added up: counts summed, lessons counted once. */
 export function addDayEntries(a, b) {
   const x = normalizeDay(a);
   const y = normalizeDay(b);
@@ -98,11 +81,6 @@ export function addDayEntries(a, b) {
   return day;
 }
 
-/**
- * This log with the other logs' days added (pure). A log never counts its own days twice:
- * remote days filed under this log's own id are ignored, since the local copy is newer.
- * `since` reaches back to the earliest day any log has.
- */
 export function combineLogs(local, remote) {
   const combined = { ...local, days: { ...local.days } };
   let earliest = local.since;
@@ -117,7 +95,6 @@ export function combineLogs(local, remote) {
   return combined;
 }
 
-/** Drop days older than the retention window (never the current one). */
 export function pruneLog(log, now = new Date(), retentionDays = ACTIVITY_RETENTION_DAYS) {
   const oldest = addDays(dayKey(now), -(retentionDays - 1));
   for (const key of Object.keys(log.days)) if (key < oldest) delete log.days[key];
@@ -138,7 +115,6 @@ export function applyAnswer(log, { categoryId = '', correct = false, now = new D
   return log;
 }
 
-/** A completion adds the lesson to today; un-completing removes it from every day. */
 export function applyLessonToggle(log, { lessonId = '', done = false, now = new Date() } = {}) {
   const id = String(lessonId || '');
   if (!id) return log;
@@ -214,27 +190,21 @@ export function createActivityLog(storage = globalThis.localStorage, { clock = (
     return log;
   };
   return {
-    /** Every device's activity, added up per day (this log plus the others last fetched). */
-    read,
-    /** This device's own log, as stored. */
-    readLocal,
-    /** The other logs' days as last fetched. */
-    readRemote,
-    /** This log's id, made and stored when it has none yet. */
-    ensureId(now = clock()) {
+        read,
+        readLocal,
+        readRemote,
+        ensureId(now = clock()) {
       const log = readLocal(now);
       if (LOG_ID_PATTERN.test(log.id || '')) return log.id;
       return write(log, now).id;
     },
-    /** Stores the other logs' days (js/study-state-sync.js); true when they changed. */
-    writeRemote(logs) {
+        writeRemote(logs) {
       const next = JSON.stringify(normalizeRemote({ logs }));
       if (next === raw(ACTIVITY_REMOTE_KEY)) return false;
       try { storage?.setItem(ACTIVITY_REMOTE_KEY, next); } catch { return false; }
       return true;
     },
-    /** Today's entry, every device's added up (an empty one when nothing happened yet). */
-    today(now = clock()) {
+        today(now = clock()) {
       const key = dayKey(now);
       const local = parsedLocal(now);
       let day = normalizeDay(local.days[key]);
@@ -245,12 +215,7 @@ export function createActivityLog(storage = globalThis.localStorage, { clock = (
       if (uncountedDepth > 0) return readLocal();
       return update((log, now) => applyAnswer(log, { categoryId, correct, now }), { kind: 'answer' });
     },
-    /**
-     * v58: runs `fn` with answers not counted as study: records filed rather than answered (an
-     * exam's "Ôn lại các câu sai" turns its wrong answers into review cards — they are the
-     * exam's, not today's mistakes). The review events still fire, so sync and Sổ lỗi sai see them.
-     */
-    uncounted(fn) {
+        uncounted(fn) {
       uncountedDepth += 1;
       try {
         return fn();
@@ -258,8 +223,7 @@ export function createActivityLog(storage = globalThis.localStorage, { clock = (
         uncountedDepth -= 1;
       }
     },
-    /** Called with the result of a completion toggle; returns `done` so it can wrap the toggle. */
-    noteLessonToggle(lessonId, done) {
+        noteLessonToggle(lessonId, done) {
       update((log, now) => applyLessonToggle(log, { lessonId, done: Boolean(done), now }), { kind: 'lesson' });
       return done;
     },
@@ -277,7 +241,6 @@ export function createActivityLog(storage = globalThis.localStorage, { clock = (
   };
 }
 
-/** Callers may change what read() returns; the memo must not change with it. */
 function structuredCloneSafe(log) {
   return { ...log, days: Object.fromEntries(Object.entries(log.days).map(([key, entry]) => [key, { ...entry, l: [...entry.l], n: { ...entry.n }, w: { ...entry.w } }])), meta: { ...log.meta } };
 }

@@ -2,13 +2,13 @@
 import { getLessons, countProgress, isDone, getProgressMap, getBookContent, findLesson, getSettings, setSettings, } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { navigate, rememberOpenDetails } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=109';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=110';
 import { toggleLessonCompletion } from './completion.js';
 import { buildDailyPlan, buildNextBestAction, buildTodayGuidance, buildMiniTest, buildSearchIndex, buildWeaknessProfile, calculateReadiness, examGuidance, normalizeSearchText, searchCurriculum, searchTermMatches, summarizeMastery, isRetentionEvidence, getDueReviews, } from './learning-engine.js';
 import { learningState } from './learning-state.js';
 import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
-import { ensureAllBookContent } from './book-content.js?v=109';
+import { ensureAllBookContent } from './book-content.js?v=110';
 import { sessionStore } from './study-session.js';
 import { hasNoEvidence, stepDetail, todaysPlan } from './session-plan.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
@@ -303,7 +303,7 @@ function renderLearningHub(data) {
     return found ? { type: 'bookmark', lessonId, categoryId: found.category.id, title: found.lesson.title } : null;
   }).filter(Boolean);
   const isNewLearner = hasNoEvidence();
-  // v60: the side panel is named for what it measures: recent accuracy.
+  // The side panel is a composite readiness estimate, not raw accuracy.
   const skillRows = Object.entries(readiness.byCategory).map(([categoryId, value]) => {
     const evidence = readiness.evidenceByCategory[categoryId] || {};
     const measured = Boolean(evidence.reviewAttempts || evidence.examQuestions);
@@ -370,8 +370,8 @@ function renderLearningHub(data) {
           </div>
         </details>
       </div>
-      <aside class="hub-side readiness-card${measured ? '' : ' is-empty'}" aria-label="Độ chính xác gần đây">
-        <p class="plan-heading">Độ chính xác gần đây</p>
+      <aside class="hub-side readiness-card${measured ? '' : ' is-empty'}" aria-label="Chỉ số sẵn sàng ước tính">
+        <p class="plan-heading">Chỉ số sẵn sàng ước tính</p>
         ${recovered.length ? `<p class="learning-guidance">Đã đối chiếu lịch sử với sách · ${restored} câu khớp.${recovered.length > restored ? ` Cần làm lại ${recovered.length - restored} câu do đổi đáp án.` : ''}</p>` : ''}
         ${readiness.languageSection.total ? `<p class="learning-guidance">Kiến thức ngôn ngữ · đúng ${readiness.languageSection.correct}/${readiness.languageSection.total} câu thi đã trả lời. Phần chung được thống kê riêng.</p>` : ''}
         ${measured ? `${skillRows.filter((row) => row.measured).map((row) => row.html).join('')}
@@ -383,7 +383,7 @@ function renderLearningHub(data) {
         </div>
         <div class="readiness-trends"><span>7 ngày: <strong>${trendLabel(readiness.trend.days7)}</strong></span><span>30 ngày: <strong>${trendLabel(readiness.trend.days30)}</strong></span></div>`
     : `<p class="readiness-empty">${isNewLearner
-      ? 'Chưa đo kỹ năng nào. Mỗi câu luyện tập có đáp án in trong sách sẽ cập nhật độ chính xác của kỹ năng đó.'
+      ? 'Chưa đo kỹ năng nào. Mỗi câu luyện tập có đáp án in trong sách sẽ cập nhật chỉ số sẵn sàng của kỹ năng đó.'
       : 'Tiến độ bài học được giữ nguyên. Chưa có câu trả lời nào để đo kỹ năng.'}</p>
         <div class="readiness-empty__action"><button type="button" class="study-btn" data-learning-route="#/placement">${placementLabel}</button><small>12 câu · khoảng 5 phút</small></div>`}
         ${!measured && !mastery.assessed && dueReviews.length ? `<p class="readiness-unmeasured">${dueReviews.length} mục đến hạn ôn</p>` : ''}
@@ -405,7 +405,7 @@ function renderLearningHub(data) {
         <li><span>03</span><strong>Lên lịch ôn</strong><small>${dueReviews.length} đến hạn</small></li>
         <li><span>04</span><strong>Gia sư đúng lỗi</strong><small>Cá nhân hóa</small></li>
         <li><span>05</span><strong>Mini-test</strong><small>${miniTest.length ? `${miniTest.length} câu sẵn sàng` : 'Chờ dữ liệu lỗi'}</small></li>
-        <li><span>06</span><strong>Độ chính xác</strong><small>${measured ? readiness.overall + '%' : 'Chưa đủ dữ liệu'}</small></li>
+        <li><span>06</span><strong>Chỉ số sẵn sàng</strong><small>${measured ? readiness.overall + '%' : 'Chưa đủ dữ liệu'}</small></li>
       </ol>
       <p class="readiness-evidence">Ước tính từ ${readiness.evidence.completedLessons}/${readiness.evidence.totalLessons} bài · ${readiness.evidence.reviewAttempts} lượt trả lời có nguồn · ${readiness.evidence.examAttempts} đề thi thử · ${readiness.measuredCategories}/${Object.keys(readiness.byCategory).length} kỹ năng có dữ liệu. Đây là chỉ báo học tập, không phải điểm JLPT chuẩn hóa. Thời lượng là dự kiến.</p>
     </details>`}

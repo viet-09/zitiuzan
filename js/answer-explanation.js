@@ -2,9 +2,13 @@ import { renderFurigana } from './furigana.js';
 import { escapeHtml } from './html.js';
 const clean = (value) => String(value ?? '').trim();
 const plain = (value) => clean(value).replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1');
-function derivedText(knowledge) {
+const categoryOf = (input = {}, knowledge = null) => ({ k: 'kanji', v: 'vocabulary', g: 'grammar', r: 'reading', l: 'listening' }[
+  clean(input.categoryId || input.category || input.lessonId || knowledge?.type)[0]] || clean(knowledge?.type));
+function derivedText(knowledge, input = {}) {
   const title = plain(knowledge?.title), reading = plain(knowledge?.reading);
   const meaning = clean(knowledge?.meaningVi || knowledge?.meaning), connection = plain(knowledge?.connection);
+  // Book questions keep this derived gloss (v97: no AI wait); drills, whose card
+  // already shows the meaning, simply do not pass it as `explanation`.
   return [title ? `Mục cần nhớ: ${title}${reading && reading !== title ? ` (${reading})` : ''}${meaning ? ` — ${meaning}` : ''}.`
     : meaning && `Nghĩa cần nhớ: ${meaning}.`, connection && `Cách nối trong sách: ${connection}.`].filter(Boolean).join(' ');
 }
@@ -42,7 +46,7 @@ export function buildAnswerExplanation(input = {}) {
     text: clean(rawEvidence?.text || rawEvidence).slice(0, 1600),
     highlight: clean(rawEvidence?.highlight).slice(0, 240), lang: rawEvidence?.lang === 'en' ? 'en' : 'ja',
     kind: rawEvidence?.kind === 'locator' ? 'locator' : 'anchor' } : null;
-  const knowledgeText = derivedText(knowledge);
+  const knowledgeText = derivedText(knowledge, input);
   const source = authored ? 'authored' : knowledgeText || evidence?.kind === 'anchor' ? 'derived'
     : evidence?.kind === 'locator' ? 'locator' : 'none';
   const whyChosenWrong = clean(input.whyChosenWrong || authoredInput.whyChosenWrong);
@@ -102,6 +106,7 @@ export function renderAnswerExplanation(input = {}, { tutorContext = input?.tuto
   const hint = !model.isCorrect && input.nearMiss !== false && model.correctAnswer && model.chosenAnswer
     ? `<p class="answer-explanation__near-miss" data-near-miss-hint data-correct="${encodeURIComponent(model.correctAnswer)}" data-chosen="${encodeURIComponent(model.chosenAnswer)}"></p>` : '';
   if (!model.hasReadyExplanation) {
+    if (input.manualTutor) return hint || report ? `<div class="answer-explanation" data-answer-explanation data-explanation-source="${model.source}">${hint}${report}</div>` : '';
     const context = tutorContext || explanationTutorContext(input, model);
     if (!context) return report;
     // manualAi: ask only on tap, never automatically.
@@ -113,7 +118,7 @@ export function renderAnswerExplanation(input = {}, { tutorContext = input?.tuto
   const wrong = model.whyChosenWrong
     ? `<p class="answer-explanation__why-wrong">${renderFurigana(model.whyChosenWrong)}</p>` : '';
   return `<div class="answer-explanation" data-answer-explanation data-explanation-source="${model.source}">`
-    + `<p class="answer-explanation__label">${model.isCorrect ? 'Vì sao đúng?' : 'Vì sao?'}</p>`
+    + `<p class="answer-explanation__label">${model.whyChosenWrong ? 'Phân biệt' : ['kanji', 'vocabulary'].includes(categoryOf(input, model.knowledge)) ? 'Ghi nhớ' : model.isCorrect ? 'Vì sao đúng?' : 'Vì sao?'}</p>`
     + (model.whyCorrect ? `<p class="answer-explanation__why">${renderFurigana(model.whyCorrect)}</p>` : '')
     + `${wrong}${evidenceHtml(model.evidence)}${hint}${report}</div>`;
 }

@@ -1,15 +1,6 @@
-// js/readiness.js — "Mức sẵn sàng thi": where a self-studying learner stands before
-// their JLPT N2 date, skill by skill, and what would help most next (pure, no DOM).
-// Four kinds of evidence, each shown as it is, never hidden in one number: coverage
-// (lessons done or placement-skipped of the book's total); retention (FSRS recall now,
-// averaged over the skill's graded items); accuracy (right answers in the last 30 days
-// of the activity log, every device); mock exam (js/exam-score.js passLikelihood of
-// recent complete mocks, without its recall shift — retention is counted here already).
-// Each signal maps to 0–1 on fixed, documented ramps, combined with fixed weights; a
-// skill with only coverage is "Chưa đủ dữ liệu", never guessed. The overall result is a
-// band, not a percentage: the JLPT itself is pass/fail on a total and three section
-// floors. `today` is the device's local calendar day (js/local-days.js dayKey), the day
-// the activity log and study plan count from; the exam date is settings.examTargetDate.
+// js/readiness.js — "Mức sẵn sàng thi" per skill (pure). Evidence shown as-is:
+// coverage, FSRS retention, 30-day tỉ lệ đúng, recent complete mocks. Fixed ramps/
+// weights; coverage alone is "Chưa đủ dữ liệu". Overall is a band, not a percentage.
 
 import { addDays, dayKey, diffDays, isDayKey } from './local-days.js';
 import { isRetentionEvidence } from './learning-engine.js';
@@ -20,24 +11,18 @@ export const READINESS_SKILLS = Object.freeze(['kanji', 'vocabulary', 'grammar',
 export const SKILL_LABEL = Object.freeze({
   kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu',
 });
-/** The mock-exam section that measures each skill. */
 export const SKILL_SECTION = Object.freeze({
   kanji: 'language', vocabulary: 'language', grammar: 'language', reading: 'reading', listening: 'listening',
 });
 const SECTION_LABEL = Object.freeze({ language: 'Kiến thức ngôn ngữ', reading: 'Đọc hiểu', listening: 'Nghe hiểu' });
-/** Where each skill is practised (existing routes). */
 export const SKILL_ROUTE = Object.freeze({
   kanji: '#/kanji', vocabulary: '#/vocab', grammar: '#/grammar', reading: '#/curriculum/reading', listening: '#/curriculum/listening',
 });
 
-/** Fewer graded items than this and a skill's recall is not used. */
 export const MIN_RECALL_ITEMS = 15;
-/** Fewer answers in the window than this and a skill's accuracy is not used. */
 export const MIN_ACCURACY_ANSWERS = 20;
 export const ACCURACY_WINDOW_DAYS = 30;
-/** Fewer measured skills than this and there is no overall band. */
 export const MIN_MEASURED_SKILLS = 3;
-/** Weights of the signals in a skill's score (renormalised over the signals present). */
 export const SIGNAL_WEIGHTS = Object.freeze({ mock: 0.4, accuracy: 0.25, retention: 0.2, coverage: 0.15 });
 
 export const LEVELS = Object.freeze({
@@ -58,7 +43,6 @@ export const BANDS = Object.freeze({
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 const pct = (ratio) => Math.round(ratio * 100);
 
-/** 0–1 ramps: where each signal starts to count and where it is enough. */
 export function coverageScore(ratio) { return clamp01(Number(ratio) || 0); }
 export function retentionScore(recall) { return clamp01((recall - 0.6) / 0.3); }
 export function accuracyScore(ratio) { return clamp01((ratio - 0.5) / 0.4); }
@@ -81,7 +65,6 @@ function bandFor(score) {
 const BAND_ORDER = ['early', 'building', 'close', 'ready'];
 const capBand = (band, cap) => (BAND_ORDER.indexOf(band) > BAND_ORDER.indexOf(cap) ? cap : band);
 
-/** Where the exam date stands: unset · past · exam-day · upcoming (with days left). */
 export function examTiming(examDate, today) {
   if (!isDayKey(examDate) || !isDayKey(today)) return { status: 'unset', examDate: '', daysLeft: null };
   const daysLeft = diffDays(today, examDate);
@@ -90,7 +73,6 @@ export function examTiming(examDate, today) {
   return { status: 'upcoming', examDate, daysLeft };
 }
 
-/** FSRS recall now per skill over retention evidence: { skill: { items, recall|null } }. */
 export function recallBySkill(reviews, now = new Date()) {
   const out = Object.fromEntries(READINESS_SKILLS.map((skill) => [skill, { items: 0, sum: 0 }]));
   const seen = new Set();
@@ -105,7 +87,6 @@ export function recallBySkill(reviews, now = new Date()) {
   return Object.fromEntries(Object.entries(out).map(([skill, { items, sum }]) => [skill, { items, recall: items ? sum / items : null }]));
 }
 
-/** Answers and right answers per skill in the `windowDays` days ending `today` (activity-log days). */
 export function accuracyBySkill(days, today, windowDays = ACCURACY_WINDOW_DAYS) {
   const out = Object.fromEntries(READINESS_SKILLS.map((skill) => [skill, { answered: 0, correct: 0, accuracy: null }]));
   if (!isDayKey(today)) return out;
@@ -124,7 +105,6 @@ export function accuracyBySkill(days, today, windowDays = ACCURACY_WINDOW_DAYS) 
   return out;
 }
 
-/** The mock-exam section estimates of recent complete attempts, or null without one. */
 export function mockSections(examHistory, now = new Date()) {
   const result = passLikelihood(examHistory, { now });
   if (result.status !== 'ok') return null;
@@ -150,12 +130,6 @@ function signalText(kind, signal, skill) {
 
 const capitalize = (text) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 
-/**
- * One skill's level and the one plain sentence that explains it.
- * @param {string} skill
- * @param {{ coverage?: {covered:number,total:number}|null, retention?: {items:number,recall:number|null}|null,
- *   accuracy?: {answered:number,correct:number}|null, mock?: {scaled:number}|null }} evidence
- */
 export function assessSkill(skill, evidence = {}) {
   const signals = {};
   const cov = evidence.coverage;
@@ -232,11 +206,6 @@ function action(id, label, detail, href, priority) {
   return { id, label, detail, href, priority };
 }
 
-/**
- * The 1–3 steps that would raise readiness most, each a link to an existing page.
- * Deterministic: candidates get a priority from how weak the skill is and how much time is
- * left, the highest three are kept (one per page).
- */
 export function suggestActions({ skills, timing, coverage, mock, dueCount = 0, notebookActive = 0, anyEvidence = true }) {
   const out = [];
   const daysLeft = timing.status === 'upcoming' ? timing.daysLeft : null;
@@ -280,13 +249,6 @@ export function suggestActions({ skills, timing, coverage, mock, dueCount = 0, n
     .slice(0, 3);
 }
 
-/**
- * The whole readiness estimate.
- * @param {{ today?: string, examDate?: string, now?: Date,
- *   categories?: {id:string,total:number,done:number,skipped:number}[],
- *   reviews?: object[], days?: Record<string, object>, examHistory?: object[],
- *   dueCount?: number, notebookActive?: number }} input
- */
 export function assessReadiness({ today: todayKey, examDate = '', now = new Date(), categories = [], reviews = [], days = {}, examHistory = [], dueCount = 0, notebookActive = 0 } = {}) {
   const today = isDayKey(todayKey) ? todayKey : dayKey(now);
   const timing = examTiming(examDate, today);
@@ -358,7 +320,6 @@ function listNames(rows) {
   return `${names.slice(0, -1).join(', ')} và ${names.at(-1)}`;
 }
 
-/** One or two calm sentences about where the learner stands. */
 export function summaryText({ band, skills, measured, timing }) {
   const parts = [];
   if (band === 'insufficient') {

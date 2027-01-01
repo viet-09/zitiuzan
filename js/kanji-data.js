@@ -1,7 +1,7 @@
 // Loads the kanji book, âm Hán Việt and look-alikes; builds the kanji index.
 
 import { getBookContent, getExampleSentence, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=109';
+import { ensureLessonContent } from './book-content.js?v=110';
 import { hanVietOf, loadHanViet } from './kanji-hanviet.js';
 import { bookDistractorPairs, buildKanjiIndex, findConfusables } from './kanji-study.js';
 
@@ -11,7 +11,6 @@ let confusableCache = { index: null, signature: '', value: null };
 
 const json = (request) => request.then((response) => (response.ok ? response.json() : null)).catch(() => null);
 
-/** data/kanji-similar.json's table ({} when it cannot be read: shape evidence is then left out). */
 export function loadSimilar() {
   similarPromise ||= json(fetch('data/kanji-similar.json')).then((data) => {
     if (!data) similarPromise = null;
@@ -20,13 +19,11 @@ export function loadSimilar() {
   return similarPromise;
 }
 
-/** The first lesson of a category: loading it brings in the whole category file. */
 function leadLesson(categoryId) {
   const category = getLessons()?.categories?.find((entry) => entry.id === categoryId);
   return category?.weeks?.[0]?.lessons?.[0]?.id || '';
 }
 
-/** The kanji index; `vocabulary: true` also loads the vocabulary book. */
 export async function loadKanjiIndex({ vocabulary = false } = {}) {
   const [kanjiStatus, vocabularyStatus] = await Promise.all([
     ensureLessonContent(leadLesson('kanji')),
@@ -50,7 +47,6 @@ export async function loadKanjiIndex({ vocabulary = false } = {}) {
   return { index: cached.index, kanji: kanjiStatus, vocabulary: vocabularyStatus };
 }
 
-/** Confusable kanji for the loaded index and these records (recomputed only when they change). */
 export async function loadConfusables(index, reviews = []) {
   const similar = await loadSimilar();
   const latest = (reviews || []).reduce((max, review) => (String(review?.lastReviewedAt || '') > max ? String(review.lastReviewedAt) : max), '');

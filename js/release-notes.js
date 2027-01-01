@@ -1,4 +1,7 @@
 export const RELEASES = Object.freeze([
+  { v: 110, date: '2027-01-01', notes: [
+    'Thống kê gọn hơn, tải audio cả bài nghe, đọc tính giờ.',
+  ] },
   { v: 109, date: '2027-01-01', notes: [
     'Thêm câu ví dụ cho từ vựng và từ ghép kanji, gợi ý gần đúng rộng hơn.',
   ] },
@@ -139,7 +142,6 @@ export const RELEASES = Object.freeze([
   ] },
 ]);
 
-/** The newest note this device has shown: per device, like the copy of the app it describes. */
 export const RELEASE_SEEN_KEY = 'n2_release_seen_v1';
 
 export function hasUnseenRelease(storage = globalThis.localStorage) {
@@ -150,10 +152,8 @@ export function markReleasesSeen(storage = globalThis.localStorage) {
   try { storage.setItem(RELEASE_SEEN_KEY, String(RELEASES[0].v)); } catch { /* storage blocked: hasUnseenRelease says no */ }
 }
 
-/** How many of the learner's messages still waited for an answer when this device last showed them (js/notices.js). */
 export const FEEDBACK_WAITING_KEY = 'n2_feedback_waiting_v1';
 
-/** Shows or puts out the dot, and says in the button's name what is behind it. */
 export function paintBell({ replied = false } = {}) {
   const bell = document.getElementById('btn-notices');
   if (!bell) return;

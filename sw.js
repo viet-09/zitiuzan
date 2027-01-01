@@ -1,4 +1,4 @@
-const CACHE_NAME = 'n2-journal-v109';
+const CACHE_NAME = 'n2-journal-v110';
 // Runtime caches that outlive a version bump. Page scans and pet skins never change
 // under the same URL, and lesson data is always fetched network-first, so neither has
 // to be thrown away (and downloaded again) each time the app shell changes.
@@ -21,6 +21,7 @@ const KEPT_CACHES = new Set([IMAGE_CACHE, DATA_CACHE, UPDATE_UI_CACHE, AUDIO_CAC
 const CORE_SHELL = [
   './',
   './index.html',
+  './offline.html',
   './manifest.webmanifest',
   './icons/app-icon.svg',
   './icons/app-icon-192.png',
@@ -28,11 +29,11 @@ const CORE_SHELL = [
   './icons/apple-touch-icon.png',
   './icons/app-icon-maskable-192.png',
   './icons/app-icon-maskable-512.png',
-  './css/styles.css?v=109',
-  './css/ux.css?v=109',
-  './css/learning.css?v=109',
-  './js/boot.js?v=109',
-  './js/app.js?v=109',
+  './css/styles.css?v=110',
+  './css/ux.css?v=110',
+  './css/learning.css?v=110',
+  './js/boot.js?v=110',
+  './js/app.js?v=110',
   './js/account-storage.js',
   './js/answer-explanation.js',
   './js/answer-explanation-producer.js',
@@ -40,7 +41,7 @@ const CORE_SHELL = [
   './js/audio-source.js',
   './js/audio-cache.js',
   './js/auth.js',
-  './js/book-content.js?v=109',
+  './js/book-content.js?v=110',
   './js/book-layout.js',
   './js/book-viewer.js',
   './js/completion-service.js',
@@ -60,10 +61,10 @@ const CORE_SHELL = [
   './js/kanji-hanviet.js',
   './js/kanji-readings.js',
   './js/kanji-sheet-store.js',
-  './js/kanji-sheet.js?v=109',
+  './js/kanji-sheet.js?v=110',
   './js/kanji-stroke-match.js',
   './js/kanji-strokes.js',
-  './js/kanji-writing.js?v=109',
+  './js/kanji-writing.js?v=110',
   './js/knowledge-items.js',
   './js/learning-engine.js',
   './js/learning-diagnostics.js',
@@ -76,11 +77,11 @@ const CORE_SHELL = [
   './js/lesson-review.js',
   './js/lesson.js',
   './js/modal-dialog.js',
-  './js/pet.js?v=109',
-  './js/pet-art.js?v=109',
-  './js/pet-companion.js?v=109',
-  './js/pet-companion-state.js?v=109',
-  './js/pet-motion.js?v=109',
+  './js/pet.js?v=110',
+  './js/pet-art.js?v=110',
+  './js/pet-companion.js?v=110',
+  './js/pet-companion-state.js?v=110',
+  './js/pet-motion.js?v=110',
   './js/placement.js',
   './js/profile-avatar.js',
   './js/profile-page.js',
@@ -119,7 +120,7 @@ const CORE_SHELL = [
   './js/achievements.js',
   './js/achievement-watch.js',
   './js/progress-views.js',
-  './js/viewport-fit.js?v=109',
+  './js/viewport-fit.js?v=110',
   './js/preview-mode.js',
   './js/auth-gate.js',
   './js/route-loader.js',
@@ -286,7 +287,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin || url.pathname.endsWith('/config.json')) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('./index.html')));
+    event.respondWith(fetch(request).catch(() => caches.match('./index.html').then((cached) => cached || caches.match('./offline.html'))));
     return;
   }
   if (isData(url)) {

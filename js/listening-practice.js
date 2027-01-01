@@ -11,14 +11,14 @@
 
 import { HEARD_RIGHT, compareDialogue, loadReadings, normalizeInput, scoreLabel } from './jp-compare.js';
 import {
-  DICTATION_CHANGED_EVENT, dictationStore, estimateBounds, findTrackBlock, loadTrackTimings, pickSessionDialogue, trackSummary, trackTiming,
+  DICTATION_CHANGED_EVENT, dictationStore, estimateBounds, findTrackBlock, loadTrackTimings, pickSessionDialogue, trackSummary, trackTiming, transcriptBounds,
 } from './dictation.js';
 import { minedMessage, minedStore } from './mined-store.js';
 import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor } from './transcript-tools.js';
 import { wordPopover } from './word-lookup.js';
 import { getBookContent, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=109';
+import { ensureLessonContent } from './book-content.js?v=110';
 import { renderFurigana } from './furigana.js';
 import { getCurrentRoute, ROUTE_CHANGED_EVENT } from './router.js';
 import { renderAudioTrack } from './quiz-items.js';
@@ -26,7 +26,7 @@ import { hydrateLessonAudio } from './lesson-audio.js';
 import { setLoop } from './listening-tools.js';
 import { openQuickSearch } from './learning-features.js';
 import { lessonAudioUrl } from './audio-source.js';
-import { audioCacheStatus, cachedAudioObjectUrl, deleteCachedAudio, downloadAudio, formatAudioBytes } from './audio-cache.js';
+import { audioCacheStatus, cachedAudioObjectUrl, deleteCachedAudio, downloadAudio, downloadAudioSet, formatAudioBytes } from './audio-cache.js';
 import { escapeHtml } from './html.js';
 
 const MODES = Object.freeze([
@@ -38,14 +38,12 @@ const panels = new Set();
 let uid = 0;
 let globalsBound = false;
 
-/** Brings `element` into view, clear of the sticky lesson bar and the phone's bottom bar (css/ux.css scroll margins). */
 function reveal(element, block = 'nearest') {
   if (!element?.scrollIntoView) return;
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   element.scrollIntoView({ block, behavior: reduce ? 'auto' : 'smooth' });
 }
 
-/** notebookStore.listeningState() for a notebook already read: 'active', 'learned' or ''. */
 const listeningStateIn = (notebook, key) => {
   const entry = notebook?.items?.[key];
   if (!entry) return '';
@@ -60,7 +58,6 @@ function scoreTone(score) {
 
 // --- the diff ---
 
-/** One checked dictation as marked-up text: misheard red, missed underlined, near amber, extras struck. */
 export function diffMarkup(result) {
   const extra = (text) => (text ? `<del class="lp-extra" title="Bạn viết thừa">${escapeHtml(text)}</del>` : '');
   const charMarks = (chars) => chars.map((entry) => (entry.status === 'ok'
@@ -91,10 +88,8 @@ function issuesMarkup(issues) {
 
 // --- dictation ---
 
-/** Per-track dictation state across tab switches. */
 const dictationState = new Map();
 
-/** Whole-dialogue dictation (v93): one line per turn. */
 export function mountDictation(host, { audio, lessonId, track, lines, turns = lines, announce = () => {}, session = false }) {
   const id = `lp-d-${(uid += 1)}`;
   const stateKey = `${lessonId}|${track}|${turns[0]?.id || ''}-${turns.at(-1)?.id || ''}`;
@@ -347,6 +342,7 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
           </fieldset>
           ${mode === 'step' && shown < lines.length ? '<button type="button" class="study-btn" data-lp-tr-more>Hiện câu tiếp</button>' : ''}
         </div>
+        <p class="lp-hint" data-lp-current role="status"></p>
         <ol class="lp-lines">${(() => {
           // Read once for the whole list (the notebook holds up to 3,000 entries).
           const bests = trackSummary(dictationStore.read(), lessonId, track).lines;
@@ -462,17 +458,35 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
       closePopover();
     }
   };
+  const confidenceLabel = { high: 'cao', medium: 'vừa', low: 'thấp' };
+  const highlight = () => {
+    const bounds = transcriptBounds(lines, audio?.duration, { timing: trackTiming(track) });
+    const at = Number(audio?.currentTime) || 0;
+    const index = bounds.findIndex((bound) => at >= bound.a && at < bound.b);
+    host.querySelectorAll('.lp-line.is-current').forEach((el) => { el.classList.remove('is-current'); el.removeAttribute('aria-current'); });
+    const status = host.querySelector('[data-lp-current]');
+    if (index < 0) { if (status) status.textContent = ''; return; }
+    const el = host.querySelector(`[data-lp-line-id="${CSS.escape(bounds[index].id)}"]`);
+    el?.classList.add('is-current');
+    el?.setAttribute('aria-current', 'true');
+    if (status) status.textContent = `Đang nghe gần câu ${index + 1} (ước lượng · độ tin cậy ${confidenceLabel[bounds[index].confidence]}).`;
+  };
   host.addEventListener('click', onClick);
   host.addEventListener('change', onChange);
   host.addEventListener('keydown', onKeyDown);
+  audio?.addEventListener?.('timeupdate', highlight);
+  audio?.addEventListener?.('loadedmetadata', highlight);
   paint();
+  highlight();
   return {
-    refresh: () => paint(),
+    refresh: () => { paint(); highlight(); },
     destroy() {
       closePopover({ restore: false });
       host.removeEventListener('click', onClick);
       host.removeEventListener('change', onChange);
       host.removeEventListener('keydown', onKeyDown);
+      audio?.removeEventListener?.('timeupdate', highlight);
+      audio?.removeEventListener?.('loadedmetadata', highlight);
     },
   };
 }
@@ -503,7 +517,31 @@ function offlineNote(audio) {
     : audio.error ? 'Không tải được audio của track này. Lời thoại vẫn xem được.' : '';
 }
 
-/** Adds the practice panel under a lesson track (once per <audio>). */
+export function attachAudioSetController(root = document) {
+  const box = root.querySelector?.('[data-lesson-audio-all]:not([data-bound])');
+  if (!box) return null;
+  box.dataset.bound = '';
+  const button = box.querySelector('[data-lesson-audio-all-btn]');
+  const status = box.querySelector('[data-lesson-audio-all-status]');
+  button?.addEventListener('click', async () => {
+    let keys = [];
+    try { keys = JSON.parse(box.dataset.tracks || '[]'); } catch { keys = []; }
+    const urls = keys.map((key) => lessonAudioUrl(key)).filter(Boolean);
+    button.disabled = true;
+    try {
+      const result = await downloadAudioSet(urls, {
+        onProgress: (done, total) => { status.textContent = `Đang tải cả bài nghe: ${done}/${total} track…`; },
+      });
+      status.textContent = result.failed
+        ? `Đã có ${result.cached + result.downloaded}/${result.total} track ngoại tuyến; ${result.failed} track chưa tải được, bấm lại để thử tiếp.`
+        : `Đã tải cả bài nghe ngoại tuyến (${result.total} track${result.bytes ? ` · ${formatAudioBytes(result.bytes)}` : ''}).`;
+    } catch {
+      status.textContent = 'Chưa tải được cả bài nghe. Kiểm tra mạng rồi bấm lại.';
+    } finally { button.disabled = false; }
+  });
+  return box;
+}
+
 export function attachPractice(audio) {
   if (!(audio instanceof HTMLMediaElement) || audio.dataset.lpAttached !== undefined) return null;
   const figure = audio.closest('figure, .lesson-audio-track');
@@ -512,6 +550,7 @@ export function attachPractice(audio) {
   const track = audio.dataset.lessonAudioKey || '';
   if (!figure || !lessonId || !track) return null;
   audio.dataset.lpAttached = '';
+  attachAudioSetController();
   // Where each line sits in the track, from its measured pauses (a small file, once).
   void loadTrackTimings();
   const found = findTrackBlock(lessonId, getBookContent(lessonId), track);
@@ -682,11 +721,6 @@ export function attachPractice(audio) {
 
 // --- the session step ---
 
-/**
- * The "Nghe chép" step of the daily session: three lines of a listening lesson the learner
- * finished, with its track and the practice bar. `day` keeps the choice the same all day.
- * Returns { destroy }.
- */
 export function mountDictationStep(host, step, { day = '' } = {}) {
   let view = null;
   let destroyed = false;

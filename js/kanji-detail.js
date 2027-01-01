@@ -44,7 +44,6 @@ const dateLabel = (iso) => {
   return Number.isNaN(date.getTime()) ? '' : `${date.getDate()}/${date.getMonth() + 1}`;
 };
 
-/** "12 ngày", "1,5 ngày", "6 giờ" — how long the memory holds, said plainly. */
 export function stabilityLabel(days) {
   const value = Number(days);
   if (!Number.isFinite(value) || value <= 0) return '';
@@ -180,7 +179,6 @@ function bodyMarkup(char, { entry, index, state, pairs, expanded, vocabularyStat
     <p class="kd-credit" data-kd-credit>Nét chữ và độ giống hình: KanjiVG, © Ulrich Apel, CC BY-SA 3.0. Cách đọc, nghĩa và từ: sách 日本語総まとめ N2.</p>`;
 }
 
-/** The kanji's strokes as an SVG, each stroke numbered at its start, ready to animate. */
 function strokeSvg(paths, viewBox) {
   const numbers = paths.map((d, position) => {
     const match = /^[Mm]\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(d);
@@ -195,10 +193,6 @@ function strokeSvg(paths, viewBox) {
   </svg>`;
 }
 
-/**
- * Opens the sheet for one kanji (or moves an open sheet to it).
- * `onExplain` (optional) adds "Hỏi AI về chữ này"; the lesson page passes its explainer.
- */
 export function openKanjiDetail({ char = '', trigger = null, onExplain = null } = {}) {
   const kanji = [...String(char || '').trim()].find((ch) => /\p{Script=Han}/u.test(ch));
   if (!kanji || typeof document === 'undefined') return null;
@@ -353,8 +347,7 @@ export function openKanjiDetail({ char = '', trigger = null, onExplain = null } 
     repaintKeepingFocus();
   };
 
-  /** Repaints without dropping keyboard focus to the page: the same control gets it back. */
-  const repaintKeepingFocus = () => {
+    const repaintKeepingFocus = () => {
     const active = document.activeElement;
     const attribute = active && body.contains(active)
       ? [...active.attributes].find((attr) => attr.name.startsWith('data-kd-')) : null;
@@ -410,7 +403,7 @@ export function openKanjiDetail({ char = '', trigger = null, onExplain = null } 
     if (event.target.closest('[data-kd-write]')) {
       const char = current;
       close({ restoreFocus: false });
-      void import('./kanji-writing.js?v=109').then((module) => module.openKanjiWritingPad({ character: char, trigger }));
+      void import('./kanji-writing.js?v=110').then((module) => module.openKanjiWritingPad({ character: char, trigger }));
       return undefined;
     }
     if (event.target.closest('[data-kd-animate]')) return animateStrokes();

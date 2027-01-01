@@ -11,8 +11,8 @@ import {
   getContextualPetAdvice,
   getPetBounds,
   getPetStatePath,
-} from './pet-companion-state.js?v=109';
-import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=109';
+} from './pet-companion-state.js?v=110';
+import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=110';
 
 const POSITION_STORAGE_KEY = 'n2_pet_position_v1';
 const BOTTOM_INSET = 74;
@@ -53,7 +53,6 @@ function savePosition(storage, position) {
   try { storage?.setItem(POSITION_STORAGE_KEY, JSON.stringify(position)); } catch { /* best effort */ }
 }
 
-/** Mount autonomous states, contextual advice, roaming and pointer dragging. */
 export function mountPetCompanion(host, options = {}) {
   if (!(host instanceof HTMLElement)) return null;
   const owner = options.mount instanceof HTMLElement ? options.mount : host.closest('.streak-pet-mount');
@@ -166,8 +165,7 @@ export function mountPetCompanion(host, options = {}) {
     return waypoint.duration;
   }
 
-  /** Play one action now. `walk` also books the stroll it animates through. */
-  function enterState(next, { announce = false, restart = false } = {}) {
+    function enterState(next, { announce = false, restart = false } = {}) {
     const previous = state;
     state = PET_COMPANION_STATES.includes(next) ? next : 'idle';
     host.dataset.petState = state;
@@ -194,8 +192,7 @@ export function mountPetCompanion(host, options = {}) {
     scheduleNext(LOOP_DURATION[state] || getClipDuration(state, skinId) + 400);
   }
 
-  /** Step the behaviour forward: finish a queued pose chain, else pick anew. */
-  function advance(preferred) {
+    function advance(preferred) {
     if (destroyed || reducedMotion || drag) return;
     if (queuedPath.length) {
       const step = queuedPath.shift();
@@ -213,8 +210,7 @@ export function mountPetCompanion(host, options = {}) {
     enterState(next, { announce: next === 'play' || next === 'cheer' });
   }
 
-  /** Reach a state through the shortest valid pose chain — never by cutting. */
-  function transitionTo(target, { announce = false } = {}) {
+    function transitionTo(target, { announce = false } = {}) {
     clearStateTimer();
     const path = getPetStatePath(state, target).slice(1);
     queuedPath = path.length ? path : [target];

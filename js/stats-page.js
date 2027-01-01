@@ -34,7 +34,6 @@ export function formatDuration(minutes) {
   return rest ? `${hours} giờ ${rest} phút` : `${hours} giờ`;
 }
 
-/** "Thứ Ba, 9/12: 25 phút · 2 bài · 14 câu (đúng 11)". */
 export function describeDay(cell) {
   const parts = [];
   if (cell.minutes) parts.push(`${cell.minutes} phút`);
@@ -156,12 +155,12 @@ function renderAccuracy(buckets) {
     ? `Tuần gần nhất có dữ liệu: đúng ${latest.accuracy}%${points.length > 1 ? ` (${latest.accuracy - first.accuracy >= 0 ? 'tăng' : 'giảm'} ${Math.abs(latest.accuracy - first.accuracy)} điểm so với tuần ${shortDate(first.start)})` : ''}.`
     : 'Chưa có câu trả lời nào trong 8 tuần qua.';
   const label = points.length
-    ? `Độ chính xác theo tuần: ${points.map((point) => `tuần ${shortDate(point.start)} ${point.accuracy}%`).join(', ')}.`
-    : 'Biểu đồ độ chính xác trống.';
+    ? `Tỉ lệ đúng theo tuần: ${points.map((point) => `tuần ${shortDate(point.start)} ${point.accuracy}%`).join(', ')}.`
+    : 'Biểu đồ tỉ lệ đúng trống.';
   return `
     <section class="stats-section" aria-labelledby="stats-accuracy-title">
       <header class="stats-section__head">
-        <h2 id="stats-accuracy-title">Độ chính xác <span class="stats-section__sub">theo tuần</span></h2>
+        <h2 id="stats-accuracy-title">Tỉ lệ đúng <span class="stats-section__sub">theo tuần</span></h2>
         <p class="stats-section__summary">${escapeHtml(summary)}</p>
       </header>
       ${points.length ? `<svg class="accuracy-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(label)}">
@@ -178,9 +177,9 @@ function renderWeeklyTable(buckets) {
   return `
     <details class="stats-table">
       <summary>Xem bảng số liệu 8 tuần</summary>
-      <div class="stats-table__scroll" tabindex="0" role="region" aria-label="Bảng lỗi sai và độ chính xác theo tuần">
+      <div class="stats-table__scroll" tabindex="0" role="region" aria-label="Bảng lỗi sai và tỉ lệ đúng theo tuần">
         <table>
-          <caption class="sr-only">Câu trả lời, độ chính xác và số câu sai theo kỹ năng, mỗi hàng một tuần</caption>
+          <caption class="sr-only">Câu trả lời, tỉ lệ đúng và số câu sai theo kỹ năng, mỗi hàng một tuần</caption>
           <thead><tr><th scope="col">Tuần từ</th><th scope="col">Câu</th><th scope="col">Đúng</th>${skills.map((skill) => `<th scope="col"><abbr title="Sai · ${SKILL_NAME[skill]}">${SKILL_ABBR[skill]}</abbr></th>`).join('')}</tr></thead>
           <tbody>${[...buckets].reverse().map((bucket) => `<tr><th scope="row">${shortDate(bucket.start)}${bucket.estimated ? '*' : ''}</th><td>${bucket.answered}</td><td>${bucket.accuracy == null ? '—' : `${bucket.accuracy}%`}</td>${skills.map((skill) => `<td>${bucket.wrongBy[skill] || 0}</td>`).join('')}</tr>`).join('')}</tbody>
         </table>
@@ -241,7 +240,6 @@ function renderForecast(outlook, { plan, recall, scheduler }) {
 
 // --- mock exams (v57) ---
 
-/** v88: strongest/weakest question type over the latest answers. */
 function renderTypeLine(history) {
   const results = typeResults({ drills: readExamDrills(), history });
   if (!results.length) return '';
@@ -254,7 +252,6 @@ function renderTypeLine(history) {
       <p><a class="learn-link" href="#/exam/drill">Xem tiến bộ từng dạng câu</a></p>`;
 }
 
-/** Mock-exam estimated scores from the cached history. */
 function renderExamSection(reviews, now) {
   const history = examHistoryStore.get();
   return `
@@ -274,7 +271,6 @@ function renderExamSection(reviews, now) {
 
 // --- v67 learning diagnostics ---
 
-/** Local diagnostic aggregates with denominators. */
 function renderDiagnostics(reviews, now) {
   const diagnostics = diagnosticsStore.read();
   const summary = summarizeDiagnostics(diagnostics);
@@ -300,6 +296,8 @@ function renderDiagnostics(reviews, now) {
     .map(([kind, label]) => `${label}: hoàn thành ${summary.sessions[kind].completed}/${summary.sessions[kind].started} (${pct(summary.sessions[kind].rate)})`).join(' · ');
   return `
     <section class="stats-section stats-diagnostics" aria-labelledby="stats-diagnostics-title">
+      <details class="stats-technical">
+      <summary>Chi tiết kỹ thuật học tập</summary>
       <header class="stats-section__head">
         <h2 id="stats-diagnostics-title">Chẩn đoán học tập <span class="stats-section__sub">chỉ trên máy này</span></h2>
         <p class="stats-section__summary">Số đo tổng hợp từ ${escapeHtml(shortDate(summary.sinceDay))} (từ bản v67), lưu chỉ trên máy này và không gửi đi đâu. Lịch sử cũ không suy ra được các số này nên mẫu số bắt đầu từ 0 — đừng kết luận khi mẫu còn nhỏ.</p>
@@ -316,6 +314,7 @@ function renderDiagnostics(reviews, now) {
       ${calibration}
       <button type="button" class="study-btn diagnostics-export" data-diagnostics-export>Tải chẩn đoán ẩn danh (JSON)</button>
       <p class="stats-section__summary" role="status" aria-live="polite" data-diagnostics-status></p>
+      </details>
     </section>`;
 }
 
@@ -337,7 +336,6 @@ function bindDiagnostics(root, reviews, now) {
 
 // --- page ---
 
-/** Apply data-bar/data-grow via CSSOM (CSP: no inline styles). */
 function applyBars(root) {
   root.querySelectorAll('[data-bar]').forEach((el) => el.style.setProperty('--bar', `${el.dataset.bar}%`));
   root.querySelectorAll('[data-grow]').forEach((el) => { el.style.flexGrow = el.dataset.grow; });
@@ -374,7 +372,6 @@ function bindHeatmap(root, cells) {
   });
 }
 
-/** Whose activity this is: the account's devices, or this device alone. */
 export function activityScope({ state = getStudySyncStatus().state, available = activitySyncAvailable() } = {}) {
   const account = !['preview', 'signed-out'].includes(state);
   if (account && available) return { everyDevice: true, lede: '16 tuần gần nhất, trên mọi thiết bị bạn đăng nhập.', where: 'trên mọi thiết bị của bạn' };
@@ -385,7 +382,6 @@ export function activityScope({ state = getStudySyncStatus().state, available = 
   };
 }
 
-/** v59: week shown, 0 = this week. */
 let weekOffset = 0;
 
 export function renderStatsPage(root) {
@@ -458,7 +454,6 @@ function paintStats(root) {
   bindDiagnostics(root, reviews, now);
 }
 
-/** Week navigation redraws the report alone, keeping the focus on the button pressed. */
 function bindWeekly(root, progress, streak) {
   const section = root.querySelector('#weekly-report');
   if (!section) return;
