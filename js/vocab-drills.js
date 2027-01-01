@@ -243,6 +243,7 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
     : `<p class="review-hint vq-keys key-hint">${keys} Enter để sang câu tiếp.</p>`}
       </div>`;
     if (focus) focusFirst();
+    if (answer) { const l = host.querySelector('.vq-links'); const d = l ? l.getBoundingClientRect().bottom - (window.innerHeight - 200) : 0; if (d > 0) window.scrollBy(0, d); }
     // The listening drill (#/vocab/listen) reads each word as it appears: the learner chose to
     // listen. Anywhere else (the session step) a word is read only when its button is pressed.
     if (autoplay && autoplayNow && item.mode === 'listen' && !answer) play();

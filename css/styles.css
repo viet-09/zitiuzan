@@ -1902,6 +1902,8 @@ body.furigana-off rt {
 .vq-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px; }
 .vq-feedback .vq-links .learn-link { min-height: 44px; }
 .answer-explanation .learn-link { min-height: 44px; margin: 6px 10px 6px 0; }
+.vq-feedback > p.vq-links { margin-bottom: 96px; }
+.vq-feedback .vq-links a.learn-link { display: inline-flex; min-width: 48px; min-height: 48px; padding: 12px 6px; }
 /* Mobile specific optimizations */
 @media (max-width: 600px) {
   .container { padding: 0 14px; }
