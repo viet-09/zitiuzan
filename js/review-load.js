@@ -2,16 +2,14 @@
 import { addDays, dayKey, parseDayKey } from './local-days.js';
 import { dueCutoff, getDueReviews, isRetentionEvidence } from './learning-engine.js';
 import { DEFAULT_RETENTION, MAX_RETENTION, MIN_RETENTION, clampRetention, recallNow } from './fsrs.js';
-
 export const REVIEW_CAP_OPTIONS = Object.freeze([30, 50, 100, 200, 500]);
 export const NEW_LESSON_OPTIONS = Object.freeze([1, 2, 3, 5, 8]);
 export const BACKLOG_DAY_OPTIONS = Object.freeze([3, 5, 7, 14]);
 export const RETENTION_OPTIONS = Object.freeze([0.8, 0.85, 0.9, 0.95]);
-/** Recent mistakes are never deferred or charged to the cap. */
+/* * Recent mistakes are never deferred or charged to the cap. */
 export const RECENT_MISTAKE_DAYS = 2;
-/** A backlog smaller than this is simply done today. */
+/* * A backlog smaller than this is simply done today. */
 export const BACKLOG_TRIGGER = 30;
-
 export const SCHEDULER_DEFAULTS = Object.freeze({
   fsrs: true,
   retention: DEFAULT_RETENTION,
@@ -20,9 +18,7 @@ export const SCHEDULER_DEFAULTS = Object.freeze({
   spreadBacklog: true,
   backlogDays: 7,
 });
-
 const pick = (value, options, fallback) => (options.includes(Number(value)) ? Number(value) : fallback);
-
 export function normalizeScheduler(value) {
   const source = value && typeof value === 'object' ? value : {};
   const retention = Number(source.retention);
@@ -35,22 +31,18 @@ export function normalizeScheduler(value) {
     backlogDays: pick(source.backlogDays, BACKLOG_DAY_OPTIONS, SCHEDULER_DEFAULTS.backlogDays),
   };
 }
-
 const time = (value) => {
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : NaN;
 };
-
-/** Backlog share kept even when today's own reviews fill the cap. */
-export const BACKLOG_RESERVE = 0.25;
-
-/** Higher first: wrong last time, then most likely still remembered. */
+/* * Backlog share kept even when today's own reviews fill the cap. */
+const BACKLOG_RESERVE = 0.25;
+/* * Higher first: wrong last time, then most likely still remembered. */
 function backlogOrder(now) {
   const score = (review) => (review.lastResult === 'wrong' ? 2 : 0) + (recallNow(review, now) ?? 0);
   return (a, b) => score(b) - score(a) || time(a.dueAt) - time(b.dueAt) || String(a.key).localeCompare(String(b.key));
 }
-
-/** Today's review load: `offered` may be asked today, `deferred` waits. */
+/* * Today's review load: `offered` may be asked today, `deferred` waits. */
 export function planReviewLoad(reviews, { now = new Date(), settings } = {}) {
   const s = normalizeScheduler(settings);
   const today = dayKey(now);
@@ -117,30 +109,26 @@ export function planReviewLoad(reviews, { now = new Date(), settings } = {}) {
     deferredKeys: new Set(deferred.map((review) => review.key)),
   };
 }
-
-/** v101: weak/new share of today's offered plan (reviewMastery's thresholds); read-only. */
+/* * v101: weak/new share of today's offered plan (reviewMastery's thresholds); read-only. */
 export function priorityReviewSummary(reviews, { now = new Date(), settings } = {}) {
   const plan = planReviewLoad(reviews, { now, settings });
   const since = new Date(now).getTime() - RECENT_MISTAKE_DAYS * 86_400_000;
-  const weak = (r) => r.lastResult !== 'correct' || (Number(r.correctAttempts) || 0) < 3 || (Number(r.intervalDays) || 0) < 3;
+  const weak = (r) => r.guessed || r.lastResult !== 'correct' || (Number(r.correctAttempts) || 0) < 3 || (Number(r.intervalDays) || 0) < 3;
   return { due: plan.total, today: plan.offered.length, priority: plan.offered.filter(weak).length,
     recentMistakes: plan.offered.filter((r) => r.lastResult === 'wrong' && time(r.lastReviewedAt) >= since).length,
     deferred: plan.deferred.length, spread: plan.spread, daysToClear: plan.daysToClear };
 }
-
-/** Records usable today: all but the plan's deferred items. */
+/* * Records usable today: all but the plan's deferred items. */
 export function visibleReviews(reviews, plan) {
   if (!plan?.deferredKeys?.size) return Array.isArray(reviews) ? reviews : [];
   return (Array.isArray(reviews) ? reviews : []).filter((review) => !plan.deferredKeys.has(review.key));
 }
-
-/** New lessons still allowed today; a backlog does not stop them. */
+/* * New lessons still allowed today; a backlog does not stop them. */
 export function newLessonAllowance({ settings, lessonsToday = 0 } = {}) {
   const s = normalizeScheduler(settings);
   return Math.max(0, s.newLessonsPerDay - Math.max(0, Number(lessonsToday) || 0));
 }
-
-/** Planned reviews per day: due that day plus backlog share, capped. */
+/* * Planned reviews per day: due that day plus backlog share, capped. */
 export function plannedForecast(reviews, { now = new Date(), settings, days = 7 } = {}) {
   const s = normalizeScheduler(settings);
   const plan = planReviewLoad(reviews, { now, settings: s });
@@ -168,8 +156,7 @@ export function plannedForecast(reviews, { now = new Date(), settings, days = 7 
   }
   return result;
 }
-
-/** Mean predicted recall over graded items (null with none). */
+/* * Mean predicted recall over graded items (null with none). */
 export function averageRecall(reviews, now = new Date()) {
   let sum = 0;
   let count = 0;
@@ -181,8 +168,7 @@ export function averageRecall(reviews, now = new Date()) {
   }
   return count ? sum / count : null;
 }
-
-/** v102: this week vs next planned load. */
+/* * v102: this week vs next planned load. */
 export function forecastOutlook(reviews, { now = new Date(), settings } = {}) {
   const forecast = plannedForecast(reviews, { now, settings, days: 14 });
   const week2 = forecast.slice(7), sum = (d) => d.reduce((t, x) => t + x.count, 0);

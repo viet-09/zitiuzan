@@ -51,6 +51,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       hydrateAnswerExplanations(host);
     });
     const missing = page.locator('#v95-missing-explanation');
+    await missing.getByRole('button', { name: /Hỏi gia sư/ }).click();
     await expect(missing).toContainText('1. Các đáp án còn lại');
     await expect(missing).toContainText('2. Cách nhận ra lần sau');
     await expect(missing).toContainText('Ví dụ:');

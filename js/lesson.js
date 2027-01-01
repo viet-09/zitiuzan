@@ -1,16 +1,6 @@
 // js/lesson.js — book-backed lesson renderer, quizzes, TTS, tutor context,
 // and cached Vietnamese explanations for tappable Japanese headwords.
-import {
-  findLesson,
-  getBookContent,
-  getKanjiGloss,
-  setKanjiGloss,
-  setTutorContext,
-  clearTutorHistory,
-  isDone,
-  getLessons,
-  PROGRESS_PULLED_EVENT,
-} from './store.js';
+import { findLesson, getBookContent, getKanjiGloss, setKanjiGloss, setTutorContext, clearTutorHistory, isDone, getLessons, PROGRESS_PULLED_EVENT, } from './store.js';
 import { ifStillHere, navigate, getCurrentRoute, isRouteActive } from './router.js';
 import { getLessonReturnRoute } from './dashboard.js';
 import { buildFuriganaMarkup, renderFurigana, setFurigana, getFurigana } from './furigana.js';
@@ -18,13 +8,8 @@ import { askText } from './gemini.js';
 import { renderTutor } from './tutor.js';
 import { getQuestionClassification, getLessonImages, getVietnameseExplanation, getKanjiWordVietnamese } from './store.js';
 import { questionTypeInfo } from './question-types.js';
-import {
-  QUIZ_ACTIONS, bindTableScroll, handleQuizAction, handleQuizKeydown, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer,
-  renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions,
-} from './quiz-items.js';
-import {
-  aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, passageSegments, readingBlocks, readingIntro, splitBilingualIntro,
-} from './book-layout.js';
+import { QUIZ_ACTIONS, bindTableScroll, handleQuizAction, handleQuizKeydown, isDialogue, renderAudioTrack, renderDialogue, renderFigure, renderPagePointer, renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions, } from './quiz-items.js';
+import { aroundFigure, exampleGroups, isLeadSentence, listeningBlocks, missingPracticePage, passageParts, passageSegments, readingBlocks, readingIntro, splitBilingualIntro, } from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
 import { STUDY_STATE_APPLIED_EVENT } from './study-state-sync.js';
 import { LEGACY_EXPLAIN_SYSTEM, lessonContentForTutor } from './tutor-prompt.js';
@@ -35,61 +20,49 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=107';
-import { openKanjiSheet } from './kanji-sheet.js?v=107';
-import { announceLessonCompleted } from './pet.js?v=107';
+import { openKanjiWritingPad } from './kanji-writing.js?v=108';
+import { openKanjiSheet } from './kanji-sheet.js?v=108';
+import { announceLessonCompleted } from './pet.js?v=108';
 import { currentStreakView } from './streak-view.js';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=107';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=108';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 import { speakButton, spokenWord, stopSpeech } from './speech.js';
 import { escapeHtml, flashAttrs, flashHint, flipKey, gradeBtns, innerCtl } from './html.js';
-
-
 function plainJapanese(value) {
   return String(value ?? '').replace(/\{([^{}|]*)\|([^{}]*)\}/g, '$1').trim();
 }
-
-// Grammar `form`/`connection` fields transcribe the book's own conjugation-grouping
-// notation, including a literal <s>…</s> strikethrough mark for the part that's dropped
-// (e.g. "V<s>ます</s>がち"). renderFurigana HTML-escapes everything, so re-open just that
-// one known-safe tag pair afterward — never re-open anything else.
-// A line that starts with "} " is the book's big bracket: every form listed above it takes
-// this ending. It reads as an arrow to the shared ending instead of a stray brace.
+// Grammar `form`/`connection` fields transcribe the book's own conjugation-grouping notation, including a literal
+// <s>…</s> strikethrough mark for the part that's dropped (e.g. "V<s>ます</s>がち"). renderFurigana HTML-escapes
+// everything, so re-open just that one known-safe tag pair afterward — never re-open anything else.
 function renderGrammarNotation(value) {
   return renderFurigana(value)
     .replace(/&lt;s&gt;/g, '<s>')
     .replace(/&lt;\/s&gt;/g, '</s>')
     .replace(/(^|<br>|\s)\}\s*/g, '$1<span class="grammar-join" aria-hidden="true">→</span> ');
 }
-
 // v56: pronunciation goes through js/speech.js (the device's ja-JP voice, at the listening
 // speed; the buttons hide while the device has no Japanese voice, and say it is synthetic).
 function ttsButton(text) {
   if (!String(text || '').trim()) return '';
   return speakButton(text, { className: 'tts-btn' });
 }
-
 function wordButton(word, reading = '', label = null) {
-  // A supplied label is already trusted markup (the kanji headword passes a
-  // bare character span); it must never go through renderFurigana, which
-  // escapes every tag and would print the span markup as visible text.
+  // A supplied label is already trusted markup (the kanji headword passes a bare character span); it must never go
+  // through renderFurigana, which escapes every tag and would print the span markup as visible text.
   const inner = label ?? renderFurigana(buildFuriganaMarkup(word, reading));
   return `<button type="button" class="explain-word-btn" data-action="explain-word" data-word="${escapeHtml(word)}" data-reading="${escapeHtml(reading)}" lang="ja">${inner}</button>`;
 }
-
 // `mark` may decorate the rendered text (never the attributes around it).
 function renderJapaneseLine(text, className = 'jp-sentence', { tts = true, mark = (html) => html } = {}) {
   const ttsMarkup = tts ? ttsButton(text) : '';
   return `<div class="${className}" lang="ja"><button type="button" class="jp-text explain-word-btn" data-action="explain-sentence" data-jp="${escapeHtml(text || '')}" aria-describedby="jp-line-help">${mark(renderFurigana(text || ''))}</button>${ttsMarkup}</div>`;
 }
-
 function answerIndex(question) {
   const index = Number(question?.answerIndex);
   return Number.isInteger(index) ? index : -1;
 }
-
 // Grammar questions carry no stored label (the model-assigned ones were often wrong);
 // the printed form says what kind of exercise an ordering or ○/× item is.
 function formClassification(question) {
@@ -97,7 +70,6 @@ function formClassification(question) {
   if (question?.options?.join('') === '○✕') return { type: 'grammar-seigo' };
   return null;
 }
-
 function renderQuestionHeader(lessonId, questionIndex, question) {
   // A listening item's form is printed once, above its section (js/book-layout.js).
   if (findLesson(lessonId)?.category?.id === 'listening') return '';
@@ -108,7 +80,6 @@ function renderQuestionHeader(lessonId, questionIndex, question) {
   const tip = t.tip ? ` title="${escapeHtml(t.tip)}" aria-label="${escapeHtml(t.tip)}"` : '';
   return `<header class="quiz-q-header"><span class="quiz-q-type-badge" data-question-type="${escapeHtml(info.type)}"${tip}>${label}</span></header>`;
 }
-
 function renderQuestions(questions, lessonId, title = '練習') {
   if (!Array.isArray(questions) || !questions.length) return '';
   const groups = groupQuestionsBySection(questions);
@@ -122,12 +93,8 @@ function renderQuestions(questions, lessonId, title = '練習') {
         </div>`).join('')}
     </section>`;
 }
-
-// Grammar book splits practice into 練習I (two choices, or ○/×) and 練習II (put
-// the parts in order). A 練習II item is one `order` question graded on the whole
-// printed order (js/quiz-items.js); a two-option question opens 練習I.
-// A printed question split into one question per blank (splitOf) is shown right
-// after the question it came from, though its index sits at the end of the array.
+// Grammar book splits practice into 練習I (two choices, or ○/×) and 練習II (put the parts in order). A 練習II item is one
+// `order` question graded on the whole printed order (js/quiz-items.js); a two-option question opens 練習I.
 function displayOrder(questions) {
   const order = [];
   questions.forEach((question, index) => {
@@ -138,7 +105,6 @@ function displayOrder(questions) {
   questions.forEach((question, index) => { if (!order.includes(index)) order.push(index); });
   return order;
 }
-
 function groupQuestionsBySection(questions) {
   const groups = [];
   let current = { label: '', items: [] };
@@ -158,7 +124,6 @@ function groupQuestionsBySection(questions) {
   pushCurrent();
   return groups;
 }
-
 function renderQuestionItem(question, lessonId, questionIndex) {
   const headerIndex = question?._originalIndex ?? questionIndex;
   return renderQuizItem(question, {
@@ -167,19 +132,15 @@ function renderQuestionItem(question, lessonId, questionIndex) {
     categoryId: findLesson(lessonId)?.category?.id || '',
   });
 }
-
 function renderKanji(lessonId, content) {
-  // Vietnamese explanations (data/book/kanji.vietnamese.json) are one string
-  // per kanji card in kanji[] order. reviewKanji[] is a recall quiz and
-  // deliberately gets no gloss: showing the meaning would answer it. Lessons
-  // that consist only of reviewKanji (k1d7, k4d7, k5d7) therefore legitimately
-  // have no entries in the vietnamese file.
+  // Vietnamese explanations (data/book/kanji.vietnamese.json) are one string per kanji card in kanji[] order.
+  // reviewKanji[] is a recall quiz and deliberately gets no gloss: showing the meaning would answer it. Lessons that
+  // consist only of reviewKanji (k1d7, k4d7, k5d7) therefore legitimately have no entries in the vietnamese file.
   const kanjiList = Array.isArray(content.kanji) ? content.kanji : [];
   // Flattened sub-word index for kanji-words glosses, in render order.
   let wordIndex = 0;
-  // Each on/kun reading is its own chip item: the source strings separate
-  // alternatives with 、・commas and spaces, and printing them raw (or worse,
-  // stacked as one furigana over the big character) reads as one long word.
+  // Each on/kun reading is its own chip item: the source strings separate alternatives with 、・commas and spaces, and
+  // printing them raw (or worse, stacked as one furigana over the big character) reads as one long word.
   const readingChip = (label, value, className) => {
     const readings = splitKanjiReadings(value);
     if (!readings.length) return '';
@@ -223,12 +184,10 @@ function renderKanji(lessonId, content) {
       ${renderQuestions(content.practice, lessonId, '練習')}
     </section>`;
 }
-
 function renderVocabulary(lessonId, content) {
-  // Vietnamese explanations (data/book/vocabulary.vietnamese.json) are one
-  // string per word, flattened across every section's words[] in order —
-  // the exact same flattening scripts/generate-vietnamese-explanations.mjs
-  // uses — so the index counter runs across sections, not per-section.
+  // Vietnamese explanations (data/book/vocabulary.vietnamese.json) are one string per word, flattened across every
+  // section's words[] in order — the exact same flattening scripts/generate-vietnamese-explanations.mjs uses — so the
+  // index counter runs across sections, not per-section.
   let wordIndex = 0;
   const sections = (Array.isArray(content.sections) ? content.sections : []).map((section) => `
     <section class="vocab-book-section">
@@ -250,7 +209,6 @@ function renderVocabulary(lessonId, content) {
     </section>`).join('');
   return `<section class="content-section vocab-section"><h2 class="section-heading">Từ vựng</h2>${sections}${renderQuestions(content.practice, lessonId, '練習 · Luyện tập')}</section>`;
 }
-
 function renderGrammar(lessonId, content) {
   // Vietnamese explanations (data/book/grammar.vietnamese.json) are one
   // string per pattern, in patterns[] order.
@@ -268,16 +226,13 @@ function renderGrammar(lessonId, content) {
     </article>`).join('');
   return `<section class="content-section grammar-section"><h2 class="section-heading">Ngữ pháp</h2>${patterns}${renderQuestions(content.practice, lessonId, '練習 · Luyện tập')}</section>`;
 }
-
 // A printed DM, flyer or form: three or more lines with a price, a discount or a date.
 const DOCUMENT_HINT = /(?:円|％|%|OFF|年会費|月会費|有効期限|開催期間|特典|20XX|年.{0,3}月.{0,3}日)/;
 const LETTER_HINT = /^(?:拝啓|敬具|前略|草々|記|.{1,20}御中)$/;
 // Headings inside such a document become black pills.
 const DOC_HEADING_WORDS = /^(開催期間|特典[12]|店名|期間|対象商品|条件|料金|サービス内容|ご注意|有効期限)$/;
-
 // An English line inside a printed box: plain text, not a Japanese sentence to explain.
 const isEnglishText = (line) => /[A-Za-z]/.test(line) && !/[\u3040-\u30ff\u3400-\u9fff]/.test(plainJapanese(line));
-
 function renderTextLines(text, isDocument) {
   return passageParts(text).map(({ line, rows }) => {
     if (rows) return renderPassageTable(rows);
@@ -285,15 +240,12 @@ function renderTextLines(text, isDocument) {
     return renderJapaneseLine(line, isPill ? 'passage-line is-pill' : 'passage-line', { tts: false, mark: markBlanks });
   }).join('');
 }
-
 // A gap the questions ask about — （　）, （ ② ） — reads as a box to fill, not as stray brackets.
 const markBlanks = (html) => html.replace(/（[\s\u3000]*([①-⑳]?)[\s\u3000]*）/g, (_, mark) => `<span class="passage-blank">（${mark ? ` ${mark} ` : '\u3000\u3000'}）</span>`);
-
 const renderBoxLine = (line) => (isEnglishText(line)
   ? `<p class="passage-en" lang="en">${escapeHtml(plainJapanese(line))}</p>`
   : renderJapaneseLine(line, 'passage-line', { tts: false }));
-
-/** One printed segment of a passage (js/book-layout.js passageSegments). */
+/* * One printed segment of a passage (js/book-layout.js passageSegments). */
 function renderPassageSegment(segment, isDocument) {
   // An asterisk footnote, set right under the line that carries its mark.
   if (segment.type === 'note') return `<div class="passage-note">${segment.lines.map(renderBoxLine).join('')}</div>`;
@@ -316,7 +268,6 @@ function renderPassageSegment(segment, isDocument) {
   }
   return renderTextLines(segment.text, isDocument);
 }
-
 function renderPassageBody(text, layout) {
   const parts = passageParts(text);
   // A business letter (拝啓 … 敬具, 記, 御中) is one printed document too, not a stack of lines.
@@ -325,7 +276,6 @@ function renderPassageBody(text, layout) {
   const body = passageSegments(text, layout).map((segment) => renderPassageSegment(segment, isDocument)).join('');
   return `<div class="passage-body${isDocument ? ' is-document' : ''}">${body}</div>`;
 }
-
 // Worked examples (headline → sentence → English), one numbered card each.
 function renderPassageExamples(examples) {
   return `<ol class="passage-examples">${examples.map(({ headline, lines, english }, index) => `
@@ -336,7 +286,6 @@ function renderPassageExamples(examples) {
       <p class="passage-example-en" lang="en">${escapeHtml(plainJapanese(english))}</p>
     </li>`).join('')}</ol>`;
 }
-
 function renderReading(lessonId, content) {
   // A passage of nothing but footnotes is not worth reading aloud.
   const isNotes = (text) => /^(?:（注|[＊*])/.test(plainJapanese(text));
@@ -374,7 +323,6 @@ function renderReading(lessonId, content) {
       ${body}
     </section>`;
 }
-
 function renderTranscript(lines, scriptPage) {
   if (!lines.length) {
     return `<p class="text-muted">${scriptPage ? `Lời thoại phần này in ở <span lang="ja">別冊</span> trang ${scriptPage} của sách, web chưa có bản chép.` : 'Lời thoại của phần này chưa có trong dữ liệu.'}</p>`;
@@ -384,8 +332,7 @@ function renderTranscript(lines, scriptPage) {
     : lines.map((line) => renderJapaneseLine(line, 'transcript-line', { tts: false })).join('');
   return `<details class="transcript-block"><summary>Xem lời thoại sau khi nghe</summary><div class="script-title-row"><h4 class="subheading">Bản ghi</h4>${ttsButton(lines.join('\n'))}</div>${body}</details>`;
 }
-
-/** A chapter-2 worked example (例をやってみよう): its step, printed choices, then script and answer to check. */
+/* * A chapter-2 worked example (例をやってみよう): its step, printed choices, then script and answer to check. */
 function renderWorkedExample(example) {
   if (!example) return '<p class="quiz-instruction">Ví dụ mẫu của sách, không có câu hỏi.</p>';
   const choices = example.choices?.length
@@ -399,7 +346,6 @@ function renderWorkedExample(example) {
   return `<p class="quiz-instruction">Ví dụ mẫu của sách (không tính điểm).</p>
     ${example.step ? `<p class="listening-task-ja" lang="ja">${renderFurigana(example.step)}</p>` : ''}${choices}${check}`;
 }
-
 function renderListening(lessonId, content) {
   const introTracks = Array.isArray(content.introTracks) ? content.introTracks : [];
   const coverage = content.audioCoverage && typeof content.audioCoverage === 'object'
@@ -430,13 +376,11 @@ function renderListening(lessonId, content) {
       ${body}
     </section>`;
 }
-
 function renderReadingIntro(intro) {
   const { ja, en, rest } = splitBilingualIntro(intro);
   if (!en) return `<p class="section-intro" lang="ja">${renderFurigana(intro)}</p>`;
   return `<p class="section-intro section-intro--bilingual"><span class="section-intro__ja" lang="ja">${renderFurigana(ja)}</span><span class="section-intro__en lesson-title-en" lang="en">${escapeHtml(en)}</span></p>${rest.trim() ? `<p class="section-intro" lang="ja">${renderFurigana(rest)}</p>` : ''}`;
 }
-
 function renderBookContent(categoryId, content, lessonId = '') {
   if (!content || typeof content !== 'object') return `
     <div class="lesson-empty-state" role="status">
@@ -450,14 +394,12 @@ function renderBookContent(categoryId, content, lessonId = '') {
   if (categoryId === 'listening') return renderListening(lessonId, content);
   return '<p class="text-muted">Không có renderer cho danh mục này.</p>';
 }
-
-/** COPY_GLOSSARY: "Đánh dấu đã học" / "Đã học". aria-pressed carries the state, so the label names it. */
+/* * COPY_GLOSSARY: "Đánh dấu đã học" / "Đã học". aria-pressed carries the state, so the label names it. */
 function completionLabel(done) {
   return done ? '<span aria-hidden="true">✓ </span>Đã học' : 'Đánh dấu đã học';
 }
-
-/** The lesson after this one in the same skill's book order, or null at the end of the book. */
-export function nextLessonAfter(lessonId, lessons = getLessons()) {
+/* * The lesson after this one in the same skill's book order, or null at the end of the book. */
+function nextLessonAfter(lessonId, lessons = getLessons()) {
   for (const category of lessons?.categories || []) {
     const ordered = (category.weeks || []).flatMap((week) => week.lessons || []);
     const index = ordered.findIndex((lesson) => lesson.id === lessonId);
@@ -465,12 +407,7 @@ export function nextLessonAfter(lessonId, lessons = getLessons()) {
   }
   return null;
 }
-
-/**
- * "Kết thúc bài": the closing beat of a lesson read outside a study session.
- * Marks it learned (or says it is), then offers the next lesson of the book.
- * In a session the session bar already owns "what next", so this stays out.
- */
+/* * * "Kết thúc bài": the closing beat of a lesson read outside a study session. * Marks it learned (or says it is), then offers the next lesson of the book. * In a session the session bar already owns "what next", so this stays out. */
 function renderLessonFinish(lessonId, done) {
   if (sessionLessonBar(lessonId)) return '';
   const next = nextLessonAfter(lessonId);
@@ -510,14 +447,12 @@ function renderLessonFinish(lessonId, done) {
         </div>
       </section>`;
 }
-
 function finishNote(done) {
   return done
     ? 'Bài đã tính vào tiến độ; các câu bạn trả lời được lên lịch ôn.'
     : 'Làm hết phần luyện tập thì bài tự được đánh dấu. Đã nắm rồi thì đánh dấu ngay.';
 }
-
-/** Every completion control on the page shows the same state. */
+/* * Every completion control on the page shows the same state. */
 function paintCompletion(scope, done) {
   scope?.querySelectorAll('[data-action="toggle-complete"], [data-action="finish-complete"]').forEach((control) => {
     control.classList.toggle('is-done', done);
@@ -535,7 +470,6 @@ function paintCompletion(scope, done) {
     if (note) note.textContent = finishNote(done);
   }
 }
-
 function renderToolbar(done, bookmarked) {
   return `
     <div class="lesson-toolbar">
@@ -547,7 +481,6 @@ function renderToolbar(done, bookmarked) {
       </div>
     </div>`;
 }
-
 function pageHtml(found, lessonId, content) {
   const { lesson, category, week } = found;
   const unit = category?.id === 'listening' ? 'Chương' : 'Tuần';
@@ -591,12 +524,7 @@ function pageHtml(found, lessonId, content) {
       </div>
     </article>`;
 }
-
-/**
- * One AI-written revision question, in the same shape handleQuiz already knows
- * how to grade. The review key is prefixed `:r` so these never collide with
- * the book's `:q` keys in the spaced-repetition log.
- */
+/* * * One AI-written revision question, in the same shape handleQuiz already knows * how to grade. The review key is prefixed `:r` so these never collide with * the book's `:q` keys in the spaced-repetition log. */
 function renderRevisionItem(question, lessonId, index) {
   const options = Array.isArray(question?.options) ? question.options : [];
   const correct = Number.isInteger(question?.answerIndex) ? question.answerIndex : -1;
@@ -608,7 +536,6 @@ function renderRevisionItem(question, lessonId, index) {
       <div class="quiz-explain" role="status" hidden></div>
     </div>`;
 }
-
 function handleQuiz(action, button, lessonId, categoryId) {
   const result = handleQuizAction(action, button);
   if (!result) return;
@@ -638,41 +565,28 @@ function handleQuiz(action, button, lessonId, categoryId) {
   updateLessonProgress(page);
   void maybeAutoComplete(page, lessonId, categoryId);
 }
-
-/**
- * Finishing every practice question is the learner saying they are done with
- * the lesson, so record it instead of making them hunt for the button.
- *
- * The toolbar is patched in place rather than repainted: `is-answered` lives
- * only in the DOM, so a re-render here would blank the quiz they just
- * finished.
- */
+/* * * Finishing every practice question is the learner saying they are done with * the lesson, so record it instead of making them hunt for the button. * * The toolbar is patched in place rather than repainted: `is-answered` lives * only in the DOM, so a re-render here would blank the quiz they just * finished. */
 async function maybeAutoComplete(scope, lessonId, categoryId) {
   if (!scope || !lessonId) return;
-  // Only the book's practice decides completion. The "Ôn lại" set is extra
-  // drilling on top, so requiring it would make finishing a lesson harder the
-  // moment the AI wrote more questions.
+  // Only the book's practice decides completion. The "Ôn lại" set is extra drilling on top, so requiring it would
+  // make finishing a lesson harder the moment the AI wrote more questions.
   const questions = bookQuestions(scope);
   const answered = questions.filter((question) => question.classList.contains('is-answered'));
   if (!questions.length || answered.length < questions.length) return;
-
   const { changed } = await completeLessonOnce({ lessonId, categoryId });
   if (!changed) return;
   // The companion celebrates a completion from the dashboard too; earning it
   // by finishing the practice deserves the same reaction.
   announceLessonCompleted({ id: lessonId, done: true, streak: currentStreakView().value });
   if (!scope.isConnected) return;
-
   paintCompletion(scope, true);
   const status = scope.querySelector('[data-lesson-progress-text]');
   if (status) status.textContent = `${questions.length}/${questions.length} câu · đã hoàn thành`;
 }
-
-/** The book's own practice questions — never the AI revision set. */
+/* * The book's own practice questions — never the AI revision set. */
 function bookQuestions(scope) {
   return [...(scope?.querySelectorAll('#lesson-content .quiz-question') || [])];
 }
-
 function updateLessonProgress(scope) {
   if (!scope) return;
   const questions = bookQuestions(scope);
@@ -696,15 +610,7 @@ function updateLessonProgress(scope) {
   }
   updateLessonNavCurrent(scope);
 }
-
-/**
- * Scroll to a section of the lesson.
- *
- * These used to be `<a href="#lesson-practice">`, which in a hash-routed app
- * is not an in-page anchor at all: it rewrites location.hash, the router fails
- * to parse it as a route and falls back to the dashboard. Clicking "Luyện tập"
- * therefore threw the learner out of the lesson entirely.
- */
+/* * * Scroll to a section of the lesson. * * These used to be `<a href="#lesson-practice">`, which in a hash-routed app * is not an in-page anchor at all: it rewrites location.hash, the router fails * to parse it as a route and falls back to the dashboard. Clicking "Luyện tập" * therefore threw the learner out of the lesson entirely. */
 function updateLessonNavCurrent(scope) {
   const buttons = [...(scope?.querySelectorAll('.lesson-local-nav [data-target]') || [])];
   if (!buttons.length || typeof window === 'undefined') return;
@@ -718,20 +624,17 @@ function updateLessonNavCurrent(scope) {
     else button.removeAttribute('aria-current');
   }
 }
-
 function jumpToSection(scope, targetId) {
   const target = scope?.querySelector(`#${CSS.escape(String(targetId || ''))}`);
   if (!target) return;
-  // Instant, like the anchors these buttons replaced. A smooth scroll is
-  // driven by animation frames, so it silently does nothing whenever the tab
-  // is not painting — and a 3000px animated jump is disorienting anyway.
+  // Instant, like the anchors these buttons replaced. A smooth scroll is driven by animation frames, so it silently
+  // does nothing whenever the tab is not painting — and a 3000px animated jump is disorienting anyway.
   target.scrollIntoView({ block: 'start' });
   // Move focus too, so the jump works for keyboard and screen-reader users
   // instead of only moving the viewport.
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
   target.focus({ preventScroll: true });
 }
-
 function lessonContext(found, content) {
   const compact = lessonContentForTutor(content);
   return {
@@ -742,7 +645,6 @@ function lessonContext(found, content) {
     content: compact,
   };
 }
-
 export function renderLesson(root, id) {
   let popup = null;
   let popupTrigger = null;
@@ -761,7 +663,6 @@ export function renderLesson(root, id) {
   let recallIndex = 0;
   let recallRevealed = false;
   const studyTimer = startLessonTimer(id);
-
   const closePopup = () => {
     if (!popup) return;
     popupDialog?.release();
@@ -771,7 +672,6 @@ export function renderLesson(root, id) {
     popupTrigger?.focus?.();
     popupTrigger = null;
   };
-
   const closeTutorModal = () => {
     if (!tutorModal) return;
     tutorController?.cleanup?.();
@@ -783,7 +683,6 @@ export function renderLesson(root, id) {
     tutorTrigger?.focus?.();
     tutorTrigger = null;
   };
-
   const paint = () => {
     const found = findLesson(id);
     if (!found) {
@@ -807,7 +706,6 @@ export function renderLesson(root, id) {
       paintRecall(items.length);
     }
   };
-
   function paintRecall(total = recallQueue.length) {
     const section = root.querySelector('[data-lesson-recall]');
     if (!section || !total) return;
@@ -824,17 +722,12 @@ export function renderLesson(root, id) {
         ${recallRevealed ? gradeBtns('data-action="recall-wrong"', 'data-action="recall-correct"', 'data-action="recall-easy"') : ''}`
         : '<p role="status">Đã hoàn thành các thẻ đến hạn trong bài.</p>'}`;
   }
-
   function flipRecall() {
     if (!recallQueue[recallIndex]) return;
     recallRevealed = !recallRevealed; paintRecall();
     root.querySelector(recallRevealed ? '[data-action="recall-wrong"]' : '[data-action="recall-flip"]')?.focus();
   }
-
-  /**
-   * Fill in the âm Hán Việt under each kanji. Lazy, and silent for characters
-   * the build could not confirm a reading for — see js/kanji-hanviet.js.
-   */
+  /* * * Fill in the âm Hán Việt under each kanji. Lazy, and silent for characters * the build could not confirm a reading for — see js/kanji-hanviet.js. */
   const hydrateHanViet = async (root) => {
     const slots = [...root.querySelectorAll('[data-hanviet-for]')];
     if (!slots.length) return;
@@ -847,17 +740,11 @@ export function renderLesson(root, id) {
       slot.hidden = false;
     }
   };
-
-  /**
-   * Fill the "Ôn lại" block. The questions come from a table every learner
-   * shares, so this is almost always one cheap read; only the first visit to a
-   * lesson anywhere pays for generation.
-   */
+  /* * * Fill the "Ôn lại" block. The questions come from a table every learner * shares, so this is almost always one cheap read; only the first visit to a * lesson anywhere pays for generation. */
   const hydrateRevision = async (root, found, id, content, { refresh = false } = {}) => {
     const section = root.querySelector('[data-lesson-revision]');
     if (!section) return;
     const refreshBtn = section.querySelector('[data-action="refresh-revision"]');
-
     // Clear whatever is showing so a refresh cannot leave the old set on
     // screen next to the new one.
     section.querySelector('.lesson-revision-lead')?.remove();
@@ -869,7 +756,6 @@ export function renderLesson(root, id) {
     }
     status.textContent = refresh ? 'Đang soạn bộ câu mới…' : 'Đang soạn câu ôn thêm cho bài này…';
     if (refreshBtn) refreshBtn.disabled = true;
-
     const { questions, error, notice } = await fetchLessonReview({
       lessonId: id,
       lesson: found?.lesson,
@@ -881,26 +767,22 @@ export function renderLesson(root, id) {
     // that this result belongs to a render nobody is looking at any more.
     if (!section.isConnected) return;
     if (refreshBtn) refreshBtn.disabled = false;
-
     if (!questions.length) {
       status.textContent = error === 'offline'
         ? 'Phần ôn lại cần kết nối mạng.'
         : 'Chưa soạn được phần ôn lại cho bài này. Thử lại sau nhé.';
       return;
     }
-
     // A refresh inside the shared set's cooldown returns the same set: say so.
     if (notice) status.textContent = notice;
     else status.remove();
     section.insertAdjacentHTML('beforeend', `
       <p class="lesson-revision-lead">${questions.length} câu luyện thêm, soạn riêng từ nội dung bài này — không trùng với phần 練習 ở trên.</p>
       <div class="quiz-section">${questions.map((question, index) => renderRevisionItem(question, id, index)).join('')}</div>`);
-
     if (refreshBtn) { refreshBtn.dataset.generated = 'true'; refreshBtn.textContent = '↻ Làm mới'; }
     const link = root.querySelector('[data-lesson-revision-link]');
     if (link) link.hidden = false;
   };
-
   // Shared popup lifecycle for both tap-a-word (definition) and tap-a-sentence
   // (translation) explanations — same backdrop/cache/error handling, different prompt.
   const showExplanationPopup = async ({ trigger, titleHtml, cacheKey, buildPrompt }) => {
@@ -925,7 +807,6 @@ export function renderLesson(root, id) {
       onEscape: closePopup,
     });
     if (cached) return;
-
     const epoch = getCurrentRoute().epoch;
     try {
       const result = await askText(buildPrompt());
@@ -937,7 +818,6 @@ export function renderLesson(root, id) {
       dialog.querySelector('.word-popup-body').textContent = `Không thể tải giải thích: ${error?.message || 'lỗi không xác định'}`;
     }
   };
-
   const openExplanation = (button) => {
     const word = button.dataset.word || '';
     const reading = button.dataset.reading || '';
@@ -960,7 +840,6 @@ export function renderLesson(root, id) {
       }),
     });
   };
-
   const openSentenceExplanation = (button) => {
     const jp = plainJapanese(button.dataset.jp || '');
     if (!jp) return;
@@ -979,7 +858,6 @@ export function renderLesson(root, id) {
     });
     void addWordsTo(popup, button.dataset.jp);
   };
-
   // What the book says about the words of the sentence: at once, offline too, and by keyboard,
   // which cannot reach a single word of a line.
   const addWordsTo = async (dialog, markup) => {
@@ -992,7 +870,6 @@ export function renderLesson(root, id) {
         <ul class="nb-clinic-list">${entries.map((entry) => `<li><span lang="ja">${escapeHtml(entry.jp)}（${escapeHtml(entry.reading)}）</span> ${escapeHtml(entryMeaning(entry))}</li>`).join('')}</ul>`);
     } catch { /* the book's data did not load: the translation stands by itself */ }
   };
-
   const onClick = async (event) => {
     const image = event.target.closest('.lesson-image-figure img');
     if (image) {
@@ -1083,7 +960,6 @@ export function renderLesson(root, id) {
     }
     else if (action === 'ask-tutor') openTutorModal(button);
   };
-
   const openTutorModal = (trigger) => {
     const found = findLesson(id);
     if (!found) return;
@@ -1109,7 +985,7 @@ export function renderLesson(root, id) {
         source: { book: 'book-key', 'ai-solved': 'ai-reference' }[question.dataset.answerSource] || 'unverified',
       };
     }
-    setTutorContext(context);
+    setTutorContext({ ...context, askFirst: true });
     tutorTrigger = trigger;
     const dialog = document.createElement('div');
     dialog.className = 'modal-overlay active tutor-modal-overlay';
@@ -1132,7 +1008,6 @@ export function renderLesson(root, id) {
       onEscape: closeTutorModal,
     });
   };
-
   const closeBookViewer = () => {
     if (!bookViewer) return;
     bookViewerDialog?.release();
@@ -1144,7 +1019,6 @@ export function renderLesson(root, id) {
     returnTo?.focus?.();
     bookViewerTrigger = null;
   };
-
   // An in-page status line rather than a blocking dialog: it does not block the page, a
   // screen reader announces it, and it sits right under the button that was pressed.
   const showBookViewerNotice = (trigger, text) => {
@@ -1161,7 +1035,6 @@ export function renderLesson(root, id) {
     notice.textContent = text;
   };
   const clearBookViewerNotice = () => root.querySelector('[data-book-viewer-notice]')?.remove();
-
   let bookViewerLoading = false;
   const openBookViewer = async (trigger) => {
     let pages = buildBookViewerModel(getLessonImages(id));
@@ -1192,7 +1065,6 @@ export function renderLesson(root, id) {
       }
     }
     clearBookViewerNotice();
-
     closeBookViewer();
     bookViewerTrigger = trigger;
     const dialog = document.createElement('div');
@@ -1228,8 +1100,7 @@ export function renderLesson(root, id) {
       else image.closest('.book-viewer-strip')?.requestFullscreen?.();
     });
   };
-
-  /** The learned mark and the bookmark as the record has them now, wherever the change came from. */
+  /* * The learned mark and the bookmark as the record has them now, wherever the change came from. */
   function paintMarks() {
     const page = root.querySelector('.lesson-page');
     const done = isDone(id);
@@ -1246,7 +1117,6 @@ export function renderLesson(root, id) {
     star.setAttribute('aria-label', saved ? 'Bỏ lưu bài học' : 'Lưu bài học');
     star.textContent = saved ? '★' : '☆';
   }
-
   const onScroll = () => updateLessonNavCurrent(root.querySelector('.lesson-page'));
   const onKeyDown = (event) => {
     if (!flipKey(event, '[data-action="recall-flip"]')) return handleQuizKeydown(event);
@@ -1256,12 +1126,9 @@ export function renderLesson(root, id) {
   root.addEventListener('keydown', onKeyDown);
   window.addEventListener('scroll', onScroll, { passive: true });
   for (const type of [PROGRESS_PULLED_EVENT, STUDY_STATE_APPLIED_EVENT]) window.addEventListener(type, paintMarks);
-
-  // The book payload is fetched per category on demand (see js/book-content.js),
-  // so the first paint may not have this lesson's body yet. lessons.json carries
-  // the title, which is enough to render the frame, and the full body swaps in
-  // when the category lands — so the page is interactive immediately instead of
-  // waiting on a 2.3 MB download.
+  // The book payload is fetched per category on demand (see js/book-content.js), so the first paint may not have this
+  // lesson's body yet. lessons.json carries the title, which is enough to render the frame, and the full body swaps
+  // in when the category lands — so the page is interactive immediately instead of waiting on a 2.3 MB download.
   const epoch = getCurrentRoute().epoch;
   paint();
   void ensureLessonContent(id).then((status) => {
@@ -1276,7 +1143,6 @@ export function renderLesson(root, id) {
       );
     }
   });
-
   return {
     cleanup() {
       window.removeEventListener('scroll', onScroll);

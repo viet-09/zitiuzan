@@ -6,10 +6,7 @@ function focusableElements(container) {
   ));
 }
 
-/**
- * A selector that finds this same control once the page has been drawn again: its id, link,
- * value and data-*, inside those of the elements around it. '' when that finds another one.
- */
+/** Selector finding this same control after a redraw, or ''. */
 export function controlSelector(el) {
   const path = [];
   for (let node = el; node && node !== document.body; node = node.parentElement) {
@@ -24,11 +21,7 @@ export function controlSelector(el) {
 
 const SCROLLS = /(auto|scroll)/;
 
-/**
- * Scrolling panes inside `container` that hold nothing focusable (a strip of
- * book scans, the handwriting rows) cannot be scrolled from the keyboard, so
- * they join the tab order. Returns the elements that were changed.
- */
+/** Scroll panes with nothing focusable join the tab order. */
 export function makeScrollRegionsFocusable(container, view = globalThis) {
   if (!container?.querySelectorAll || typeof view?.getComputedStyle !== 'function') return [];
   const changed = [];
@@ -49,7 +42,8 @@ const openLayers = new Set();
 /** Add background inertness, scroll lock, focus containment and restoration. */
 export function activateModalDialog(overlay, { trigger = null, initialFocus = null, onEscape = null } = {}) {
   if (!(overlay instanceof HTMLElement)) return { release() {} };
-  const dialog = overlay.matches('[role="dialog"]') ? overlay : overlay.querySelector('[role="dialog"]');
+  const dialog = overlay.matches('[role="dialog"], [role="alertdialog"]')
+    ? overlay : overlay.querySelector('[role="dialog"], [role="alertdialog"]');
   const returnFocus = trigger instanceof HTMLElement ? trigger : document.activeElement;
   const sameControl = returnFocus instanceof HTMLElement ? controlSelector(returnFocus) : '';
   const background = [...document.body.children]
@@ -69,9 +63,7 @@ export function activateModalDialog(overlay, { trigger = null, initialFocus = nu
   if (dialog && !dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
   let released = false;
 
-  // Content appended to <body> while the dialog is open (a toast, the pet's
-  // bubble, a lazily mounted widget) must be as unreachable as what was there
-  // before. Another modal layer is the exception: it manages its own background.
+  // Late <body> arrivals (toast, pet) go inert too; modal layers excepted.
   const lateArrivals = [];
   const isModalLayer = (element) => element.matches('.modal-overlay, [aria-modal="true"]')
     || Boolean(element.querySelector('[aria-modal="true"]'));

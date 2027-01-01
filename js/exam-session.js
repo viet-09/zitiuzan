@@ -1,8 +1,6 @@
-// js/exam-session.js — persists an in-progress mock exam (sitting, phase, absolute
-// deadline, answers, listening index; never the content/answer key, re-fetched on
-// resume) so a refresh or crashed tab does not cost the 155-minute sit. localStorage,
-// owner-stamped and user-scoped; same-tab refresh resumes at once, a new visit asks
-// first, told apart by the tab-scoped live marker below.
+// js/exam-session.js — persists an in-progress mock exam (never content/key)
+// so a refresh/crash does not cost the sit. Owner-stamped; same-tab refresh
+// resumes at once, a new visit asks first (tab-scoped live marker).
 
 import { writeDurably } from './account-storage.js';
 import { cleanSectionMs } from './exam-score.js';
@@ -43,12 +41,9 @@ function cleanChecks(value) {
     .map(([key, check]) => [key, { c: check.c === true, i: check.i, ...(check.c !== true && typeof check.e === 'string' && check.e.trim() ? { e: check.e.slice(0, 1200) } : {}), ...(check.c !== true && typeof check.n === 'string' && check.n.trim() ? { n: check.n.slice(0, 600) } : {}) }]);
 }
 
-// The account the app currently considers signed in. The snapshot lives in
-// sessionStorage, which outlives a sign-out/sign-in in the same tab, so
-// without this the next learner on the device would be offered the previous
-// one's sitting. Kept as module state (set once by the auth wiring in
-// js/app.js) so the exam route can decide synchronously instead of awaiting
-// `currentUser()` before its first paint.
+// Signed-in account, as module state (set by js/app.js auth wiring) so the
+// exam route decides synchronously; without it the next learner on this
+// device would be offered the previous one's sitting.
 let ownerId = '';
 const ownerListeners = new Set();
 
@@ -67,19 +62,13 @@ export function getExamSessionOwner() {
   return ownerId;
 }
 
-/** Be told when the signed-in owner changes (the exam route repaints its
- *  resume prompt once the account is known). Returns an unsubscribe. */
+/** Be told when the signed-in owner changes. Returns an unsubscribe. */
 export function onExamSessionOwnerChange(listener) {
   ownerListeners.add(listener);
   return () => ownerListeners.delete(listener);
 }
 
-/**
- * @param {{userId?:string, level?:string, sitting?:string, phaseIndex?:number, phaseDeadline?:number,
- *   activeSectionId?:string, answers?:Map<string,number>|Array<[string,number]>,
- *   audioPartIndex?:number}} state
- * @returns {object|null} the serializable snapshot, or null if not resumable
- */
+/** Serializable snapshot of `state`, or null if not resumable. */
 export function toSessionSnapshot(state) {
   if (!state || !state.level || !state.sitting) return null;
   if (!String(state.userId ?? ownerId)) return null;
@@ -89,9 +78,7 @@ export function toSessionSnapshot(state) {
   const flags = cleanFlags(state.flags);
   if (!answers.length && !flags.length && !state.submitPending) return null;
   return {
-    // A snapshot with no owner is nobody's: it can be resumed by whoever
-    // signs in next. When the account is unknown the snapshot is dropped
-    // instead of being anonymised.
+    // No owner: drop the snapshot rather than anonymise it.
     userId: String(state.userId ?? ownerId) || '',
     level: String(state.level),
     sitting: String(state.sitting),
@@ -109,8 +96,7 @@ export function toSessionSnapshot(state) {
       checks: cleanChecks(state.checks instanceof Map ? [...state.checks.entries()] : state.checks),
     } : {}),
     ...(Object.keys(cleanSectionMs(state.sectionMs)).length ? { sectionMs: cleanSectionMs(state.sectionMs) } : {}),
-    // v58: a real sitting's listening plays once — how far the current part has played
-    // (seconds), so a reload resumes there instead of replaying the part from its start.
+    // v58: how far listening played, so a reload resumes there.
     ...(state.mode !== 'practice' && cleanAudioTime(state.audioTime) > 0 ? { audioTime: cleanAudioTime(state.audioTime) } : {}),
     // v60: a sitting keeps its id across a reload (a real one's comes from the server).
     ...(cleanSittingId(state.sittingId) ? { sittingId: cleanSittingId(state.sittingId) } : {}),
@@ -120,13 +106,7 @@ export function toSessionSnapshot(state) {
   };
 }
 
-/**
- * Read the stored snapshot, ignoring anything malformed or issued for a
- * different account.
- *
- * @param {string} [userId] defaults to the signed-in owner; a snapshot
- *   belonging to another account is discarded (treated as absent).
- */
+/** Stored snapshot for `userId` (default: signed-in owner), else null. */
 export function readExamSession(userId = ownerId, storage = defaultStorage()) {
   try {
     let raw = storage?.getItem(EXAM_SESSION_STORAGE_KEY);
@@ -137,9 +117,7 @@ export function readExamSession(userId = ownerId, storage = defaultStorage()) {
     if (!parsed.level || !parsed.sitting) return null;
     if (!Array.isArray(parsed.answers) || (!parsed.answers.length && !cleanFlags(parsed.flags).length && !parsed.submitPending)) return null;
     parsed.flags = cleanFlags(parsed.flags);
-    // A snapshot belongs to the account it names, and to no one else. With no
-    // signed-in account there is nobody to attribute it to, so it is not
-    // offered at all.
+    // Only the named account is offered the snapshot.
     if (!userId || parsed.userId !== userId) return null;
     return parsed;
   } catch {
@@ -153,8 +131,7 @@ const liveId = (snapshot) => [snapshot?.userId, snapshot?.level, snapshot?.sitti
 export function writeExamSession(snapshot, storage = defaultStorage()) {
   if (!snapshot) return false;
   try {
-    // A full storage first gives up its caches; if even that is not enough the
-    // learner is told (js/app-health.js) while the answers stay in the page.
+    // Full storage gives up caches first (js/account-storage.js).
     if (!writeDurably(storage, EXAM_SESSION_STORAGE_KEY, JSON.stringify(snapshot))) return false;
     if (storage === globalThis.localStorage) tabStorage()?.setItem(EXAM_SESSION_LIVE_KEY, liveId(snapshot));
     return true;
@@ -178,8 +155,7 @@ export function clearExamSession(storage = defaultStorage()) {
   }
 }
 
-/** Was this sitting being taken in this very tab (so a reload resumes it at
- *  once), rather than left in an earlier visit (so the learner is asked)? */
+/** Was this sitting being taken in this very tab (reload = resume)? */
 export function isExamSessionLive(snapshot, storage = tabStorage()) {
   if (!snapshot) return false;
   try {
@@ -189,22 +165,14 @@ export function isExamSessionLive(snapshot, storage = tabStorage()) {
   }
 }
 
-/**
- * A sitting that can no longer be answered but still holds the learner's
- * answers: its clock ran out while the app was closed, or its submission
- * failed. It is submitted as it stands — never reopened for answering.
- */
+/** Timed out/failed submission: submitted as it stands, never reopened. */
 export function isSessionSubmittable(snapshot, now = Date.now()) {
   if (!snapshot || !Array.isArray(snapshot.answers)) return false;
   if (snapshot.submitPending) return true;
   return snapshot.answers.length > 0 && !isSessionResumable(snapshot, now);
 }
 
-/**
- * A snapshot is only worth resuming while its phase deadline is still in the
- * future. Once the clock has run out the exam is over; resuming it would let
- * a learner keep answering after their time.
- */
+/** Resumable only while the phase deadline is still ahead. */
 export function isSessionResumable(snapshot, now = Date.now()) {
   if (!snapshot || snapshot.submitPending) return false;
   // A practice sitting has no hard deadline: its clock stops while the learner is away.
@@ -212,6 +180,44 @@ export function isSessionResumable(snapshot, now = Date.now()) {
   const deadline = Number(snapshot.phaseDeadline) || 0;
   if (!deadline) return false;
   return deadline > now;
+}
+
+/** v107: ask before leaving only a real sitting being taken with time left
+ * (practice pauses as before; time up belongs to the hand-in flow). Live
+ * state, so a reset (sign-out/switch) lets navigation through. */
+export function shouldConfirmExamLeave(state, now = Date.now()) {
+  return Boolean(state && state.view === 'taking' && state.mode !== 'practice'
+    && !state.submitting && !state.submitPending && Number(state.phaseDeadline) > now);
+}
+
+/** v107: Hôm nay's unfinished real sitting from its snapshot: `resume`
+ * while the deadline is ahead, `submit` once time is up/a submission failed.
+ * Practice, blank and malformed snapshots get no card. */
+export function examTodayCard(snapshot, now = Date.now()) {
+  if (!snapshot || snapshot.mode === 'practice' || !snapshot.level || !snapshot.sitting) return null;
+  if (!Array.isArray(snapshot.answers)) return null;
+  const answered = snapshot.answers.length;
+  if (!answered && !cleanFlags(snapshot.flags).length && !snapshot.submitPending) return null;
+  const remainingMs = Math.max(0, (Number(snapshot.phaseDeadline) || 0) - now);
+  return {
+    kind: isSessionResumable(snapshot, now) ? 'resume' : 'submit',
+    level: String(snapshot.level),
+    sitting: String(snapshot.sitting),
+    phaseIndex: Math.min(1, Math.max(0, Number(snapshot.phaseIndex) || 0)),
+    answered,
+    remainingMs,
+  };
+}
+
+/** Claim a stored sitting for this tab, as writeExamSession does while taking it. */
+export function markExamSessionLive(snapshot, storage = tabStorage()) {
+  if (!snapshot?.userId || !snapshot?.level || !snapshot?.sitting) return false;
+  try {
+    storage?.setItem(EXAM_SESSION_LIVE_KEY, liveId(snapshot));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** The v57 fields of a stored snapshot, cleaned: mode, per-phase clock, checks, section times. */
@@ -249,17 +255,8 @@ export function answersFromSnapshot(snapshot) {
   return map;
 }
 
-/**
- * Is a mock-exam sitting being taken in this page right now? The update prompt
- * (js/app-health.js) waits while one is: a reload mid-sitting would cost the
- * learner their place on the page, even though the answers survive it.
- *
- * True when the exam's live timer is on screen (that covers a sitting with no
- * answer yet, which has no snapshot), or when the exam route is open and a
- * sitting in storage still has time on its clock.
- *
- * @param {{ doc?: Document, hash?: string, storage?: Storage, now?: number }} [options]
- */
+/** Sitting being taken in this page now (live timer, or exam route with a
+ * stored sitting still in time)? The update prompt waits while one is. */
 export function isExamSittingActive({
   doc = globalThis.document,
   hash = globalThis.location?.hash ?? '',
@@ -281,14 +278,8 @@ export function isExamSittingActive({
 /** BroadcastChannel name the exam tabs talk on. */
 export const EXAM_TAB_CHANNEL = 'n2-exam-tab-v1';
 
-/**
- * One sitting, one tab. Every tab saves the sitting under the same key, so two tabs
- * taking it would overwrite each other's answers (last write wins). A tab that starts
- * or resumes a sitting claims it for the account; a tab already taking it hears the
- * claim and is told through `onElsewhere` (js/exam.js pauses it). The newest tab wins:
- * a learner who comes back to the older tab takes it back from there.
- * Returns `{ claim(accountId), release(), close() }`; a no-op where BroadcastChannel is missing.
- */
+/** One sitting, one tab: claiming pauses other tabs via `onElsewhere`;
+ * newest tab wins. No-op without BroadcastChannel. */
 export function watchExamTabs({ onElsewhere = () => {}, tabId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}` } = {}) {
   let channel = null;
   try { channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(EXAM_TAB_CHANNEL) : null; } catch { channel = null; }

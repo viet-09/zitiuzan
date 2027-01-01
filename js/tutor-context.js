@@ -1,46 +1,26 @@
-// js/tutor-context.js — what the AI tutor knows about, and how the app hands it over
-// (v58). The browser never writes the tutor's prompt: gemini-proxy builds it from a
-// mode and the structured context made here (supabase/functions/_shared/tutor-modes.js
-// bounds every field again). This module turns a review/notebook/exam/drill item into a
-// "focus" (question, learner's answer, right answer, book explanation, Vietnamese
-// gloss); builds the request context from the stored tutor context, recent mistakes,
-// memory note and preferences, within the server's bounds; describes that context for
-// the "Gia sư đang xem: …" chip and removes a part of it; checks generated practice
-// questions (the server checks first; same rule again in the browser); and opens the
-// tutor on an item from anywhere — a "Hỏi gia sư về lỗi này" button carries its focus
-// in data-tutor-link and one delegated listener opens the tutor in a sheet over the
-// current page, so a drill or exam result is not left behind.
-
+// js/tutor-context.js — what the AI tutor knows about, and how the app hands it over (v58). The browser never writes
+// the tutor's prompt: gemini-proxy builds it from a mode and the structured context made here
+// (supabase/functions/_shared/tutor-modes.js bounds every field again).
 import { clearTutorHistory, setTutorContext } from './store.js';
-
-/** The server's bounds (tutor-modes.js sanitizeContext), applied here first so nothing is cut there. */
+/* * The server's bounds (tutor-modes.js sanitizeContext), applied here first so nothing is cut there. */
 export const CONTEXT_LIMITS = Object.freeze({
   key: 100, prompt: 500, option: 120, options: 6, chosen: 160, answer: 200, explanation: 600, gloss: 300, passage: 1600, evidence: 400,
   mistakes: 5, mistakePrompt: 160, mistakeAnswer: 120, memory: 600, title: 120,
 });
-
 const KEY = /^[\w:.|\-]{1,100}$/;
-/** v59: how many different practice sets "Tạo 3 câu khác" cycles through (tutor-modes.js PRACTICE_ROUNDS). */
+/* * v59: how many different practice sets "Tạo 3 câu khác" cycles through (tutor-modes.js PRACTICE_ROUNDS). */
 export const PRACTICE_ROUNDS = 6;
 const LESSON_ID = /^[kvgrl][1-9]\d?d[1-9]\d?$/;
 const SOURCES = new Set(['book', 'exam', 'drill', 'ai', 'unverified']);
-
-/** Furigana markup {漢字|かんじ} read as its base text. */
-export const plainText = (text) => String(text ?? '').replace(/\{([^{}|]+)\|[^{}]*\}/g, '$1');
-
-/** Trimmed, whitespace runs shortened, cut to `max`. */
+/* * Furigana markup {漢字|かんじ} read as its base text. */
+const plainText = (text) => String(text ?? '').replace(/\{([^{}|]+)\|[^{}]*\}/g, '$1');
+/* * Trimmed, whitespace runs shortened, cut to `max`. */
 export function clip(value, max) {
   if (value === null || value === undefined) return '';
   return String(value).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 }
-
 const firstLine = (text) => String(text ?? '').split('\n')[0];
-
-/**
- * A focus item, bounded. Returns null when there is nothing to ask about.
- * @param {{ key?: string, kind?: string, prompt?: string, options?: unknown[], chosen?: string,
- *   answer?: string, explanation?: string, gloss?: string, source?: string, lessonId?: string, label?: string }} raw
- */
+/* * * A focus item, bounded. Returns null when there is nothing to ask about. * @param {{ key?: string, kind?: string, prompt?: string, options?: unknown[], chosen?: string, * answer?: string, explanation?: string, gloss?: string, source?: string, lessonId?: string, label?: string }} raw */
 export function normalizeFocus(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const focus = {
@@ -65,10 +45,8 @@ export function normalizeFocus(raw) {
   if (typeof raw.lessonId === 'string' && LESSON_ID.test(raw.lessonId)) focus.lessonId = raw.lessonId;
   return focus;
 }
-
 const answerSource = (review) => (review?.source === 'lesson-book' ? 'book' : '');
-
-/** A review entry (learningState) as a focus. */
+/* * A review entry (learningState) as a focus. */
 export function focusFromReview(review, { explanation = '', gloss = '' } = {}) {
   if (!review || typeof review !== 'object') return null;
   return normalizeFocus({
@@ -87,11 +65,7 @@ export function focusFromReview(review, { explanation = '', gloss = '' } = {}) {
     evidence: review.evidence?.highlight || review.evidence?.text || '',
   });
 }
-
-/**
- * A wrong answer of a mock exam as a focus. `question` is the sitting's question (prompt,
- * options) when it is loaded; `where` names it ("言語知識 問題1 · câu 3").
- */
+/* * * A wrong answer of a mock exam as a focus. `question` is the sitting's question (prompt, * options) when it is loaded; `where` names it ("言語知識 問題1 · câu 3"). */
 export function focusFromExamRow(row, question = null, where = '') {
   if (!row || typeof row !== 'object') return null;
   const id = String(row.question_id ?? '').replace(/[^\w:.|\-]/g, '-').slice(0, 90);
@@ -111,8 +85,7 @@ export function focusFromExamRow(row, question = null, where = '') {
     evidence: row.evidence?.highlight || row.evidence?.text || '',
   });
 }
-
-/** A notebook entry (js/mistake-notebook.js) as one of the tutor's "recent mistakes". */
+/* * A notebook entry (js/mistake-notebook.js) as one of the tutor's "recent mistakes". */
 export function mistakeFromEntry(entry) {
   const review = entry?.review || entry;
   if (!review?.prompt) return null;
@@ -124,12 +97,9 @@ export function mistakeFromEntry(entry) {
     times: Math.max(1, Math.min(99, Math.trunc(Number(entry?.wrongTimes ?? review.lapses) || 1))),
   };
 }
-
 // ── Preferences ───
-
 const PREFS_KEY = 'n2_tutor_prefs_v1';
-export const DEFAULT_TUTOR_PREFS = Object.freeze({ lang: 'vi', socratic: false });
-
+const DEFAULT_TUTOR_PREFS = Object.freeze({ lang: 'vi', socratic: false });
 export function readTutorPrefs(storage = globalThis.localStorage) {
   try {
     const stored = JSON.parse(storage?.getItem(PREFS_KEY) || 'null') || {};
@@ -138,20 +108,13 @@ export function readTutorPrefs(storage = globalThis.localStorage) {
     return { ...DEFAULT_TUTOR_PREFS };
   }
 }
-
 export function writeTutorPrefs(prefs, storage = globalThis.localStorage) {
   const next = { lang: prefs?.lang === 'ja' ? 'ja' : 'vi', socratic: prefs?.socratic === true };
   try { storage?.setItem(PREFS_KEY, JSON.stringify(next)); } catch { /* private mode */ }
   return next;
 }
-
 // ── The stored context and the request built from it ───
-
-/**
- * The stored tutor context (store.js getTutorContext) in its v58 shape:
- * { lessonId, title, focus, mistakes, origin, socratic, removed: [] }. A v57 context
- * (category/title/content/focusedQuestion) is read too.
- */
+/* * * The stored tutor context (store.js getTutorContext) in its v58 shape: * { lessonId, title, focus, mistakes, origin, socratic, removed: [] }. A v57 context * (category/title/content/focusedQuestion) is read too. */
 export function readStoredContext(stored) {
   if (!stored || typeof stored !== 'object') return null;
   const focus = normalizeFocus(stored.focus) || (stored.focusedQuestion ? normalizeFocus({
@@ -172,17 +135,14 @@ export function readStoredContext(stored) {
     mistakes,
     origin: clip(stored.origin, 20),
     socratic: stored.socratic === true,
+    // v108: set only by an explicit "Hỏi gia sư…" tap; opening the tutor tab never sets it.
+    askFirst: stored.askFirst === true,
     removed: Array.isArray(stored.removed) ? stored.removed.filter((part) => ['lesson', 'focus', 'mistakes', 'memory'].includes(part)) : [],
     // v57 lesson JSON, used only for a server not updated yet.
     content: typeof stored.content === 'string' ? stored.content : '',
   };
 }
-
-/**
- * The `context` of a gemini-proxy request: ids and bounded items, never a prompt.
- * @param {ReturnType<typeof readStoredContext>} stored
- * @param {{ weakness?: object[], memory?: string, prefs?: { lang?: string, socratic?: boolean }, detail?: 'short'|'long', level?: string }} [extra]
- */
+/* * * The `context` of a gemini-proxy request: ids and bounded items, never a prompt. * @param {ReturnType<typeof readStoredContext>} stored * @param {{ weakness?: object[], memory?: string, prefs?: { lang?: string, socratic?: boolean }, detail?: 'short'|'long', level?: string }} [extra] */
 export function buildRequestContext(stored, { weakness = [], memory = '', prefs = DEFAULT_TUTOR_PREFS, detail = 'short', level = 'N2' } = {}) {
   const removed = new Set(stored?.removed || []);
   const context = {
@@ -208,11 +168,7 @@ export function buildRequestContext(stored, { weakness = [], memory = '', prefs 
   if (note && !removed.has('memory')) context.memory = note;
   return context;
 }
-
-/**
- * The parts of a request context, as the chip lists them. Each part can be removed.
- * @returns {Array<{ part: 'focus'|'lesson'|'mistakes'|'memory', label: string, detail: string }>}
- */
+/* * * The parts of a request context, as the chip lists them. Each part can be removed. * @returns {Array<{ part: 'focus'|'lesson'|'mistakes'|'memory', label: string, detail: string }>} */
 export function contextParts(context, stored = null) {
   const parts = [];
   if (context?.focus) {
@@ -224,31 +180,22 @@ export function contextParts(context, stored = null) {
   if (context?.memory) parts.push({ part: 'memory', label: 'Ghi chú về cách bạn học', detail: 'tóm tắt từ các buổi trước' });
   return parts;
 }
-
-/** One line for the chip's summary: "Gia sư đang xem: Câu bạn hỏi · Bài học +1". */
+/* * One line for the chip's summary: "Gia sư đang xem: Câu bạn hỏi · Bài học +1". */
 export function contextSummary(parts) {
   if (!parts.length) return 'Gia sư chưa xem gì của bạn';
   const [first, ...rest] = parts;
   return `${first.label}: ${first.detail}${rest.length ? ` · +${rest.length}` : ''}`;
 }
-
-/** The stored context with one part removed (kept removed for this conversation). */
+/* * The stored context with one part removed (kept removed for this conversation). */
 export function withoutPart(stored, part) {
   const base = stored && typeof stored === 'object' ? stored : {};
   const removed = new Set(Array.isArray(base.removed) ? base.removed : []);
   removed.add(part);
   return { ...base, removed: [...removed] };
 }
-
 // ── Generated practice ───
-
 const normOption = (text) => plainText(text).replace(/^\s*(?:[a-dA-D1-4①-④][.)．、:]\s*)/, '').replace(/\s+/g, '').normalize('NFKC');
-
-/**
- * The generated practice questions that are well formed: a prompt, 3–4 distinct options,
- * exactly one answer index inside them, a short explanation. At most 3. The same rule as
- * the server's (supabase/functions/_shared/tutor-modes.js validatePracticeItems).
- */
+/* * * The generated practice questions that are well formed: a prompt, 3–4 distinct options, * exactly one answer index inside them, a short explanation. At most 3. The same rule as * the server's (supabase/functions/_shared/tutor-modes.js validatePracticeItems). */
 export function validatePracticeItems(value) {
   const list = Array.isArray(value) ? value : Array.isArray(value?.items) ? value.items : [];
   const seen = new Set();
@@ -268,15 +215,9 @@ export function validatePracticeItems(value) {
   }
   return valid;
 }
-
 // ── Opening the tutor on an item, from anywhere ───
-
 const escapeAttr = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-/**
- * A "Hỏi gia sư về lỗi này" button carrying what the tutor should look at.
- * @param {{ focus?: object, lessonId?: string, title?: string, mistakes?: object[], origin?: string, socratic?: boolean }} payload
- */
+/* * * A "Hỏi gia sư về lỗi này" button carrying what the tutor should look at. * @param {{ focus?: object, lessonId?: string, title?: string, mistakes?: object[], origin?: string, socratic?: boolean }} payload */
 export function tutorLinkMarkup(payload, label = 'Hỏi gia sư về lỗi này', className = 'learn-link tutor-link') {
   const context = {
     focus: normalizeFocus(payload?.focus),
@@ -288,23 +229,17 @@ export function tutorLinkMarkup(payload, label = 'Hỏi gia sư về lỗi này'
   };
   return `<button type="button" class="${escapeAttr(className)}" data-tutor-link="${escapeAttr(JSON.stringify(context))}">${label}</button>`;
 }
-
 let sheet = null;
-
-/** Closes the tutor sheet, if one is open. */
-export function closeTutorSheet() {
+/* * Closes the tutor sheet, if one is open. */
+function closeTutorSheet() {
   sheet?.close();
 }
-
-/**
- * Opens the tutor in a sheet over the current page, on a fresh conversation about `context`.
- * @param {object} context the stored-context shape (see readStoredContext)
- */
+/* * * Opens the tutor in a sheet over the current page, on a fresh conversation about `context`. * @param {object} context the stored-context shape (see readStoredContext) */
 export async function openTutorSheet(context, { trigger = null } = {}) {
   if (typeof document === 'undefined') return null;
   closeTutorSheet();
   clearTutorHistory();
-  setTutorContext({ ...context, v: 2 });
+  setTutorContext({ ...context, askFirst: true, v: 2 });
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay active tutor-modal-overlay';
   overlay.innerHTML = `
@@ -342,10 +277,8 @@ export async function openTutorSheet(context, { trigger = null } = {}) {
   controller = renderTutor(body);
   return sheet;
 }
-
 let installed = false;
-
-/** One delegated listener for every [data-tutor-link] button in the app. Idempotent. */
+/* * One delegated listener for every [data-tutor-link] button in the app. Idempotent. */
 export function installTutorLinks(root = typeof document !== 'undefined' ? document : null) {
   if (installed || !root) return;
   installed = true;
@@ -358,12 +291,7 @@ export function installTutorLinks(root = typeof document !== 'undefined' ? docum
     if (context) void openTutorSheet(context, { trigger: button });
   });
 }
-
-
-/**
- * Inline explanation context (v93): the question alone — no memory, no
- * mistake history, nothing personal rides along with an automatic call.
- */
+/* * * Inline explanation context (v93): the question alone — no memory, no * mistake history, nothing personal rides along with an automatic call. */
 export function buildTutorContext(raw) {
   const focus = normalizeFocus(raw);
   return focus ? { level: 'N2', lang: 'vi', detail: 'short', focus } : null;

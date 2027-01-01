@@ -98,7 +98,7 @@ test('v93 correct answers also carry a reason and tutor decision', () => {
   const correctThin = buildAnswerExplanation({
     isCorrect: true, chosenText: '行く', correctText: '行く', prompt: '___ために',
   });
-  assert.equal(explanationNeedsTutor(correctThin), true, 'non-simple missing explanation still gets brief AI');
+  assert.equal(explanationNeedsTutor(correctThin), true, 'non-simple missing explanation may ask the tutor (v108: only on tap)');
 
   const wrong = buildAnswerExplanation({
     isCorrect: false, chosenText: '行った', correctText: '行く',

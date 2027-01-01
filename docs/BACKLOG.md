@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v107 (2027-01-01)
+## Hiện trạng — v108 (2027-01-01)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -35,6 +35,11 @@
 - Mỗi lần push chạy test đơn vị, test CSDL trên Postgres 17 thật, Playwright với máy chủ giả, quét axe, tràn ngang và cỡ nút, ngân sách dung lượng.
 - Còn chờ:
   - Thiết bị thật: `docs/DEVICE_VERIFICATION.md`.
+
+
+## v108 — thi thật không rời bài vô tình
+
+- Rời bài thi thật (tab/link/Back) hỏi xác nhận "đồng hồ vẫn chạy"; thẻ bài đang dở ở Hôm nay với thời gian còn lại/tiếp tục, hết giờ chỉ nộp. Luyện không đổi. Spec `docs/V108_SPEC.md`. Kèm điện thoại/Hôm nay, nút "Tôi chưa chắc" (grade hard), không gọi AI khi chưa hỏi.
 
 ## v107 — giải thích soạn sẵn mọi câu sách
 
@@ -104,6 +109,7 @@
 | v105 | Chặn mất dữ liệu câu luyện AI (tombstone cửa sổ đồng bộ) |
 | v106 | Trò chuyện AI nghe đầu câu + nhất quán thời gian |
 | v107 | Giải thích soạn sẵn mọi câu sách đã kiểm chứng |
+| v108 | Thi thật: hỏi trước khi rời bài, thẻ bài đang dở |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 

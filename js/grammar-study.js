@@ -1,21 +1,9 @@
-// js/grammar-study.js — the model behind the grammar drills (js/grammar-drills.js).
-// Pure module (no DOM, no storage). Everything comes from the book (data/book/
-// grammar.json and its Vietnamese glosses) and the learner's answers. Three drills,
-// as the JLPT 文法 section asks: 並べ替え ★ (問題8 — an example sentence cut into four
-// chunks on bunsetsu-like boundaries from its furigana markup; order them or say which
-// lands on ★; sentences that do not cut cleanly are left out); 文の文法1 (問題7 — the
-// pattern blanked in its example sentence; wrong options are patterns taught beside it,
-// look-alikes and patterns whose 接続 cannot follow the blank, never one a native
-// reader would accept there, js/grammar-meta.js INTERCHANGEABLE); 接続 (which form goes
-// before the pattern, from the book's connection notes). Every answer goes to the
-// pattern's recall card (js/knowledge-items.js): FSRS, Sổ lỗi sai and the cloud.
-
+// js/grammar-study.js — the model behind the grammar drills (js/grammar-drills.js). Pure module (no DOM, no storage).
+// Everything comes from the book (data/book/grammar.json and its Vietnamese glosses) and the learner's answers.
 import { buildKnowledgeItems } from './knowledge-items.js';
 import { dueCutoff } from './learning-engine.js';
 import { CONTEXT_FITS, INTERCHANGEABLE, PATTERN_META, SKIP_EXAMPLES, TAG_LABEL } from './grammar-meta.js';
-
 export { dueGrammarReviews, isDueGrammarCard } from './grammar-due.js';
-
 export const GRAMMAR_ROUND_SIZE = 10;
 export const GRAMMAR_MODES = Object.freeze(['cloze', 'order', 'connect']);
 export const MODE_LABEL = Object.freeze({
@@ -26,24 +14,16 @@ export const MODE_LABEL = Object.freeze({
 });
 export const MODE_JLPT = Object.freeze({ cloze: '文の文法1', order: '並べ替え', connect: '接続' });
 export { TAG_LABEL };
-
 const RUBY = /\{([^{}|]+)\|([^{}|]+)\}/g;
 const HAN = /[\p{Script=Han}々〆]/u;
 const HIRA = /[\u3041-\u3096\u309D\u309E]/u;
 const KATA = /[\u30A1-\u30FA\u30FC\u30FD\u30FE\uFF66-\uFF9F]/u;
 const LATIN = /[A-Za-z]/;
 const SENTENCE_END = /[。！？!?」』]$/u;
-
-/** Markup without furigana: {漢字|かんじ} → 漢字. */
+/* * Markup without furigana: {漢字|かんじ} → 漢字. */
 export const plain = (value) => String(value ?? '').replace(RUBY, '$1').replace(/<\/?s>/g, '');
-
 const toHira = (text) => String(text ?? '').replace(/[\u30A1-\u30F6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
-
-/**
- * Mends a furigana slip of the source: a ruby base that ends in kana its reading does not
- * cover, `{忘れ|わす}れっぽい` (shown 忘れれっぽい) → `{忘|わす}れっぽい`, `{疲れ|つか}ている`
- * → `{疲|つか}れている`. A base whose reading does cover its kana is left alone.
- */
+/* * * Mends a furigana slip of the source: a ruby base that ends in kana its reading does not * cover, `{忘れ|わす}れっぽい` (shown 忘れれっぽい) → `{忘|わす}れっぽい`, `{疲れ|つか}ている` * → `{疲|つか}れている`. A base whose reading does cover its kana is left alone. */
 export function fixRuby(markup) {
   const text = String(markup ?? '');
   let out = '';
@@ -64,27 +44,17 @@ export function fixRuby(markup) {
   }
   return out + text.slice(last);
 }
-
 // --- example sentences ---
-
 const isLatinLine = (line) => {
   const text = plain(line).replace(/\s+/g, '');
   if (!text) return false;
   const latin = [...text].filter((ch) => LATIN.test(ch)).length;
   return latin / text.length > 0.5;
 };
-
 const PARAPHRASE = /[（(]\s*[=＝]/u;
 const OPTIONAL = /[（(][^()（）=＝]*[)）]/gu;
 const PAGE_REF = /[（(]p\.\s*\d+[)）]/giu;
-
-/**
- * One example of the book as a drillable sentence:
- *   { jp, plain, paraphrase, en, lines } — jp is furigana markup with the book's paraphrase
- *   ((=さびしそうな)), page references and optional parts ((を), (なん)) taken out, its lines
- *   joined where the print broke a sentence; lines > 1 for a dialogue.
- * null when nothing Japanese is left or the example lists alternatives (A／B).
- */
+/* * * One example of the book as a drillable sentence: * { jp, plain, paraphrase, en, lines } — jp is furigana markup with the book's paraphrase * ((=さびしそうな)), page references and optional parts ((を), (なん)) taken out, its lines * joined where the print broke a sentence; lines > 1 for a dialogue. * null when nothing Japanese is left or the example lists alternatives (A／B). */
 export function cleanExample(example) {
   const raw = fixRuby(String(example?.jp ?? '')).replace(/\r\n?/g, '\n');
   const paraphrases = [];
@@ -123,9 +93,7 @@ export function cleanExample(example) {
     lines: lines.length,
   };
 }
-
 // --- tokens and chunks ---
-
 const charClass = (ch) => {
   if (HAN.test(ch)) return 'K';
   if (HIRA.test(ch)) return 'H';
@@ -136,9 +104,8 @@ const charClass = (ch) => {
   if (/\s/u.test(ch)) return 'S';
   return 'O';
 };
-
-/** Markup as tokens: a ruby word whole ({漢字|かんじ}), then one character at a time. */
-export function tokenize(markup) {
+/* * Markup as tokens: a ruby word whole ({漢字|かんじ}), then one character at a time. */
+function tokenize(markup) {
   const text = String(markup ?? '');
   const tokens = [];
   let last = 0;
@@ -153,15 +120,13 @@ export function tokenize(markup) {
   pushChars(text.slice(last));
   return tokens;
 }
-
 const CONTENT = new Set(['K', 'T']);
 // Formal nouns that open a bunsetsu of their own after a verb or adjective (する｜わけ).
 const FORMAL_NOUNS = ['こと', 'もの', 'ところ', 'わけ', 'はず', 'ため', 'とき', 'よう'];
 // Kana after which a hiragana word that follows a particle is a word of its own.
 const BOUND_AFTER = { が: /^[ちたいっ]/u, も: /^[のっ]/u, に: /^[もはてつ]/u, で: /^[もはすあ]/u, と: /^[もはか]/u, の: /^[にではみもかよだ]/u };
 const DEMONSTRATIVE = /^(?:この|その|あの|どの|こんな|そんな|あんな|ただ|もう|まだ|また|よく|すぐ|ほとんど|あまり|とても|きっと|ますます)/u;
-
-/** Where a hiragana run that follows a content word may be cut: before index `i` of `tokens`. */
+/* * Where a hiragana run that follows a content word may be cut: before index `i` of `tokens`. */
 function kanaCut(tokens, i) {
   const prev = tokens[i - 1];
   const before = tokens[i - 2];
@@ -181,30 +146,16 @@ function kanaCut(tokens, i) {
   // A formal noun after a verb or adjective ending: する｜わけ, した｜ものの.
   return /[うくぐすつぬぶむるたいだ]/u.test(prev.plain) && FORMAL_NOUNS.some((noun) => rest.startsWith(noun));
 }
-
 const PARTICLES = new Set([...'のをはがにでへともや']);
 // Second halves of compound verbs: 読み｜切る is one word, not two units.
 const COMPOUND_TAIL = /^[切抜込出合始続終直返過掛付取上下回払]/u;
-
-/**
- * Does a kanji word stay joined to the kana before it? Yes inside a compound: one kana
- * that is not a particle between two kanji words (見た目, 問い合わせ, 酔っ払う), or a verb
- * stem before the second half of a compound verb (やり抜く, 読み切る).
- */
+/* * * Does a kanji word stay joined to the kana before it? Yes inside a compound: one kana * that is not a particle between two kanji words (見た目, 問い合わせ, 酔っ払う), or a verb * stem before the second half of a compound verb (やり抜く, 読み切る). */
 function compoundJoin(run, afterContent, token) {
   if (afterContent && run.length === 1 && !PARTICLES.has(run)) return true;
   if (/[りきしちみびいぎにえけせてねべめれげ]$/u.test(run) && run.length <= 2 && !PARTICLES.has(run.slice(-1)) && COMPOUND_TAIL.test(token.plain)) return true;
   return false;
 }
-
-/**
- * Bunsetsu-like units of a one-line sentence: a unit starts at a kanji or katakana word that
- * follows kana (the classic "content word, then its okurigana and particles" cut), after a
- * comma or a full stop, after a particle that closes a content word (を, a topic は, が/も/に/
- * で/と/の unless what follows binds to it), and at a formal noun after a verb (する｜わけ).
- * Returns [{ markup, plain, end }] where `end` is 'comma' | 'stop' | '' (the punctuation the
- * unit is); punctuation is a unit of its own.
- */
+/* * * Bunsetsu-like units of a one-line sentence: a unit starts at a kanji or katakana word that * follows kana (the classic "content word, then its okurigana and particles" cut), after a * comma or a full stop, after a particle that closes a content word (を, a topic は, が/も/に/ * で/と/の unless what follows binds to it), and at a formal noun after a verb (する｜わけ). * Returns [{ markup, plain, end }] where `end` is 'comma' | 'stop' | '' (the punctuation the * unit is); punctuation is a unit of its own. */
 export function bunsetsu(markup) {
   const tokens = tokenize(markup).filter((token) => token.cls !== 'S');
   const units = [];
@@ -247,7 +198,6 @@ export function bunsetsu(markup) {
   flush();
   return units;
 }
-
 const PARTICLE_END = /[はがをにでへともやか]$/u;
 // A chunk that modifies a noun (の, な, この…): two of them could trade nouns.
 const MODIFIER = (chunk) => /[のな]$/u.test(chunk.plain) || /^(?:この|その|あの|どの|こんな|そんな|あんな)$/u.test(chunk.plain);
@@ -257,7 +207,6 @@ const FREE_WORDS = new Set(['もう', 'また', 'まだ', 'よく', 'ますま�
   'いつも', 'まるで', 'さらに', 'ぜひ', 'どうにか', 'なんとか', '一度も', '二度と', '一日で', 'みんなで', '先に', '早く', '楽しく', '元気に']);
 const MIN_CHUNK = 2;
 const MAX_CHUNK = 10;
-
 // Surfaces that close a phrase a sentence can move as a whole (経験に基づき, 年齢を問わず,
 // 友人を通じて): the continuative ends of the patterns that take a noun.
 const ADVERBIAL_CORES = [...new Set(Object.values(PATTERN_META)
@@ -266,12 +215,10 @@ const ADVERBIAL_CORES = [...new Set(Object.values(PATTERN_META)
   .filter((core) => core.length >= 2 && /[てでずきりにしばらくも]$/u.test(core)))];
 const isAdverbial = (chunk) => ADVERBIAL_CORES.some((core) => chunk.plain.length > core.length && chunk.plain.endsWith(core));
 const DEMONSTRATIVES = ['この', 'その', 'あの', 'どの', 'こんな', 'そんな', 'あんな'];
-/** A chunk that ends in a word belonging to the next one (ようにとただ｜祈る, 子は｜この). */
+/* * A chunk that ends in a word belonging to the next one (ようにとただ｜祈る, 子は｜この). */
 const endsOpen = (chunk) => [...FREE_WORDS, ...DEMONSTRATIVES].some((word) => chunk.plain.length > word.length && chunk.plain.endsWith(word));
-
-/** A chunk that could trade places with another: a particle phrase, a free word or a whole adverbial phrase. */
+/* * A chunk that could trade places with another: a particle phrase, a free word or a whole adverbial phrase. */
 const isFree = (chunk) => PARTICLE_END.test(chunk.plain) || FREE_WORDS.has(chunk.plain) || isAdverbial(chunk);
-
 const windowOk = (chunks) => {
   if (chunks.some((chunk) => chunk.plain.length < MIN_CHUNK || chunk.plain.length > MAX_CHUNK)) return false;
   if (chunks.some((chunk) => /[、，。！？「」『』]/u.test(chunk.plain))) return false;
@@ -284,22 +231,11 @@ const windowOk = (chunks) => {
   if (chunks.some((chunk) => /^[ぁぃぅぇぉっゃゅょゎー]/u.test(chunk.plain))) return false;
   return true;
 };
-
-/**
- * Does a cut split the pattern right after its opening particle and before kana (目的と｜して,
- * 点に｜おいて)? JLPT keeps such a pattern whole; 経験に｜基づき, before a kanji, reads fine.
- * `offsets` are where the chunks start in the sentence.
- */
+/* * * Does a cut split the pattern right after its opening particle and before kana (目的と｜して, * 点に｜おいて)? JLPT keeps such a pattern whole; 経験に｜基づき, before a kanji, reads fine. * `offsets` are where the chunks start in the sentence. */
 function splitsCoreKana(chunks, offsets, coreSpans) {
   return chunks.some((chunk, i) => i > 0 && coreSpans.some(({ at, length, lead }) => offsets[i] === at + 1 && length > 1 && /[にをと]/u.test(lead) && HIRA.test(chunk.plain[0])));
 }
-
-/**
- * A sentence as a JLPT 並べ替え: { prefix, chunks: [4 × { markup, plain }], suffix } with the
- * pattern (any of `cores`) inside the chunks, or null when the sentence does not cut cleanly
- * (a dialogue, fewer than four units around the pattern, chunks too short or too long, two
- * particle phrases that could trade places). `random` picks between equally good cuts.
- */
+/* * * A sentence as a JLPT 並べ替え: { prefix, chunks: [4 × { markup, plain }], suffix } with the * pattern (any of `cores`) inside the chunks, or null when the sentence does not cut cleanly * (a dialogue, fewer than four units around the pattern, chunks too short or too long, two * particle phrases that could trade places). `random` picks between equally good cuts. */
 export function orderPuzzle(markup, cores = [], random = Math.random) {
   if (!markup || String(markup).includes('\n')) return null;
   const units = bunsetsu(markup);
@@ -372,15 +308,8 @@ export function orderPuzzle(markup, cores = [], random = Math.random) {
     suffixPlain: units.slice(pick.end).map((unit) => unit.plain).join(''),
   };
 }
-
 // --- blanks ---
-
-/**
- * The pattern blanked in a one-line sentence: { before, after, answer } in markup, the blank
- * covering the longest of `cores` found once, on token boundaries (a ruby word is never cut).
- * null when no surface is found, it occurs twice (the second copy would give it away), or it
- * would cut a ruby word.
- */
+/* * * The pattern blanked in a one-line sentence: { before, after, answer } in markup, the blank * covering the longest of `cores` found once, on token boundaries (a ruby word is never cut). * null when no surface is found, it occurs twice (the second copy would give it away), or it * would cut a ruby word. */
 export function blankSentence(markup, cores = []) {
   if (!markup || String(markup).includes('\n')) return null;
   const tokens = tokenize(markup);
@@ -411,16 +340,9 @@ export function blankSentence(markup, cores = []) {
   }
   return null;
 }
-
 // --- the book's own ordering questions ---
-
 const BLANK = /[＿_]{2,}/gu;
-
-/**
- * A 並べ替え question of the book's 練習 ({ type: 'order', prompt, options, answerOrder }) as a
- * puzzle like orderPuzzle's, { prefix, chunks, suffix }, or null when its prompt does not hold
- * exactly four blanks in a row. The book wrote these to have one order only.
- */
+/* * * A 並べ替え question of the book's 練習 ({ type: 'order', prompt, options, answerOrder }) as a * puzzle like orderPuzzle's, { prefix, chunks, suffix }, or null when its prompt does not hold * exactly four blanks in a row. The book wrote these to have one order only. */
 export function bookOrderPuzzle(question) {
   if (question?.type !== 'order' || !Array.isArray(question.options) || question.options.length !== 4) return null;
   const order = Array.isArray(question.answerOrder) ? question.answerOrder : [];
@@ -438,9 +360,7 @@ export function bookOrderPuzzle(question) {
   if (chunks.some((chunk) => !chunk.plain)) return null;
   return { prefix, prefixPlain: plain(prefix), chunks, suffix, suffixPlain: plain(suffix) };
 }
-
 // --- the index ---
-
 function lessonRows(lessons) {
   const rows = [];
   for (const category of lessons?.categories || []) {
@@ -451,17 +371,8 @@ function lessonRows(lessons) {
   }
   return rows;
 }
-
 const firstGloss = (value) => String(value ?? '').split('\n')[0].trim();
-
-/**
- * The grammar index: { patterns: [pattern], byKey: Map(key → pattern), lessons: [lessonId] }.
- *   pattern = { key, lessonId, index, week, day, form, label, meaningEn, meaningVi,
- *               connection, examples: [cleanExample + { index, skip }], core, takes, tail,
- *               connector, recall: { key, prompt, correctAnswer } }
- * `getContent(lessonId)` is null for a lesson not loaded yet (skipped); `getVietnamese(lessonId,
- * index)` gives the pattern's Vietnamese explanation.
- */
+/* * * The grammar index: { patterns: [pattern], byKey: Map(key → pattern), lessons: [lessonId] }. * pattern = { key, lessonId, index, week, day, form, label, meaningEn, meaningVi, * connection, examples: [cleanExample + { index, skip }], core, takes, tail, * connector, recall: { key, prompt, correctAnswer } } * `getContent(lessonId)` is null for a lesson not loaded yet (skipped); `getVietnamese(lessonId, * index)` gives the pattern's Vietnamese explanation. */
 export function buildGrammarIndex({ lessons, getContent, getVietnamese = () => '' }) {
   const patterns = [];
   const byKey = new Map();
@@ -509,23 +420,16 @@ export function buildGrammarIndex({ lessons, getContent, getVietnamese = () => '
   }
   return { patterns, byKey, lessons: lessonIds };
 }
-
 // --- relations between patterns ---
-
 const interchangeGroups = new Map();
 for (const group of INTERCHANGEABLE) for (const key of group) interchangeGroups.set(key, [...(interchangeGroups.get(key) || []), ...group.filter((other) => other !== key)]);
-
-/** Would a native reader accept `b` in `a`'s place in many sentences (js/grammar-meta.js)? */
+/* * Would a native reader accept `b` in `a`'s place in many sentences (js/grammar-meta.js)? */
 export function interchangeable(a, b) {
   const keyA = typeof a === 'string' ? a : a?.key;
   const keyB = typeof b === 'string' ? b : b?.key;
   return keyA === keyB || Boolean(interchangeGroups.get(keyA)?.includes(keyB));
 }
-
-/**
- * Does the sentence around a blank let `other` in as well (js/grammar-meta.js CONTEXT_FITS)?
- * `before` and `after` are the blank's surroundings, markup or plain.
- */
+/* * * Does the sentence around a blank let `other` in as well (js/grammar-meta.js CONTEXT_FITS)? * `before` and `after` are the blank's surroundings, markup or plain. */
 export function contextFits(other, { before = '', after = '' } = {}) {
   const key = typeof other === 'string' ? other : other?.key;
   const left = plain(before);
@@ -533,33 +437,24 @@ export function contextFits(other, { before = '', after = '' } = {}) {
   return CONTEXT_FITS.some((rule) => rule.keys.includes(key)
     && (!rule.before || rule.before.test(left)) && (!rule.after || rule.after.test(right)));
 }
-
 // One surface in its plain and polite dress, colloquial or written: 次第です = 次第だ,
 // てはなりません = てはならない, ものですから = ものだから, もん = もの.
 const POLITE = [[/ではありません$/u, 'ではない'], [/じゃない/gu, 'ではない'], [/じゃ$/u, 'では'], [/なりません$/u, 'ならない'],
   [/ありません$/u, 'ない'], [/でした$/u, 'だった'], [/ですから$/u, 'だから'], [/です$/u, 'だ'], [/ます$/u, 'る'], [/もん/gu, 'もの']];
 const dress = (text) => POLITE.reduce((value, [pattern, plainForm]) => value.replace(pattern, plainForm), String(text ?? ''));
-
-/** Are two option texts one surface, said more or less politely? */
+/* * Are two option texts one surface, said more or less politely? */
 export function sameSurface(a, b) {
   return dress(a) === dress(b);
 }
-
 const PLAIN_TAGS = ['Vru', 'Vta', 'Vnai', 'Ai', 'nana'];
-
-/** The connection tags a pattern takes, with the plain family filled in (and Vている with it). */
+/* * The connection tags a pattern takes, with the plain family filled in (and Vている with it). */
 export function takesClosure(takes) {
   const set = new Set(takes || []);
   if (PLAIN_TAGS.some((tag) => set.has(tag)) && ['Vru', 'Vta'].every((tag) => set.has(tag))) for (const tag of PLAIN_TAGS) set.add(tag);
   if (set.has('Vru') || set.has('Vta')) set.add('Vteiru');
   return set;
 }
-
-/**
- * True when nothing that can stand before `a` can stand before `b`: `b` is then surely wrong in
- * `a`'s blank. What can stand before a pattern is its 接続 and the forms everyday Japanese adds
- * (meta `not`): 雨にしろ is fine though the book's 接続 for にしろ lists no bare noun.
- */
+/* * * True when nothing that can stand before `a` can stand before `b`: `b` is then surely wrong in * `a`'s blank. What can stand before a pattern is its 接続 and the forms everyday Japanese adds * (meta `not`): 雨にしろ is fine though the book's 接続 for にしろ lists no bare noun. */
 export function connectionClash(a, b) {
   if (!a?.takes?.length || !b?.takes?.length) return false;
   const left = new Set([...takesClosure(a.takes), ...(a.not || [])]);
@@ -567,9 +462,7 @@ export function connectionClash(a, b) {
   // Bare nouns and nouns with の reach many patterns through other routes: they clash only both ways.
   return ![...left].some((tag) => right.has(tag));
 }
-
 const kanaOf = (text) => [...String(text ?? '')].filter((ch) => HIRA.test(ch)).join('');
-
 function sharedRun(a, b, min = 2) {
   const x = String(a ?? '');
   const y = String(b ?? '');
@@ -578,16 +471,9 @@ function sharedRun(a, b, min = 2) {
   }
   return '';
 }
-
 // Words several patterns are built on (ばかりか/ばかりに, 上に/上は, からこそ/からには).
 const CORE_WORDS = ['ばかり', 'もの', 'わけ', 'こと', 'ところ', 'どころ', '限', '上', '次第', '一方', 'ほか', 'まま', 'とおり', 'きり', 'ながら', 'つつ', 'から', 'として', 'にしても', 'うち', 'かね'];
-
-/**
- * Pattern pairs worth setting side by side (the "so sánh" card): the patterns a native
- * reader confuses (INTERCHANGEABLE), and patterns sharing a core — in the same lesson
- * (≥ 3 kana: わけだ/わけではない, にあたって/にわたって) or across lessons (the same core word: ばかりか/ばかりに,
- * ものの/ものなら, 上に/上は). Map(key → [{ key, reason: 'same'|'core', shared }]).
- */
+/* * * Pattern pairs worth setting side by side (the "so sánh" card): the patterns a native * reader confuses (INTERCHANGEABLE), and patterns sharing a core — in the same lesson * (≥ 3 kana: わけだ/わけではない, にあたって/にわたって) or across lessons (the same core word: ばかりか/ばかりに, * ものの/ものなら, 上に/上は). Map(key → [{ key, reason: 'same'|'core', shared }]). */
 export function comparePairs(index) {
   const result = new Map();
   const add = (a, b, reason, shared = '') => {
@@ -624,10 +510,8 @@ export function comparePairs(index) {
   }
   return result;
 }
-
 // --- randomness ---
-
-/** A small seeded generator (mulberry32), so a round is reproducible in tests. */
+/* * A small seeded generator (mulberry32), so a round is reproducible in tests. */
 export function seededRandom(seed = 1) {
   let state = (typeof seed === 'number' ? seed : [...String(seed)].reduce((hash, ch) => Math.imul(hash ^ ch.codePointAt(0), 16777619), 2166136261)) >>> 0;
   return () => {
@@ -638,7 +522,6 @@ export function seededRandom(seed = 1) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
 export function shuffle(list, random) {
   const copy = [...list];
   for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -647,47 +530,27 @@ export function shuffle(list, random) {
   }
   return copy;
 }
-
 // --- items ---
-
-/** The examples of a pattern a drill may use: one line, not skipped. */
+/* * The examples of a pattern a drill may use: one line, not skipped. */
 const usable = (pattern) => (pattern?.examples || []).filter((example) => example.lines === 1 && !example.skip);
-
-/**
- * Every 並べ替え puzzle of a pattern (seeded), [{ example, puzzle, source }]: the book's own
- * ordering questions ('book', example null) first, then its example sentences ('example').
- */
+/* * * Every 並べ替え puzzle of a pattern (seeded), [{ example, puzzle, source }]: the book's own * ordering questions ('book', example null) first, then its example sentences ('example'). */
 export function orderPuzzles(pattern, random = seededRandom(1)) {
   const own = (pattern?.bookOrders || []).map((puzzle) => ({ example: null, puzzle, source: 'book' }));
   const derived = usable(pattern).map((example) => ({ example, puzzle: orderPuzzle(example.jp, pattern.core, random), source: 'example' })).filter((entry) => entry.puzzle);
   return [...own, ...derived];
 }
-
-/** Every blank a pattern's examples make, [{ example, blank }]. */
+/* * Every blank a pattern's examples make, [{ example, blank }]. */
 export function clozeBlanks(pattern) {
   return usable(pattern).filter((example) => example.plain.length >= 6 && SENTENCE_END.test(example.plain))
     .map((example) => ({ example, blank: blankSentence(example.jp, pattern.core) })).filter((entry) => entry.blank);
 }
-
-/**
- * The option a distractor pattern offers in a blank: its surface shaped like the answer
- * where it has one (the same last kana), else its first surface.
- */
+/* * * The option a distractor pattern offers in a blank: its surface shaped like the answer * where it has one (the same last kana), else its first surface. */
 function surfaceFor(pattern, answer) {
   const last = answer.slice(-1);
   return pattern.core.find((core) => core.slice(-1) === last) || pattern.core[0];
 }
-
 const startsWithParticle = (text) => /^[にをとでのはがもへ]/u.test(text);
-
-/**
- * Wrong options for a blank of `pattern` answered by `answer` (a surface): up to `count`
- * [{ key, text }], strongest first, never the answer, never twice the same text, never a
- * text inside the answer or holding it, never a pattern interchangeable with this one or
- * glossed the same. Tiers: (1) the book's own lesson-mates, (2) look-alikes sharing a kana
- * core whose connection cannot follow the blank, (3) patterns of the same week, then any
- * pattern, whose connection cannot follow it. Connectors (第8週) only meet connectors.
- */
+/* * * Wrong options for a blank of `pattern` answered by `answer` (a surface): up to `count` * [{ key, text }], strongest first, never the answer, never twice the same text, never a * text inside the answer or holding it, never a pattern interchangeable with this one or * glossed the same. Tiers: (1) the book's own lesson-mates, (2) look-alikes sharing a kana * core whose connection cannot follow the blank, (3) patterns of the same week, then any * pattern, whose connection cannot follow it. Connectors (第8週) only meet connectors. */
 export function clozeDistractors(index, pattern, answer, { count = 3, random = Math.random, before = '', after = '' } = {}) {
   const own = new Set(pattern.core);
   const picked = [];
@@ -729,7 +592,6 @@ export function clozeDistractors(index, pattern, answer, { count = 3, random = M
   take(shuffle(all.filter((other) => other.lessonId !== pattern.lessonId && sure(other)), random));
   return picked;
 }
-
 function clozeItem(index, pattern, random, exampleTurn = 0) {
   const blanks = clozeBlanks(pattern);
   if (!blanks.length) return null;
@@ -743,7 +605,6 @@ function clozeItem(index, pattern, random, exampleTurn = 0) {
     correctIndex: options.findIndex((option) => option.key === pattern.key), answer: blank.answerPlain,
   };
 }
-
 function orderItem(pattern, random, exampleTurn = 0, ask = 'star') {
   const puzzles = orderPuzzles(pattern, random);
   if (!puzzles.length) return null;
@@ -758,16 +619,9 @@ function orderItem(pattern, random, exampleTurn = 0, ask = 'star') {
     chunks: puzzle.chunks, shown: order, star, answer: puzzle.chunks.map((chunk) => chunk.plain).join(''),
   };
 }
-
-/** Distractor tags for the connection drill: the forms nothing of the pattern's 接続 allows. */
+/* * Distractor tags for the connection drill: the forms nothing of the pattern's 接続 allows. */
 const CONNECT_POOL = ['Vru', 'Vta', 'Vnai', 'Vte', 'Vmasu', 'Vba', 'Vyou', 'VnaiStem', 'N', 'Nno', 'Ai', 'Astem', 'Akute', 'nana'];
-
-/**
- * The connection drill for one pattern: { options: [4 tags], correctIndex, answer, allowed }.
- * The wrong options are forms nothing allows before the pattern: not its own 接続, not what
- * another pattern printed the same way takes (〜ところ after Aい and after Vた), not a form
- * everyday Japanese allows (meta `not`). `index` (optional) supplies those other patterns.
- */
+/* * * The connection drill for one pattern: { options: [4 tags], correctIndex, answer, allowed }. * The wrong options are forms nothing allows before the pattern: not its own 接続, not what * another pattern printed the same way takes (〜ところ after Aい and after Vた), not a form * everyday Japanese allows (meta `not`). `index` (optional) supplies those other patterns. */
 export function connectItem(pattern, random, index = null) {
   if (!pattern?.takes?.length || !pattern.tail) return null;
   const allowed = takesClosure(pattern.takes);
@@ -792,12 +646,7 @@ export function connectItem(pattern, random, index = null) {
   const options = shuffle([answer, ...distractors], random);
   return { mode: 'connect', pattern, options, correctIndex: options.indexOf(answer), answer, allowed: pattern.takes.filter((tag) => TAG_LABEL[tag]) };
 }
-
-/**
- * One round: up to `size` items from `pool` (pickPool's order). Modes: 'cloze', 'order'
- * ('star' and 'full' turns alternate), 'connect', and 'mixed' (the session step: a blank,
- * an ordering, a connection, in turn, each falling back to the others).
- */
+/* * * One round: up to `size` items from `pool` (pickPool's order). Modes: 'cloze', 'order' * ('star' and 'full' turns alternate), 'connect', and 'mixed' (the session step: a blank, * an ordering, a connection, in turn, each falling back to the others). */
 export function buildRound(index, { mode = 'cloze', pool = [], size = GRAMMAR_ROUND_SIZE, seed = 1 } = {}) {
   const random = seededRandom(seed);
   const items = [];
@@ -825,24 +674,15 @@ export function buildRound(index, { mode = 'cloze', pool = [], size = GRAMMAR_RO
   }
   return items;
 }
-
 // --- the learner's records ---
-
 const time = (value) => {
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : 0;
 };
-
 export function reviewsByKey(reviews) {
   return new Map((Array.isArray(reviews) ? reviews : []).filter((review) => review?.key).map((review) => [review.key, review]));
 }
-
-/**
- * The patterns a round draws from, best first: a focus (one pattern, or a lesson) first,
- * then due cards (mistakes first), patterns answered wrong before, patterns of lessons
- * studied (done, or answered in) not practised yet, then the rest practised, least recently
- * first. With nothing studied, the book's first lessons.
- */
+/* * * The patterns a round draws from, best first: a focus (one pattern, or a lesson) first, * then due cards (mistakes first), patterns answered wrong before, patterns of lessons * studied (done, or answered in) not practised yet, then the rest practised, least recently * first. With nothing studied, the book's first lessons. */
 export function pickPool(index, { reviews = [], progress = {}, now = new Date(), focus = '', lesson = '' } = {}) {
   const byKey = reviewsByKey(reviews);
   const cutoff = dueCutoff(now);
@@ -876,10 +716,8 @@ export function pickPool(index, { reviews = [], progress = {}, now = new Date(),
   const rest = ranked.filter((entry) => entry.rank === 7 && !firstLessons.has(entry.pattern.lessonId));
   return [...useful, ...fallback, ...rest].map((entry) => entry.pattern);
 }
-
 // --- answers ---
-
-/** An ordering answer: `placed` are chunk indexes in the learner's order. Right when the sentence reads the same. */
+/* * An ordering answer: `placed` are chunk indexes in the learner's order. Right when the sentence reads the same. */
 export function checkOrder(item, placed) {
   const chosen = (placed || []).map((position) => item.chunks[position]?.plain ?? '');
   const sentence = chosen.join('');
@@ -891,12 +729,8 @@ export function checkOrder(item, placed) {
     slots,
   };
 }
-
-/**
- * The record an answer writes, on the pattern's own recall card: picking from options is
- * recognition (a right pick counts as Hard); a whole sentence put in order counts as Good.
- */
-export function reviewInput(item, { correct, selectedAnswer = '', now = new Date() } = {}) {
+/* * * The record an answer writes, on the pattern's own recall card: picking from options is * recognition (a right pick counts as Hard); a whole sentence put in order counts as Good. */
+export function reviewInput(item, { correct, selectedAnswer = '', guessed = false, now = new Date() } = {}) {
   const recall = item?.pattern?.recall || {};
   const built = item?.mode === 'order' && item.ask === 'full';
   return {
@@ -906,14 +740,14 @@ export function reviewInput(item, { correct, selectedAnswer = '', now = new Date
     prompt: recall.prompt,
     correctAnswer: recall.correctAnswer,
     correct: Boolean(correct),
+    ...(guessed ? { guessed: true } : {}),
     grade: correct ? (built ? 'good' : 'hard') : 'again',
     source: 'flashcard',
     selectedAnswer: String(selectedAnswer || ''),
     now,
   };
 }
-
-/** A finished round: { total, correct, percent, missed: [item] }. */
+/* * A finished round: { total, correct, percent, missed: [item] }. */
 export function summarizeRound(answers) {
   const list = Array.isArray(answers) ? answers.filter(Boolean) : [];
   const correct = list.filter((answer) => answer.correct).length;
@@ -924,8 +758,7 @@ export function summarizeRound(answers) {
     missed: list.filter((answer) => !answer.correct).map((answer) => answer.item),
   };
 }
-
-/** How many examples each drill can use, over the whole index (for the hub and the tests). */
+/* * How many examples each drill can use, over the whole index (for the hub and the tests). */
 export function coverage(index) {
   const patterns = index?.patterns || [];
   const examples = patterns.reduce((sum, pattern) => sum + pattern.examples.length, 0);

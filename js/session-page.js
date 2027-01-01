@@ -2,7 +2,7 @@
 // plus the bar a lesson shows while it is a step of today's session.
 import { getBookContent, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=107';
+import { ensureLessonContent } from './book-content.js?v=108';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { addResult, dueLeftToday, dueTomorrow, sessionStore } from './study-session.js';
@@ -12,29 +12,24 @@ import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { bookQuestion } from './book-layout.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, reviewEntry } from './quiz-items.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
-import { renderAnswerExplanation } from './answer-explanation.js';
+import { flipGuess, guessToggleMarkup, renderAnswerExplanation } from './answer-explanation.js';
 import { explainedRecord } from './explanation-derive.js';
 import { escapeHtml, flashAttrs, flashHint, firstLine, flipKey, gradeBtns, innerCtl, plain } from './html.js';
-
 export const CATEGORY_NAME = { kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc hiểu', listening: 'Nghe hiểu' };
 const LESSON_GUIDE = {
   new: 'Đọc phần Nội dung, làm Luyện tập (chấm theo đáp án in trong sách), rồi ôn Thẻ nhớ của bài.',
   context: 'Làm lại câu đến hạn trong phần Luyện tập của bài gốc để có đủ ngữ cảnh, âm thanh và lựa chọn.',
 };
-
-/** A reading practice prompt carries its whole conversation; lists show its first line. */
+/* * A reading practice prompt carries its whole conversation; lists show its first line. */
 const NEXT_BUTTON = '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>';
-
-/** What the daily limits held back today, said calmly; '' when nothing was. */
-export function loadNoteText(load) {
+/* * What the daily limits held back today, said calmly; '' when nothing was. */
+function loadNoteText(load) {
   if (!load?.deferred) return '';
   if (load.spread) return `Phần ôn còn tồn được chia đều: hôm nay khoảng ${load.perDay} mục tồn, phần còn lại (${load.deferred} mục) để các ngày sau. Đổi cách chia trong Cài đặt.`;
   return `${load.deferred} mục đến hạn vượt giới hạn ôn mỗi ngày nên được để sang ngày mai. Đổi giới hạn trong Cài đặt.`;
 }
-
 const OPTIONAL_NAME = { vocab: 'Từ vựng', kanji: 'Hán tự', grammar: 'Ngữ pháp', dictation: 'Nghe chép', exam: 'Đề thật' };
-
-/** v56: the optional steps left for another day so the session keeps its length; '' when none. */
+/* * v56: the optional steps left for another day so the session keeps its length; '' when none. */
 export function heldNoteText(optional) {
   const held = (optional?.held || []).map((kind) => OPTIONAL_NAME[kind]).filter(Boolean);
   const lessons = optional?.room?.lessons?.length || 0;
@@ -46,13 +41,11 @@ export function heldNoteText(optional) {
   if (lessons) parts.push(`${lessons === 1 ? 'Bài mới cuối' : `${lessons} bài mới cuối`} để sang ngày mai cho vừa thời gian.`);
   return parts.join(' ');
 }
-
-/** v57: a step's eyebrow names it once: "Từ vựng · khoảng 3 phút", not "Từ vựng · Từ vựng · …". */
+/* * v57: a step's eyebrow names it once: "Từ vựng · khoảng 3 phút", not "Từ vựng · Từ vựng · …". */
 export function stepEyebrow(category, step) {
   return [category && category !== step.title ? category : '', step.title, `khoảng ${step.minutes} phút`].filter(Boolean).join(' · ');
 }
-
-/** The drill steps of a session: category and heading, where the drill mounts, its mount, and what the summary lists of a wrong answer. */
+/* * The drill steps of a session: category and heading, where the drill mounts, its mount, and what the summary lists of a wrong answer. */
 const DRILL_STEPS = {
   kanji: {
     category: 'Hán tự', heading: 'Từ Hán tự đến hạn', host: 'kanji-session',
@@ -75,19 +68,13 @@ const DRILL_STEPS = {
     mistake: (item) => item,
   },
 };
-
-/**
- * A drill step (Hán tự, Ngữ pháp, Từ vựng, Đề thật). v57: while it is under way its way out is a quiet
- * "Bỏ qua bước này" (a phone walk saw a red "Xong, sang bước tiếp" under every question,
- * one tap from skipping the step); stepDone makes it the next step once every item is answered.
- */
+/* * * A drill step (Hán tự, Ngữ pháp, Từ vựng, Đề thật). v57: while it is under way its way out is a quiet * "Bỏ qua bước này" (a phone walk saw a red "Xong, sang bước tiếp" under every question, * one tap from skipping the step); stepDone makes it the next step once every item is answered. */
 export function drillStepMarkup(step) {
   const drill = DRILL_STEPS[step.kind];
   return `<p class="eyebrow">${escapeHtml(stepEyebrow(drill.category, step))}</p>
         <h1 class="section-heading" data-route-heading>${escapeHtml(drill.heading || examStepLabel(step))}</h1><div class="${drill.host}" data-${drill.host}></div>
         <div class="review-result__actions"><button type="button" class="study-btn" data-session-skip>Bỏ qua bước này</button></div>`;
 }
-
 function stepDone(root) {
   const quiet = root.querySelector('[data-session-skip]');
   if (!quiet) return;
@@ -98,23 +85,19 @@ function stepDone(root) {
   quiet.replaceWith(button);
   button.focus({ preventScroll: true });
 }
-
-/** v57: a word's answer for the summary — its reading only when it is not the word itself (チラシ). */
+/* * v57: a word's answer for the summary — its reading only when it is not the word itself (チラシ). */
 export function mistakeAnswer(word) {
   return [word.reading && word.reading !== word.jp ? word.reading : '', word.meaning].filter(Boolean).join(' · ') || word.reading || '';
 }
-
 function lessonName(lessonId) {
   const found = findLesson(lessonId);
   return found ? { title: found.lesson.title || lessonId, category: found.category?.id || '' } : { title: lessonId, category: '' };
 }
-
 function stepSummary(step) {
   if (step.kind !== 'lesson') return escapeHtml(stepDetail(step));
   const { title, category } = lessonName(step.lessonId);
   return `${CATEGORY_NAME[category] || ''} · <span lang="ja">${renderFurigana(title)}</span>`;
 }
-
 const stepList = (steps, current = -1) => `
   <ol class="session-steps">
     ${steps.map((step, index) => `
@@ -124,8 +107,7 @@ const stepList = (steps, current = -1) => `
         <span class="session-step-min">${step.minutes} phút</span>
       </li>`).join('')}
   </ol>`;
-
-/** The answer buttons for a single-choice question; `selected` is -1 until answered. */
+/* * The answer buttons for a single-choice question; `selected` is -1 until answered. */
 function choiceMarkup(item, selected) {
   const answered = selected >= 0;
   return item.options.map((option, index) => {
@@ -133,27 +115,22 @@ function choiceMarkup(item, selected) {
     return `<button type="button" class="quiz-option${state}" data-session-option="${index}"${answered ? ' disabled' : ''} lang="ja">${renderFurigana(option)}</button>`;
   }).join('');
 }
-
-function questionMarkup(rawItem, selected, { label, position }) {
+function questionMarkup(rawItem, selected, { label, position, guessed = false }) {
   const answered = selected >= 0;
   const item = answered ? explainedRecord(rawItem) : rawItem;
   const isExam = isExamLessonId(item.lessonId);
-  const verdict = selected === item.correctIndex ? 'Chính xác — lịch ôn được giãn ra.' : `Chưa đúng. Đáp án${isExam ? '' : ' in trong sách'}: ${escapeHtml(plain(item.correctAnswer))}`;
+  const verdict = selected === item.correctIndex ? (guessed ? 'Chính xác — bạn đã đánh dấu chưa chắc, câu này sẽ ôn lại sớm hơn.' : 'Chính xác — lịch ôn được giãn ra.') : `Chưa đúng. Đáp án${isExam ? '' : ' in trong sách'}: ${escapeHtml(plain(item.correctAnswer))}`;
   return `
     <p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · ${escapeHtml(isExam ? examLessonTitle(item.lessonId) : label)} · ${position}</p>
     <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
       <div class="quiz-q-text" lang="ja">${renderFurigana(item.prompt)}</div>
       <div class="quiz-options">${choiceMarkup(item, selected)}</div>
+      ${answered ? '' : guessToggleMarkup(guessed, 'data-session-guess')}
       ${answered ? `<div class="quiz-explain" role="status"><p class="quiz-verdict">${verdict}</p>${renderAnswerExplanation({ isCorrect: selected === item.correctIndex, correctAnswer: item.correctAnswer, chosenAnswer: item.options?.[selected], explanation: item.explanation, evidence: item.evidence, knowledge: item.knowledge, questionId: item.reviewKey, prompt: item.prompt, options: item.options, passage: item.passage || item.context, lessonId: item.lessonId, categoryId: item.categoryId, source: isExam ? 'exam' : 'book' })}</div>` : ''}
     </article>
     ${answered ? '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>' : '<p class="review-hint">Chọn một đáp án.<span class="key-hint"> Phím 1–9 để chọn, Enter để tiếp tục.</span></p>'}`;
 }
-
-/**
- * An ordering, choose-all or written question asked in its printed form, from the lesson's
- * own content. `selected` is 1 or 0 once graded, 2 when answered without a printed key to grade
- * against; `loadFailed` when the lesson would not load.
- */
+/* * * An ordering, choose-all or written question asked in its printed form, from the lesson's * own content. `selected` is 1 or 0 once graded, 2 when answered without a printed key to grade * against; `loadFailed` when the lesson would not load. */
 function formMarkup(rawItem, selected, { label, position, loadFailed }) {
   const item = selected >= 0 ? explainedRecord(rawItem) : rawItem;
   const eyebrow = `<p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · ${escapeHtml(label)} · ${position}</p>`;
@@ -181,7 +158,6 @@ function formMarkup(rawItem, selected, { label, position, loadFailed }) {
     </article>
     <p class="review-hint">Làm như trong bài gốc; kết quả cập nhật lịch ôn.</p>`;
 }
-
 function cardMarkup(item, revealed, position) {
   return `
     <p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · thẻ ghi nhớ · ${position}</p>
@@ -192,7 +168,6 @@ function cardMarkup(item, revealed, position) {
     </article>
     ${revealed ? gradeBtns('data-session-card="wrong"', 'data-session-card="right"', 'data-session-card="easy"') : ''}`;
 }
-
 function summaryMarkup(session) {
   const { results } = session;
   const lessons = results.lessons.map((lessonId) => `<li lang="ja">${renderFurigana(lessonName(lessonId).title)}</li>`).join('');
@@ -219,7 +194,6 @@ function summaryMarkup(session) {
       ${mistakes ? '<button type="button" class="study-btn" data-session-tutor>Hỏi gia sư về lỗi sai</button><a class="study-btn session-notebook-link" href="#/mistakes">Mở sổ lỗi sai</a>' : ''}
     </div>`;
 }
-
 function overviewMarkup(plan, finishedToday) {
   const onlySummary = plan.steps.length === 1;
   return `
@@ -235,17 +209,16 @@ function overviewMarkup(plan, finishedToday) {
       <button type="button" class="tts-btn back-btn" data-session-home>Về trang chính</button>
     </div>`;
 }
-
 export function renderStudySession(root) {
   // Restored after a reload, so an answered question cannot be answered and counted twice.
   let selected = sessionStore.active()?.selected ?? -1;
+  let guessed = Boolean(sessionStore.active()?.guessed);
   let revealed = false;
   let disposed = false;
   let failedKey = '';
   let dictation = null;
   let drill = null;
-
-  /** Loads the lesson a practice-form question lives in, then repaints if it is still on screen. */
+  /* * Loads the lesson a practice-form question lives in, then repaints if it is still on screen. */
   const loadForm = (item) => {
     void ensureLessonContent(item.lessonId).then((status) => {
       const session = sessionStore.active();
@@ -255,12 +228,10 @@ export function renderStudySession(root) {
       paint();
     });
   };
-
-  /** Answered in #/review or another tab since this session began: not asked again. */
+  /* * Answered in #/review or another tab since this session began: not asked again. */
   const answeredElsewhere = (item, session) => Boolean(item?.reviewKey) && selected < 0
     && Date.parse(learningState.getStoredReviews().find((review) => review.key === item.reviewKey)?.lastReviewedAt) >= Date.parse(session.startedAt);
   const positionOf = (session) => (session ? `${session.stepIndex}:${session.itemIndex}` : '');
-
   const paint = () => {
     const session = sessionStore.active();
     if (!session) {
@@ -286,7 +257,7 @@ export function renderStudySession(root) {
       body = formMarkup(item, selected, { label: step.title, position: `${session.itemIndex + 1}/${step.items.length}`, loadFailed: failedKey === item.reviewKey });
       if (selected < 0 && failedKey !== item.reviewKey && !getBookContent(item.lessonId)) loadForm(item);
     } else if (step.kind === 'questions') {
-      body = questionMarkup(item, selected, { label: step.title, position: `${session.itemIndex + 1}/${step.items.length}` });
+      body = questionMarkup(item, selected, { label: step.title, position: `${session.itemIndex + 1}/${step.items.length}`, guessed });
     } else if (step.kind === 'cards') {
       body = cardMarkup(step.items[session.itemIndex], revealed, `${session.itemIndex + 1}/${step.items.length}`);
     } else if (step.kind === 'lesson') {
@@ -338,8 +309,7 @@ export function renderStudySession(root) {
     }
     root.querySelector('[data-session-option]:not(:disabled), .review-question [data-action]:not(:disabled), [data-session-next], [data-session-flip], [data-session-card="right"], [data-session-open], [data-session-retry]')?.focus({ preventScroll: true });
   };
-
-  /** One click on a practice-form question; records it the way the lesson page does once graded. */
+  /* * One click on a practice-form question; records it the way the lesson page does once graded. */
   const answerForm = (session, item, button) => {
     const result = handleQuizAction(button.dataset.action, button);
     if (!result || selected >= 0) return;
@@ -357,17 +327,16 @@ export function renderStudySession(root) {
     root.querySelector('.review-hint')?.replaceWith(document.createRange().createContextualFragment(NEXT_BUTTON));
     root.querySelector('[data-session-next]')?.focus({ preventScroll: true });
   };
-
   const advance = (session, patch = {}) => {
     const step = session.steps[session.stepIndex];
     const nextItem = session.itemIndex + 1;
     const moreItems = Array.isArray(step.items) && nextItem < step.items.length;
-    sessionStore.update({ ...patch, stepIndex: moreItems ? session.stepIndex : session.stepIndex + 1, itemIndex: moreItems ? nextItem : 0, selected: -1 });
+    sessionStore.update({ ...patch, stepIndex: moreItems ? session.stepIndex : session.stepIndex + 1, itemIndex: moreItems ? nextItem : 0, selected: -1, guessed: false });
     selected = -1;
+    guessed = false;
     revealed = false;
     paint();
   };
-
   // #app is shared by every route: the handler must leave with this page, or a
   // click on the next route would still run session logic (see cleanup below).
   const onClick = (event) => {
@@ -385,6 +354,7 @@ export function renderStudySession(root) {
     if ((root.firstElementChild?.dataset.pos || '') !== positionOf(session)) {
       if (!target.closest('button')) return undefined;
       selected = session?.selected ?? -1;
+      guessed = Boolean(session?.guessed);
       revealed = false;
       return paint();
     }
@@ -398,6 +368,12 @@ export function renderStudySession(root) {
       failedKey = '';
       return paint();
     }
+    const guessBtn = target.closest('[data-session-guess]');
+    if (guessBtn && step.kind === 'questions' && selected < 0) {
+      guessed = flipGuess(guessBtn);
+      sessionStore.update({ guessed });
+      return undefined;
+    }
     const option = target.closest('[data-session-option]');
     if (option && step.kind === 'questions' && selected < 0) {
       const item = step.items[session.itemIndex];
@@ -407,7 +383,7 @@ export function renderStudySession(root) {
       learningState.recordReview({
         key: item.reviewKey, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.prompt,
         options: item.options, correctIndex: item.correctIndex, correctAnswer: item.correctAnswer, explanation: item.explanation, evidence: item.evidence, knowledge: item.knowledge,
-        selectedAnswer: item.options[selected] || '', correct, source: 'mini-test', now: new Date(),
+        selectedAnswer: item.options[selected] || '', correct, guessed, source: 'mini-test', now: new Date(),
       });
       sessionStore.update({ selected, results: addResult(session.results, { kind: 'question', correct, prompt: item.prompt, correctAnswer: item.correctAnswer, lessonId: item.lessonId }) });
       return paint();
@@ -434,6 +410,7 @@ export function renderStudySession(root) {
     if (target.closest('[data-session-tutor]')) {
       clearTutorHistory();
       setTutorContext({
+        askFirst: true,
         category: 'Phiên học hôm nay',
         title: 'Lỗi sai trong phiên học',
         content: session.results.mistakes.map((item) => `- ${plain(item.prompt)} → đáp án đúng: ${plain(item.correctAnswer)}`).join('\n'),
@@ -464,12 +441,7 @@ export function renderStudySession(root) {
     },
   };
 }
-
-/**
- * The bar a lesson shows while it is the current step of today's session ('' otherwise).
- * A new lesson not marked learned yet offers to mark it on the way out ("Đã học xong"), so
- * the summary's "Bài đã học" and the curriculum agree; "Để sau" moves on without it.
- */
+/* * * The bar a lesson shows while it is the current step of today's session ('' otherwise). * A new lesson not marked learned yet offers to mark it on the way out ("Đã học xong"), so * the summary's "Bài đã học" and the curriculum agree; "Để sau" moves on without it. */
 export function sessionLessonBar(lessonId, { done = true } = {}) {
   const session = sessionStore.active();
   const step = session?.steps[session.stepIndex];
@@ -487,11 +459,7 @@ export function sessionLessonBar(lessonId, { done = true } = {}) {
       ${actions}
     </aside>`;
 }
-
-/**
- * Called from the lesson's session bar: the lesson step is done, back to the session.
- * `learned: false` ("Để sau") moves on without counting the lesson as learned today.
- */
+/* * * Called from the lesson's session bar: the lesson step is done, back to the session. * `learned: false` ("Để sau") moves on without counting the lesson as learned today. */
 export function advanceSessionFromLesson(lessonId, { learned = true } = {}) {
   const session = sessionStore.active();
   const step = session?.steps[session.stepIndex];
@@ -501,14 +469,12 @@ export function advanceSessionFromLesson(lessonId, { learned = true } = {}) {
   }
   navigate('#/session');
 }
-
 export function renderPlacement(root) {
   let questions = [];
   let disposed = false;
   let index = 0;
   let selected = -1;
   const answers = {};
-
   const paint = () => {
     if (!questions.length) {
       root.innerHTML = '<section class="review-session"><p role="status">Đang chuẩn bị câu hỏi…</p></section>';
@@ -551,7 +517,6 @@ export function renderPlacement(root) {
       </section>`;
     root.querySelector('[data-session-option]:not(:disabled), [data-session-next]')?.focus({ preventScroll: true });
   };
-
   root.onclick = (event) => {
     if (event.target.closest('[data-placement-home]')) return navigate('#/');
     const option = event.target.closest('[data-session-option]');
@@ -575,7 +540,6 @@ export function renderPlacement(root) {
     }
     return undefined;
   };
-
   paint();
   const lessonIds = Object.values(PLACEMENT_CATEGORIES).flatMap((prefix) => PLACEMENT_WEEKS.map((week) => `${prefix}${week}d1`));
   Promise.all(lessonIds.map((lessonId) => ensureLessonContent(lessonId).catch(() => null)))

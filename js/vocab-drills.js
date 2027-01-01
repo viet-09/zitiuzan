@@ -1,36 +1,20 @@
-// js/vocab-drills.js — "Luyện từ vựng" (#/vocab): short rounds over the words of the book's
-// vocabulary lessons, to hear, say back and produce them.
-//   #/vocab                         the five drills, what is due, the words to look at again
-//   #/vocab/<mode>[/<lesson|word>]  a 10-item round; a lesson (v3d2) or a word (v3d2:5) puts
-//                                   its own words first
-// Modes (js/vocab-study.js): listen (the device reads the word, pick its meaning — offered
-// only when the device has a Japanese voice), type (meaning → the word typed in kana, kanji or
-// romaji), meaning (word → meaning), reading (問題1 漢字読み) and cloze (問題3/4 文脈規定: the
-// book's own 練習 sentences and the word's example). Every answer goes to the word's own recall
-// card, so it reaches the FSRS schedule, the Sổ lỗi sai and the cloud like any recall card.
-// Each answer shows the word with its reading and meaning, its example sentence and a 🔊.
-// Also the 3-minute "Từ vựng" step of the daily session (mountVocabStep).
-
+// js/vocab-drills.js — "Luyện từ vựng" (#/vocab): short rounds over the words of the book's vocabulary lessons, to
+// hear, say back and produce them.
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=107';
+import { ensureLessonContent } from './book-content.js?v=108';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
 import { loadReadings } from './jp-compare.js';
 import { speak, speakButton, stopSpeech, getSpeech, voiceKnown } from './speech.js';
-import {
-  MODE_JLPT, MODE_LABEL, VOCAB_MODES, VOCAB_ROUND_SIZE, buildRound, buildVocabIndex, checkTyped, dueVocabReviews,
-  plain, pickPool, reviewInput, reviewsByKey, summarizeRound,
-} from './vocab-study.js';
+import { MODE_JLPT, MODE_LABEL, VOCAB_MODES, VOCAB_ROUND_SIZE, buildRound, buildVocabIndex, checkTyped, dueVocabReviews, plain, pickPool, reviewInput, reviewsByKey, summarizeRound, } from './vocab-study.js';
 import { kanaPreview } from './kanji-study.js';
 import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
 import { escapeHtml } from './html.js';
-import { renderAnswerExplanation } from './answer-explanation.js';
-
+import { flipGuess, guessToggleMarkup, renderAnswerExplanation } from './answer-explanation.js';
 // v59: a wrong answer can be taken to the tutor (as in the kanji and grammar drills), which
 // opens over the drill in "gợi ý thay vì đáp án" mode.
 installTutorLinks();
-
 const MODE_INFO = Object.freeze({
   listen: { glyph: '聴', text: 'Nghe giọng đọc của thiết bị, chọn nghĩa đúng — luyện tai nhận ra từ.' },
   type: { glyph: '書', text: 'Biết nghĩa, gõ lại từ bằng kana, kanji hoặc romaji.' },
@@ -38,26 +22,20 @@ const MODE_INFO = Object.freeze({
   reading: { glyph: '読', text: 'Chọn cách đọc đúng: bẫy trường âm, っ và âm đục như đề JLPT.' },
   cloze: { glyph: '文', text: 'Câu luyện tập của sách bỏ trống một chỗ: chọn từ hợp ngữ cảnh.' },
 });
-
-
 function lessonPlace(lessonId) {
   const found = findLesson(lessonId);
   return found ? `Tuần ${found.week?.week ?? ''} · Ngày ${found.lesson?.day ?? ''}` : '';
 }
-
 const meaningText = (word) => word.meaning || word.meaningEn || '';
 const meaningMarkup = (word) => (word.meaning ? `<span class="vq-meaning">${escapeHtml(word.meaning)}</span>`
   : word.meaningEn ? `<span class="vq-meaning" lang="en">${escapeHtml(word.meaningEn)}</span>` : '');
-/** The word with its reading over it (the furigana toggle hides it like anywhere else). */
+/* * The word with its reading over it (the furigana toggle hides it like anywhere else). */
 const wordMarkup = (word, className = 'vq-word') => `<span class="${className}" lang="ja">${renderFurigana(word.frame || word.markup || word.jp)}</span>`;
 const wordSpeak = (word) => speakButton(word.jp, { say: word.say || word.reading || word.jp, label: word.jp });
-
 // --- loading ---
-
 let cached = { signature: '', index: null };
-
-/** The vocabulary index, built once the vocabulary book is loaded. */
-export async function loadVocabIndex() {
+/* * The vocabulary index, built once the vocabulary book is loaded. */
+async function loadVocabIndex() {
   const lead = getLessons()?.categories?.find((entry) => entry.id === 'vocabulary')?.weeks?.[0]?.lessons?.[0]?.id || 'v1d1';
   const status = await ensureLessonContent(lead);
   const loaded = Boolean(getBookContent(lead));
@@ -67,9 +45,7 @@ export async function loadVocabIndex() {
   }
   return { index: cached.index, status };
 }
-
 // --- one item ---
-
 function optionsMarkup(item, answer, { japanese = true } = {}) {
   return `<div class="quiz-options vq-options${japanese ? '' : ' vq-options--meaning'}" role="group" aria-label="Chọn một đáp án">
     ${item.options.map((option, position) => {
@@ -81,7 +57,6 @@ function optionsMarkup(item, answer, { japanese = true } = {}) {
     }).join('')}
   </div>`;
 }
-
 function typedMarkup(item, answer, { inputId }) {
   if (answer) return '';
   return `<form class="kq-answer vq-answer" data-vq-form novalidate>
@@ -94,14 +69,12 @@ function typedMarkup(item, answer, { inputId }) {
     <button type="button" class="study-btn kq-giveup" data-vq-giveup>Không nhớ</button>
   </form>`;
 }
-
 function sentenceMarkup(item, answer) {
   const filled = answer
     ? `<span class="vq-blank is-filled${answer.correct ? ' is-right' : ' is-wrong'}">${renderFurigana(item.answerMarkup || item.answer)}</span>`
     : '<span class="vq-blank" aria-label="chỗ trống">（　　　）</span>';
   return `<p class="vq-sentence" lang="ja">${renderFurigana(item.before)}${filled}${renderFurigana(item.after)}</p>`;
 }
-
 function promptMarkup(item, answer, { voice }) {
   const word = item.word;
   if (item.mode === 'listen') {
@@ -135,14 +108,12 @@ function promptMarkup(item, answer, { voice }) {
     ${item.sentenceEn ? `<p class="vq-gloss" lang="en">${escapeHtml(item.sentenceEn)}</p>` : ''}
     ${optionsMarkup(item, answer)}`;
 }
-
-/** The typed answer with each kana marked as right, near or wrong. */
+/* * The typed answer with each kana marked as right, near or wrong. */
 function diffMarkup(result) {
   const chars = (result?.units || []).flatMap((unit) => unit.chars || []);
   if (!chars.length) return '';
   return `<span class="kq-diff" lang="ja">${chars.map((entry) => `<span class="kq-diff__ch is-${escapeHtml(entry.status)}">${escapeHtml(entry.ch)}</span>`).join('')}</span>`;
 }
-
 function verdictMarkup(item, answer) {
   const word = item.word;
   if (item.mode === 'type') {
@@ -160,8 +131,7 @@ function verdictMarkup(item, answer) {
   if (item.mode === 'listen' || item.mode === 'meaning') return `<strong>Chưa đúng.</strong> Nghĩa đúng: ${escapeHtml(right)}.`;
   return `<strong>Chưa đúng.</strong> Đáp án: <span lang="ja">${renderFurigana(right)}</span>.`;
 }
-
-/** The vocabulary drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
+/* * The vocabulary drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
 export function vocabTutorFocus(item, answer) {
   const word = item?.word || {};
   const typed = item?.mode === 'type';
@@ -188,7 +158,6 @@ export function vocabTutorFocus(item, answer) {
     label: `Từ ${word.jp || ''}`,
   };
 }
-
 function feedbackMarkup(item, answer) {
   if (!answer) return '';
   const word = item.word;
@@ -217,14 +186,11 @@ function feedbackMarkup(item, answer) {
   parts.push(`<p class="vq-links"><a class="learn-link" href="#/lesson/${encodeURIComponent(word.lessonId)}">Mở bài ${escapeHtml(lessonPlace(word.lessonId))}</a>${tutor}</p>`);
   return `<div class="quiz-explain vq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-vq-feedback>${parts.join('')}</div>`;
 }
-
-/**
- * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded
- * answer (the record is already written) and onFinish(answers) at the end.
- */
+/* * * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded * answer (the record is already written) and onFinish(answers) at the end. */
 function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish = () => {}, onExit = null, idPrefix = 'vq', voice = false, autoplay = false }) {
   let position = 0;
   let answer = null;
+  let guessed = false;
   let composing = false;
   let composedAt = 0;
   let destroyed = false;
@@ -236,11 +202,9 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
   // The readings dictionary lets kanji the IME chose count (合う for 会う); it loads once, quietly.
   let readings = null;
   if (items.some((item) => item.mode === 'type')) void loadReadings().then((value) => { readings = value; });
-
   const record = (item, correct, selectedAnswer) => {
-    if (item.word.key) learningState.recordReview(reviewInput(item, { correct, selectedAnswer, now: new Date() }));
+    if (item.word.key) learningState.recordReview(reviewInput(item, { correct, selectedAnswer, guessed, now: new Date() }));
   };
-
   const play = () => {
     const item = items[position];
     if (!item || destroyed) return;
@@ -250,13 +214,11 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
       onEnd: () => button?.classList.remove('is-speaking'),
     });
   };
-
   const focusFirst = () => {
     const target = answer ? host.querySelector('[data-vq-next]')
       : host.querySelector('[data-vq-input]') || host.querySelector('[data-vq-play]') || host.querySelector('[data-vq-option]:not(:disabled)');
     target?.focus({ preventScroll: false });
   };
-
   const paint = ({ focus = true, play: autoplayNow = false } = {}) => {
     const item = items[position];
     if (!item) return;
@@ -273,6 +235,7 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
         <p class="eyebrow">${escapeHtml(MODE_LABEL[item.mode] || '')}${lessonPlace(item.word.lessonId) ? ` · ${escapeHtml(lessonPlace(item.word.lessonId))}` : ''}</p>${heading}
         <article class="review-question quiz-question vq-item${answer ? ' is-answered' : ''}" data-vq-mode="${escapeHtml(item.mode)}">
           ${promptMarkup(item, answer, { voice })}
+          ${!answer && item.options ? guessToggleMarkup(guessed, 'data-vq-guess') : ''}
           <p class="kq-status vq-status" data-vq-status role="status" aria-live="polite"></p>
           ${feedbackMarkup(item, answer)}
         </article>
@@ -280,11 +243,11 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
     : `<p class="review-hint vq-keys key-hint">${keys} Enter để sang câu tiếp.</p>`}
       </div>`;
     if (focus) focusFirst();
+    if (answer) { const l = host.querySelector('.vq-links'); const d = l ? l.getBoundingClientRect().bottom - (window.innerHeight - 200) : 0; if (d > 0) window.scrollBy(0, d); }
     // The listening drill (#/vocab/listen) reads each word as it appears: the learner chose to
     // listen. Anywhere else (the session step) a word is read only when its button is pressed.
     if (autoplay && autoplayNow && item.mode === 'listen' && !answer) play();
   };
-
   const settle = (item, result) => {
     answer = result;
     answers.push({ item, correct: result.correct });
@@ -292,7 +255,6 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
     paint();
     live.textContent = view.querySelector('[data-vq-feedback] .vq-verdict')?.textContent.replace(/\s+/g, ' ').trim() || '';
   };
-
   const choose = (selected) => {
     const item = items[position];
     if (!item || answer || !item.options || !item.options[selected]) return;
@@ -300,7 +262,6 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
     record(item, correct, plain(item.options[selected]));
     settle(item, { correct, selected });
   };
-
   const submitTyped = () => {
     const item = items[position];
     const input = host.querySelector('[data-vq-input]');
@@ -321,7 +282,6 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
     record(item, correct, input.value.trim());
     settle(item, { correct, check, typed: input.value.trim() });
   };
-
   const next = () => {
     stopSpeech();
     if (position >= items.length - 1) {
@@ -330,10 +290,10 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
     }
     position += 1;
     answer = null;
+    guessed = false;
     live.textContent = '';
     paint({ play: true });
   };
-
   const onClick = (event) => {
     if (event.target.closest('[data-vq-exit]')) {
       onExit?.();
@@ -354,9 +314,13 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
       settle(item, { correct: false, gaveUp: true });
       return;
     }
+    const guessBtn = event.target.closest('[data-vq-guess]');
+    if (guessBtn && !answer) {
+      guessed = flipGuess(guessBtn);
+      return;
+    }
     if (event.target.closest('[data-vq-next]') && answer) next();
   };
-
   const onSubmit = (event) => {
     if (!event.target.closest('[data-vq-form]')) return;
     event.preventDefault();
@@ -398,7 +362,6 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
   };
   const onCompositionStart = () => { composing = true; };
   const onCompositionEnd = () => { composing = false; composedAt = Date.now(); };
-
   host.addEventListener('click', onClick);
   host.addEventListener('submit', onSubmit);
   host.addEventListener('input', onInput);
@@ -408,7 +371,7 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
   paint({ focus: false });
   return {
     focus: focusFirst,
-    /** Starts the round: focus, and the first word read aloud in the listening drill. */
+    /* * Starts the round: focus, and the first word read aloud in the listening drill. */
     start() {
       focusFirst();
       if (autoplay && items[0]?.mode === 'listen') play();
@@ -425,9 +388,7 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
     },
   };
 }
-
 // --- the route ---
-
 function resultMarkup(summary, mode) {
   const missed = summary.missed.map((item) => `<li>${wordMarkup(item.word, 'vq-missed__jp')}${wordSpeak(item.word)}
     <span class="vq-missed__meaning">${escapeHtml(meaningText(item.word))}</span>
@@ -444,8 +405,7 @@ function resultMarkup(summary, mode) {
       <button type="button" class="tts-btn back-btn" data-vq-review>Về Ôn tập</button>
     </div>`;
 }
-
-/** Words the learner should look at again: their own mistakes first, newest first. */
+/* * Words the learner should look at again: their own mistakes first, newest first. */
 function weakWords(index, reviews) {
   const byKey = reviewsByKey(reviews);
   return index.words.filter((word) => word.key && word.jp)
@@ -455,20 +415,17 @@ function weakWords(index, reviews) {
       || (Date.parse(b.review.lastReviewedAt) || 0) - (Date.parse(a.review.lastReviewedAt) || 0))
     .slice(0, 6).map(({ word }) => word);
 }
-
 function modesMarkup(target, voice) {
   return VOCAB_MODES.filter((mode) => mode !== 'listen' || voice === 'yes').map((mode) => `<li><a class="vq-mode" href="#/vocab/${mode}${target}" data-vq-mode-start="${mode}">
       <span class="vq-mode__glyph" lang="ja" aria-hidden="true">${MODE_INFO[mode].glyph}</span>
       <span class="vq-mode__text"><small class="vq-mode__jlpt" lang="ja">${MODE_JLPT[mode]}</small><strong>${escapeHtml(MODE_LABEL[mode])}</strong><small>${escapeHtml(MODE_INFO[mode].text)}</small></span>
     </a></li>`).join('');
 }
-
 function voiceNote(voice) {
   if (voice === 'yes') return '<p class="vq-voice" data-vq-voice="yes">Nút 🔊 đọc từ và câu ví dụ bằng <strong>giọng đọc máy của thiết bị</strong> (không phải CD của sách), theo tốc độ nghe bạn chọn.</p>';
   if (voice === 'no') return '<p class="vq-voice" data-vq-voice="no">Thiết bị này chưa có giọng đọc tiếng Nhật nên kiểu <strong>Nghe → chọn nghĩa</strong> và nút 🔊 tạm ẩn. Cách thêm giọng đọc có trong Cài đặt.</p>';
   return '<p class="vq-voice" data-vq-voice="pending">Đang kiểm tra giọng đọc tiếng Nhật của thiết bị…</p>';
 }
-
 function hubMarkup({ index, reviews, focusWord, lesson, voice }) {
   const due = dueVocabReviews(reviews).length;
   const weak = weakWords(index, reviews);
@@ -493,8 +450,7 @@ function hubMarkup({ index, reviews, focusWord, lesson, voice }) {
         <a class="learn-link" href="#/vocab/type/${encodeURIComponent(word.id)}">Luyện<span class="sr-only"> từ ${escapeHtml(word.jp)}</span></a></li>`).join('')}</ul>
     </section>` : ''}`;
 }
-
-/** The #/vocab route. `mode` is '' (the hub) or one of VOCAB_MODES; `param` a lesson or a word id. */
+/* * The #/vocab route. `mode` is '' (the hub) or one of VOCAB_MODES; `param` a lesson or a word id. */
 export function renderVocabDrills(root, mode = '', param = '') {
   let disposed = false;
   let runner = null;
@@ -510,7 +466,6 @@ export function renderVocabDrills(root, mode = '', param = '') {
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
   };
-
   const start = async () => {
     const { index } = await loadVocabIndex();
     if (disposed) return;
@@ -568,7 +523,6 @@ export function renderVocabDrills(root, mode = '', param = '') {
     // After the router has focused the page heading, the first answer control takes focus.
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!disposed) runner?.start(); }));
   };
-
   const onClick = (event) => {
     if (runner) return undefined;
     const target = event.target;
@@ -591,13 +545,7 @@ export function renderVocabDrills(root, mode = '', param = '') {
     },
   };
 }
-
-/**
- * The daily session's "Từ vựng" step: the due word cards it names (step.keys), asked as a
- * mixed round in `host` (a sentence, the word typed, its meaning heard or picked, in turn).
- * onAnswer(correct, item) feeds the session's results; onDone() runs once every item is
- * answered. Returns { destroy }.
- */
+/* * * The daily session's "Từ vựng" step: the due word cards it names (step.keys), asked as a * mixed round in `host` (a sentence, the word typed, its meaning heard or picked, in turn). * onAnswer(correct, item) feeds the session's results; onDone() runs once every item is * answered. Returns { destroy }. */
 export function mountVocabStep(host, step, { onAnswer = () => {}, onDone = () => {}, since = '' } = {}) {
   let disposed = false;
   let runner = null;

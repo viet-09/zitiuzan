@@ -28,14 +28,17 @@ const kawase = {
   correctAnswer: 'かわせ', chosenAnswer: 'りょうがえ',
 };
 
-test('v96 feedback #5: a wrong simple question with only the printed answer gets tutor analysis', () => {
+test('v96 feedback #5 + v108: a wrong simple question with only the printed answer may ask the tutor', () => {
   const model = buildAnswerExplanation(kawase);
   assert.equal(model.simple, true, 'kanji reading recognition is still classified simple');
   assert.equal(model.hasReadyExplanation, false);
-  assert.equal(explanationNeedsTutor(model), true, 'wrong + nothing but the printed answer must explain');
+  assert.equal(explanationNeedsTutor(model), true, 'wrong + nothing but the printed answer may ask');
   const html = renderAnswerExplanation(kawase);
   assert.match(html, /data-answer-explanation-ai/);
-  assert.match(html, /Gia sư đang phân tích/);
+  // v108 policy (QUANG 2027-01-01): AI runs only when asked — an ask button,
+  // not an auto-loading analysis. This supersedes the v96 auto-analysis.
+  assert.match(html, /data-answer-explanation-ask/);
+  assert.doesNotMatch(html, /Gia sư đang phân tích/);
   assert.match(html, /Báo câu này/);
 });
 

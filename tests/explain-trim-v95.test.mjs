@@ -68,7 +68,7 @@ test('v95 ready authored or derived explanation never calls tutor AI, even when 
   }
 });
 
-test('v95 missing explanation fallback has no old copy or source block, only brief AI region', () => {
+test('v95 missing explanation fallback has no old copy or source block, only the ask-tutor region (v108: AI only when asked)', () => {
   const input = {
     isCorrect: true, categoryId: 'grammar', prompt: '日本へ行く（　）勉強する。',
     options: ['ために', 'ように', 'ことに', 'ものに'], correctAnswer: 'ために', chosenAnswer: 'ために',
@@ -82,7 +82,8 @@ test('v95 missing explanation fallback has no old copy or source block, only bri
   const html = renderAnswerExplanation(input);
   assert.doesNotMatch(html, /Chưa có giải thích sẵn|Nguồn trong bài để đối chiếu|Vì sao đúng|Bạn chọn/);
   assert.match(html, /data-answer-explanation-ai/);
-  assert.match(html, /Gia sư đang phân tích/);
+  assert.match(html, /data-answer-explanation-ask/, 'v108: ask button instead of auto analysis');
+  assert.doesNotMatch(html, /Gia sư đang phân tích/);
   const context = explanationTutorContext(input, model);
   assert.equal(context.focus.explainFormat, 'distractors');
 });

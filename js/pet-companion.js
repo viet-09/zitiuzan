@@ -11,8 +11,8 @@ import {
   getContextualPetAdvice,
   getPetBounds,
   getPetStatePath,
-} from './pet-companion-state.js?v=107';
-import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=107';
+} from './pet-companion-state.js?v=108';
+import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=108';
 
 const POSITION_STORAGE_KEY = 'n2_pet_position_v1';
 const BOTTOM_INSET = 74;

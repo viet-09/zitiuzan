@@ -1,11 +1,6 @@
-/* N2 Study Journal — ux.css, loaded after styles.css: dark theme, preview
-   mode, first-run card, "Học tiếp", loading/error states, settings, shell
-   polish. Same system: ink on paper, one vermillion accent, hairlines over
-   shadows, ≤4px corners. */
+/* ux.css, after styles.css: dark theme, preview, first-run, shell polish. */
 
-/* --- Dark theme ("night journal") --- Warm charcoal paper, light ink;
-   accents lifted to keep AA contrast, text on an accent fill turns dark
-   (--on-accent) instead of white. */
+/* Dark theme: warm charcoal, accents lifted for AA contrast. */
 :root { color-scheme: light; }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -495,12 +490,7 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
   .lb-table th, .lb-table td { padding: 8px 8px; }
 }
 
-/* v50 · Dashboard: one primary action, calm secondary information.
-   The session card holds the only filled button; "Học tiếp" is a quiet strip
-   above it, the session length/focus fold into one line inside it, an
-   unmeasured skill card is a sentence instead of five empty bars, and the
-   dashboard's search is the masthead's "Tra cứu" (lesson search moved to
-   Giáo trình). */
+/* v50 dashboard: one primary action; "Học tiếp" a quiet strip above it. */
 .resume-card {
   padding: 10px 12px 10px 16px;
   border-left-width: 3px;
@@ -520,6 +510,13 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
   .resume-card__meta { font-size: .76rem; }
   .resume-card__btn { padding: 10px 12px; }
 }
+
+/* v107: unfinished real exam on Hôm nay, and the leave confirmation. */
+.exam-today-card .resume-card__btn { text-decoration: none; }
+.exam-leave-dialog { max-width: 480px; }
+.exam-leave-dialog .modal-body p { margin: 0 0 10px; line-height: 1.6; }
+.exam-leave-dialog .modal-footer { flex-wrap: wrap; }
+.exam-leave-dialog .modal-footer > * { flex: 1 1 160px; min-height: 44px; }
 
 .session-settings { margin: 14px 0 0; border-top: 1px dashed var(--border-color); }
 .session-settings > summary {
@@ -625,9 +622,7 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
   .stat-label { font-size: .68rem; letter-spacing: .02em; }
 }
 
-/* v50 · Lesson flow. The top toggle is a quiet outline (reading comes first);
-   the filled action lives in "Kết thúc bài" at the end: mark it learned, then
-   "Bài tiếp theo". Done reads "✓ Đã học" (COPY_GLOSSARY), not "Bỏ đánh dấu". */
+/* v50 lesson flow: filled action at the end ("Kết thúc bài"). */
 .lesson-toolbar .complete-toggle-btn:not(.is-done) {
   background: transparent;
   color: var(--accent-red);
@@ -712,9 +707,7 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
   .network-status { margin-left: 0; }
 }
 
-/* v50 · Mock exam on a phone: the answer sheet was a 5-column block that took
-   half the first screen before question 1. Below 600px it is one scrollable
-   row of 44px cells, so the questions start right under the timer. */
+/* v50 phone exam: answer sheet one scrollable row of 44px cells. */
 @media (max-width: 600px) {
   .exam-tracker { max-width: none; padding: 6px 8px 4px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; }
   .exam-tracker-title { display: none; }
@@ -808,9 +801,7 @@ a.study-btn, a.complete-modal-btn { display: inline-flex; align-items: center; j
 .exam-chart__series polygon { fill: var(--series); stroke: var(--bg-card); stroke-width: 1; }
 .exam-chart__mark { color: var(--series); margin-right: 4px; font-size: .9em; }
 
-/* v58 · Mock exam on a phone: the time left stays in view. The timer bar scrolled away with
-   the first question, so in a 105-minute part on a phone the clock was out of sight; it now
-   sticks to the top of the screen, compact, above the questions. */
+/* v58 phone exam: timer bar sticks to the top, clock in view. */
 @media (max-width: 720px) {
   .exam-page .exam-timer-bar {
   position: sticky;

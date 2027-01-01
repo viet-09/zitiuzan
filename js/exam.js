@@ -1,19 +1,15 @@
-// js/exam.js — Mock JLPT exam: pick a sitting and a mode → answer every section under
-// real exam timing → graded instantly with a JLPT-style estimate → results that teach
-// (sections, 問題 types, wrong answers, drills, cards for the wrong ones) → optional AI
-// explanation and targeted retest. Reuses lesson.js's .quiz-* markup. v57 modes: "Thi
-// thật" (real) — the clock never stops, a part handed in cannot be reopened, listening
-// audio plays once with no pause or rewind, nothing revealed before the whole sitting
-// is graded; "Luyện" (practice) — pause (clock stops, also while the app is closed),
-// go back to the language part from listening, replay audio, see each answer once
-// answered (exam-check grades that one question on the server). Either way the answer
-// key stays on the server until grading (exam-fetch strips it).
+// js/exam.js — Mock JLPT exam: pick a sitting/mode, answer under real timing,
+// graded with a JLPT-style estimate and teaching results. "Thi thật": clock
+// never stops, handed-in parts stay closed, listening plays once, nothing
+// revealed before grading. "Luyện": pause/replay/check each answer. The key
+// stays on the server until grading (exam-fetch strips it).
 
 import { renderFurigana } from './furigana.js';
 import { renderAnswerExplanation } from './answer-explanation.js';
 import { validateExam } from './exam-content.js';
 import { getClient, currentUser } from './supabase.js';
-import { controlSelector } from './modal-dialog.js';
+import { activateModalDialog, controlSelector } from './modal-dialog.js';
+import { setRouteLeaveGuard } from './router.js';
 import { EXAM_GRADED_EVENT, examHistoryStore, fetchExamAttempt, fetchExamHistory } from './exam-history.js';
 import { examAudioUrls } from './audio-source.js';
 import { learningState } from './learning-state.js';
@@ -37,10 +33,10 @@ import {
   practiceFromSnapshot,
   getExamSessionOwner,
   onExamSessionOwnerChange,
+  shouldConfirmExamLeave,
 } from './exam-session.js';
 import { escapeHtml as esc } from './html.js';
 
-/** The mode the learner last chose, for the next sitting (this device only). */
 export const EXAM_MODE_STORAGE_KEY = 'n2_exam_mode_v1';
 function readModePreference() {
   try { return localStorage.getItem(EXAM_MODE_STORAGE_KEY) === 'practice' ? 'practice' : 'real'; } catch { return 'real'; }
@@ -83,8 +79,7 @@ const initialExamState = () => ({
   resultFilter: 'wrong',
   submitting: false,
   submitError: '',
-  // The last submission failed (offline, rate limit): the answers are kept,
-  // in RAM and in the saved snapshot, until a retry succeeds.
+  // Last submission failed: answers kept until a retry succeeds.
   submitPending: false,
   // Second click needed before an unfinished sitting is thrown away.
   discardArmed: false,
@@ -124,8 +119,7 @@ const initialExamState = () => ({
 });
 let state = initialExamState();
 
-// One sitting, one tab (js/exam-session.js watchExamTabs): a tab that starts or resumes
-// the account's sitting pauses any other tab taking it, so neither overwrites the other.
+// One sitting, one tab: starting/resuming pauses other tabs taking it.
 let examTabs = null;
 function claimSitting() {
   examTabs ||= watchExamTabs({ onElsewhere: pauseForOtherTab });
@@ -136,6 +130,7 @@ function releaseSitting() {
 }
 function pauseForOtherTab() {
   if (state.view !== 'taking') return;
+  closeLeaveDialog();
   clearTimer();
   try { rootEl?.querySelector('audio[data-exam-audio]')?.pause(); } catch { /* no audio */ }
   state.view = 'elsewhere';
@@ -143,8 +138,68 @@ function pauseForOtherTab() {
   rootEl?.querySelector('#exam-elsewhere-title')?.focus({ preventScroll: true });
 }
 
+// v107: a real sitting is not left by accident. The router holds navigation
+// away from #/exam and asks here; cancelling touches nothing (no repaint,
+// deadline/answers stand, focus returns to what was pressed).
+let leaveDialog = null;
+function closeLeaveDialog() { leaveDialog?.close(false, { restoreFocus: false }); }
+
+function confirmLeaveExam(_targetHash, proceed) {
+  if (!shouldConfirmExamLeave(state)) return false;
+  if (leaveDialog) return true; // one question at a time; later taps stay held
+  persistSession();
+  const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay active exam-leave-overlay';
+  overlay.innerHTML = `<div class="modal-card exam-leave-dialog" role="alertdialog" aria-modal="true"
+      aria-labelledby="exam-leave-title" aria-describedby="exam-leave-body">
+      <div class="modal-header"><h2 id="exam-leave-title">Rời bài thi thật?</h2></div>
+      <div class="modal-body" id="exam-leave-body" tabindex="-1">
+        <p>Bạn đang thi thật <strong>${esc(state.level)} · ${esc(state.sitting)}</strong>,
+        phần <span data-exam-leave-phase>${esc(PHASES[state.phaseIndex].label)}</span>
+        còn <strong data-exam-leave-clock>${formatClock(state.phaseDeadline - Date.now())}</strong>.</p>
+        <p>Nếu rời đi, <strong>đồng hồ vẫn chạy</strong> — thời gian ở trang khác vẫn bị trừ
+        như khi bạn đang làm bài. Câu trả lời đã được lưu trên máy này; bạn quay lại được
+        qua thẻ bài thi đang dở ở Hôm nay hoặc tab Thi thử.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="complete-modal-btn" data-exam-leave-stay>Ở lại làm bài</button>
+        <button type="button" class="study-btn" data-exam-leave-go>Rời bài thi</button>
+      </div></div>`;
+  document.body.appendChild(overlay);
+  const stayButton = overlay.querySelector('[data-exam-leave-stay]');
+  let closed = false;
+  const close = (confirmed, { restoreFocus = !confirmed } = {}) => {
+    if (closed) return;
+    closed = true;
+    clearInterval(tick);
+    dialog.release({ restoreFocus });
+    overlay.remove();
+    if (leaveDialog?.overlay === overlay) leaveDialog = null;
+    if (confirmed) proceed();
+  };
+  const dialog = activateModalDialog(overlay, { trigger, initialFocus: stayButton, onEscape: () => close(false) });
+  // The clock runs behind the question, so its time keeps up; if time runs
+  // out the question is stale and closes onto the hand-in/results screen.
+  const tick = setInterval(() => {
+    if (!shouldConfirmExamLeave(state)) {
+      close(false, { restoreFocus: false });
+      rootEl?.querySelector('[data-route-heading]')?.focus?.({ preventScroll: true });
+      return;
+    }
+    overlay.querySelector('[data-exam-leave-phase]').textContent = PHASES[state.phaseIndex].label;
+    overlay.querySelector('[data-exam-leave-clock]').textContent = formatClock(state.phaseDeadline - Date.now());
+  }, 1000);
+  stayButton.addEventListener('click', () => close(false));
+  overlay.querySelector('[data-exam-leave-go]').addEventListener('click', () => close(true));
+  overlay.addEventListener('click', (event) => { if (event.target === overlay) close(false); });
+  leaveDialog = { overlay, close };
+  return true;
+}
+
 export function resetExamAccount() {
   ++mountToken;
+  closeLeaveDialog();
   clearTimer();
   releaseSitting();
   state = initialExamState();
@@ -168,10 +223,6 @@ function clearTimer() {
   timerInterval = null;
 }
 
-/** Save the in-progress exam so a refresh or a reclaimed tab does not cost
- *  the learner the whole sitting. Called on every answer, phase change, and
- *  page hide. The exam content itself is re-fetched on resume — only the
- *  answers, phase, and the absolute deadline are stored here. */
 function sittingSnapshot(extra = {}) {
   return toSessionSnapshot({
     level: state.level,
@@ -193,7 +244,6 @@ function sittingSnapshot(extra = {}) {
   });
 }
 
-/** Practice: time left in each phase right now (the running one from its deadline). */
 function currentRemaining() {
   if (state.mode !== 'practice') return null;
   const remaining = [...(state.phaseRemaining || PHASES.map((phase) => phase.durationMs))];
@@ -207,7 +257,6 @@ function persistSession() {
   writeExamSession(sittingSnapshot());
 }
 
-/** Count the time since the last tick towards the section on screen (visible, running pages only). */
 function accrueSectionTime(now = Date.now()) {
   const last = state.lastTick;
   state.lastTick = now;
@@ -217,7 +266,6 @@ function accrueSectionTime(now = Date.now()) {
   state.sectionMs[state.activeSectionId] = (state.sectionMs[state.activeSectionId] || 0) + delta;
 }
 
-/** Real mode: the time a written section ran since its last answer belongs to the 問題 answered now. */
 function creditMondai(key) {
   accrueSectionTime();
   const [sectionId, part] = key.split(':');
@@ -229,7 +277,6 @@ function creditMondai(key) {
   state.sectionMs[id] = (state.sectionMs[id] || 0) + Math.max(0, (state.sectionMs[sectionId] || 0) - credited);
 }
 
-/** True once the current phase's clock has run out: answers are frozen (real mode only). */
 function phaseExpired() {
   return state.mode !== 'practice' && state.view === 'taking' && state.phaseDeadline > 0 && state.phaseDeadline <= Date.now();
 }
@@ -320,9 +367,7 @@ async function restoreFromSession(snapshot, token) {
     state.content = data;
     state.audioUrls = examAudioUrls(snapshot.level, snapshot.sitting);
 
-    // Restore position and clock. In a real sitting the deadline is absolute, so time
-    // spent with the tab closed still counts — resuming does not hand back a fresh 105
-    // minutes. A practice sitting comes back paused, its clock where it was left.
+    // Real deadline is absolute (closed-tab time counts); practice returns paused.
     const extra = practiceFromSnapshot(snapshot);
     state.mode = extra.mode;
     state.sittingId = extra.sittingId;
@@ -335,8 +380,7 @@ async function restoreFromSession(snapshot, token) {
     state.checksUnavailable = '';
     state.sectionMs = { ...extra.sectionMs };
     state.lastTick = Date.now();
-    // Real mode: the start button comes back in case the browser blocks the autoplay,
-    // and (v58) the recording goes on from where it had played to, never from the start.
+    // Real: start button returns (autoplay may block); recording resumes, never restarts.
     state.audioStarted = false;
     state.audioInterrupted = false;
     state.audioMaxTime = extra.audioTime;
@@ -382,8 +426,7 @@ async function pickExam(level, sitting, token) {
   state.listError = '';
   paint();
   try {
-    // v60: a real sitting starts on the server, which hands back its id (exam-review
-    // stores the sheet as real only with it; an older server sends none).
+    // v60: the server starts a real sitting and hands back its id.
     const real = state.pickMode !== 'practice';
     const data = await invokeExamFn('exam-fetch', real ? { level, sitting, start: 'real' } : { level, sitting })
       .finally(() => { if (token === mountToken) state.picking = ''; });
@@ -451,12 +494,10 @@ function startPhaseTimer(token) {
   }, 1000);
 }
 
-/** "12:34", or "+1:05" past the end of a practice phase. */
 function clockText(msLeft) {
   return msLeft >= 0 || state.mode !== 'practice' ? formatClock(msLeft) : `+${formatClock(-msLeft)}`;
 }
 
-/** Practice: stop the clock (and the audio) and hide the questions until "Tiếp tục". */
 function pauseSitting() {
   if (state.mode !== 'practice' || state.paused || state.view !== 'taking') return;
   accrueSectionTime();
@@ -483,7 +524,6 @@ function resumeSitting(token) {
   rootEl?.querySelector('[data-timer]')?.closest('.exam-timer-bar')?.querySelector('[data-action="exam-pause"]')?.focus({ preventScroll: true });
 }
 
-/** Practice: move to another phase, keeping each phase's own clock. */
 function switchPracticePhase(index, token) {
   const remaining = currentRemaining() || PHASES.map((phase) => phase.durationMs);
   state.phaseRemaining = remaining;
@@ -501,7 +541,6 @@ function switchPracticePhase(index, token) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/** Called on manual "next phase / submit" click, or automatically at 0:00. */
 async function advancePhaseOrSubmit(token, auto = false) {
   if (state.phaseIndex < PHASES.length - 1) {
     if (state.mode === 'practice') {
@@ -533,10 +572,6 @@ function playFirstListeningPart() {
   }, 0);
 }
 
-/** Large listening files are split into multiple parts (see
- * js/audio-source.js's examAudioUrls) — advance
- * to the next part and keep playing when the current one ends, so the
- * audio reads as one continuous track to the test-taker. */
 function handleAudioPartEnded() {
   const urls = state.audioUrls;
   if (state.audioPartIndex >= urls.length - 1) return;
@@ -550,10 +585,6 @@ function handleAudioPartEnded() {
   }
 }
 
-/** Every paint() fully replaces rootEl's innerHTML, which destroys and
- * recreates the <audio> element even when the user just answered a
- * question — without this, listening playback would restart from 0 on
- * every click. Captures {currentTime, paused, maxTime} before the swap. */
 function captureAudioState() {
   const el = rootEl?.querySelector('audio[data-exam-audio]');
   return el
@@ -561,21 +592,6 @@ function captureAudioState() {
     : null;
 }
 
-/** Rewind protection for the listening section.
- *
- *  The real JLPT plays the listening section once, straight through, with no
- *  replay and no scrubbing — that is the whole point of the section. A native
- *  `<audio controls>` element happily lets the test-taker drag the playhead
- *  back and hear a question twice, which makes the mock exam a much weaker
- *  diagnostic than the real thing.
- *
- *  The element keeps its native controls (pause/volume are still useful and
- *  are allowed by the real exam), but any attempt to seek behind the furthest
- *  point already played is clamped back. Forward skips are allowed because
- *  the recorded exam has natural gaps between items and the learner has to
- *  land on the next question's audio; skipping forward cannot reveal anything
- *  heard earlier.
- */
 function installSeekGuard(el) {
   if (!el) return;
   // Practice mode replays freely.
@@ -607,11 +623,8 @@ function installSeekGuard(el) {
     bar.setAttribute('aria-valuenow', String(value));
     bar.style.setProperty('--meter', `${value}%`);
   });
-  // The real exam never stops the recording: a pause from outside the page (a media
-  // key, the OS) is answered by playing on.
-  // v58: when it cannot play on by itself (an iPhone during a call or after Siri), a
-  // "Phát tiếp" button goes on from where it stopped — the old status pointed to a button
-  // that was not there.
+  // Real: an outside pause is answered by playing on; if that fails, a
+  // "Phát tiếp" button resumes where it stopped.
   el.addEventListener('pause', () => {
     if (!el.isConnected) return; // a repaint replaced this element, and its successor plays on
     if (state.audioStarted && !el.ended && state.view === 'taking' && !state.paused) {
@@ -619,8 +632,7 @@ function installSeekGuard(el) {
         state.audioInterrupted = true;
         const live = rootEl?.querySelector('.exam-audio-live');
         if (live && !live.querySelector('[data-exam-audio-start]')) live.insertAdjacentHTML('afterbegin', AUDIO_RESUME_BUTTON);
-        // v59: the audio panel sits above the questions and is often scrolled away on a phone;
-        // the timer bar stays in view (sticky), so "Phát tiếp" is there too.
+        // v59: "Phát tiếp" also in the sticky timer bar.
         const bar = rootEl?.querySelector('.exam-timer-bar');
         if (bar && !bar.querySelector('[data-exam-audio-resume]')) bar.querySelector('.exam-timer-clock')?.insertAdjacentHTML('afterend', AUDIO_RESUME_TOP);
         const status = rootEl?.querySelector('[data-exam-audio-status]');
@@ -638,14 +650,10 @@ function installSeekGuard(el) {
       el.currentTime = state.audioMaxTime;
     }
   });
-  // No 'loadstart' reset here: paint() rebuilds the <audio> element on every
-  // answer, so every swap fires loadstart and would zero the high-water mark.
-  // Part changes reset it explicitly in handleAudioPartEnded(); a fresh exam
-  // resets it in resetForNewExam().
+  // No 'loadstart' reset: paint() rebuilds <audio> per answer and would zero
+  // the high-water mark; part/new-exam resets are explicit.
 }
 
-/** Restores playback position/state after a paint() swap, and (re)wires
- * the ended handler onto whichever <audio> element now exists in the DOM. */
 function applyAudioState(saved) {
   const el = rootEl?.querySelector('audio[data-exam-audio]');
   if (!el) return;
@@ -662,10 +670,8 @@ function applyAudioState(saved) {
 async function submitExam(token, auto = false) {
   if (state.submitting) return;
   clearTimer();
-  // The outcome belongs to this sitting even if the learner left the exam
-  // screen and came back (a new mount) meanwhile: it is recorded in the module
-  // state, and painted if the exam screen is open. Only an account switch
-  // (resetExamAccount replaces `state`) makes it someone else's.
+  // The outcome belongs to this sitting across remounts; only an account
+  // switch (resetExamAccount replaces `state`) makes it someone else's.
   const sitting = state;
   accrueSectionTime();
   if (state.mode === 'practice' && !state.paused) state.phaseRemaining = currentRemaining();
@@ -676,16 +682,11 @@ async function submitExam(token, auto = false) {
     const [section, part, number] = key.split(':');
     return { section, part, number: Number(number), selectedIndex };
   });
-  // Captured now: if the submission fails after the learner left the page,
-  // the answers must still be saved, and saved for this account only.
+  // Captured now: a failed submission still saves answers, for this account.
   const owner = getExamSessionOwner();
   const pendingSnapshot = sittingSnapshot({ submitPending: true, userId: owner });
   try {
-    // exam-review only grades — instant, no AI call — so the score always
-    // comes back right away. The AI explanation/weakness/retest is a
-    // separate opt-in step (see requestDetailedReview), fetched only if the
-    // user clicks "Xem chi tiết" on the score screen. An empty answer sheet
-    // (the clock ran out first) is graded too.
+    // exam-review only grades (no AI): score at once, detail opt-in.
     const review = await invokeExamFn('exam-review', {
       level: sitting.level, sitting: sitting.sitting, answers,
       // v57, informational: an older server ignores both.
@@ -693,12 +694,10 @@ async function submitExam(token, auto = false) {
       // v60: without it the server stores a real sheet as practice.
       ...(sitting.sittingId ? { sitting_id: sitting.sittingId } : {}),
     });
-    // The exam is graded and recorded — the resume snapshot is spent, even if
-    // the learner has already moved on to another page.
+    // Graded and recorded: the resume snapshot is spent.
     if (getExamSessionOwner() === owner) clearExamSession();
     if (sitting !== state) return;
-    // An older server sends no estimate, mode or times: the results still show them,
-    // the estimate computed here from the graded score (js/exam-score.js).
+    // Older server: estimate computed here from the graded score.
     state.review = {
       ...review,
       mode: review.mode === 'practice' || review.mode === 'real' ? review.mode : state.mode,
@@ -746,8 +745,6 @@ async function submitExam(token, auto = false) {
   }
 }
 
-/** Submit a sitting saved earlier whose clock ran out (or whose submission
- *  failed), straight from its snapshot — the exam content is not needed. */
 function submitSavedSitting(snapshot, token) {
   state.level = snapshot.level;
   state.sitting = snapshot.sitting;
@@ -772,8 +769,6 @@ function submitSavedSitting(snapshot, token) {
   void submitExam(token, false).then(() => { if (state.view === 'score') void ensureResultContent(token); });
 }
 
-/** The results screen shows each wrong question's text and makes cards from it: fetch the
- *  sitting (exam-fetch, no key) when it is not already in memory. Best effort. */
 async function ensureResultContent(token) {
   const meta = state.resultMeta;
   if (!meta || state.resultContent) return;
@@ -790,7 +785,6 @@ async function ensureResultContent(token) {
   if (token === mountToken && sitting === state && (state.view === 'score' || state.view === 'review')) paint();
 }
 
-/** Open a past attempt's results from the history list. */
 async function openAttempt(id, token) {
   if (!id || state.openingAttempt) return;
   const sitting = state;
@@ -841,7 +835,6 @@ async function openAttempt(id, token) {
   }
 }
 
-/** "Ôn lại các câu sai": the wrong answers of the results on screen become review cards. */
 function addWrongToReview() {
   const meta = state.resultMeta;
   if (!meta || !state.review || !state.resultContent) return;
@@ -849,8 +842,7 @@ function addWrongToReview() {
   const { items, skipped } = buildExamReviewItems({
     review: state.review, content: state.resultContent, level: meta.level, sitting: meta.sitting, existingKeys,
   });
-  // Filed, not answered today: the cards sync and reach Sổ lỗi sai, but today's answers,
-  // mistakes and daily goal do not count them (v58).
+  // Filed, not answered today: today's counts ignore them (v58).
   activityLog.uncounted(() => {
     for (const item of items) learningState.recordReview({ ...item, now: new Date() });
   });
@@ -861,7 +853,7 @@ function addWrongToReview() {
 
 async function requestDetailedReview(token) {
   if (state.explainLoading || !state.review?.session_id) return;
-  // Like submitExam: the answer is kept even across a remount of the exam screen.
+  // Kept across a remount, like submitExam.
   const sitting = state;
   const attemptId = sitting.review.session_id;
   // By the time the answer is here the learner may be in an exam, the retest, or another result.
@@ -895,7 +887,6 @@ async function requestDetailedReview(token) {
 // Rendering
 // ---
 
-/** The unfinished sitting this account left behind, if any, and what can be done with it. */
 function unfinishedSitting() {
   const saved = readExamSession();
   if (isSessionResumable(saved)) return { saved, kind: 'resume' };
@@ -1016,7 +1007,6 @@ function questionAnswered(section, part, number) {
   return state.answers.has(qKey(section, part, number));
 }
 
-/** Practice mode: the "Xem đáp án" control and the verdict of a checked question. */
 function practiceCheckHtml(key, selected, options, question = null) {
   if (state.view !== 'taking' || state.mode !== 'practice') return '';
   const check = state.checks.get(key);
@@ -1057,9 +1047,7 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
   const shown = reveal || Boolean(check);
   const correct = reveal ? question.answerIndex : check ? check.i : -1;
   const options = Array.isArray(question.options) ? question.options : [];
-  // exam-fetch forwards `audioOnly`; a listening question with no prompt is
-  // also treated as audio-only, for content served before that field was
-  // allowlisted, rather than render an empty "(3)" with bare options.
+  // A listening question with no prompt is audio-only too (older content).
   const audioOnly = question.audioOnly === true
     || (section === 'listening' && !String(question.prompt ?? '').trim());
   const buttons = (audio) => optionButtons({ key, options, selected, correct, shown, audio });
@@ -1087,7 +1075,6 @@ function renderQuestionCard(section, part, question, { reveal = false } = {}) {
     </div>`;
 }
 
-/** A DOM id for an audio-only question's label ("listening:問題1:2" → "exam-q-listening-1-2"). */
 function audioLabelId(key) {
   return `exam-q-${String(key).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 }
@@ -1117,7 +1104,6 @@ function sectionProgress(section) {
   return { total, done };
 }
 
-/** What handing in now would leave open. In practice moving on closes nothing, and the last part hands in every section. */
 function leftOpen() {
   const practice = state.mode === 'practice';
   const open = { unanswered: 0, flagged: 0 };
@@ -1134,21 +1120,12 @@ function leftOpen() {
   return open;
 }
 
-/** The 問題 number out of a part label like "問題12", else its position. */
+/** The 問題 number out of a part label. */
 function partOrdinal(part, index) {
   const digits = /(\d+)/.exec(String(part ?? ''));
   return digits ? digits[1] : String(index + 1);
 }
 
-/** Answer-sheet-style navigator: every question in the visible sections as a
- * small cell, green once answered — click jumps straight to that question.
- *
- * 聴解 restarts its numbering inside every 問題, so five sections of "1 2 3 4 5"
- * end up stacked on top of each other and no cell says which question it is.
- * There the label is prefixed with its 問題 (1.1, 1.2 … 2.1). 言語知識・読解 runs
- * 1..72 straight through, where a bare number is already unambiguous and much
- * easier to scan, so the prefix is added only when it actually disambiguates.
- */
 export function buildTrackerEntries(visibleSections) {
   const entries = (visibleSections || []).flatMap((section) => (section.parts || []).flatMap((part, partIndex) =>
     (part.questions || []).map((q) => ({
@@ -1199,8 +1176,7 @@ function renderAudioPlayer() {
         <p class="exam-audio-hint">Chế độ luyện: tạm dừng, tua lại và nghe lại thoải mái.${esc(partHint)}</p>
       </div>`;
   }
-  // Real mode: one playthrough, no pause or rewind — only start (browsers need a press
-  // before sound) and volume. The progress bar shows where the recording is.
+  // Real: one playthrough, start + volume only.
   const resumingAudio = state.audioMaxTime > 0 || state.audioPartIndex > 0;
   return `
     <div class="exam-audio-player" data-audio-mode="real">
@@ -1222,7 +1198,6 @@ function renderAudioPlayer() {
 
 let audioVolume = 1;
 const AUDIO_RESUME_BUTTON = '<button type="button" class="complete-modal-btn" data-action="exam-audio-start" data-exam-audio-start>▶ Phát tiếp</button>';
-/** v59: the same button in the timer bar, which stays in view while the questions scroll. */
 const AUDIO_RESUME_TOP = '<button type="button" class="complete-modal-btn exam-audio-resume" data-action="exam-audio-start" data-exam-audio-resume>▶ Phát tiếp<span class="sr-only"> — âm thanh phần nghe bị dừng ngoài ý muốn</span></button>';
 
 function renderPausedPanel() {
@@ -1263,8 +1238,7 @@ function renderTaking() {
   const advanceLabel = state.submitting ? 'Đang chấm bài…'
     : armed ? `Còn ${unanswered} câu chưa làm · ${flagged} câu đã đánh dấu · bấm lần nữa để ${isLastPhase ? 'nộp bài' : 'nộp phần này'}`
       : isLastPhase ? 'Nộp bài & xem kết quả' : practice ? 'Sang phần Nghe →' : 'Nộp phần này → chuyển sang Nghe';
-  // A part handed in cannot be reopened: while questions are open the top button is quiet,
-  // and the first press only asks to press again.
+  // Handed-in parts stay closed: open questions make the first press ask again.
   const advanceButton = (extraClass, quiet = false) => `
     <button type="button" class="${quiet && !armed ? 'study-btn' : 'complete-modal-btn'}${extraClass ? ' ' + extraClass : ''}" data-action="exam-advance" ${state.submitting ? 'disabled' : ''}>
       ${advanceLabel}
@@ -1301,8 +1275,6 @@ function renderTaking() {
     </section>`;
 }
 
-/** The results screen (js/exam-results.js): right after grading, after the AI explanation,
- *  and for an attempt opened from the history. */
 function renderResultsView() {
   const review = state.review;
   if (!review) return renderPicker();
@@ -1323,7 +1295,6 @@ function renderResultsView() {
   });
 }
 
-/** Bars and meters take their size through the CSSOM: the CSP allows no inline style attribute. */
 function applyMeters() {
   rootEl?.querySelectorAll('[data-meter]').forEach((el) => el.style.setProperty('--meter', `${Math.max(0, Math.min(100, Number(el.dataset.meter) || 0))}%`));
 }
@@ -1393,7 +1364,6 @@ function paint() {
 // Events
 // ---
 
-/** Practice: grade one answered question on the server (exam-check) and show its key. */
 async function checkQuestion(key, token) {
   if (state.mode !== 'practice' || state.view !== 'taking' || state.checks.has(key) || state.checking.has(key)) return;
   const selectedIndex = state.answers.get(key);
@@ -1418,8 +1388,7 @@ async function checkQuestion(key, token) {
     const status = Number(err?.status) || 0;
     const message = err instanceof Error ? err.message : String(err);
     if (status === 404 || status === 503 || status === 429 || status === 0) {
-      // No per-question checks on this server now (not deployed yet, allowance spent, offline):
-      // the sitting goes on and every answer shows once it is handed in.
+      // No per-question checks now: answers show at hand-in.
       state.checksUnavailable = status === 429 ? message : 'Chưa xem được đáp án từng câu lúc này. Bạn cứ làm tiếp — đáp án sẽ hiện khi nộp bài.';
     } else {
       state.checkErrors.set(key, message);
@@ -1651,16 +1620,14 @@ export function renderExam(root) {
   root.addEventListener('click', onRootClick);
   root.addEventListener('change', onRootChange);
   root.addEventListener('input', onRootInput);
+  // v107: hold any navigation away while a real sitting is being taken.
+  const unregisterLeaveGuard = setRouteLeaveGuard(confirmLeaveExam);
 
-  // A closed tab, a backgrounded tab on mobile, or a swipe-away must still
-  // leave a resumable snapshot behind. Wired before the resume branch so a
-  // resumed exam is persisted too, not just a freshly picked one.
+  // Closed/backgrounded tab must leave a snapshot; wired before resume.
   const onPageHide = () => persistSession();
   window.addEventListener('pagehide', onPageHide);
   window.addEventListener('visibilitychange', onPageHide);
-  // The account is often not known yet on a cold start (the exam route can
-  // paint before auth settles). Once it is, offer — or, after a reload of this
-  // same tab, resume — that account's unfinished sitting.
+  // Account may settle after first paint: then offer/resume its sitting.
   const unsubscribeOwner = onExamSessionOwnerChange(() => {
     setTimeout(() => {
       if (token !== mountToken || rootEl !== root || state.view !== 'picker') return;
@@ -1675,6 +1642,8 @@ export function renderExam(root) {
     }, 0);
   });
   const cleanup = () => {
+    unregisterLeaveGuard();
+    closeLeaveDialog();
     // Late history and grading responses must not repaint the next route.
     rootEl = null;
     // v90: as the page promises, a practice clock stops when the learner leaves it (a real one runs on),
@@ -1693,10 +1662,8 @@ export function renderExam(root) {
     unsubscribeOwner();
   };
 
-  // Resume path: a reload of the tab that was taking the exam goes straight
-  // back to it, clock still running from its absolute deadline. A sitting left
-  // in an earlier visit is offered on the picker instead ("Tiếp tục bài thi
-  // đang làm"), and one whose time ran out can only be submitted.
+  // Same-tab reload resumes at once; an earlier visit's sitting is offered
+  // on the picker, and a timed-out one can only be submitted.
   const saved = readExamSession();
   if (state.view === 'picker' && isSessionResumable(saved) && isExamSessionLive(saved)) {
     // Convert the saved snapshot into state fields before painting, so the

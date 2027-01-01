@@ -1,26 +1,18 @@
-// js/learning-features.js — the always-on side of the study tools, started once from
-// js/app.js. It stays small: every tool's code loads the first time it is needed.
-//   · Sổ lỗi sai: every recorded answer, wherever it was given, is fed to the notebook
-//     (js/mistake-notebook.js), so a wrong answer is filed and three right ones in a row
-//     move it to "Đã thuộc".
-//   · Listening: each listening track that appears gets the practice bar
-//     (js/listening-tools.js).
-//   · Quick search: Ctrl/⌘ K, "/" or the masthead button (js/quick-search.js).
-//   · Kanji detail: any [data-kanji-detail="字"] button opens that kanji's sheet
-//     (js/kanji-detail.js), e.g. from the Sổ lỗi sai.
-//   · Network: a quiet "Ngoại tuyến" mark in the masthead while the device is offline
-//     (lessons already opened keep working; progress syncs when the connection is back).
-//   · Keyboard: "?" lists the shortcuts; on a lesson page 1–9 answer the question in view
-//     and Enter checks it or moves on to the next one.
-
+// js/learning-features.js — the always-on side of the study tools, started once from js/app.js. It stays small: every
+// tool's code loads the first time it is needed.   · Sổ lỗi sai: every recorded answer, wherever it was given, is fed
+// to the notebook     (js/mistake-notebook.js), so a wrong answer is filed and three right ones in a row     move it
+// to "Đã thuộc".   · Listening: each listening track that appears gets the practice bar     (js/listening-tools.js). 
+// · Quick search: Ctrl/⌘ K, "/" or the masthead button (js/quick-search.js).   · Kanji detail: any
+// [data-kanji-detail="字"] button opens that kanji's sheet     (js/kanji-detail.js), e.g. from the Sổ lỗi sai.   ·
+// Network: a quiet "Ngoại tuyến" mark in the masthead while the device is offline     (lessons already opened keep
+// working; progress syncs when the connection is back).   · Keyboard: "?" lists the shortcuts; on a lesson page 1–9
+// answer the question in view     and Enter checks it or moves on to the next one.
 import { REVIEW_RECORDED_EVENT } from './learning-state.js';
 import { ROUTE_CHANGED_EVENT, ifStillHere } from './router.js';
 import { notebookStore } from './mistake-notebook.js';
-
 let installed = false;
 let listening = null;
 let searchModule = null;
-
 const loadListening = () => (listening ||= import('./listening-tools.js').catch((error) => {
   listening = null;
   throw error;
@@ -29,36 +21,28 @@ const loadSearch = () => (searchModule ||= import('./quick-search.js').catch((er
   searchModule = null;
   throw error;
 }));
-
 export function openQuickSearch(options = {}) {
   return loadSearch().then((module) => module.openQuickSearch(options)).catch((error) => {
     console.warn('[search] could not open:', error?.message || error);
   });
 }
-
 export function openShortcutHelp(options = {}) {
   return loadSearch().then((module) => module.openShortcutHelp(options)).catch((error) => {
     console.warn('[shortcuts] could not open:', error?.message || error);
   });
 }
-
 const route = () => document.documentElement.dataset.route || 'dashboard';
-
 function isTyping(target) {
   return Boolean(target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]'));
 }
-
 function dialogOpen() {
   // An open dialog of any kind (settings, a word popup, the sign-in gate) keeps its keys.
   return Boolean(document.querySelector('.modal-overlay.active, .auth-modal, [aria-modal="true"]:not([hidden]), [role="dialog"][aria-modal="true"]'));
 }
-
 // --- answer keys on lesson pages ---
-
 const isShown = (element) => !element.closest('[hidden]') && element.getClientRects().length > 0;
-
-/** The question number keys act on: the one holding focus, else the first unanswered one in view. */
-export function currentQuestion(doc = document) {
+/* * The question number keys act on: the one holding focus, else the first unanswered one in view. */
+function currentQuestion(doc = document) {
   const focused = doc.activeElement?.closest?.('.lesson-page .quiz-question:not(.is-answered)');
   if (focused && isShown(focused)) return focused;
   const top = 64;
@@ -70,19 +54,16 @@ export function currentQuestion(doc = document) {
       return rect.bottom > top && rect.top < bottom - 40;
     }) || null;
 }
-
 function answerButtons(question) {
   const prices = [...question.querySelectorAll('.price-tag')].filter(isShown);
   return prices.length ? prices : [...question.querySelectorAll('.quiz-option')].filter((button) => !button.closest('[hidden]'));
 }
-
 function focusQuestion(question) {
   question.scrollIntoView({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   const target = answerButtons(question).find((button) => !button.disabled)
     || question.querySelector('button:not(:disabled)');
   target?.focus({ preventScroll: true });
 }
-
 function handleLessonKey(event) {
   if (route() !== 'lesson') return false;
   const key = event.key;
@@ -125,7 +106,6 @@ function handleLessonKey(event) {
   }
   return false;
 }
-
 function onKeyDown(event) {
   if (event.defaultPrevented) return;
   const key = event.key;
@@ -153,16 +133,13 @@ function onKeyDown(event) {
   }
   handleLessonKey(event);
 }
-
 // --- listening bars ---
-
 function enhanceListening(root) {
   if (!root?.querySelector?.('audio[data-lesson-audio-key]:not([data-listen-enhanced])')) return;
   void loadListening().then((module) => module.enhanceAll(root)).catch((error) => {
     console.warn('[listening] tools unavailable:', error?.message || error);
   });
 }
-
 function watchApp() {
   const app = document.getElementById('app');
   if (!app || typeof MutationObserver !== 'function') return;
@@ -174,7 +151,7 @@ function watchApp() {
       queued = false;
       enhanceListening(app);
       addLessonShortcutButton(app);
-      if (app.querySelector('[data-answer-explanation-ai][data-state="loading"], [data-near-miss-hint]:not([data-state])')) {
+      if (app.querySelector('[data-answer-explanation-ai][data-state="idle"], [data-near-miss-hint]:not([data-state])')) {
         void import('./answer-explanation.js').then((module) => module.hydrateAnswerExplanations(app)).catch(() => {});
       }
     });
@@ -182,8 +159,7 @@ function watchApp() {
   observer.observe(app, { childList: true, subtree: true });
   enhanceListening(app);
 }
-
-/** A "?" in the lesson's local navigation, for keyboards (hidden on touch screens by CSS). */
+/* * A "?" in the lesson's local navigation, for keyboards (hidden on touch screens by CSS). */
 function addLessonShortcutButton(app) {
   const nav = app.querySelector('.lesson-local-nav');
   if (!nav || nav.querySelector('[data-learn-shortcuts]') || !nav.querySelector('.quiz-question, [data-lesson-practice-link]')) return;
@@ -198,9 +174,7 @@ function addLessonShortcutButton(app) {
   if (progress) progress.before(button);
   else nav.append(button);
 }
-
 // --- notebook ---
-
 function onReviewRecorded(event) {
   const review = event.detail?.review;
   if (!review) return;
@@ -208,7 +182,6 @@ function onReviewRecorded(event) {
   // In the notebook's own drill the page says it; elsewhere a quiet note does.
   if (cleared && route() !== 'mistakes') showLearnedToast();
 }
-
 function showLearnedToast() {
   document.querySelector('.learn-toast')?.remove();
   const toast = document.createElement('div');
@@ -220,11 +193,9 @@ function showLearnedToast() {
   document.body.append(toast);
   setTimeout(() => toast.remove(), 6000);
 }
-
 // --- network ---
-
-/** Show or clear the masthead's offline mark; `announce` says it out loud on a change. */
-export function paintNetworkStatus({ online = navigator.onLine !== false, announce = false } = {}) {
+/* * Show or clear the masthead's offline mark; `announce` says it out loud on a change. */
+function paintNetworkStatus({ online = navigator.onLine !== false, announce = false } = {}) {
   const bar = document.querySelector('.masthead-bar');
   document.documentElement.toggleAttribute('data-offline', !online);
   let mark = document.querySelector('[data-network-status]');
@@ -258,7 +229,6 @@ export function paintNetworkStatus({ online = navigator.onLine !== false, announ
   }
   mark.classList.remove('is-back');
 }
-
 export function installLearningFeatures() {
   if (installed || typeof window === 'undefined') return;
   installed = true;
