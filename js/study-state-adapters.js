@@ -193,14 +193,31 @@ function practiceEntries(value) {
     return true;
   });
 }
-function practiceSyncItems(value) {
+function practiceSyncItems(value, ledger = {}) {
   const items = {}; let size = 2;
-  for (const { id, t, v } of practiceEntries(value)) {
+  for (const { id, t: added, v } of practiceEntries(value)) {
+    // Rescued: travels newer than the legacy tombstone; addedAt unchanged.
+    const t = Math.max(added, Number(ledger.rescued?.[id]) || 0);
     const cost = byteLength(jsonText(id)) + byteLength(jsonText({ t, v })) + 2;
     if (size > 2 && size + cost > 24_000) break;
     items[id] = { t, v }; size += cost;
   }
+  // Only real deletions travel (sentinel old builds ignore).
+  const deleted = Object.entries(ledger.deleted || {})
+    .filter(([id, t]) => isPracticeId(id) && Number(t) > 0 && !(id in items))
+    .sort((a, b) => b[1] - a[1]).slice(0, 200);
+  for (const [id, t] of deleted) items[id] = { t: Math.floor(t), v: ['__deleted__'] };
   return items;
+}
+const PRACTICE_SYNC_KEY = 'n2_ai_practice_sync_v1';
+const practiceLedger = (ctx) => {
+  const raw = readStoredJSON(ctx.storage, PRACTICE_SYNC_KEY, null);
+  return raw && typeof raw === 'object' ? raw : {};
+};
+function writePracticeLedger(ctx, ledger) {
+  for (const part of ['deleted', 'rescued']) ledger[part] = Object.fromEntries(
+    Object.entries(ledger[part] || {}).sort((a, b) => b[1] - a[1]).slice(0, 500));
+  writeDurably(ctx.storage, PRACTICE_SYNC_KEY, JSON.stringify(ledger));
 }
 
 export const ADAPTERS = Object.freeze([
@@ -351,28 +368,43 @@ export const ADAPTERS = Object.freeze([
     },
   },
   {
-    key: 'aiPractice', kind: 'set', tombstones: true, intrinsicTimes: true,
-    readItems: storedItems(AI_PRACTICE_STORAGE_KEY, practiceSyncItems),
-    ahead: (mine, theirs) => mine.t > (theirs?.t ?? 0),
+    // v105: absence from the window is not a deletion.
+    key: 'aiPractice', kind: 'set', tombstones: false, intrinsicTimes: true,
+    readItems: (ctx) => practiceSyncItems(readStoredJSON(ctx.storage, AI_PRACTICE_STORAGE_KEY, []), practiceLedger(ctx)),
+    ahead: (mine, theirs) => theirs?.v === null || mine.t > (theirs?.t ?? 0),
     applyItems: (ctx, items) => {
       const stored = readStoredJSON(ctx.storage, AI_PRACTICE_STORAGE_KEY, []);
       const before = Array.isArray(stored) ? stored : [];
       const kept = new Map(practiceEntries(before).map((row) => [row.id, row]));
       const questions = new Set([...kept.values()].map((row) => practiceQuestion(row.v)));
+      const ledger = practiceLedger(ctx);
+      let ledgerChanged = false;
       for (const [id, item] of Object.entries(items)) {
         const t = Math.floor(item?.t - ctx.offset); // server clock to this device's
-        if (!isPracticeId(id) || !Number.isFinite(t) || t < (kept.get(id)?.t ?? 0)) continue;
+        if (!isPracticeId(id) || !Number.isFinite(t)) continue;
+        const row = kept.get(id);
         if (item.v === null) {
-          const row = kept.get(id);
+          // Legacy tombstone may be the window bug: keep + rescue.
+          if (row && t >= row.t && !(Number(ledger.rescued?.[id]) > t)) {
+            ledger.rescued = { ...(ledger.rescued || {}), [id]: t + 1 };
+            ledgerChanged = true;
+          }
+        } else if (Array.isArray(item.v) && item.v[0] === '__deleted__') {
+          if (row && t < row.t) continue; // kept again after the deletion
           if (row) { kept.delete(id); questions.delete(practiceQuestion(row.v)); }
-        } else if (!kept.has(id)) {
+          if (t > (Number(ledger.deleted?.[id]) || 0)) {
+            ledger.deleted = { ...(ledger.deleted || {}), [id]: t };
+            ledgerChanged = true;
+          }
+        } else if (!kept.has(id) && t > 0) {
           const v = normalizePracticeValue(item.v);
-          if (v && t > 0 && !questions.has(practiceQuestion(v))) {
+          if (v && !questions.has(practiceQuestion(v))) {
             kept.set(id, { id, t, v });
             questions.add(practiceQuestion(v));
           }
         }
       }
+      if (ledgerChanged) writePracticeLedger(ctx, ledger);
       const next = [...kept.values()].sort(byNewest)
         .slice(0, AI_PRACTICE_MAX)
         .map(({ id, t, v }) => ({
