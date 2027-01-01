@@ -89,7 +89,7 @@ test('results fold in without mutating, and only wrong answers are listed', () =
   const after = addResult(start, { kind: 'question', correct: false, prompt: 'P', correctAnswer: 'A', lessonId: 'g1d1' });
   const card = addResult(after, { kind: 'card', correct: true });
   assert.deepEqual(start.mistakes, []);
-  assert.deepEqual(card, { answered: 2, correct: 1, cards: 1, remembered: 1, mistakes: [{ prompt: 'P', correctAnswer: 'A', lessonId: 'g1d1' }], lessons: [] });
+  assert.deepEqual(card, { answered: 2, correct: 1, cards: 1, remembered: 1, mistakes: [{ prompt: 'P', correctAnswer: 'A', lessonId: 'g1d1' }], lessons: [], answers: [{ prompt: 'P', correctAnswer: 'A', correct: false }] });
 });
 
 test('tomorrow counts only items not already due today', () => {

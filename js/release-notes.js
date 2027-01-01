@@ -1,4 +1,7 @@
 export const RELEASES = Object.freeze([
+  { v: 104, date: '2027-01-01', notes: [
+    'Tổng kết phiên xem lại được đáp án vừa rồi, cả câu đúng.',
+  ] },
   { v: 103, date: '2026-12-31', notes: [
     'Trò chuyện AI chỉ bắt tiếng Nhật nói rõ, bỏ qua tạp âm và tiếng nhỏ.',
   ] },
