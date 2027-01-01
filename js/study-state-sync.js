@@ -319,7 +319,7 @@ export function applyDocument(doc, slot, ctx) {
       const signatures = {};
       for (const [id, item] of Object.entries(adapter.readItems(ctx))) {
         // What is better here than in the account stays unseen, so it goes out next.
-        if (!adapter.ahead?.(item, entry.s[id])) signatures[id] = itemSignature(adapter, item);
+        if (!adapter.ahead?.(item, entry.s[id], ctx)) signatures[id] = itemSignature(adapter, item);
       }
       slot.seen[adapter.key] = signatures;
     } catch (error) {

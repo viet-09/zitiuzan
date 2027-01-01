@@ -1,12 +1,9 @@
-// js/streak-view.js — the streak as every screen shows it (dashboard, stats, profile, pet),
-// from the stored server status (js/streak.js) and this device's activity log, plus the
-// refresh that keeps the server status current while the learner studies.
 
 import { activityLog, ACTIVITY_CHANGED_EVENT } from './activity-log.js';
 import { activeStreak, dailySeries } from './study-stats.js';
 import { learningState } from './learning-state.js';
 import { STORAGE_OWNER_KEY } from './account-storage.js';
-import { STREAK_UPDATED_EVENT, readStreakStatus, restDayBadge, restDayLabel, restDayText, streakStatMarkup, streakView, studiedThisStreakDay } from './streak.js';
+import { STREAK_UPDATED_EVENT, readStreakStatus, restDayBadge, restDayLabel, restDayText, streakBoundaryText, streakStatMarkup, streakView, studiedThisStreakDay } from './streak.js';
 import { escapeHtml as esc } from './html.js';
 
 const ownerId = () => {
@@ -22,7 +19,6 @@ export function currentStreakView(now = new Date()) {
     status: readStreakStatus(),
     ownerId: ownerId(),
     deviceStreak: activeStreak(series, now),
-    // The server counts Asia/Tokyo days; the device log counts local ones.
     studiedToday: studiedThisStreakDay({ todayEntry: activityLog.today(now), reviews, now }),
     online: globalThis.navigator?.onLine !== false,
     now,
@@ -34,7 +30,6 @@ export function paintStreaks(root = globalThis.document) {
   if (!root?.querySelectorAll) return;
   const view = currentStreakView();
   root.querySelectorAll('[data-streak-stat]').forEach((el) => {
-    // Keep keyboard focus on the badge across a repaint.
     const focused = el.contains(globalThis.document?.activeElement);
     el.outerHTML = streakStatMarkup(view);
     if (focused) root.querySelector('[data-streak-stat] [data-streak-rest]')?.focus();
@@ -55,10 +50,12 @@ export function paintStreaks(root = globalThis.document) {
 }
 
 /** The profile's streak card: the count, and the rest days spelled out rather than in a tooltip. */
-export function profileStreakMarkup(view = currentStreakView()) {
+export function profileStreakMarkup(view = currentStreakView(), options = {}) {
+  const boundary = view.source === 'device' ? '' : streakBoundaryText(options);
   return `<section class="profile-streak" aria-labelledby="profile-streak-title">
       <h2 id="profile-streak-title" class="subheading">Chuỗi học</h2>
       <p class="profile-streak__value"><strong data-streak-value>${view.value}</strong> ngày liên tiếp <small class="streak-note" data-streak-note${view.note ? '' : ' hidden'}>${view.note ? `· ${esc(view.note)}` : ''}</small></p>
+      ${boundary ? `<p class="profile-streak__hint streak-boundary">${esc(boundary)}</p>` : ''}
       <div class="profile-streak__rest" data-streak-rest-card${view.restDays ? '' : ' hidden'}>
         <p class="profile-streak__label"><span aria-hidden="true">☾</span> <span data-streak-rest-label>${esc(restDayLabel(view))}</span></p>
         <p class="profile-streak__hint" data-streak-rest-text>${esc(restDayText(view))}</p>
@@ -89,13 +86,10 @@ export function installStreakRefresh(refresh, { getUserId = ownerId } = {}) {
     if (timer) return;
     timer = setTimeout(run, Math.max(delay, last + MIN_GAP_MS - Date.now()));
   };
-  // Study here shows at once (as an estimate until the server has it), then the refresh confirms it.
   const onActivity = () => { paintStreaks(); schedule(); };
   const onOnline = () => schedule(1_000);
   const onVisible = () => { if (document.visibilityState === 'visible') schedule(1_000); };
   const onUpdated = () => paintStreaks();
-  // The rest-day tooltip: hover and keyboard focus show it (CSS); a tap toggles it, Escape
-  // and a tap elsewhere close it.
   const closeTips = (except = null) => document.querySelectorAll('[data-streak-rest][aria-expanded="true"]')
     .forEach((button) => { if (button !== except) button.setAttribute('aria-expanded', 'false'); });
   const onClick = (event) => {
@@ -106,7 +100,6 @@ export function installStreakRefresh(refresh, { getUserId = ownerId } = {}) {
   const onKey = (event) => {
     if (event.key !== 'Escape') return;
     closeTips();
-    // Hide without moving focus; it shows again once the pointer or focus leaves and returns.
     document.querySelectorAll('.streak-rest').forEach((wrap) => wrap.setAttribute('data-tip-dismissed', ''));
   };
   const onLeave = (event) => {

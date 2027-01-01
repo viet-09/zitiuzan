@@ -1,4 +1,7 @@
 export const RELEASES = Object.freeze([
+  { v: 106, date: '2027-01-01', notes: [
+    'Trò chuyện AI nghe rõ đầu câu, có thanh mức micro.',
+  ] },
   { v: 105, date: '2027-01-01', notes: [
     'Câu luyện AI không còn tự mất; chỉ câu bạn tự xoá mới xoá ở máy kia.',
   ] },

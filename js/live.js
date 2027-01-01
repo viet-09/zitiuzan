@@ -1,11 +1,7 @@
-// Gemini Live transport: one instance is one call; make a new one per call.
-// onTranscript may arrive after turnComplete (upsert idempotently);
-// onTranscriptSettled is a non-final debounce; onFallback -> record/send.
 
 const LIVE_INPUT_SAMPLE_RATE = 16000;
 const LIVE_OUTPUT_SAMPLE_RATE = 24000;
 
-// Ephemeral tokens need v1alpha (rest of the app stays on v1beta).
 const LIVE_ENDPOINT =
   'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained';
 const SOCKET_OPEN = 1;
@@ -14,21 +10,19 @@ const PROCESSOR_BUFFER_SIZE = 1024;
 const MAX_BUFFERED_BYTES = 1024 * 1024;
 const TRANSCRIPT_SETTLE_MS = 500;
 const GO_AWAY_MARGIN_MS = 250;
-/** Louder than this for SPEECH_BUFFERS microphone buffers in a row is the learner speaking. */
-const SPEECH_RMS = 0.035;
+export const LIVE_SPEECH_RMS = 0.035;
+const SPEECH_RMS = LIVE_SPEECH_RMS;
 const SPEECH_BUFFERS = 2;
-// Noise gate (v103): below SPEECH_RMS only silent frames leave the device;
-// sustained speech opens it with pre-roll, hangover keeps tails/pauses.
-// Threshold = barge-in one, so quiet/distant learners still get through.
-const GATE_PRE_ROLL_BUFFERS = 3;
+const GATE_PRE_ROLL_MS = 250;
 const GATE_HANGOVER_MS = 300;
+const LEVEL_INTERVAL_MS = 100;
+export const LIVE_RETRY_HINT_DELAY_MS = 5000;
 const MICROPHONE = Object.freeze({
   channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true,
 });
 
 const audioContextClass = () => globalThis.AudioContext || globalThis.webkitAudioContext;
 
-/** Whether this browser can hold a call, without asking for any permission. */
 export function isLiveSupported() {
   return typeof WebSocket !== 'undefined' && Boolean(audioContextClass())
     && typeof globalThis.navigator?.mediaDevices?.getUserMedia === 'function';
@@ -74,11 +68,9 @@ async function closeContext(context) {
   try {
     await context.close();
   } catch {
-    // The browser may already be closing it.
   }
 }
 
-/** Streaming linear resampler that keeps its fractional position across callbacks. */
 class StreamingResampler {
   constructor(sourceRate, targetRate) {
     this.ratio = sourceRate / targetRate;
@@ -127,7 +119,6 @@ class StreamingResampler {
   }
 }
 
-/** `code` says what happened (js/voice.js reconnects on some); `message` is shown to the learner. */
 class LiveSessionError extends Error {
   constructor(message, code, cause) {
     super(message, { cause });
@@ -146,7 +137,6 @@ class LiveSession {
     this.systemInstruction = systemInstruction;
     this.callbacks = callbacks;
 
-    // idle → connecting → ready → closed/failed (final).
     this.state = 'idle';
     this.socket = null;
     this.stream = null;
@@ -167,10 +157,13 @@ class LiveSession {
     this._setupTimer = null;
     this._goAwayTimer = null;
     this._transcriptTimer = null;
+    this._hintTimer = null;
+    this._hintResponded = false;
+    this._hintShown = false;
     this._messageQueue = Promise.resolve();
     this._loudBuffers = 0;
     this._quietBuffers = 0;
-    Object.assign(this, { _gateOpen: false, _gateLoud: 0, _gateQuiet: 0, _gateHangover: 14, _preRoll: [] });
+    Object.assign(this, { _gateOpen: false, _gateLoud: 0, _gateQuiet: 0, _gateHangover: 14, _gatePreRollBuffers: 14, _preRoll: [], _levelEvery: 5, _levelCount: 0, _levelPeak: 0 });
     this._learnerSpeaking = false;
     this._suppressOutput = false;
     this._awaitingServerInterruption = false;
@@ -188,8 +181,7 @@ class LiveSession {
     return this.state === 'ready' && this.socket?.readyState === SOCKET_OPEN;
   }
 
-  /** Connect, unlock audio playback, wait for setupComplete, and start always-on mic input. */
-  async start() {
+    async start() {
     if (this.state !== 'idle') {
       throw new LiveSessionError('Phiên Gemini Live chỉ dùng được một lần; hãy tạo phiên mới.', 'session-not-reusable');
     }
@@ -207,20 +199,24 @@ class LiveSession {
     }
   }
 
-  /** End the call and release everything. Safe to call again, and while it is still connecting. */
-  stop() {
+    stop() {
     if (this._failing) return this._failing;
     this._stopping ||= this._stop();
     return this._stopping;
   }
 
-  /** A line the learner typed, in the same call. */
-  sendText(text) {
+    sendText(text) {
+    this._noteResponse();
     this._send({ realtimeInput: { text } });
   }
 
-  /** The conversation so far, for a call that continues an earlier one. */
-  sendClientContent(turns) {
+    _noteResponse() {
+    this._hintResponded = true;
+    clearTimeout(this._hintTimer);
+    this._hintTimer = null;
+  }
+
+    sendClientContent(turns) {
     this._send({ clientContent: { turns, turnComplete: true } });
   }
 
@@ -236,8 +232,7 @@ class LiveSession {
     await this._release(1000, 'client-stop');
   }
 
-  /** The first failure ends the call. The fallback comes last: it may open the microphone again. */
-  _abort(error) {
+    _abort(error) {
     this._failing ||= (async () => {
       this._fatalError = error;
       this.state = 'failed';
@@ -248,11 +243,11 @@ class LiveSession {
     return this._failing;
   }
 
-  /** Let go of the timers, the speaker, the socket and the microphone. */
-  async _release(code, reason) {
+    async _release(code, reason) {
     clearTimeout(this._setupTimer);
     clearTimeout(this._goAwayTimer);
     clearTimeout(this._transcriptTimer);
+    clearTimeout(this._hintTimer);
     this._clearPlayback();
     const { socket, outputContext } = this;
     this.socket = null;
@@ -267,22 +262,17 @@ class LiveSession {
     this._settleTranscript();
   }
 
-  // --- connection ---
 
-  /** Open the socket; resolves once the server acknowledges the setup message. */
-  _connect() {
+    _connect() {
     const connected = new Promise((resolve, reject) => { this._connected = { resolve, reject }; });
     const socket = new WebSocket(`${LIVE_ENDPOINT}?access_token=${encodeURIComponent(this.accessToken)}`);
     this.socket = socket;
     socket.binaryType = 'arraybuffer';
     socket.onopen = () => {
-      // Protocol invariant: setup must be the first and only first message.
       socket.send(JSON.stringify(this._setupMessage()));
       this._armSetupTimer();
     };
     socket.onmessage = (event) => this._enqueueMessage(event.data);
-    // No onerror: the browser always fires close after it. Taking the error for a failure of
-    // its own kept a dropped call from reconnecting where both fire (Safari, Firefox).
     socket.onclose = ({ reason }) => {
       void this._abort(this._goAwayError
         || new LiveSessionError(`Kết nối Gemini Live đã đóng${reason ? `: ${reason}` : ''}.`, 'websocket-closed'));
@@ -291,8 +281,7 @@ class LiveSession {
     return connected;
   }
 
-  /** Covers opening the socket, then again the setup handshake. */
-  _armSetupTimer() {
+    _armSetupTimer() {
     clearTimeout(this._setupTimer);
     this._setupTimer = setTimeout(() => {
       void this._abort(new LiveSessionError('Gemini Live không phản hồi đúng hạn.', 'setup-timeout'));
@@ -316,8 +305,7 @@ class LiveSession {
     };
   }
 
-  /** One message at a time, in order: playing a reply waits for the audio context. */
-  _enqueueMessage(data) {
+    _enqueueMessage(data) {
     this._messageQueue = this._messageQueue.then(async () => {
       if (!this.active) return;
       try {
@@ -344,8 +332,7 @@ class LiveSession {
     if (message.goAway && this.active) this._handleGoAway(message.goAway);
   }
 
-  /** The server closes the call soon ("10s"): it goes on until then, and js/voice.js reconnects. */
-  _handleGoAway({ timeLeft }) {
+    _handleGoAway({ timeLeft }) {
     this._goAwayError = new LiveSessionError('Gemini Live sẽ đóng phiên hiện tại.', 'server-go-away');
     const seconds = Number.parseFloat(timeLeft);
     if (!Number.isFinite(seconds)) return;
@@ -353,11 +340,12 @@ class LiveSession {
     this._goAwayTimer = setTimeout(() => void this._abort(this._goAwayError), Math.max(0, seconds * 1000 - GO_AWAY_MARGIN_MS));
   }
 
-  // --- the partner speaks ---
 
   async _handleServerContent(content) {
     this._recordTranscript('input', content.inputTranscription?.text);
     this._recordTranscript('output', content.outputTranscription?.text);
+    if (content.inputTranscription?.text || content.outputTranscription?.text) this._noteResponse();
+    if (content.modelTurn?.parts?.length) { this._noteResponse(); this._emit('onModelActivity'); }
     for (const { inlineData } of content.modelTurn?.parts || []) {
       this._modelResponseActive = true;
       if (inlineData?.data) await this._playAudio(inlineData);
@@ -373,6 +361,8 @@ class LiveSession {
       this._emit('onInterruption');
     }
     if (content.turnComplete) {
+      this._noteResponse();
+      this._hintShown = false;
       this._turnCompleteCount += 1;
       this._emit('onTurnComplete', { transcriptSnapshot: this._transcriptSnapshot() });
       this._scheduleTranscriptSettled();
@@ -385,8 +375,7 @@ class LiveSession {
     return this.outputContext;
   }
 
-  /** Queue one piece of the reply right after the previous one. */
-  async _playAudio({ data, mimeType = '' }) {
+    async _playAudio({ data, mimeType = '' }) {
     if (this._suppressOutput) return;
     try {
       const context = await this._ensureOutputContext();
@@ -407,13 +396,11 @@ class LiveSession {
       this.nextPlaybackTime = startAt + buffer.duration;
       this.playbackSources.add(source);
     } catch (error) {
-      // One piece that cannot be played does not end the call.
       if (this.active) console.warn('[live] playback failed:', error?.message || error);
     }
   }
 
-  /** Stop the reply and drop what is queued. Returns whether anything was playing. */
-  _clearPlayback() {
+    _clearPlayback() {
     const hadPlayback = this.playbackSources.size > 0;
     for (const source of this.playbackSources) {
       source.onended = null;
@@ -425,10 +412,8 @@ class LiveSession {
     return hadPlayback;
   }
 
-  // --- the learner speaks ---
 
-  /** Stream the microphone as PCM16 LE at 16 kHz. */
-  async _openMicrophone() {
+    async _openMicrophone() {
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: MICROPHONE });
     } catch (error) {
@@ -438,7 +423,6 @@ class LiveSession {
       this.inputContext = new (audioContextClass())();
       if (this.inputContext.state === 'suspended') await this.inputContext.resume();
     }
-    // The learner may have left while the browser asked for permission.
     if (!this.ready) {
       await this._releaseMicrophone();
       return;
@@ -446,11 +430,14 @@ class LiveSession {
 
     const context = this.inputContext;
     this._gateHangover = Math.max(4, Math.round((GATE_HANGOVER_MS / 1000) * context.sampleRate / PROCESSOR_BUFFER_SIZE));
+    this._gatePreRollBuffers = Math.ceil((GATE_PRE_ROLL_MS / 1000) * context.sampleRate / PROCESSOR_BUFFER_SIZE) + SPEECH_BUFFERS;
+    this._levelEvery = Math.max(1, Math.round((LEVEL_INTERVAL_MS / 1000) * context.sampleRate / PROCESSOR_BUFFER_SIZE));
+    this._levelCount = 0;
+    this._levelPeak = 0;
     this.resampler = new StreamingResampler(context.sampleRate, LIVE_INPUT_SAMPLE_RATE);
     this.inputSource = context.createMediaStreamSource(this.stream);
     this.processor = context.createScriptProcessor(PROCESSOR_BUFFER_SIZE, 1, 1);
     this.processor.onaudioprocess = (event) => this._handleMicrophoneBuffer(event.inputBuffer.getChannelData(0));
-    // A processor only runs while it is connected to an output: a silent one.
     this.silentGain = context.createGain();
     this.silentGain.gain.value = 0;
     this.inputSource.connect(this.processor);
@@ -466,19 +453,29 @@ class LiveSession {
     if (processor) processor.onaudioprocess = null;
     for (const track of stream.getTracks()) track.stop();
     await closeContext(inputContext);
+    this._emit('onMicrophoneLevel', { rms: 0, threshold: SPEECH_RMS, gateOpen: false });
     this._emit('onMicrophoneState', { active: false });
   }
 
   _handleMicrophoneBuffer(samples) {
     if (!this.ready) return;
-    const loud = audioRms(samples) >= SPEECH_RMS;
+    const rms = audioRms(samples);
+    const loud = rms >= SPEECH_RMS;
     this._trackSpeech(loud);
+    this._levelPeak = Math.max(this._levelPeak, rms);
+    this._levelCount += 1;
     const pcm = float32ToPcm16Bytes(this.resampler.process(samples));
-    if (!pcm.length) return;
-    for (const frame of this._gateFrames(pcm, loud)) {
-      // A connection that cannot keep up drops buffers instead of queueing seconds of speech.
-      if (this.socket.bufferedAmount > MAX_BUFFERED_BYTES) return;
-      this._send({ realtimeInput: { audio: { data: bytesToBase64(frame), mimeType: `audio/pcm;rate=${LIVE_INPUT_SAMPLE_RATE}` } } });
+    if (pcm.length) {
+      for (const frame of this._gateFrames(pcm, loud)) {
+        if (this.socket.bufferedAmount > MAX_BUFFERED_BYTES) break;
+        this._send({ realtimeInput: { audio: { data: bytesToBase64(frame), mimeType: `audio/pcm;rate=${LIVE_INPUT_SAMPLE_RATE}` } } });
+      }
+    }
+    if (this._levelCount >= this._levelEvery) {
+      this._levelCount = 0;
+      const peak = this._levelPeak;
+      this._levelPeak = 0;
+      this._emit('onMicrophoneLevel', { rms: peak, threshold: SPEECH_RMS, gateOpen: this._gateOpen });
     }
   }
 
@@ -490,7 +487,7 @@ class LiveSession {
     }
     this._gateLoud = loud ? this._gateLoud + 1 : 0;
     this._preRoll.push(pcm);
-    const frames = this._preRoll.length > GATE_PRE_ROLL_BUFFERS
+    const frames = this._preRoll.length > this._gatePreRollBuffers
       ? [new Uint8Array(this._preRoll.shift().length)] : [];
     if (this._gateLoud >= SPEECH_BUFFERS) {
       this._gateOpen = true;
@@ -501,17 +498,18 @@ class LiveSession {
     return frames;
   }
 
-  /** The learner speaking silences the reply at once, before the server notices. */
-  _trackSpeech(loud) {
+    _trackSpeech(loud) {
     if (loud) {
       this._loudBuffers += 1;
       this._quietBuffers = 0;
       if (this._learnerSpeaking || this._loudBuffers < SPEECH_BUFFERS) return;
       this._learnerSpeaking = true;
+      clearTimeout(this._hintTimer);
+      this._hintTimer = null;
+      this._hintResponded = false;
       this._emit('onActivityStart');
       this._suppressOutput = true;
       const interrupted = this._clearPlayback();
-      // Only a reply still being sent counts as interrupted.
       this._awaitingServerInterruption ||= this._modelResponseActive;
       if (interrupted) this._emit('onInterruption');
       return;
@@ -520,10 +518,18 @@ class LiveSession {
     this._quietBuffers += 1;
     if (!this._learnerSpeaking || this._quietBuffers < SPEECH_BUFFERS * 2) return;
     this._learnerSpeaking = false;
+    this._emit('onActivityEnd');
+    if (!this._hintResponded && !this._hintShown) {
+      clearTimeout(this._hintTimer);
+      this._hintTimer = setTimeout(() => {
+        this._hintTimer = null;
+        this._hintShown = true;
+        this._emit('onRetryHint');
+      }, LIVE_RETRY_HINT_DELAY_MS);
+    }
     if (!this._awaitingServerInterruption) this._suppressOutput = false;
   }
 
-  // --- transcripts ---
 
   _transcriptSnapshot() {
     return { sequence: this._transcriptSequence, turnCompleteCount: this._turnCompleteCount };
@@ -543,16 +549,14 @@ class LiveSession {
     this._transcriptTimer = setTimeout(() => this._settleTranscript(), TRANSCRIPT_SETTLE_MS);
   }
 
-  /** Nothing new for a moment, or the call ended: tell the page once per change. */
-  _settleTranscript() {
+    _settleTranscript() {
     const snapshot = this._transcriptSnapshot();
     if (snapshot.sequence === this._settled.sequence && snapshot.turnCompleteCount === this._settled.turnCompleteCount) return;
     this._settled = snapshot;
     this._emit('onTranscriptSettled', { snapshot });
   }
 
-  /** A callback that throws must not end the call. */
-  _emit(name, payload) {
+    _emit(name, payload) {
     try {
       this.callbacks[name]?.(payload);
     } catch (error) {
