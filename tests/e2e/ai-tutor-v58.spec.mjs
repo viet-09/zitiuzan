@@ -221,6 +221,9 @@ test('a mock exam\'s wrong answer opens the tutor on it, with the learner\'s ans
   await takeToResults(page, 'real');
   const wrongItem = page.locator('.exam-review-item').first();
   await expect(wrongItem).toContainText('新しい規則を覚える');
+  // v111: no authored explanation in the fixture, so nothing calls AI until
+  // the learner taps the manual ask button.
+  expect(calls.filter((call) => call.mode === 'tutor.explain')).toHaveLength(0);
   await wrongItem.getByRole('button', { name: 'Hỏi gia sư về lỗi này' }).click();
   const sheet = page.getByRole('dialog', { name: 'Hỏi gia sư AI' });
   await expect(sheet.locator('.chat-msg.model:not(.chat-loading)').first()).toBeVisible();
