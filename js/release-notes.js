@@ -1,6 +1,6 @@
 export const RELEASES = Object.freeze([
   { v: 107, date: '2027-01-01', notes: [
-    'Mọi câu sách đã kiểm chứng có giải thích soạn sẵn bám đúng câu, không còn lời giải mẫu chung chung.',
+    'Mọi câu sách đã kiểm chứng có giải thích soạn sẵn bám đúng câu.',
   ] },
   { v: 106, date: '2027-01-01', notes: [
     'Trò chuyện AI nghe rõ đầu câu, có thanh mức micro.',
