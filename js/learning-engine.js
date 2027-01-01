@@ -1,13 +1,11 @@
 import { cardForReview, clampRetention, reviewCard } from './fsrs.js';
 import { isExamLessonId } from './exam-review-items.js';
-
 function stripMarks(value) {
   return String(value ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 }
-
 export function normalizeSearchText(value) {
   const text = stripMarks(value).replace(/[《》]/g, '');
   // Text with furigana is indexed as printed and as read, so お知らせ and おしらせ both find it.
@@ -18,7 +16,6 @@ export function normalizeSearchText(value) {
     .replace(/\s+/g, ' ')
     .trim();
 }
-
 function collectText(value, output, depth = 0) {
   if (depth > 8 || value == null) return;
   if (typeof value === 'string' || typeof value === 'number') {
@@ -33,7 +30,6 @@ function collectText(value, output, depth = 0) {
     Object.values(value).forEach((item) => collectText(item, output, depth + 1));
   }
 }
-
 export function flattenLessons(data) {
   const rows = [];
   for (const category of data?.categories || []) {
@@ -43,7 +39,6 @@ export function flattenLessons(data) {
   }
   return rows;
 }
-
 export function buildSearchIndex(data, getContent = () => null) {
   return flattenLessons(data).map(({ lesson, category, week }) => {
     const text = [category.name, category.nameEn, lesson.title, lesson.titleEn];
@@ -60,9 +55,8 @@ export function buildSearchIndex(data, getContent = () => null) {
     };
   });
 }
-
-/** Token-aware term score: exact token > token prefix > substring; short Latin terms never match mid-word. */
-export function searchTermScore(text, term) {
+/* * Token-aware term score: exact token > token prefix > substring; short Latin terms never match mid-word. */
+function searchTermScore(text, term) {
   const haystack = String(text || '');
   const needle = String(term || '');
   if (!haystack || !needle) return 0;
@@ -72,11 +66,9 @@ export function searchTermScore(text, term) {
   if (/^[a-z0-9]+$/.test(needle) && needle.length <= 2) return 0;
   return haystack.includes(needle) ? 1 : 0;
 }
-
 export function searchTermMatches(text, term) {
   return searchTermScore(text, term) > 0;
 }
-
 export function searchCurriculum(index, query, limit = 30) {
   const normalized = normalizeSearchText(query);
   if (!normalized) return [];
@@ -94,41 +86,30 @@ export function searchCurriculum(index, query, limit = 30) {
     .slice(0, Math.max(1, limit))
     .map(({ item }) => item);
 }
-
-/** Reviews are scheduled in whole days: anything due before the end of the learner's local day is due now. */
+/* * Reviews are scheduled in whole days: anything due before the end of the learner's local day is due now. */
 export function dueCutoff(now = new Date()) {
   const day = new Date(now instanceof Date ? now.getTime() : now);
   if (Number.isNaN(day.getTime())) return Date.now();
   day.setHours(23, 59, 59, 999);
   return day.getTime();
 }
-
-/** The answer's FSRS grade: an explicit 'easy'/'hard'/'good'/'again', else right → Good, wrong → Again. */
-export function answerGrade(input) {
+/* * The answer's FSRS grade: an explicit 'easy'/'hard'/'good'/'again', else right → Good, wrong → Again. * v108: right but self-marked unsure ("Tôi chưa chắc") is Hard, never Easy/Good. */
+function answerGrade(input) {
   const grade = String(input?.grade || '').toLowerCase();
   if (!input?.correct) return 'again';
+  if (input.guessed) return 'hard';
   return ['hard', 'good', 'easy'].includes(grade) ? grade : 'good';
 }
-
-/**
- * The previous multiplier scheduler, kept behind the "Lịch ôn FSRS" switch in Cài đặt:
- * ×2.2 after a right answer (capped at 60 days), 0 after a wrong one, and an early right
- * answer leaves the schedule alone.
- */
-function legacySchedule(prior, correct, now) {
+/* * * The previous multiplier scheduler, kept behind the "Lịch ôn FSRS" switch in Cài đặt: * ×2.2 after a right answer (capped at 60 days), 0 after a wrong one, and an early right * answer leaves the schedule alone. */
+function legacySchedule(prior, correct, now, guessed = false) {
   const priorInterval = Math.max(0, Number(prior.intervalDays) || 0);
   const priorDue = Date.parse(prior.dueAt);
   const isEarly = correct && prior.lastResult === 'correct' && priorInterval > 0 && priorDue > dueCutoff(now);
-  const intervalDays = correct ? (isEarly ? priorInterval : priorInterval <= 0 ? 1 : Math.min(60, Math.ceil(Math.min(60, priorInterval) * 2.2))) : 0;
+  // v108: a guessed right answer keeps the old interval; it never earns the ×2.2 stretch.
+  const intervalDays = correct ? (isEarly || guessed ? Math.max(1, priorInterval) : priorInterval <= 0 ? 1 : Math.min(60, Math.ceil(Math.min(60, priorInterval) * 2.2))) : 0;
   return { intervalDays, dueAt: new Date(isEarly ? priorDue : now.getTime() + intervalDays * 86_400_000).toISOString() };
 }
-
-/**
- * One answer folded into a review record. `input.scheduler` = { fsrs: boolean (default
- * true), retention: 0.80–0.95 } picks the scheduler; the FSRS card is kept on the record
- * as `fsrs` and re-derived from the legacy fields whenever it does not belong to the
- * record's latest answer (an older app version or the old scheduler wrote it last).
- */
+/* * * One answer folded into a review record. `input.scheduler` = { fsrs: boolean (default * true), retention: 0.80–0.95 } picks the scheduler; the FSRS card is kept on the record * as `fsrs` and re-derived from the legacy fields whenever it does not belong to the * record's latest answer (an older app version or the old scheduler wrote it last). */
 function normalizeEvidence(value) {
   if (!value || typeof value !== 'object' || !String(value.text || '').trim()) return undefined;
   return {
@@ -138,7 +119,6 @@ function normalizeEvidence(value) {
     kind: value.kind === 'locator' ? 'locator' : 'anchor',
   };
 }
-
 function normalizeKnowledge(value) {
   if (!value || typeof value !== 'object') return undefined;
   const knowledge = {
@@ -151,7 +131,6 @@ function normalizeKnowledge(value) {
   };
   return knowledge.title || knowledge.meaningVi || knowledge.connection ? knowledge : undefined;
 }
-
 export function recordReviewResult(previous, input) {
   const now = input.now instanceof Date ? input.now : new Date(input.now || Date.now());
   const prior = input.source === 'lesson-book' && previous?.source !== 'lesson-book' ? {} : previous || {};
@@ -160,6 +139,9 @@ export function recordReviewResult(previous, input) {
   const correctAttempts = Math.max(0, Number(prior.correctAttempts) || 0) + (correct ? 1 : 0);
   const lapses = Math.max(0, Number(prior.lapses) || 0) + (correct ? 0 : 1);
   const useFsrs = input.scheduler?.fsrs !== false;
+  // v108: right but unsure. Hard grade (answerGrade), no-stretch cap, streak reset,
+  // and a flag the notebook/priority read; a later confident answer clears it.
+  const guessed = correct && input.guessed === true;
   let schedule;
   let fsrs = prior.fsrs;
   if (useFsrs) {
@@ -170,8 +152,22 @@ export function recordReviewResult(previous, input) {
     });
     schedule = { intervalDays: result.intervalDays, dueAt: result.dueAt };
     fsrs = result.card;
+    if (guessed) {
+      fsrs = { ...fsrs, run: 0 };
+      // Plain Hard still stretches a mature card (S=30 → ~44 days); a guess must never earn a longer interval than
+      // the one just elapsed, and an early guessed answer never pushes the existing due date further out.
+      const priorInterval = Math.max(0, Number(prior.intervalDays) || 0);
+      const priorDue = Date.parse(prior.dueAt);
+      if (Number(prior.attempts) > 0 && Number.isFinite(priorDue)) {
+        const wasDue = priorDue <= dueCutoff(now);
+        const maxDue = wasDue ? (priorInterval > 0 ? now.getTime() + priorInterval * 86_400_000 : Infinity) : priorDue;
+        if (Date.parse(schedule.dueAt) > maxDue) {
+          schedule = { intervalDays: Math.max(0, Math.round((maxDue - now.getTime()) / 86_400_000)), dueAt: new Date(maxDue).toISOString() };
+        }
+      }
+    }
   } else {
-    schedule = legacySchedule(prior, correct, now);
+    schedule = legacySchedule(prior, correct, now, guessed);
   }
   const incomingOptions = Array.isArray(input.options)
     ? input.options.map((option) => String(option ?? '')).filter(Boolean).slice(0, 8)
@@ -182,9 +178,10 @@ export function recordReviewResult(previous, input) {
   const correctIndex = Number.isInteger(incomingCorrectIndex)
     ? incomingCorrectIndex
     : Number.isInteger(Number(prior.correctIndex)) ? Number(prior.correctIndex) : -1;
-
+  const { guessed: _priorGuessed, ...priorRest } = prior;
   return {
-    ...prior,
+    ...priorRest,
+    ...(guessed ? { guessed: true } : {}),
     key: String(input.key || prior.key || ''),
     lessonId: String(input.lessonId || prior.lessonId || ''),
     categoryId: String(input.categoryId || prior.categoryId || ''),
@@ -210,11 +207,9 @@ export function recordReviewResult(previous, input) {
     ...(fsrs ? { fsrs } : {}),
   };
 }
-
 // Furigana and underline marks are display only: they never change which question a record is about.
 const markupFree = (value) => String(value ?? '').replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1').replace(/[《》]/g, '');
-
-/** Short stable hash of the question a review record was graded against (FNV-1a), ignoring furigana. */
+/* * Short stable hash of the question a review record was graded against (FNV-1a), ignoring furigana. */
 export function reviewFingerprint(review) {
   const options = (Array.isArray(review?.options) ? review.options : []).map(markupFree).filter(Boolean).slice(0, 8);
   const text = `${markupFree(review?.prompt)}\u0000${options.join('\u0001')}\u0000${Number(review?.correctIndex)}`;
@@ -225,20 +220,8 @@ export function reviewFingerprint(review) {
   }
   return hash.toString(16).padStart(8, '0');
 }
-
 const reviewTime = (review) => Date.parse(review?.lastReviewedAt) || 0;
-
-/**
- * Re-points book-question records at the source-verified answer key.
- * `table[key]` = { from, now, same, to, target }: fingerprints of the question the key held before
- * the verification (`from`) and holds now (`now`, null when nothing gradable is there), of the
- * current question before a wording fix (`same`), and where the old question's verified version
- * lives (`to` + its content `target`, or null).
- * A record describing the current question is kept; one describing the old question moves
- * to its verified version (progress reset when the correct answer changed); any other record
- * at a changed key is retired: it stays as history but stops counting as evidence.
- * Matching by content keeps this idempotent across devices without a stored marker.
- */
+/* * * Re-points book-question records at the source-verified answer key. * `table[key]` = { from, now, same, to, target }: fingerprints of the question the key held before * the verification (`from`) and holds now (`now`, null when nothing gradable is there), of the * current question before a wording fix (`same`), and where the old question's verified version * lives (`to` + its content `target`, or null). * A record describing the current question is kept; one describing the old question moves * to its verified version (progress reset when the correct answer changed); any other record * at a changed key is retired: it stays as history but stops counting as evidence. * Matching by content keeps this idempotent across devices without a stored marker. */
 export function applyAnswerKeyMigration(reviews, table = {}, now = new Date()) {
   const nowIso = (now instanceof Date ? now : new Date(now)).toISOString();
   const before = new Map();
@@ -276,17 +259,13 @@ export function applyAnswerKeyMigration(reviews, table = {}, now = new Date()) {
   const changed = [...after.values()].filter((review) => JSON.stringify(before.get(review.key)) !== JSON.stringify(review));
   return { reviews: [...after.values()], changed };
 }
-
 export function getDueReviews(reviews, now = new Date()) {
   const timestamp = dueCutoff(now);
   return (reviews || [])
     .filter((item) => Number.isFinite(Date.parse(item?.dueAt)) && Date.parse(item.dueAt) <= timestamp)
     .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
 }
-
-/** Retention evidence at the level of an individual verified practice item.
- *  A repeated correct answer before its due date cannot advance the interval.
- *  This is a conservative heuristic, not a calibrated proficiency estimate. */
+/* * Retention evidence at the level of an individual verified practice item. * A repeated correct answer before its due date cannot advance the interval. * This is a conservative heuristic, not a calibrated proficiency estimate. */
 export function reviewMastery(review, now = new Date()) {
   if (!isAssessmentEvidence(review)) return 'unassessed';
   const attempts = Math.max(0, Number(review?.attempts) || 0);
@@ -299,7 +278,6 @@ export function reviewMastery(review, now = new Date()) {
   if (correct >= 3 && interval >= 3) return 'consolidating';
   return 'learning';
 }
-
 export function summarizeMastery(reviews, now = new Date()) {
   const summary = { assessed: 0, learning: 0, due: 0, consolidating: 0, retained: 0, byCategory: {} };
   const seen = new Set();
@@ -317,12 +295,10 @@ export function summarizeMastery(reviews, now = new Date()) {
   }
   return summary;
 }
-
 function safeDate(value) {
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp) ? timestamp : Number.MAX_SAFE_INTEGER;
 }
-
 function reviewPriority(review, nowTimestamp) {
   const attempts = Math.max(0, Number(review?.attempts) || 0);
   const correct = Math.max(0, Number(review?.correctAttempts) || 0);
@@ -333,43 +309,31 @@ function reviewPriority(review, nowTimestamp) {
     + Math.min(5, Math.max(0, Number(review?.lapses) || 0)) * 8
     + errorRate * 20;
 }
-
 export function reviewRequiresLesson(review) {
   // An exam card read as its question (js/exam-review-items.js examCardQuestion) has all it needs.
   if (isExamLessonId(review?.lessonId) && review.correctIndex >= 0) return false;
   return ['reading', 'listening'].includes(review?.categoryId) || review?.source !== 'lesson-book' || review.correctIndex === -1;
 }
-
-/** A card the learner marks themself after seeing its back. */
+/* * A card the learner marks themself after seeing its back. */
 export const isRecallCard = (review) => review?.source === 'flashcard' && reviewRequiresLesson(review);
-
-/** A card made from an exam question names the sitting it came from, which is no lesson to open. */
+/* * A card made from an exam question names the sitting it came from, which is no lesson to open. */
 const opensLesson = (review) => reviewRequiresLesson(review) && !isExamLessonId(review.lessonId);
-
-/**
- * An ordering, choose-all or written book question: it has no single right option, so a
- * review asks it again in its printed form (js/book-layout.js bookQuestion) from its key.
- */
+/* * * An ordering, choose-all or written book question: it has no single right option, so a * review asks it again in its printed form (js/book-layout.js bookQuestion) from its key. */
 export function isPracticeForm(review) {
   return review?.source === 'lesson-book' && Number(review.correctIndex) === -1 && /:q\d+$/.test(review.key || '');
 }
-
 export function isRetentionEvidence(review) {
   return ['lesson-book', 'flashcard'].includes(review?.source) && !/:r\d+$/.test(review.key || '');
 }
-
-export function isAssessmentEvidence(review) {
+function isAssessmentEvidence(review) {
   return isRetentionEvidence(review) && review.source === 'lesson-book' && Number(review.attempts) > 0;
 }
-
 export function getLegacyReviews(reviews) {
   return (reviews || []).filter((review) => review?.lessonId && !isRetentionEvidence(review));
 }
-
 export function getContextReviews(reviews, now = new Date()) {
   return getDueReviews((reviews || []).filter((review) => isRetentionEvidence(review) && opensLesson(review)), now);
 }
-
 export function buildWeaknessProfile(reviews, { now = new Date(), limit = 5, lessonId = '' } = {}) {
   const nowTimestamp = dueCutoff(now);
   const weaknesses = (Array.isArray(reviews) ? reviews : [])
@@ -383,7 +347,6 @@ export function buildWeaknessProfile(reviews, { now = new Date(), limit = 5, les
     .sort((a, b) => b.priority - a.priority
       || safeDate(a.dueAt) - safeDate(b.dueAt)
       || String(a.key || '').localeCompare(String(b.key || '')));
-
   const byCategory = {};
   for (const review of weaknesses) {
     const categoryId = String(review.categoryId || 'other');
@@ -399,7 +362,6 @@ export function buildWeaknessProfile(reviews, { now = new Date(), limit = 5, les
       : 0;
     byCategory[categoryId] = bucket;
   }
-
   return {
     total: weaknesses.length,
     due: weaknesses.filter((review) => review.due).length,
@@ -407,7 +369,6 @@ export function buildWeaknessProfile(reviews, { now = new Date(), limit = 5, les
     top: weaknesses.slice(0, Math.max(1, Number(limit) || 5)),
   };
 }
-
 export function formatWeaknessContext(profile) {
   const items = Array.isArray(profile?.top) ? profile.top : [];
   if (!items.length) return '';
@@ -418,8 +379,7 @@ export function formatWeaknessContext(profile) {
     return `${index + 1}. [${review?.categoryId || 'N2'}] ${review?.prompt || 'Câu hỏi'} → đáp án đúng: ${review?.correctAnswer || '(chưa có)'}; ${mistakes} lần sai; ${review.lastResult === 'correct' ? 'lần gần nhất đã đúng' : 'lần gần nhất sai'}; ${dueLabel}.`;
   }).join('\n');
 }
-
-/** Due single-choice questions as quiz items; `includeForms` adds practice forms as { isForm: true } items. */
+/* * Due single-choice questions as quiz items; `includeForms` adds practice forms as { isForm: true } items. */
 export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId = '', includeRetention = false, includeForms = false } = {}) {
   const profile = buildWeaknessProfile(reviews, { now, limit: Math.max(20, Number(limit) || 5), lessonId });
   const candidates = includeRetention
@@ -459,7 +419,6 @@ export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId =
     .filter(Boolean)
     .slice(0, Math.max(1, Number(limit) || 5));
 }
-
 export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new Date(), maxItems = 3, minutes = 30, focus = '', startWeeks = {}, examHistory = [] }) {
   const budget = [15, 30, 60, 90].includes(Number(minutes)) ? Number(minutes) : 30;
   const due = getDueReviews(reviews.filter(isRetentionEvidence), now).sort((a, b) => reviewPriority(b, Number(now)) - reviewPriority(a, Number(now)));
@@ -501,7 +460,6 @@ export function buildDailyPlan({ lessons, progress = {}, reviews = [], now = new
   }
   return plan;
 }
-
 export function buildNextBestAction({ plan = [], weaknessProfile = {}, miniTest = [] } = {}) {
   const retention = plan.find((item) => item.type === 'review');
   if (retention?.requiresLesson && retention.lessonId) return {
@@ -537,8 +495,7 @@ export function buildNextBestAction({ plan = [], weaknessProfile = {}, miniTest 
     route: '#/exam',
   };
 }
-
-/** One calm explanation for today's next step, from evidence the engine already has. */
+/* * One calm explanation for today's next step, from evidence the engine already has. */
 export function buildTodayGuidance({ dueCount = 0, repeatedMistakes = 0, weakestCategory = '', forecast = [] } = {}) {
   const clean = (value) => Math.max(0, Math.floor(Number(value) || 0));
   const due = clean(dueCount);
@@ -561,7 +518,7 @@ export function buildTodayGuidance({ dueCount = 0, repeatedMistakes = 0, weakest
     tomorrow,
     week,
     reason: parts.length ? `Ưu tiên ôn vì có ${parts.join(', ')}.` : 'Không có mục ôn đang chờ, nên hôm nay học bài mới trong lộ trình.',
-    forecastText: `Hôm nay ${counts[0] || due} mục · Ngày mai ${tomorrow} mục · 7 ngày tới ${week} mục.`,
+    forecastText: `Kế hoạch ôn: hôm nay ${counts[0] || due} mục · Ngày mai ${tomorrow} mục · 7 ngày tới ${week} mục.`,
     advice: tomorrow >= 25
       ? 'Ngày mai khá nhiều mục ôn; hãy ôn phần đến hạn trước khi thêm bài mới.'
       : priority === 'review'
@@ -569,13 +526,11 @@ export function buildTodayGuidance({ dueCount = 0, repeatedMistakes = 0, weakest
         : 'Tải ôn đang nhẹ, bạn có thể học bài mới.',
   };
 }
-
 function percentage(value) {
   if (value == null || !/^\d+(?:\.\d+)?%?$/.test(String(value))) return null;
   const number = Number.parseFloat(value);
   return number >= 0 && number <= 100 ? number : null;
 }
-
 // A combined language section cannot identify individual kanji, vocabulary
 // and grammar skills. Absence of an answer is coverage information only.
 function examSectionEvidence(history, sectionId) {
@@ -592,11 +547,9 @@ function examSectionEvidence(history, sectionId) {
   }
   return { correct, total, available, score: total ? (correct / total) * 100 : null };
 }
-
-// Explicit preference first. Among automatic choices, prioritize missing
-// exam coverage and actual mistakes. Rotate equally supported categories
-// by progress so the curriculum's first three columns do not monopolize time.
-export function studyPriorities({ lessons, progress = {}, reviews = [], examHistory = [], focus = '', now = new Date() }) {
+// Explicit preference first. Among automatic choices, prioritize missing exam coverage and actual mistakes. Rotate
+// equally supported categories by progress so the curriculum's first three columns do not monopolize time.
+function studyPriorities({ lessons, progress = {}, reviews = [], examHistory = [], focus = '', now = new Date() }) {
   const readiness = calculateReadiness({ lessons, progress, reviews, examHistory, now });
   const evidence = readiness.evidenceByCategory;
   const priority = id => {
@@ -612,7 +565,6 @@ export function studyPriorities({ lessons, progress = {}, reviews = [], examHist
     || evidence[a].completedLessons / Math.max(1, evidence[a].totalLessons)
       - evidence[b].completedLessons / Math.max(1, evidence[b].totalLessons));
 }
-
 export function examGuidance(readiness) {
   const labels = { reading: 'Đọc', listening: 'Nghe' };
   return Object.entries(labels).flatMap(([id, label]) => {
@@ -623,7 +575,6 @@ export function examGuidance(readiness) {
     return [sample + (e.examQuestions < 3 ? ' Cần thêm mẫu.' : '')];
   }).join(' ');
 }
-
 function evidenceConfidence({ completedLessons, totalLessons, reviewAttempts, examQuestions }) {
   const completionThreshold = Math.max(8, Math.ceil(Math.max(0, totalLessons) * 0.25));
   // Combined language-section marks cannot supply per-skill samples.
@@ -632,7 +583,6 @@ function evidenceConfidence({ completedLessons, totalLessons, reviewAttempts, ex
   if (completedLessons >= Math.min(3, Math.max(1, totalLessons)) && (reviewAttempts >= 5 || examQuestions >= 10)) return 'medium';
   return 'low';
 }
-
 function trendWindow(history, nowTimestamp, days) {
   const windowMs = days * 86_400_000;
   const recent = [];
@@ -654,7 +604,6 @@ function trendWindow(history, nowTimestamp, days) {
     samples: recent.length,
   };
 }
-
 export function calculateReadiness({ lessons, progress = {}, reviews = [], examHistory = [], now = new Date() }) {
   const rows = flattenLessons(lessons);
   const categories = [...new Set(rows.map((row) => row.category.id))];

@@ -1,33 +1,21 @@
-// js/quiz-items.js — the book's practice questions in every printed form:
-// single choice, "choose every correct option" (multi), sentence ordering
-// (order) and written answers. Shared by the lesson page and the study session
-// so both grade the same way and label the answer's provenance the same way.
+// js/quiz-items.js — the book's practice questions in every printed form: single choice, "choose every correct
+// option" (multi), sentence ordering (order) and written answers. Shared by the lesson page and the study session so
+// both grade the same way and label the answer's provenance the same way.
 import { renderFurigana } from './furigana.js';
 import { pagePointer } from './book-layout.js';
-import { renderAnswerExplanation } from './answer-explanation.js';
+import { guessToggleMarkup, renderAnswerExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview } from './explanation-derive.js';
 import { escapeHtml } from './html.js';
-
-
 const KINDS = new Set(['choice', 'multi', 'order', 'written']);
-
-/** Which form the question takes; anything unknown is plain single choice. */
+/* * Which form the question takes; anything unknown is plain single choice. */
 export function quizItemKind(question) {
   return KINDS.has(question?.type) ? question.type : 'choice';
 }
-
 function validIndexList(list, size) {
   return Array.isArray(list) && list.length > 0 && new Set(list).size === list.length
     && list.every((index) => Number.isInteger(index) && index >= 0 && index < size);
 }
-
-/**
- * Where the stored answer comes from, as the learner must be told:
- * 'book' (read from the printed key), 'ai-solved' (a model's guess) or
- * 'unverified' (no key, or a stored key nobody matched to the page).
- * Data written before answers were labelled carries no answerSource and was
- * extracted from the book, so it counts as 'book'.
- */
+/* * * Where the stored answer comes from, as the learner must be told: * 'book' (read from the printed key), 'ai-solved' (a model's guess) or * 'unverified' (no key, or a stored key nobody matched to the page). * Data written before answers were labelled carries no answerSource and was * extracted from the book, so it counts as 'book'. */
 export function answerProvenance(question) {
   const kind = quizItemKind(question);
   const size = Array.isArray(question?.options) ? question.options.length : 0;
@@ -40,36 +28,26 @@ export function answerProvenance(question) {
   if (question?.answerSource === 'unverified') return 'unverified';
   return 'book';
 }
-
 const PROVENANCE_NOTE = {
   'ai-solved': 'Đáp án tham khảo do AI suy luận, chưa đối chiếu sách.',
   unverified: 'Chưa có đáp án in trong sách cho câu này — đáp án hiển thị (nếu có) chỉ để tham khảo.',
 };
-
 const ANSWER_LABEL = {
   book: 'Đáp án in trong sách',
   'ai-solved': 'Đáp án tham khảo (AI suy luận, chưa đối chiếu sách)',
   unverified: 'Đáp án tham khảo (chưa đối chiếu sách)',
 };
-
-export function answerLabel(provenance) {
+function answerLabel(provenance) {
   return ANSWER_LABEL[provenance] || ANSWER_LABEL.unverified;
 }
-
 function optionButtons(options, action, extra = '') {
   return options.map((option, index) => `<button type="button" class="quiz-option" data-action="${action}" data-idx="${index}"${extra} lang="ja">${renderFurigana(option)}</button>`).join('');
 }
-
-/**
- * The choices of a one-answer question: a radio group, so it reads (and looks, with round
- * markers) as "pick one". Only a choose-all question keeps square, pressable markers.
- * Picking a choice still answers at once, as before.
- */
+/* * * The choices of a one-answer question: a radio group, so it reads (and looks, with round * markers) as "pick one". Only a choose-all question keeps square, pressable markers. * Picking a choice still answers at once, as before. */
 export function singleChoiceOptions(options, { className = 'quiz-options', hidden = false, label = 'Chọn một đáp án' } = {}) {
   return `<div class="${className} is-single" role="radiogroup" aria-label="${escapeHtml(label)}"${hidden ? ' hidden' : ''}>${optionButtons(options, 'quiz-option', ' role="radio" aria-checked="false"')}</div>`;
 }
-
-/** Arrow keys move between the choices of a radio group, as they do between native radios. */
+/* * Arrow keys move between the choices of a radio group, as they do between native radios. */
 export function handleQuizKeydown(event) {
   const option = event?.target?.closest?.('[role="radio"]');
   const group = option?.closest?.('[role="radiogroup"]');
@@ -82,27 +60,19 @@ export function handleQuizKeydown(event) {
   event.preventDefault();
   return true;
 }
-
-// A "read the dialogue, then choose" item stores the whole dialogue inside
-// its prompt after one instruction line. The book prints that dialogue as
-// its own passage directly above the numbered choices, so split it back out:
-// the first line stays the question text, the rest becomes a passage block.
-// Only dialogue-shaped lines split; listening options and vocabulary blanks
-// keep their multi-line prompts untouched. The full prompt still goes into
-// data-review-prompt, so grading, tutor context and reviews are unchanged.
-// A {漢字|かな} pair counts as one character of the speaker's name.
+// A "read the dialogue, then choose" item stores the whole dialogue inside its prompt after one instruction line. The
+// book prints that dialogue as its own passage directly above the numbered choices, so split it back out: the first
+// line stays the question text, the rest becomes a passage block.
 const SPEAKER_LINE = /^((?:\{[^{}|]+\|[^{}]+\}|[^\s：:{}（(※《「]){1,10}(?:（(?:\{注\|[^{}]+\}|注)\d*）)?)[：:]\s*/;
 const isStageLine = (line) => /^《.+》$/.test(line.trim());
 // Footnotes, the book's English remark (＊) and a source credit in brackets.
 const isNoteLine = (line) => /^(?:[（(]注\d*[）)]|＊|（.*）$)/.test(plain(line).trim());
-
 export function splitQuestionPassage(prompt) {
   const lines = String(prompt || '').split(/\n+/).filter(Boolean);
   if (lines.length < 3) return { instruction: String(prompt || ''), passageLines: [] };
   const body = lines.slice(1);
-  // Footnotes and indented continuations belong to the dialogue as printed,
-  // so they ride along once at least two real speaker or stage lines anchor
-  // the block. Lines before the first speaker line never qualify.
+  // Footnotes and indented continuations belong to the dialogue as printed, so they ride along once at least two real
+  // speaker or stage lines anchor the block. Lines before the first speaker line never qualify.
   const dialogueLines = body.filter((line) => SPEAKER_LINE.test(line) || isStageLine(line));
   const trailingNotes = body.filter(isNoteLine);
   const continuations = body.filter((line) => /^\s+\S/.test(line));
@@ -112,8 +82,7 @@ export function splitQuestionPassage(prompt) {
   }
   return { instruction: lines[0], passageLines: body };
 }
-
-/** A printed conversation: speaker names in their own column, stage lines and footnotes set apart. */
+/* * A printed conversation: speaker names in their own column, stage lines and footnotes set apart. */
 export function renderDialogue(lines) {
   const body = lines.map((line) => {
     const match = isNoteLine(line) ? null : line.match(SPEAKER_LINE);
@@ -128,11 +97,9 @@ export function renderDialogue(lines) {
   }).join('');
   return `<div class="quiz-passage script-frame" lang="ja">${body}</div>`;
 }
-
-/** Whether lines read as a conversation (two or more speaker turns). */
+/* * Whether lines read as a conversation (two or more speaker turns). */
 export const isDialogue = (lines) => lines.filter((line) => !isNoteLine(line) && SPEAKER_LINE.test(line)).length > 1;
-
-/** One CD track as a labelled player; js/lesson-audio.js gives it its source. */
+/* * One CD track as a labelled player; js/lesson-audio.js gives it its source. */
 export function renderAudioTrack(track, label = '') {
   if (!track) return '<p class="text-muted">Audio của phần này chưa có trong bộ nguồn.</p>';
   return `
@@ -141,28 +108,18 @@ export function renderAudioTrack(track, label = '') {
       <audio controls preload="metadata" data-lesson-audio-key="${escapeHtml(track.src || '')}">Trình duyệt không hỗ trợ phát âm thanh.</audio>
     </figure>`;
 }
-
-/** A printed figure (js/book-layout.js). The page CSP forbids inline styles, so a viewBox does the cropping. */
+/* * A printed figure (js/book-layout.js). The page CSP forbids inline styles, so a viewBox does the cropping. */
 export function renderFigure(figure) {
   if (!figure) return '';
   const crops = figure.crops.map(({ crop, width, images }) => `<svg viewBox="${crop}" width="${width}" aria-hidden="true">${images
     .map((image) => `<image href="data/book/images/${escapeHtml(image.file)}" y="${image.y}" width="${image.width}" height="${image.height}"/>`).join('')}</svg>`).join('');
   return `<div class="quiz-figure" role="img" aria-label="${escapeHtml(figure.alt)}">${crops}</div>`;
 }
-
 /* --- Printed tables --- */
-
-/** Tables this wide do not fit a phone: they scroll sideways and keep their first column in view. */
+/* * Tables this wide do not fit a phone: they scroll sideways and keep their first column in view. */
 export const WIDE_TABLE_COLUMNS = 4;
 export const TABLE_SCROLL_HINT = 'Kéo ngang để xem thêm →';
-
-/**
- * A printed table from js/book-layout.js passageParts rows. Two columns are label and value;
- * a wider table starts with its header row, whose blank cells (the book leaves the row-label
- * columns empty) stay blank instead of looking like missing headings. A table of
- * WIDE_TABLE_COLUMNS or more scrolls inside a focusable, named region with a hint that
- * bindTableScroll() shows only while there is more to the right.
- */
+/* * * A printed table from js/book-layout.js passageParts rows. Two columns are label and value; * a wider table starts with its header row, whose blank cells (the book leaves the row-label * columns empty) stay blank instead of looking like missing headings. A table of * WIDE_TABLE_COLUMNS or more scrolls inside a focusable, named region with a hint that * bindTableScroll() shows only while there is more to the right. */
 export function renderPassageTable(rows) {
   const width = Math.max(0, ...rows.map((row) => row.length));
   const hasHeader = width > 2 && rows.length > 1;
@@ -190,8 +147,7 @@ export function renderPassageTable(rows) {
     + (isWide ? `<p class="table-scroll-hint" data-table-scroll-hint hidden aria-hidden="true">${TABLE_SCROLL_HINT}</p>` : '')
     + `<div class="passage-table-wrap" role="region" aria-label="${escapeHtml(label)}" tabindex="0">${table}</div></div>`;
 }
-
-/** Marks which edges of one table region still hide columns, and hides the hint once used. */
+/* * Marks which edges of one table region still hide columns, and hides the hint once used. */
 export function updateTableScroll(scroller) {
   const wrap = scroller?.querySelector?.('.passage-table-wrap');
   if (!wrap) return;
@@ -204,10 +160,8 @@ export function updateTableScroll(scroller) {
   const hint = scroller.querySelector('[data-table-scroll-hint]');
   if (hint) hint.hidden = !overflow || scroller.classList.contains('was-scrolled');
 }
-
 let tableResizeBound = false;
-
-/** Wires every table region under root (idempotent); call again after anything changes their width. */
+/* * Wires every table region under root (idempotent); call again after anything changes their width. */
 export function bindTableScroll(root) {
   const scrollers = [...(root?.querySelectorAll?.('[data-table-scroller]') || [])];
   for (const scroller of scrollers) {
@@ -226,29 +180,25 @@ export function bindTableScroll(root) {
     document.fonts?.ready?.then(refresh).catch?.(() => {});
   }
 }
-
-/** Says where "右の文章" and the like are on screen; '' when the text points to no other page. */
+/* * Says where "右の文章" and the like are on screen; '' when the text points to no other page. */
 export function renderPagePointer(text) {
   const pointer = pagePointer(text);
   return pointer ? `<p class="quiz-instruction">Trong sách giấy, <span lang="ja">${pointer.term}</span> ${pointer.paper}. Trên web, đó là ${pointer.place}.</p>` : '';
 }
-
-/** The conversation a question calls 左ページ, reopened beside it; a lost source page is said plainly. */
+/* * The conversation a question calls 左ページ, reopened beside it; a lost source page is said plainly. */
 function renderLeftPage(lines) {
   if (!lines) return '';
   if (!lines.length) return '<p class="readiness-evidence">Câu này hỏi về hội thoại ở trang bên trái (<span lang="ja">左ページ</span>), nhưng file sách nguồn bị thiếu đúng trang đó nên web chưa có. Hãy xem trang này trong sách giấy trước khi trả lời.</p>';
   return `<details class="quiz-left-page"><summary><span lang="ja">左ページ</span> = hội thoại phần <span lang="ja">練習</span> ở trên. Bấm để xem lại ngay tại đây</summary>${renderDialogue(lines)}</details>`;
 }
-
-/** Where the learner finds what is not printed: in the audio, or as numbers on a figure. */
+/* * Where the learner finds what is not printed: in the audio, or as numbers on a figure. */
 function choiceHint({ range, isNumeric, isSpoken, isListening, hasNumbersOnFigure }) {
   if (hasNumbersOnFigure) return `${isSpoken ? 'Đề được đọc trong audio. ' : ''}Các lựa chọn ${range} là số ghi trên hình.`;
   if (isListening && isNumeric) return `${isSpoken ? 'Đề và các' : 'Các'} lựa chọn ${range} được đọc trong audio.`;
   if (isSpoken) return 'Đề được đọc trong audio.';
   return isNumeric ? `Các lựa chọn ${range} là hình in trong sách — mở 📖 Xem sách để so.` : '';
 }
-
-function renderChoiceBody(options, { categoryId, verified, figure, isSpoken }) {
+function renderChoiceBody(options, { categoryId, verified, figure, isSpoken, guess = true }) {
   // Bare "1 2 3 4": in listening the choices are spoken, and a verified reading item
   // points at figures printed on the page. An unverified reading item lost its choices.
   const numericOnly = options.length > 2 && options.every((value, i) => String(value).trim() === String(i + 1));
@@ -265,17 +215,15 @@ function renderChoiceBody(options, { categoryId, verified, figure, isSpoken }) {
   return {
     suspectNumeric,
     isPrice,
-    html: `${hint}${priceTags}${singleChoiceOptions(options, { hidden: isPrice })}`,
+    html: `${hint}${priceTags}${singleChoiceOptions(options, { hidden: isPrice })}${guess ? guessToggleMarkup(false, 'data-action="quiz-guess"') : ''}`,
   };
 }
-
 function renderMultiBody(options) {
   return `
       <p class="quiz-instruction">Chọn <strong>tất cả</strong> đáp án đúng rồi bấm Kiểm tra.</p>
       <div class="quiz-options is-multi" role="group" aria-label="Chọn tất cả đáp án đúng">${optionButtons(options, 'quiz-toggle', ' aria-pressed="false"')}</div>
       <button type="button" class="study-btn quiz-check" data-action="quiz-check" disabled>Kiểm tra</button>`;
 }
-
 function renderOrderBody(options) {
   const slots = options.map((_, slot) => `<button type="button" class="order-slot" data-action="order-unplace" data-slot="${slot}" aria-label="Ô ${slot + 1}: trống" disabled><span class="order-slot-num">${slot + 1}</span><span class="order-slot-text" lang="ja"></span></button>`).join('');
   return `
@@ -284,7 +232,6 @@ function renderOrderBody(options) {
       <div class="quiz-options order-chips" role="group" aria-label="Các mảnh câu">${optionButtons(options, 'order-place')}</div>
       <button type="button" class="study-btn quiz-check" data-action="quiz-check" disabled>Kiểm tra</button>`;
 }
-
 function renderWrittenBody() {
   return `
       <p class="quiz-instruction">Tự viết câu trả lời ra giấy hoặc trong đầu, rồi mở đáp án để so và tự chấm.</p>
@@ -294,18 +241,11 @@ function renderWrittenBody() {
         <button type="button" class="complete-modal-btn" data-action="quiz-self" data-correct="1">Đúng</button>
       </div>`;
 }
-
-/** Written items print their parts ("①ひ＿こし…") above the answer button. */
+/* * Written items print their parts ("①ひ＿こし…") above the answer button. */
 const renderWrittenParts = (options) => (options.length
   ? `<ul class="quiz-written-parts" lang="ja">${options.map((option) => `<li>${renderFurigana(option)}</li>`).join('')}</ul>` : '');
-
-/**
- * One question as markup. `reviewKey` names it in the spaced-repetition log;
- * `header` is optional markup placed above the prompt. A question from js/book-layout.js may
- * carry `shown` (the printed text where the stored prompt or options are only numbers),
- * `figure` and `leftPage`; what is recorded and graded stays the stored question.
- */
-export function renderQuizItem(question, { reviewKey = '', header = '', categoryId = '' } = {}) {
+/* * * One question as markup. `reviewKey` names it in the spaced-repetition log; * `header` is optional markup placed above the prompt. A question from js/book-layout.js may * carry `shown` (the printed text where the stored prompt or options are only numbers), * `figure` and `leftPage`; what is recorded and graded stays the stored question. */
+export function renderQuizItem(question, { reviewKey = '', header = '', categoryId = '', guess = true } = {}) {
   const options = Array.isArray(question?.options) ? question.options.map(String) : [];
   const kind = quizItemKind(question);
   const prompt = question?.prompt || question?.q || '';
@@ -315,7 +255,6 @@ export function renderQuizItem(question, { reviewKey = '', header = '', category
   let body = '';
   let extraClass = '';
   const data = { kind, reviewKey, categoryId, answerSource: provenance, reviewPrompt: prompt, reviewOptions: JSON.stringify(options), correctIdx: -1, explanation: question?.explanation ? String(question.explanation) : undefined };
-
   if (kind === 'multi') {
     body = renderMultiBody(options);
     if (provenance !== 'unverified') data.answerSet = question.answerIndices.join(',');
@@ -327,7 +266,7 @@ export function renderQuizItem(question, { reviewKey = '', header = '', category
     data.answerText = String(question?.answerText || '');
   } else {
     const choice = renderChoiceBody(shownOptions, {
-      categoryId,
+      categoryId, guess,
       verified: question?.answerSource === 'book-key',
       figure: question?.figure,
       // From chapter 2 on the book prints no question: the CD reads it out.
@@ -342,7 +281,6 @@ export function renderQuizItem(question, { reviewKey = '', header = '', category
       : Number(question.answerIndex);
     if (choice.suspectNumeric || options.length < 2 || !(data.correctIdx >= 0 && data.correctIdx < options.length)) data.correctIdx = -1;
   }
-
   const attrs = Object.entries(data)
     .filter(([, value]) => value !== undefined && value !== '')
     .map(([name, value]) => ` data-${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${escapeHtml(value)}"`)
@@ -361,11 +299,9 @@ export function renderQuizItem(question, { reviewKey = '', header = '', category
       <div class="quiz-explain" role="status" hidden></div>
     </div>`;
 }
-
 const numbersOf = (value) => String(value || '').split(',').filter((part) => part !== '').map(Number);
 const optionText = (container, index) => JSON.parse(container.dataset.reviewOptions || '[]')[index] || '';
 const plain = (text) => String(text).replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
-
 function derivedModel(container) {
   if (container.dataset.answerSource === 'unverified') return null;
   let options = [];
@@ -378,7 +314,6 @@ function derivedModel(container) {
     correctIndex: Number(container.dataset.correctIdx),
   });
 }
-
 function finish(container, message, detail = {}) {
   container.classList.add('is-answered');
   container.querySelectorAll('button[data-action]').forEach((button) => {
@@ -402,7 +337,6 @@ function finish(container, message, detail = {}) {
     status.innerHTML = `<p class="quiz-verdict">${escapeHtml(message)}</p>${explanation}`;
   }
 }
-
 function gradeChoice(container, button) {
   const correct = Number(container.dataset.correctIdx);
   const selected = Number(button.dataset.idx);
@@ -419,18 +353,18 @@ function gradeChoice(container, button) {
     if (correct >= 0 && index === correct) option.classList.add('is-correct');
     else if (index === selected) option.classList.add(correct < 0 ? 'is-unverified' : 'is-incorrect');
   });
-  const answer = correct >= 0 && targets[correct]
+  const guessedNote = container.dataset.guessed === '1' && selected === correct && !referenceOnly
+    ? ' Bạn đã đánh dấu chưa chắc — câu này sẽ ôn lại sớm hơn.' : '';
+  const answer = (correct >= 0 && targets[correct]
     ? `${answerLabel(container.dataset.answerSource)}: ${targets[correct].textContent.trim()}`
-    : 'Đáp án của câu này chưa được xác minh.';
+    : 'Đáp án của câu này chưa được xác minh.') + guessedNote;
   container.dataset.selectedIdx = String(selected);
   targets.forEach((option) => option.setAttribute('aria-checked', String(Number(option.dataset.idx) === selected)));
   finish(container, answer, { isCorrect: !referenceOnly && correct >= 0 ? selected === correct : null, correctAnswer: correct >= 0 ? optionText(container, correct) : '', chosenAnswer: optionText(container, selected) });
   return { kind: 'choice', selected, correctIndex: correct, isCorrect: !referenceOnly && correct >= 0 ? selected === correct : null };
 }
-
-/** The option's printed label ("a." → a, "3 …" → 3), else its position. */
+/* * The option's printed label ("a." → a, "3 …" → 3), else its position. */
 const optionLabel = (container, index) => /^\s*([a-zA-Z]|\d{1,2})[.．\s]/.exec(plain(optionText(container, index)))?.[1] || String(index + 1);
-
 function gradeMulti(container) {
   const answer = numbersOf(container.dataset.answerSet);
   const options = [...container.querySelectorAll('.quiz-option')];
@@ -453,18 +387,15 @@ function gradeMulti(container) {
   finish(container, message, { isCorrect, correctAnswer: answer.map((index) => optionText(container, index)).join(' / '), chosenAnswer: chosen.map((index) => optionText(container, index)).join(' / ') });
   return { kind: 'multi', selected: chosen, isCorrect };
 }
-
 function placedOrder(container) {
   return [...container.querySelectorAll('.order-slot')].map((slot) => (slot.dataset.idx === undefined ? null : Number(slot.dataset.idx)));
 }
-
-/** The printed sentence with its blanks filled in answer order (just the parts if the blanks don't line up). */
-export function assembledSentence(prompt, parts) {
+/* * The printed sentence with its blanks filled in answer order (just the parts if the blanks don't line up). */
+function assembledSentence(prompt, parts) {
   const pieces = plain(prompt || '').replace(/^[①-⑳]\s*/, '').split(/＿{2,}/);
   if (pieces.length !== parts.length + 1) return parts.map(plain).join(' ');
   return pieces.reduce((text, piece, index) => text + piece.trim() + (index < parts.length ? plain(parts[index]) : ''), '');
 }
-
 function gradeOrder(container) {
   const answer = numbersOf(container.dataset.answerOrder);
   const placed = placedOrder(container);
@@ -480,7 +411,6 @@ function gradeOrder(container) {
   finish(container, message, { isCorrect, correctAnswer: sentence, chosenAnswer: placed.map((index) => optionText(container, index)).join(' → ') });
   return { kind: 'order', selected: placed, isCorrect };
 }
-
 function toggleMulti(container, button) {
   const pressed = button.getAttribute('aria-pressed') !== 'true';
   button.setAttribute('aria-pressed', String(pressed));
@@ -488,13 +418,11 @@ function toggleMulti(container, button) {
   const check = container.querySelector('[data-action="quiz-check"]');
   if (check) check.disabled = !container.querySelector('.quiz-option[aria-pressed="true"]');
 }
-
 function syncOrderControls(container) {
   const slots = [...container.querySelectorAll('.order-slot')];
   const check = container.querySelector('[data-action="quiz-check"]');
   if (check) check.disabled = slots.some((slot) => slot.dataset.idx === undefined);
 }
-
 function placeChip(container, chip) {
   const slot = [...container.querySelectorAll('.order-slot')].find((candidate) => candidate.dataset.idx === undefined);
   if (!slot) return;
@@ -508,7 +436,6 @@ function placeChip(container, chip) {
   const next = container.querySelector('.order-chips .quiz-option:not(:disabled)') || container.querySelector('[data-action="quiz-check"]');
   next?.focus?.();
 }
-
 function unplaceSlot(container, slot) {
   if (slot.dataset.idx === undefined) return;
   const chip = container.querySelector(`.order-chips .quiz-option[data-idx="${slot.dataset.idx}"]`);
@@ -523,8 +450,7 @@ function unplaceSlot(container, slot) {
   syncOrderControls(container);
   chip?.focus?.();
 }
-
-/** Shows the printed answer and asks the learner to grade what they wrote; nothing is recorded yet. */
+/* * Shows the printed answer and asks the learner to grade what they wrote; nothing is recorded yet. */
 function revealWritten(container, button) {
   const status = container.querySelector('.quiz-explain');
   status.hidden = false;
@@ -534,8 +460,7 @@ function revealWritten(container, button) {
   button.remove();
   grades.querySelector('button')?.focus?.();
 }
-
-/** What the spaced-repetition log keeps about a graded question; correctIndex -1 means no single right option. */
+/* * What the spaced-repetition log keeps about a graded question; correctIndex -1 means no single right option. */
 export function reviewEntry({ container, kind, selected, correctIndex = -1, isCorrect }) {
   const data = container.dataset;
   const options = JSON.parse(data.reviewOptions || '[]');
@@ -548,20 +473,20 @@ export function reviewEntry({ container, kind, selected, correctIndex = -1, isCo
   };
   const [correctAnswer, selectedAnswer] = answers[kind]();
   const model = isCorrect === false ? derivedModel(container) : null;
-  return { prompt: data.reviewPrompt || 'Câu hỏi ôn tập', options, correctIndex, correctAnswer, selectedAnswer, correct: isCorrect === true, explanation: data.explanation || data.revisionNote || model?.explanation || '', ...(model?.evidence ? { evidence: model.evidence } : {}), ...(model?.knowledge ? { knowledge: model.knowledge } : {}) };
+  return { prompt: data.reviewPrompt || 'Câu hỏi ôn tập', options, correctIndex, correctAnswer, selectedAnswer, correct: isCorrect === true, ...(data.guessed === '1' ? { guessed: true } : {}), explanation: data.explanation || data.revisionNote || model?.explanation || '', ...(model?.evidence ? { evidence: model.evidence } : {}), ...(model?.knowledge ? { knowledge: model.knowledge } : {}) };
 }
-
-export const QUIZ_ACTIONS = new Set(['quiz-option', 'quiz-toggle', 'quiz-check', 'order-place', 'order-unplace', 'quiz-reveal', 'quiz-self']);
-
-/**
- * Applies one click to its question. Returns the grading result when the
- * question has just been answered ({ kind, isCorrect, ... }; isCorrect is null
- * when there is no verified key to grade against), otherwise null.
- */
+export const QUIZ_ACTIONS = new Set(['quiz-option', 'quiz-guess', 'quiz-toggle', 'quiz-check', 'order-place', 'order-unplace', 'quiz-reveal', 'quiz-self']);
+/* * * Applies one click to its question. Returns the grading result when the * question has just been answered ({ kind, isCorrect, ... }; isCorrect is null * when there is no verified key to grade against), otherwise null. */
 export function handleQuizAction(action, button) {
   const container = button?.closest?.('.quiz-question');
   if (!container || container.classList.contains('is-answered')) return null;
   const kind = container.dataset.kind || 'choice';
+  if (action === 'quiz-guess' && kind === 'choice') {
+    const on = container.dataset.guessed !== '1';
+    container.dataset.guessed = on ? '1' : '';
+    button.setAttribute('aria-pressed', String(on));
+    return null;
+  }
   if (action === 'quiz-option' && kind === 'choice') return { container, ...gradeChoice(container, button) };
   if (action === 'quiz-toggle' && kind === 'multi') toggleMulti(container, button);
   else if (action === 'order-place' && kind === 'order') placeChip(container, button);

@@ -60,8 +60,8 @@ function evidenceHtml(evidence) {
 }
 export const reportLinkMarkup = (questionId) => (questionId
   ? `<button type="button" class="learn-link" data-report="${escapeHtml(questionId)}">Báo câu này</button>` : '');
-// v96 (feedback #5): simple + correct needs no explanation; simple + wrong
-// with only the printed answer does.
+// v96 (feedback #5): simple + correct needs no explanation; simple + wrong with only the printed answer may ask the
+// tutor. v108: the tutor runs only when the learner taps to ask (QUANG 2027-01-01), never on its own.
 export const explanationNeedsTutor = (model) => Boolean(model && !model.hasReadyExplanation
   && (!model.simple || !model.isCorrect));
 export function trimAutoExplanation(text) {
@@ -90,7 +90,9 @@ export function explanationTutorContext(input = {}, model = buildAnswerExplanati
   if (/^[kvgrl][1-9]\d?d[1-9]\d?$/.test(input.lessonId || '')) focus.lessonId = input.lessonId;
   return { level: 'N2', lang: 'vi', detail: 'short', focus };
 }
-const aiRegion = (context) => (context ? `<div class="answer-explanation__ai" data-answer-explanation-ai data-state="loading" aria-live="polite" data-tutor-context="${escapeHtml(JSON.stringify(context))}"><p class="answer-explanation__ai-status">Gia sư đang phân tích…</p></div>` : '');
+const aiRegion = (context) => (context ? `<div class="answer-explanation__ai" data-answer-explanation-ai data-state="idle" aria-live="polite" data-tutor-context="${escapeHtml(JSON.stringify(context))}"><button type="button" class="study-btn answer-explanation__ask" data-answer-explanation-ask>Hỏi gia sư giải thích</button></div>` : '');
+export const guessToggleMarkup = (guessed, attrs = '') => `<button type="button" class="guess-toggle" data-guess-toggle aria-pressed="${Boolean(guessed)}" title="Đúng mà chưa chắc thì vẫn ôn lại sớm hơn" ${attrs}>Tôi chưa chắc</button>`;
+export const flipGuess = (btn) => { const v = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', String(v)); return v; };
 export function renderAnswerExplanation(input = {}, { tutorContext = input?.tutorContext } = {}) {
   const model = input?.hasReadyExplanation !== undefined ? input : buildAnswerExplanation(input);
   if (!model) return '';
@@ -169,13 +171,15 @@ export function hydrateAnswerExplanations(root) {
       }
     }).catch(() => hints.forEach((node) => node.remove()));
   }
-  const nodes = [...root.querySelectorAll('[data-answer-explanation-ai][data-state="loading"]')];
-  const start = (node) => { aiQueue.push(() => loadAiExplanation(node)); pumpAiQueue(); };
-  if (typeof IntersectionObserver !== 'function') return nodes.forEach(start);
-  const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-    if (entry.isIntersecting) { observer.unobserve(entry.target); start(entry.target); }
-  }), { rootMargin: '240px' });
-  nodes.forEach((node) => observer.observe(node));
+  // v108: AI runs only on the ask tap.
+  root.querySelectorAll('[data-answer-explanation-ai][data-state="idle"]:not([data-bound])').forEach((node) => {
+    node.dataset.bound = '1';
+    node.querySelector('[data-answer-explanation-ask]')?.addEventListener('click', () => {
+      node.dataset.state = 'loading';
+      node.innerHTML = '<p class="answer-explanation__ai-status">Gia sư đang phân tích…</p>';
+      aiQueue.push(() => loadAiExplanation(node)); pumpAiQueue();
+    });
+  });
 }
 export function renderReviewExplanation(review = {}, { chosenAnswer = review?.selectedAnswer } = {}) {
   const input = { isCorrect: false, correctAnswer: review?.correctAnswer, chosenAnswer,

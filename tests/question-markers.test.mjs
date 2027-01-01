@@ -19,7 +19,9 @@ test('a single-answer question renders a radio group, a choose-all question togg
   const single = renderQuizItem({ prompt: '問1 正しくないのはどれか。', options: ['1 a', '2 b', '3 c', '4 d'], answerIndex: 2, answerSource: 'book-key' }, { categoryId: 'reading' });
   assert.match(single, /<div class="quiz-options is-single" role="radiogroup" aria-label="Chọn một đáp án">/);
   assert.equal((single.match(/role="radio" aria-checked="false"/g) || []).length, 4);
-  assert.ok(!single.includes('aria-pressed'));
+  // v108: the only toggle on a single-answer question is "Tôi chưa chắc".
+  assert.equal((single.match(/aria-pressed/g) || []).length, 1);
+  assert.match(single, /data-guess-toggle aria-pressed="false"[^>]*data-action="quiz-guess"/);
 
   const multi = renderQuizItem({ prompt: '練習 正しいものを選ぼう。', options: ['1 a', '2 b', '3 c'], type: 'multi', answerIndices: [0, 2], answerSource: 'book-key' }, { categoryId: 'reading' });
   assert.match(multi, /<div class="quiz-options is-multi" role="group" aria-label="Chọn tất cả đáp án đúng">/);

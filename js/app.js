@@ -1,26 +1,20 @@
 // js/app.js — application bootstrap
 // Loads lesson data, wires the header/nav controls, and starts the hash router.
-
 import { setLessons, setTutorContext } from './store.js';
-import { mountPet } from './pet.js?v=107';
+import { mountPet } from './pet.js?v=108';
 import { ifStillHere, initRouter, navigate } from './router.js';
 import { initFuriganaToggle } from './furigana.js';
 import { openAppSettings as openSettings } from './settings-dialog.js';
 import { renderDashboard, renderCurriculum } from './dashboard.js';
 import { lazyRoute } from './route-loader.js';
-import { ensureLessonContent } from './book-content.js?v=107';
+import { ensureLessonContent } from './book-content.js?v=108';
 import { accountRoute, mountPreviewBar } from './auth-gate.js';
 import { clearExamSession, isSessionResumable, readExamSession, setExamSessionOwner } from './exam-session.js';
 import { installStudyFeatures } from './feature-runtime.js';
 import { installAppHealth } from './app-health.js';
 import { FEEDBACK_WAITING_KEY, paintBell } from './release-notes.js';
 import { installLearningFeatures } from './learning-features.js';
-import {
-    markProfilePromptSeen,
-    getProfile,
-    renderAvatar,
-    PROFILE_UPDATED_EVENT,
-} from './profile.js';
+import { markProfilePromptSeen, getProfile, renderAvatar, PROFILE_UPDATED_EVENT, } from './profile.js';
 import { openSignInGate } from './auth.js';
 import { isPreview, PREVIEW_CHANGED_EVENT, resumeChosenPreview } from './preview-mode.js';
 import { claimUserScopedStorage, clearUserScopedStorage, resumeRecordingsPurge, STORAGE_CLEARED_EVENT, STORAGE_OWNER_KEY } from './account-storage.js';
@@ -30,14 +24,11 @@ import { currentStreakView, installStreakRefresh } from './streak-view.js';
 import { STREAK_UPDATED_EVENT } from './streak.js';
 import { REVIEW_RECORDED_EVENT, learningState } from './learning-state.js';
 import { REVIEW_KEY_MIGRATIONS } from './review-migrations.js';
-import { mountAppViewportFit } from './viewport-fit.js?v=107';
+import { mountAppViewportFit } from './viewport-fit.js?v=108';
 import { installStudyStateSync, redrawIfIdle } from './study-state-sync.js';
-
-// Routes past the first screen load their code on first visit (js/route-loader.js);
-// sw.js still precaches every one of them, so they open offline after one visit.
-// In preview, account routes show a sign-in page and never load (js/auth-gate.js).
-// The exam module keeps the in-progress exam in memory; until it has loaded there
-// is nothing in memory to reset, only the tab's saved session.
+// Routes past the first screen load their code on first visit (js/route-loader.js); sw.js still precaches every one
+// of them, so they open offline after one visit. In preview, account routes show a sign-in page and never load
+// (js/auth-gate.js).
 let examModule = null;
 const loadExam = () => import('./exam.js').then((loaded) => (examModule = loaded));
 const loadSessionPage = () => import('./session-page.js');
@@ -76,7 +67,6 @@ function resetExamAccount() {
     if (examModule) examModule.resetExamAccount();
     else clearExamSession();
 }
-
 function registerServiceWorker() {
     if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
     window.addEventListener('load', () => {
@@ -85,7 +75,6 @@ function registerServiceWorker() {
         });
     }, { once: true });
 }
-
 function setCurrentDate() {
     const el = document.getElementById('current-date');
     if (!el) return;
@@ -100,7 +89,6 @@ function setCurrentDate() {
         // Non-fatal: leave the date blank if Intl/date formatting fails.
     }
 }
-
 function wireSettingsButton() {
     const btn = document.getElementById('btn-settings');
     if (!btn) return;
@@ -108,11 +96,18 @@ function wireSettingsButton() {
         openSettings();
     });
 }
-
-/** The masthead bell, and "Báo câu này" under an explanation (js/answer-explanation.js). */
+/* * The masthead bell, and "Báo câu này" under an explanation (js/answer-explanation.js). */
 function wireNotices() {
     paintBell();
     document.addEventListener('click', (event) => {
+        // v108 skip link: focus main without touching the hash route.
+        if (event.target.closest?.('.skip-link')) {
+            event.preventDefault();
+            const main = document.getElementById('app');
+            main?.focus({ preventScroll: true });
+            main?.scrollIntoView();
+            return;
+        }
         const trigger = event.target.closest?.('#btn-notices, [data-report]');
         if (!trigger) return;
         const report = trigger.dataset.report ? `Câu ${trigger.dataset.report}: đề hoặc đáp án có vẻ sai.` : '';
@@ -120,7 +115,6 @@ function wireNotices() {
             .catch((error) => console.warn('[notices] could not open:', error?.message || error));
     });
 }
-
 function wireBottomNav() {
     const buttons = document.querySelectorAll('.bottom-nav .nav-btn');
     buttons.forEach((btn) => {
@@ -139,7 +133,6 @@ function wireBottomNav() {
         });
     });
 }
-
 function wireAccountButton() {
     const btn = document.getElementById('btn-account');
     if (!btn) return;
@@ -148,8 +141,7 @@ function wireAccountButton() {
     window.addEventListener(PROFILE_UPDATED_EVENT, paint);
     paint();
 }
-
-/** Number keys pick an answer (or grade a recall card) on the review, session and placement screens. */
+/* * Number keys pick an answer (or grade a recall card) on the review, session and placement screens. */
 function wireAnswerKeys() {
     document.addEventListener('keydown', (event) => {
         const screen = document.querySelector('#app:not([inert]) .review-session');
@@ -164,9 +156,7 @@ function wireAnswerKeys() {
         screen.querySelectorAll('.review-question .quiz-option, [data-session-card]')[Number(event.key) - 1]?.click();
     });
 }
-
-/** Mounted once, globally — a small always-on corner companion rather than
- * a per-route dashboard card (js/dashboard.js no longer manages this). */
+/* * Mounted once, globally — a small always-on corner companion rather than * a per-route dashboard card (js/dashboard.js no longer manages this). */
 let petController = null;
 function wirePetWidget() {
     // The same streak as the dashboard and profile (js/streak-view.js).
@@ -176,7 +166,6 @@ function wirePetWidget() {
         window.addEventListener(type, () => petController?.update({ streak: currentStreakView().value }));
     }
 }
-
 function wireReviewSync() {
     window.addEventListener(REVIEW_RECORDED_EVENT, async (event) => {
         const review = event.detail?.review;
@@ -191,7 +180,6 @@ function wireReviewSync() {
         }
     });
 }
-
 async function loadLessons() {
     try {
         const res = await fetch('data/lessons.json');
@@ -203,14 +191,9 @@ async function loadLessons() {
         setLessons(null);
     }
 }
-
-// The ~2.3 MB book payload (lesson bodies + classification + images +
-// Vietnamese explanations) is NOT loaded at boot. js/book-content.js fetches
-// one category at a time, on demand: a lesson visit pulls that lesson's
-// category, and the curriculum search pulls everything the first time the
-// learner focuses the field. Boot only needs lessons.json (55 KB) for the
-// lesson list and titles.
-
+// The ~2.3 MB book payload (lesson bodies + classification + images + Vietnamese explanations) is NOT loaded at boot.
+// js/book-content.js fetches one category at a time, on demand: a lesson visit pulls that lesson's category, and the
+// curriculum search pulls everything the first time the learner focuses the field.
 async function bootstrap() {
     // A reload in a tab that chose "Xem thử" is in preview before anything reads or paints.
     if (resumeChosenPreview()) mountPreviewBar();
@@ -234,19 +217,15 @@ async function bootstrap() {
     installStudyFeatures();
     installAppHealth();
     installLearningFeatures();
-
-    // Auth sync — pull config, enforce the mandatory sign-in gate, listen
-    // for sign-in, migrate legacy localStorage once, then pull cloud state
-    // into the in-memory store.
+    // Auth sync — pull config, enforce the mandatory sign-in gate, listen for sign-in, migrate legacy localStorage
+    // once, then pull cloud state into the in-memory store.
     setTimeout(async () => {
         const sb = await supabaseReady();
         const user = sb ? await currentUser() : null;
-
         if (user) {
-            // The in-tab account check below starts empty after the sign-in
-            // redirect, so a session that expired while the app was closed
-            // would hand the previous learner's local data (and its sync) to
-            // whoever signs in next. The stored owner catches that case.
+            // The in-tab account check below starts empty after the sign-in redirect, so a session that expired while
+            // the app was closed would hand the previous learner's local data (and its sync) to whoever signs in
+            // next. The stored owner catches that case.
             const switched = claimUserScopedStorage(user.id);
             if (switched) resetExamAccount();
             setExamSessionOwner(user.id);
@@ -266,19 +245,15 @@ async function bootstrap() {
             if (sb) void onAuthChange((late) => { if (late) location.reload(); });
             return;
         }
-
         if (!sb) return;
-
-        // supabase-js re-emits SIGNED_IN / TOKEN_REFRESHED every time the tab
-        // regains focus and whenever the access token rotates. Everything below
-        // is idempotent, so replaying it for an account already synced buys
-        // nothing and costs a full route re-render — which is what made pages
-        // like the leaderboard blink back to their loading state at random.
+        // supabase-js re-emits SIGNED_IN / TOKEN_REFRESHED every time the tab regains focus and whenever the access
+        // token rotates. Everything below is idempotent, so replaying it for an account already synced buys nothing
+        // and costs a full route re-render — which is what made pages like the leaderboard blink back to their
+        // loading state at random.
         let syncedUserId = null;
-        // Push this learner's offline queues, then refresh from the server.
-        // Queues go FIRST: pullFromCloud rewrites the local progress
-        // projection from the server, so pushing after the pull meant a
-        // lesson completed while offline vanished until the next sign-in.
+        // Push this learner's offline queues, then refresh from the server. Queues go FIRST: pullFromCloud rewrites
+        // the local progress projection from the server, so pushing after the pull meant a lesson completed while
+        // offline vanished until the next sign-in.
         const syncAccount = async (userId) => {
             await flushQueues(userId);
             if (syncedUserId !== userId) return;
@@ -288,17 +263,8 @@ async function bootstrap() {
         };
         onAuthChange(async (authedUser) => {
             if (!authedUser) {
-                // The session really ended without the learner clicking Sign
-                // Out — a revoked or rejected refresh token, a sign-out in
-                // another tab. (A refresh that failed only because the device
-                // is offline keeps the session: js/supabase.js never reports
-                // that as a sign-out.) Whatever was on screen belonged to the
-                // account that just went away, so it is cleared here: the next
-                // person to sign in on this device must not read the previous
-                // learner's AI history and voice transcripts. The offline
-                // queues stay — every entry names its owner and only syncs for
-                // them — so work not yet synced is not lost when that learner
-                // signs back in.
+                // The session really ended without the learner clicking Sign Out — a revoked or rejected refresh
+                // token, a sign-out in another tab.
                 clearUserScopedStorage(localStorage, { keepQueues: true });
                 syncedUserId = null;
                 resetExamAccount();
@@ -347,7 +313,6 @@ async function bootstrap() {
                     || (route === '#/session' && document.querySelector('[data-session-start]'))),
             });
         });
-
         // Back online: send what was queued while offline, then refresh.
         window.addEventListener('online', async () => {
             const userId = syncedUserId;
@@ -359,10 +324,8 @@ async function bootstrap() {
             }
             if (syncedUserId === userId) await redrawIfIdle();
         });
-
-        // Keep the leaderboard's display name/avatar current whenever the
-        // profile dialog is saved while signed in — photos included, so the
-        // avatar follows the account (see syncProfile in js/sync.js).
+        // Keep the leaderboard's display name/avatar current whenever the profile dialog is saved while signed in —
+        // photos included, so the avatar follows the account (see syncProfile in js/sync.js).
         window.addEventListener(PROFILE_UPDATED_EVENT, async (event) => {
             const { change } = event.detail;
             if (!Object.keys(change).length) return;
@@ -375,12 +338,9 @@ async function bootstrap() {
             }
         });
     }, 0);
-
-    // Render the dashboard as soon as the tiny curriculum index is ready.
-    // The multi-megabyte book payload enriches search and lesson bodies in the
-    // background, then refreshes the active route once without blocking FCP.
+    // Render the dashboard as soon as the tiny curriculum index is ready. The multi-megabyte book payload enriches
+    // search and lesson bodies in the background, then refreshes the active route once without blocking FCP.
     await loadLessons();
-
     const rootEl = document.getElementById('app');
     mountAppViewportFit(rootEl);
     initRouter(
@@ -405,5 +365,4 @@ async function bootstrap() {
         rootEl
     );
 }
-
 document.addEventListener('DOMContentLoaded', bootstrap);

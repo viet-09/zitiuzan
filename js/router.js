@@ -1,11 +1,6 @@
-// js/router.js — minimal hash router: ``, `#`, `#/` -> dashboard; `#/lesson/<id>`,
-// `#/tutor`, `#/voice`, `#/leaderboard`, `#/review`, `#/session` (guided daily
-// session), `#/placement`, `#/stats`; `#/exam[/drill[/<type>]]` (mock exam, drills by
-// question type); `#/mistakes[/drill|/clinic|/cram]`; `#/kanji[/<mode>[/<kanji>]]`,
-// `#/grammar[/<mode>[/<lesson|pattern>]]`, `#/vocab[/<mode>[/<lesson|word>]]` (drills).
-// Renderers may return `{ cleanup, preserveScroll }`, or a promise of it (a route whose
-// module loads on demand, js/route-loader.js). Cleanup runs before the next route so
-// microphone/audio and event resources cannot outlive their page.
+// js/router.js — minimal hash router (routes in parseHash below). Renderers
+// may return `{ cleanup, preserveScroll }` or a promise of it; cleanup runs
+// before the next route so mic/audio cannot outlive their page.
 
 import { controlSelector } from './modal-dialog.js';
 
@@ -14,6 +9,9 @@ let _rootEl = null;
 let _cleanup = null;
 let _currentRoute = { name: 'dashboard', params: [] };
 let _renderEpoch = 0;
+let _currentHash = '#/';
+let _leaveGuard = null;
+let _bypassHash = '';
 
 /** Fired on <window> after every route render, once the new route is active. */
 export const ROUTE_CHANGED_EVENT = 'n2:route-changed';
@@ -75,9 +73,7 @@ function scrollAppToTop() {
 }
 
 function updateRouteMetadata(routeName) {
-  // Chat-heavy routes restyle the masthead from CSS; keep the active route on
-  // the root element so no page has to reach up and mutate the shell itself,
-  // and announce the swap so shell-level layout can remeasure.
+  // Active route on <html> for CSS; announce the swap for shell layout.
   try {
     document.documentElement.dataset.route = routeName;
     window.dispatchEvent(new CustomEvent(ROUTE_CHANGED_EVENT, { detail: { route: routeName } }));
@@ -139,7 +135,7 @@ function focusRouteHeading() {
   });
 }
 
-/** The sections the learner has opened in `root`. Call the result once it has been drawn again: they stay open. */
+/** Open <details> in `root`; call the result after a redraw to keep them open. */
 export function rememberOpenDetails(root) {
   const opened = [...root.querySelectorAll('details[open]')].map((details) => details.className).filter(Boolean);
   return () => root.querySelectorAll('details').forEach((details) => { if (opened.includes(details.className)) details.open = true; });
@@ -157,8 +153,35 @@ function settle(result, held, reopen) {
   }
 }
 
+/** v107: hold navigation away from the current hash (tab, link, Back) while
+ * the guard asks; `proceed` lets that one navigation through. */
+export function setRouteLeaveGuard(guard) {
+  _leaveGuard = typeof guard === 'function' ? guard : null;
+  return () => { if (_leaveGuard === guard) _leaveGuard = null; };
+}
+
 function render() {
   if (!_routes || !_rootEl) return;
+  const targetHash = location.hash || '#/';
+  if (_leaveGuard && targetHash !== _currentHash) {
+    if (_bypassHash === targetHash) {
+      _bypassHash = '';
+    } else {
+      const proceed = () => {
+        _bypassHash = targetHash;
+        if ((location.hash || '#/') === targetHash) render(); else location.hash = targetHash;
+      };
+      let held = false;
+      try { held = _leaveGuard(targetHash, proceed) === true; } catch (err) { console.warn('[router] leave guard failed:', err); }
+      if (held) {
+        // Push the current hash back (no hashchange): page undisturbed, and
+        // pressing Back again asks again.
+        try { history.pushState(null, '', _currentHash); } catch (err) { location.hash = _currentHash; }
+        return;
+      }
+    }
+  }
+  _currentHash = targetHash;
   const { name, params } = parseHash(location.hash);
   const held = _rootEl.contains(document.activeElement) ? controlSelector(document.activeElement) : '';
   const reopen = rememberOpenDetails(_rootEl);
@@ -179,9 +202,7 @@ function render() {
   updateActiveNav(name);
   updateRouteMetadata(name);
 
-  // A lazily loaded route answers with a promise of its renderer's result. It
-  // shows its own loading state meanwhile; a route left before it settles has
-  // its cleanup run at once instead of adopted.
+  // Lazy route: promise of its result; left early, its cleanup runs at once.
   if (result && typeof result.then === 'function') {
     scrollAppToTop();
     result.then((resolved) => {
@@ -227,11 +248,7 @@ export function isRouteActive(name, param = null, epoch = null) {
 
 let lastTap = 0;
 
-/**
- * For what a tap opens once its code has loaded: `fn` runs only if the learner is still on the
- * page they tapped on and has tapped nothing else to open meanwhile (Chrome may finish the second
- * import() of a module still loading before the first). Call it in the tap, around what `.then()` gets.
- */
+/** `fn` runs only if still on the tapped page, nothing else tapped since. */
 export function ifStillHere(fn) {
   const here = () => location.hash || '#/'; // no hash is the dashboard too: signing in fills it in
   const tapped = here();
@@ -240,10 +257,7 @@ export function ifStillHere(fn) {
   return (value) => (tap === lastTap && here() === tapped ? fn(value) : null);
 }
 
-/**
- * Navigate to a hash route, e.g. navigate('#/lesson/g1d1').
- * @param {string} hash
- */
+/** Navigate to a hash route, e.g. navigate('#/lesson/g1d1'). */
 export function navigate(hash) {
   try {
     const target = String(hash || '#/');

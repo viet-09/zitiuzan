@@ -1,50 +1,41 @@
 // js/notebook-page.js — Sổ lỗi sai route and focused drill.
-
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=107';
+import { ensureLessonContent } from './book-content.js?v=108';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
 import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, reviewEntry } from './quiz-items.js';
 import { hydrateLessonAudio } from './lesson-audio.js';
-import { renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
+import { flipGuess, guessToggleMarkup, renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=107';
+import { recordPetMemory } from './pet.js?v=108';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { isRecallCard } from './learning-engine.js';
 import { focusFromReview, mistakeFromEntry, openTutorSheet } from './tutor-context.js';
 import { aiPracticeSection, handleAiPracticeClick } from './ai-practice.js';
-import {
-  CLEAR_AFTER, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook,
-} from './mistake-notebook.js';
+import { CLEAR_AFTER, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook, } from './mistake-notebook.js';
 import { escapeHtml, flashAttrs, flashHint, firstLine, flipKey, gradeBtns, innerCtl, plain } from './html.js';
 import { clinicLessonOnlyCount, clinicPlanItems, clinicStore, visibleClinicCandidates } from './leech-clinic.js';
 import { diagnosticsStore } from './learning-diagnostics.js';
 import { cramPool, lessonWeek, pickCramItems, requeueCramMistake } from './cram.js';
 import { confusableEvidence, loadConfusablePairs, matchConfusablePair, personalPairs, renderConfusableCard } from './confusable-pairs.js';
-
 let curatedPairs = [];
 loadConfusablePairs().then((pairs) => { curatedPairs = pairs; });
-
 export const SKILLS = Object.freeze([
   ['kanji', 'Hán tự'], ['vocabulary', 'Từ vựng'], ['grammar', 'Ngữ pháp'], ['reading', 'Đọc hiểu'], ['listening', 'Nghe hiểu'],
 ]);
 const SKILL_NAME = Object.fromEntries(SKILLS);
 const ROUND_SIZE = 10;
 const PAGE_SIZE = 40;
-
-
-export function currentNotebook(now = new Date()) {
+function currentNotebook(now = new Date()) {
   return buildNotebook(learningState.getReviews(), notebookStore.read(), now);
 }
-
 function streakDots(streak, label = true) {
   const dots = Array.from({ length: CLEAR_AFTER }, (_, index) => `<i class="${index < streak ? 'is-on' : ''}"></i>`).join('');
   return `<span class="nb-streak" role="img" aria-label="Đúng ${streak}/${CLEAR_AFTER} lần liên tiếp">${dots}</span>${label ? `<span class="nb-streak__text" aria-hidden="true">${streak}/${CLEAR_AFTER}</span>` : ''}`;
 }
-
 function lessonLabel(lessonId) {
   // v57: wrong answers of a mock exam are filed under their sitting (js/exam-review-items.js).
   if (isExamLessonId(lessonId)) return { title: examLessonTitle(lessonId), place: '' };
@@ -53,8 +44,7 @@ function lessonLabel(lessonId) {
   const unit = found.category?.id === 'listening' ? 'Chương' : 'Tuần';
   return { title: found.lesson.title || lessonId, place: `${unit} ${found.week?.week ?? ''} · Ngày ${found.lesson.day ?? ''}` };
 }
-
-/** A "Câu này nghe khó" line (js/listening-practice.js): its text, and how it is cleared. */
+/* * A "Câu này nghe khó" line (js/listening-practice.js): its text, and how it is cleared. */
 function listeningItemMarkup(entry) {
   const text = entry.review.prompt;
   return `
@@ -69,15 +59,13 @@ function listeningItemMarkup(entry) {
       ${entry.learned ? `<p class="nb-item__learned"><span>Đã nghe rõ</span><button type="button" class="learn-link" data-nb-restore="${escapeHtml(entry.key)}">Đưa lại vào sổ</button></p>` : ''}
     </li>`;
 }
-
-/** v54: the kanji of a kanji-book item, each opening its detail sheet (js/kanji-detail.js). */
+/* * v54: the kanji of a kanji-book item, each opening its detail sheet (js/kanji-detail.js). */
 function kanjiLinks(entry) {
   if (entry.categoryId !== 'kanji') return '';
   const chars = [...new Set([...plain(firstLine(entry.review.prompt))].filter((ch) => /\p{Script=Han}/u.test(ch)))].slice(0, 4);
   if (!chars.length) return '';
   return `<p class="nb-item__kanji"><span>Xem chữ</span>${chars.map((char) => `<button type="button" class="kq-kanji__btn" data-kanji-detail="${escapeHtml(char)}" aria-label="Chi tiết chữ ${escapeHtml(char)}"><span lang="ja">${escapeHtml(char)}</span></button>`).join('')}</p>`;
 }
-
 function itemMarkup(entry) {
   if (entry.review?.source === 'listening-mark') return listeningItemMarkup(entry);
   const { review } = entry;
@@ -87,6 +75,7 @@ function itemMarkup(entry) {
   const badges = [
     isCard ? '<span class="nb-badge">Thẻ nhớ</span>' : '',
     entry.leech ? '<span class="nb-badge nb-badge--leech">Câu khó</span>' : '',
+    entry.guessed && !entry.learned ? '<span class="nb-badge">Đúng nhưng chưa chắc</span>' : '',
     !entry.learned && !entry.drill ? '<span class="nb-badge nb-badge--lesson">Ôn trong bài gốc</span>' : '',
   ].join('');
   const tip = entry.leech && !entry.learned ? `
@@ -115,7 +104,6 @@ function itemMarkup(entry) {
       ${tip}${learned}
     </li>`;
 }
-
 function groupsMarkup(entries, limit) {
   const groups = new Map();
   for (const entry of entries.slice(0, limit)) {
@@ -142,7 +130,6 @@ function groupsMarkup(entries, limit) {
       </section>`;
   }).join('');
 }
-
 function clinicCardMarkup(entries) {
   const plan = clinicStore.read();
   const candidates = visibleClinicCandidates(entries, plan);
@@ -164,7 +151,6 @@ function clinicCardMarkup(entries) {
       <ul class="nb-clinic-list">${planned.map((item) => `<li><span lang="ja">${renderFurigana(firstLine(byKey.get(item.key)?.review.prompt || item.key))}</span><small>${item.mode === 'shelve' ? 'Tạm gác' : 'Hạ nhịp'} tới ${shortDate(dayKey(new Date(item.until)))}</small><button type="button" class="learn-link" data-nb-clinic-undo="${escapeHtml(item.key)}">Bỏ tạm gác</button></li>`).join('')}</ul>` : ''}
     </section>`;
 }
-
 function cramCardMarkup(entries) {
   const reviews = learningState.getReviews();
   const count = (source) => cramPool({ entries, reviews, source }).length;
@@ -198,7 +184,6 @@ function cramCardMarkup(entries) {
       </div>
     </section>`;
 }
-
 function listMarkup(view) {
   const entries = currentNotebook();
   const summary = summarizeNotebook(entries);
@@ -230,7 +215,7 @@ function listMarkup(view) {
       <header class="notebook__head">
         <p class="eyebrow"><span lang="ja">間違いノート</span> · Sổ lỗi sai</p>
         <h1 class="section-heading" data-route-heading>Sổ lỗi sai</h1>
-        <p class="notebook__lead">Mọi câu bạn từng làm sai — trong bài học, phiên học, mini-test và thẻ nhớ. Trả lời đúng ${CLEAR_AFTER} lần liên tiếp thì câu chuyển sang “Đã thuộc”.</p>
+        <p class="notebook__lead">Mọi câu bạn từng làm sai, và câu đúng nhưng bạn đánh dấu chưa chắc — trong bài học, phiên học, mini-test và thẻ nhớ. Trả lời đúng ${CLEAR_AFTER} lần liên tiếp thì câu chuyển sang “Đã thuộc”.</p>
       </header>
       <dl class="notebook__stats">
         <div><dt>Đang sửa</dt><dd>${summary.active}</dd></div>
@@ -265,7 +250,6 @@ function listMarkup(view) {
         ${aiPracticeSection()}
     </section>`;
 }
-
 function personalPairsMarkup() {
   const personal = personalPairs(curatedPairs, confusableEvidence.read()).slice(0, 3);
   if (!personal.length) return '';
@@ -273,9 +257,7 @@ function personalPairsMarkup() {
     <p class="notebook__hint">Chỉ hiện khi bạn đã nhầm cùng một cặp ít nhất hai lần; số lần nhầm đi theo tài khoản giữa các máy.</p>
     ${personal.map(({ pair, count }) => renderConfusableCard(pair, { count })).join('')}</section>`;
 }
-
 // --- drill ---
-
 function drillQuestion(entry) {
   const { review } = entry;
   const options = (review.options || []).map((option) => String(option ?? '')).filter(Boolean);
@@ -283,7 +265,6 @@ function drillQuestion(entry) {
   if (!(correctIndex >= 0 && correctIndex < options.length)) correctIndex = options.indexOf(String(review.correctAnswer || ''));
   return { ...entry, options, correctIndex };
 }
-
 function verdictMarkup(answer, questionId) {
   if (!answer) return '';
   const after = answer.after;
@@ -295,6 +276,7 @@ function verdictMarkup(answer, questionId) {
     }) : '';
   if (answer.correct && answer.cram) return `<div class="quiz-explain nb-verdict" role="status"><p>Chính xác. Phiên cram không đổi lịch ôn hay sổ lỗi.</p>${correctExplanation}</div>`;
   if (answer.correct && after?.learned) return `<div class="quiz-explain nb-verdict is-learned" role="status"><p><strong>Đã thuộc!</strong> Đúng ${CLEAR_AFTER} lần liên tiếp — câu này chuyển sang “Đã thuộc”.</p>${correctExplanation}</div>`;
+  if (answer.correct && answer.guessed) return `<div class="quiz-explain nb-verdict" role="status"><p>Chính xác — bạn đã đánh dấu chưa chắc, câu này ở lại sổ để ôn lại sớm hơn.</p>${correctExplanation}</div>`;
   if (answer.correct) return `<div class="quiz-explain nb-verdict" role="status"><p>Chính xác — đúng ${after?.streak ?? 1}/${CLEAR_AFTER} lần liên tiếp.</p>${correctExplanation}</div>`;
   if (answer.ungraded) return `<div class="quiz-explain nb-verdict" role="status">Câu này chưa có đáp án in trong sách để chấm, nên không tính vào sổ.</div>`;
   const explanation = answer.kind === 'form' ? '' : renderAnswerExplanation({
@@ -312,12 +294,10 @@ function verdictMarkup(answer, questionId) {
   const card = hit ? renderConfusableCard(hit.pair, { count: confusableEvidence.read().pairs[hit.pair.id]?.n || 0 }) : '';
   return `<div class="quiz-explain nb-verdict is-wrong" role="status"><p>Chưa đúng${answer.correctAnswer ? `. Đáp án: <strong lang="ja">${escapeHtml(plain(answer.correctAnswer))}</strong>` : ''}${answer.requeued ? (answer.cram ? ' — câu này sẽ quay lại cuối phiên.' : ' — câu này sẽ được hỏi lại sau vài câu.') : '.'}</p>${explanation}${card}</div>`;
 }
-
 export function renderNotebook(root, param = '') {
   const view = { skill: '', status: 'active', limit: PAGE_SIZE };
   let drill = null;
   let disposed = false;
-
   const startDrill = ({ lessonId = '' } = {}) => {
     const round = pickDrillRound(currentNotebook(), { size: ROUND_SIZE, categoryId: lessonId ? '' : view.skill, lessonId });
     if (!round.length) return false;
@@ -327,7 +307,6 @@ export function renderNotebook(root, param = '') {
     };
     return true;
   };
-
   const startClinic = () => {
     const candidates = visibleClinicCandidates(currentNotebook(), clinicStore.read());
     if (!candidates.length) return false;
@@ -338,7 +317,6 @@ export function renderNotebook(root, param = '') {
     diagnosticsStore.recordSession({ kind: 'clinic', phase: 'started' });
     return true;
   };
-
   const startCram = (source = 'notebook', size = 10) => {
     const items = pickCramItems({ entries: currentNotebook(), reviews: learningState.getReviews(), source, size });
     if (!items.length) return false;
@@ -350,7 +328,6 @@ export function renderNotebook(root, param = '') {
     diagnosticsStore.recordSession({ kind: 'cram', phase: 'started' });
     return true;
   };
-
   const clinicActionsMarkup = (item) => {
     if (drill.mode !== 'clinic' || item.retry || !drill.answer || drill.answer.ungraded) return '';
     const choice = drill.planChoice[item.key] || 'keep';
@@ -360,10 +337,8 @@ export function renderNotebook(root, param = '') {
       <div class="review-result__actions">${button('keep', 'Giữ lịch')}${button('slow', 'Hạ nhịp 7 ngày')}${button('shelve', 'Tạm gác 14 ngày')}</div>
     </div>`;
   };
-
   const after = (key) => buildNotebook(learningState.getReviews().filter((review) => review.key === key), notebookStore.read())[0] || null;
-
-  const record = (item, { correct, selectedAnswer, entry = null }) => {
+  const record = (item, { correct, selectedAnswer, entry = null, guessed = false }) => {
     if (drill.mode === 'cram') {
       // v69 hard contract: cram never records a review. No FSRS, notebook,
       // activity, pet or readiness write — only the diagnostics aggregate.
@@ -398,7 +373,7 @@ export function renderNotebook(root, param = '') {
       learningState.recordReview({
         key: item.key, lessonId: item.lessonId, categoryId: item.categoryId, prompt: item.review.prompt,
         options: entry?.options ?? item.options, correctIndex: entry ? entry.correctIndex : item.correctIndex,
-        correctAnswer: entry?.correctAnswer ?? item.review.correctAnswer, selectedAnswer, correct, source: 'mini-test', now: new Date(),
+        correctAnswer: entry?.correctAnswer ?? item.review.correctAnswer, selectedAnswer, correct, guessed, source: 'mini-test', now: new Date(),
         explanation: entry?.explanation ?? item.review.explanation, evidence: entry?.evidence ?? item.review.evidence, knowledge: entry?.knowledge ?? item.review.knowledge,
       });
     }
@@ -414,7 +389,7 @@ export function renderNotebook(root, param = '') {
       drill.queue = next;
     }
     drill.answer = {
-      correct, after: state, correctAnswer: entry?.correctAnswer ?? item.review.correctAnswer, requeued,
+      correct, guessed, after: state, correctAnswer: entry?.correctAnswer ?? item.review.correctAnswer, requeued,
       selectedAnswer, kind: item.drill,
       explanation: entry?.explanation ?? item.review.explanation,
       evidence: entry?.evidence ?? item.review.evidence,
@@ -426,7 +401,6 @@ export function renderNotebook(root, param = '') {
       drill.answer = { ...drill.answer, explanation: explained.explanation, evidence: explained.evidence, knowledge: explained.knowledge };
     }
   };
-
   const loadForm = (item) => {
     void ensureLessonContent(item.lessonId).then((status) => {
       if (disposed || drill?.queue[drill.index]?.key !== item.key) return;
@@ -434,7 +408,6 @@ export function renderNotebook(root, param = '') {
       paint();
     });
   };
-
   const drillBody = () => {
     const item = drill.queue[drill.index];
     const position = `Câu ${drill.index + 1}/${drill.queue.length}`;
@@ -467,7 +440,7 @@ export function renderNotebook(root, param = '') {
       } else {
         const found = bookQuestion(item.lessonId, content, Number(/:q(\d+)$/.exec(item.key)?.[1]));
         body = found
-          ? `<article class="review-question">${item.categoryId === 'listening' ? renderAudioTrack(found.track) : ''}${renderQuizItem(found.question, { reviewKey: item.key, categoryId: item.categoryId })}</article>`
+          ? `<article class="review-question">${item.categoryId === 'listening' ? renderAudioTrack(found.track) : ''}${renderQuizItem(found.question, { reviewKey: item.key, categoryId: item.categoryId, guess: drill.mode !== 'cram' })}</article>`
           : '<p>Câu này không còn trong bài gốc.</p><div class="review-result__actions"><button type="button" class="study-btn" data-nb-skip>Bỏ qua câu này</button></div>';
       }
     } else {
@@ -479,6 +452,7 @@ export function renderNotebook(root, param = '') {
         <article class="review-question quiz-question${answered ? ' is-answered' : ''}">
           <div class="quiz-q-text" lang="ja">${renderFurigana(item.review.prompt)}</div>
           <div class="quiz-options">${options}</div>
+          ${answered || drill.mode === 'cram' ? '' : guessToggleMarkup(Boolean(drill.guessed), 'data-nb-guess')}
         </article>
         ${verdictMarkup(drill.answer, item.key)}${clinicActionsMarkup(item)}`;
     }
@@ -496,7 +470,6 @@ export function renderNotebook(root, param = '') {
         ${next || (item.drill === 'choice' ? '<p class="review-hint">Chọn một đáp án.<span class="key-hint"> Phím 1–9 để chọn, Enter để tiếp tục.</span></p>' : '')}
       </section>`;
   };
-
   const resultBody = () => {
     const { answered, correct, learned, missed } = drill.results;
     if (drill.mode === 'cram') {
@@ -544,7 +517,6 @@ export function renderNotebook(root, param = '') {
         </div>
       </section>`;
   };
-
   const paint = () => {
     if (disposed) return;
     if (!drill) root.innerHTML = listMarkup(view);
@@ -553,8 +525,7 @@ export function renderNotebook(root, param = '') {
     const mined = root.querySelector('[data-mined]');
     if (mined) void import('./sentence-mining.js').then((m) => { if (mined.isConnected) m.mountMinedPanel(mined); }).catch(() => {});
   };
-
-  /** Repainting drops focus: hand it to the next control. */
+  /* * Repainting drops focus: hand it to the next control. */
   const repaint = ({ focus = '' } = {}) => {
     paint();
     const heading = root.querySelector('[data-route-heading]');
@@ -564,7 +535,6 @@ export function renderNotebook(root, param = '') {
       || heading;
     target?.focus({ preventScroll: !drill?.finished && Boolean(drill) });
   };
-
   const finishRound = () => {
     if (!drill.finished && (drill.mode === 'clinic' || drill.mode === 'cram')) diagnosticsStore.recordSession({ kind: drill.mode, phase: 'completed' });
     drill.finished = true;
@@ -576,18 +546,17 @@ export function renderNotebook(root, param = '') {
       });
     }
   };
-
   const advance = () => {
     if (drill.index >= drill.queue.length - 1) finishRound();
     else {
       drill.index += 1;
       drill.answer = null;
+      drill.guessed = false;
       drill.revealed = false;
     }
     repaint();
     root.querySelector('.review-session')?.scrollIntoView({ block: 'start' });
   };
-
   // v58: the tutor opens in a sheet over the notebook, on the item itself (question, the
   // learner's answer, the printed answer) or on the round's missed items as recent mistakes.
   const askTutor = (items, trigger = null) => {
@@ -601,7 +570,6 @@ export function renderNotebook(root, param = '') {
       mistakes: single ? [] : items.map(mistakeFromEntry).filter(Boolean),
     }, { trigger });
   };
-
   const onClick = (event) => {
     const target = event.target;
     if (!drill) {
@@ -685,10 +653,15 @@ export function renderNotebook(root, param = '') {
       drill.loadFailed = '';
       return repaint();
     }
+    const guessBtn = target.closest('[data-nb-guess]');
+    if (guessBtn && !drill.answer && item.drill === 'choice') {
+      drill.guessed = flipGuess(guessBtn);
+      return undefined;
+    }
     const option = target.closest('[data-nb-option]');
     if (option && !drill.answer && item.drill === 'choice') {
       const selected = Number(option.dataset.nbOption);
-      record(item, { correct: selected === item.correctIndex, selectedAnswer: item.options[selected] || '' });
+      record(item, { correct: selected === item.correctIndex, selectedAnswer: item.options[selected] || '', guessed: Boolean(drill.guessed) });
       drill.answer.selected = selected;
       return repaint();
     }
@@ -707,7 +680,7 @@ export function renderNotebook(root, param = '') {
       if (!result) return undefined;
       const entry = reviewEntry(result);
       if (result.isCorrect !== null && result.container.dataset.answerSource === 'book') {
-        record(item, { correct: result.isCorrect, selectedAnswer: entry.selectedAnswer, entry });
+        record(item, { correct: result.isCorrect, selectedAnswer: entry.selectedAnswer, entry, guessed: Boolean(entry.guessed) });
       } else {
         drill.answer = { ungraded: true };
       }
@@ -719,7 +692,6 @@ export function renderNotebook(root, param = '') {
     }
     return undefined;
   };
-
   // PC keyboard for drill/clinic/cram choice questions (the hint promises 1–9 + Enter).
   const onKeyDown = (event) => {
     if (!drill || drill.finished || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -735,7 +707,6 @@ export function renderNotebook(root, param = '') {
       if (next) { event.preventDefault(); next.click(); }
     }
   };
-
   const onChange = (event) => {
     if (drill) return;
     if (event.target.matches('[data-nb-status]')) {
@@ -748,10 +719,8 @@ export function renderNotebook(root, param = '') {
       repaint({ focus: `[data-nb-skill][value="${view.skill}"]` });
     }
   };
-
   // Another tab or a sync can change the records while the list is open.
   const onNotebookChanged = () => { if (!drill && root.querySelector('.notebook')) paint(); };
-
   root.addEventListener('click', onClick);
   root.addEventListener('change', onChange);
   root.addEventListener('keydown', onKeyDown);

@@ -1,31 +1,18 @@
 // js/kanji-drills.js — "Luyện Hán tự" (#/kanji): short rounds over the words of the book.
-//   #/kanji                       the four drills, what is due, the kanji most often mixed up
-//   #/kanji/<mode>[/<kanji>]      a 10-item round; with a kanji, its words come first
-// Modes (js/kanji-study.js): reading (type the reading, kana or romaji), reading-pick,
-// meaning (meaning → word) and confusable (the right kanji for a word). Every answer goes
-// to the word's own recall card, so it reaches the FSRS schedule, the Sổ lỗi sai and the
-// cloud like any recall card; the kanji detail sheet is one tap away from every answer.
-// Also the 3-minute "Hán tự" step of the daily session (mountKanjiStep).
-
 import { getProgressMap, findLesson } from './store.js';
 import { learningState } from './learning-state.js';
 import { ifStillHere, navigate } from './router.js';
 import { formatHanViet } from './kanji-hanviet.js';
 import { splitKanjiReadings } from './kanji-readings.js';
-import {
-  CONFUSION_REASON, DRILL_LABEL, DRILL_MODES, KANJI_ROUND_SIZE, buildRound, checkReading, dueKanjiWordReviews, kanaPreview,
-  learnerConfusions, noteStepAnswer, otherReadings, pickPool, reviewInput, stepLedgerKeys, summarizeRound,
-} from './kanji-study.js';
+import { CONFUSION_REASON, DRILL_LABEL, DRILL_MODES, KANJI_ROUND_SIZE, buildRound, checkReading, dueKanjiWordReviews, kanaPreview, learnerConfusions, noteStepAnswer, otherReadings, pickPool, reviewInput, stepLedgerKeys, summarizeRound, } from './kanji-study.js';
 import { loadConfusables, loadKanjiIndex } from './kanji-data.js';
 import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
 import { escapeHtml } from './html.js';
-import { renderAnswerExplanation } from './answer-explanation.js';
-
+import { flipGuess, guessToggleMarkup, renderAnswerExplanation } from './answer-explanation.js';
 // v58: a wrong answer can be taken to the tutor, which opens in "gợi ý thay vì đáp án" mode.
 installTutorLinks();
-
-/** The kanji drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
-export function kanjiTutorFocus(item, answer) {
+/* * The kanji drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
+function kanjiTutorFocus(item, answer) {
   const word = item.word || {};
   const typed = item.mode === 'reading';
   const prompts = {
@@ -48,30 +35,21 @@ export function kanjiTutorFocus(item, answer) {
     label: `Từ ${word.jp || ''}`,
   };
 }
-
 const MODE_INFO = Object.freeze({
   reading: { glyph: '読', text: 'Nhìn từ, gõ cách đọc bằng kana hoặc romaji.' },
   'reading-pick': { glyph: '音', text: 'Nhìn từ, chọn cách đọc đúng trong 4 cách.' },
   confusable: { glyph: '似', text: 'Biết cách đọc và nghĩa, chọn đúng chữ Hán giữa các chữ giống nhau.' },
   meaning: { glyph: '意', text: 'Biết nghĩa, chọn đúng từ trong 4 từ.' },
 });
-
-
 function lessonPlace(lessonId) {
   const found = findLesson(lessonId);
   return found ? `Tuần ${found.week?.week ?? ''} · Ngày ${found.lesson?.day ?? ''}` : '';
 }
-
-/**
- * What tells a kanji apart by sound: its âm Hán Việt, or for the few book kanji without one
- * (延, 経, 込…) its first on-reading, so a look-alike is never shown with a blank beside it.
- */
+/* * * What tells a kanji apart by sound: its âm Hán Việt, or for the few book kanji without one * (延, 経, 込…) its first on-reading, so a look-alike is never shown with a blank beside it. */
 function soundOf(entry) {
   return formatHanViet(entry?.hanviet) || splitKanjiReadings(entry?.on)[0] || '';
 }
-
 const kanjiOf = (text) => [...new Set([...String(text ?? '')].filter((ch) => /\p{Script=Han}/u.test(ch)))];
-
 function kanjiButtons(index, text, label = 'Xem chữ') {
   const chars = kanjiOf(text);
   if (!chars.length) return '';
@@ -80,16 +58,13 @@ function kanjiButtons(index, text, label = 'Xem chữ') {
     return `<button type="button" class="kq-kanji__btn" data-kq-kanji="${escapeHtml(char)}" aria-label="Chi tiết chữ ${escapeHtml(char)}${hv ? ` (${escapeHtml(hv)})` : ''}"><span lang="ja">${escapeHtml(char)}</span>${hv ? `<small>${escapeHtml(hv)}</small>` : ''}</button>`;
   }).join('')}</p>`;
 }
-
 const meaningText = (word) => word.meaning || word.meaningEn || '';
-
-/** The typed reading with each kana marked as heard right, near or wrong. */
+/* * The typed reading with each kana marked as heard right, near or wrong. */
 function diffMarkup(result) {
   const chars = (result.units || []).flatMap((unit) => unit.chars || []);
   if (!chars.length) return '';
   return `<span class="kq-diff" lang="ja">${chars.map((entry) => `<span class="kq-diff__ch is-${escapeHtml(entry.status)}">${escapeHtml(entry.ch)}</span>`).join('')}</span>`;
 }
-
 function promptMarkup(item) {
   const word = item.word;
   const meaning = meaningText(word);
@@ -104,7 +79,6 @@ function promptMarkup(item) {
   return `<p class="kq-instruction">Từ nào có nghĩa</p>
     <div class="kq-prompt"><span class="kq-meaning"${word.meaning ? '' : ' lang="en"'}>${escapeHtml(meaning)}</span>${word.meaning && word.meaningEn ? `<span class="kq-hint" lang="en">${escapeHtml(word.meaningEn)}</span>` : ''}</div>`;
 }
-
 function optionsMarkup(item, answer) {
   return `<div class="quiz-options kq-options" role="group" aria-label="Chọn một đáp án">
     ${item.options.map((option, position) => {
@@ -116,7 +90,6 @@ function optionsMarkup(item, answer) {
     }).join('')}
   </div>`;
 }
-
 function typedMarkup(item, answer, { inputId }) {
   if (answer) return '';
   return `<form class="kq-answer" data-kq-form novalidate>
@@ -129,7 +102,6 @@ function typedMarkup(item, answer, { inputId }) {
     <button type="button" class="learn-link kq-giveup" data-kq-giveup>Không nhớ, xem đáp án</button>
   </form>`;
 }
-
 function feedbackMarkup(item, answer, index) {
   if (!answer) return '';
   const word = item.word;
@@ -161,14 +133,11 @@ function feedbackMarkup(item, answer, index) {
     ${answer.correct ? '' : `<p class="kq-tutor">${tutorLinkMarkup({ focus: kanjiTutorFocus(item, answer), origin: 'drill', socratic: true })}</p>`}
   </div>`;
 }
-
-/**
- * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded
- * answer (the record is already written) and onFinish(answers) at the end.
- */
+/* * * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded * answer (the record is already written) and onFinish(answers) at the end. */
 function createRunner(host, { items, index, heading = '', onAnswer = () => {}, onFinish = () => {}, onExit = null, idPrefix = 'kq' }) {
   let position = 0;
   let answer = null;
+  let guessed = false;
   const answers = [];
   let composing = false;
   let composedAt = 0;
@@ -177,11 +146,9 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
   host.innerHTML = '<div data-kq-view></div><p class="sr-only" role="status" aria-live="polite" data-kq-live></p>';
   const view = host.querySelector('[data-kq-view]');
   const live = host.querySelector('[data-kq-live]');
-
   const record = (item, correct, selectedAnswer) => {
-    if (item.word.key) learningState.recordReview(reviewInput(item, { correct, selectedAnswer, now: new Date() }));
+    if (item.word.key) learningState.recordReview(reviewInput(item, { correct, selectedAnswer, guessed, now: new Date() }));
   };
-
   const paint = ({ focus = true } = {}) => {
     const item = items[position];
     if (!item) return;
@@ -197,6 +164,7 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
         <article class="review-question quiz-question kq-item${answer ? ' is-answered' : ''}" data-kq-mode="${escapeHtml(item.mode)}">
           ${promptMarkup(item)}
           ${item.options ? optionsMarkup(item, answer) : typedMarkup(item, answer, { inputId })}
+          ${item.options && !answer ? guessToggleMarkup(guessed, 'data-kq-guess') : ''}
           <p class="kq-status" data-kq-status role="status" aria-live="polite"></p>
           ${feedbackMarkup(item, answer, index)}
         </article>
@@ -207,7 +175,6 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     const target = answer ? host.querySelector('[data-kq-next]') : host.querySelector('[data-kq-input]') || host.querySelector('[data-kq-option]');
     target?.focus({ preventScroll: false });
   };
-
   const settle = (item, result) => {
     answer = result;
     answers.push({ item, correct: result.correct });
@@ -215,7 +182,6 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     paint();
     live.textContent = view.querySelector('[data-kq-feedback] p')?.textContent.replace(/\s+/g, ' ').trim() || '';
   };
-
   const submitTyped = () => {
     const item = items[position];
     const input = host.querySelector('[data-kq-input]');
@@ -244,7 +210,6 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     record(item, correct, input.value.trim());
     settle(item, { correct, check, typed: input.value.trim() });
   };
-
   const onClick = (event) => {
     const kanji = event.target.closest('[data-kq-kanji]');
     if (kanji) {
@@ -270,9 +235,13 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
       settle(item, { correct: false, gaveUp: true });
       return;
     }
+    const guessBtn = event.target.closest('[data-kq-guess]');
+    if (guessBtn && !answer) {
+      guessed = flipGuess(guessBtn);
+      return;
+    }
     if (event.target.closest('[data-kq-next]') && answer) next();
   };
-
   const next = () => {
     if (position >= items.length - 1) {
       onFinish(answers.slice());
@@ -280,10 +249,10 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     }
     position += 1;
     answer = null;
+    guessed = false;
     live.textContent = '';
     paint();
   };
-
   const onSubmit = (event) => {
     if (!event.target.closest('[data-kq-form]')) return;
     event.preventDefault();
@@ -310,7 +279,6 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
   };
   const onCompositionStart = () => { composing = true; };
   const onCompositionEnd = () => { composing = false; composedAt = Date.now(); };
-
   host.addEventListener('click', onClick);
   host.addEventListener('submit', onSubmit);
   host.addEventListener('input', onInput);
@@ -330,7 +298,6 @@ function createRunner(host, { items, index, heading = '', onAnswer = () => {}, o
     },
   };
 }
-
 function resultMarkup(summary, mode, index) {
   const missed = summary.missed.map((item) => `<li><span lang="ja">${escapeHtml(item.word.jp)}</span> <span class="kq-muted" lang="ja">${escapeHtml(item.word.reading)}</span>${meaningText(item.word) ? ` · ${escapeHtml(meaningText(item.word))}` : ''}${kanjiButtons(index, item.word.jp, '')}</li>`).join('');
   return `
@@ -344,7 +311,6 @@ function resultMarkup(summary, mode, index) {
       <button type="button" class="tts-btn back-btn" data-kq-review>Về Ôn tập</button>
     </div>`;
 }
-
 function hubMarkup({ index, reviews, pairs, focus, lesson = '' }) {
   const due = dueKanjiWordReviews(reviews).length;
   const mine = learnerConfusions(reviews).filter((pair) => index.kanji.has(pair.right) && index.kanji.has(pair.chosen));
@@ -403,8 +369,7 @@ function hubMarkup({ index, reviews, pairs, focus, lesson = '' }) {
       <p class="kanji-credit">Độ giống hình: KanjiVG, © Ulrich Apel, CC BY-SA 3.0.</p>
     </section>` : ''}`;
 }
-
-/** The #/kanji route. `mode` is '' (the hub) or one of DRILL_MODES; `focus` an optional kanji. */
+/* * The #/kanji route. `mode` is '' (the hub) or one of DRILL_MODES; `focus` an optional kanji. */
 export function renderKanjiDrills(root, mode = '', focusParam = '') {
   let disposed = false;
   let runner = null;
@@ -417,13 +382,11 @@ export function renderKanjiDrills(root, mode = '', focusParam = '') {
   root.innerHTML = `<section class="review-session kanji-drills" data-kq-page><p class="eyebrow"><span lang="ja">漢字</span> · Luyện Hán tự</p>
     <h1 class="section-heading" data-route-heading>Luyện Hán tự</h1><p class="kq-muted" role="status">Đang tải dữ liệu Hán tự…</p></section>`;
   const page = () => root.querySelector('[data-kq-page]');
-
   const focusHeading = () => {
     const heading = root.querySelector('[data-route-heading]');
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
   };
-
   const start = async () => {
     const { index, kanji } = await loadKanjiIndex();
     if (disposed) return;
@@ -462,7 +425,6 @@ export function renderKanjiDrills(root, mode = '', focusParam = '') {
     // first answer control takes focus: the input or option is labelled, the heading is not needed.
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!disposed) runner?.focus(); }));
   };
-
   const onClick = (event) => {
     if (runner) return;
     const target = event.target;
@@ -490,12 +452,7 @@ export function renderKanjiDrills(root, mode = '', focusParam = '') {
     },
   };
 }
-
-/**
- * The daily session's "Hán tự" step: the due word cards it names (step.keys), asked as a
- * mixed round in `host`. onAnswer(correct, item) feeds the session's results; onDone()
- * runs once every item is answered. Returns { destroy }.
- */
+/* * * The daily session's "Hán tự" step: the due word cards it names (step.keys), asked as a * mixed round in `host`. onAnswer(correct, item) feeds the session's results; onDone() * runs once every item is answered. Returns { destroy }. */
 export function mountKanjiStep(host, step, { onAnswer = () => {}, onDone = () => {}, since = '' } = {}) {
   let disposed = false;
   let runner = null;

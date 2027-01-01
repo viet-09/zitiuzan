@@ -1,36 +1,14 @@
 // Dashboard list, progress and return-position restoration.
-import {
-  getLessons,
-  countProgress,
-  isDone,
-  getProgressMap,
-  getBookContent,
-  findLesson,
-  getSettings,
-  setSettings,
-} from './store.js';
+import { getLessons, countProgress, isDone, getProgressMap, getBookContent, findLesson, getSettings, setSettings, } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { navigate, rememberOpenDetails } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=107';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=108';
 import { toggleLessonCompletion } from './completion.js';
-import {
-  buildDailyPlan,
-  buildNextBestAction,
-  buildTodayGuidance,
-  buildMiniTest,
-  buildSearchIndex,
-  buildWeaknessProfile,
-  calculateReadiness, examGuidance,
-  normalizeSearchText,
-  searchCurriculum,
-  searchTermMatches,
-  summarizeMastery,
-  isRetentionEvidence, getDueReviews,
-} from './learning-engine.js';
+import { buildDailyPlan, buildNextBestAction, buildTodayGuidance, buildMiniTest, buildSearchIndex, buildWeaknessProfile, calculateReadiness, examGuidance, normalizeSearchText, searchCurriculum, searchTermMatches, summarizeMastery, isRetentionEvidence, getDueReviews, } from './learning-engine.js';
 import { learningState } from './learning-state.js';
 import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
-import { ensureAllBookContent } from './book-content.js?v=107';
+import { ensureAllBookContent } from './book-content.js?v=108';
 import { sessionStore } from './study-session.js';
 import { hasNoEvidence, stepDetail, todaysPlan } from './session-plan.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
@@ -44,11 +22,10 @@ import { installAchievementWatch } from './achievement-watch.js';
 import { plannedForecast, priorityReviewSummary } from './review-load.js';
 import { escapeHtml } from './html.js';
 import { buildNotebook, notebookStore } from './mistake-notebook.js';
+import { examTodayCard, markExamSessionLive, onExamSessionOwnerChange, readExamSession } from './exam-session.js';
 import { clinicStore, visibleClinicCandidates } from './leech-clinic.js';
-
 installResumeTracking();
 installAchievementWatch();
-
 const dashboardState = {
   activeCategory: 'all',
   expandedWeeks: new Set(),
@@ -58,22 +35,18 @@ const dashboardState = {
   restorePending: false,
   returnRoute: '#/',
   sessionSettingsOpen: false,
-  // What the learner typed in the curriculum search, so a redraw (sync arriving,
-  // coming back from a lesson opened from the results) never wipes it.
+  // Curriculum search text, kept across redraws.
   searchQuery: '',
   searchFocused: false,
 };
-
 function weekKey(categoryId, weekNumber) {
   return `${categoryId}:${weekNumber}`;
 }
-
 function initializeExpandedWeeks(data) {
   if (dashboardState.initialized) return;
   dashboardState.expandedWeeks = initialExpandedWeeks(data, isDone);
   dashboardState.initialized = true;
 }
-
 export function captureDashboardState() {
   const root = document.getElementById('app');
   dashboardState.windowScrollY = Math.max(0, window.scrollY || 0);
@@ -81,9 +54,7 @@ export function captureDashboardState() {
   dashboardState.restorePending = true;
   dashboardState.returnRoute = /^(#\/curriculum|#\/review)/.test(location.hash) ? location.hash : '#/';
 }
-
 export function getLessonReturnRoute() { return dashboardState.returnRoute; }
-
 function restoreDashboardPosition(root) {
   if (!dashboardState.restorePending) return false;
   dashboardState.restorePending = false;
@@ -97,21 +68,18 @@ function restoreDashboardPosition(root) {
   });
   return true;
 }
-
-/** Render the dashboard and report whether the router should preserve scroll. */
+/* * Render the dashboard and report whether the router should preserve scroll. */
 export function renderDashboard(root) {
   const data = getLessons();
   if (!data || !Array.isArray(data.categories)) {
     root.innerHTML = '<p class="dash-empty-state" role="alert">Không tải được dữ liệu bài học.</p>';
     return { preserveScroll: false };
   }
-
   initializeExpandedWeeks(data);
   if (dashboardState.activeCategory !== 'all'
       && !data.categories.some((cat) => cat.id === dashboardState.activeCategory)) {
     dashboardState.activeCategory = 'all';
   }
-
   root.innerHTML = `
     <h2 class="sr-only" data-route-heading>Tổng quan học tập</h2>
     <section class="onboarding" id="onboarding" aria-labelledby="onboarding-title" hidden></section>
@@ -121,7 +89,6 @@ export function renderDashboard(root) {
     <section class="stats-bar" id="dash-stats" aria-label="Tiến độ học"></section>
     <section class="curriculum-overview" id="curriculum-overview" aria-labelledby="curriculum-overview-title"></section>
   `;
-
   renderStats();
   const onboarding = document.getElementById('onboarding');
   const planBand = document.getElementById('plan-band');
@@ -142,14 +109,10 @@ export function renderDashboard(root) {
   mountProgressBand();
   return {
     preserveScroll: restoreDashboardPosition(root),
+    cleanup: stopExamTodayCountdown,
   };
 }
 
-/**
- * v59: last week's recap and the exam-readiness card, below today's session. Their code
- * (js/progress-views.js) loads after the first paint, so the first screen carries none of it;
- * a new learner with nothing recorded yet sees neither.
- */
 function mountProgressBand() {
   const band = document.getElementById('progress-band');
   if (!band || hasNoEvidence()) return;
@@ -160,7 +123,6 @@ function mountProgressBand() {
     });
   }).catch((error) => console.warn('[progress] dashboard cards failed:', error?.message || error));
 }
-
 export function renderCurriculum(root, categoryId = '') {
   const data = getLessons();
   if (!Array.isArray(data?.categories)) return renderDashboard(root);
@@ -186,13 +148,10 @@ export function renderCurriculum(root, categoryId = '') {
   bindLessonSearch(data, root);
   return { preserveScroll: restoreDashboardPosition(root) };
 }
-
 const CATEGORY_SHORT = Object.freeze({
   kanji: 'Hán tự', vocabulary: 'Từ vựng', grammar: 'Ngữ pháp', reading: 'Đọc', listening: 'Nghe',
 });
-
 const CONFIDENCE_LABEL = Object.freeze({ low: 'thấp', medium: 'vừa', high: 'cao' });
-
 function lessonButton(item, label = 'Học ngay') {
   const found = findLesson(item.lessonId);
   const title = item.title || found?.lesson?.title || item.lessonId;
@@ -205,13 +164,56 @@ function lessonButton(item, label = 'Học ngay') {
       <button type="button" class="study-btn" ${item.type === 'review' && !item.requiresLesson ? 'data-learning-review' : `data-learning-open="${escapeHtml(item.lessonId)}"`}>${item.type === 'review' ? 'Ôn tập' : label}</button>
     </article>`;
 }
-
 const UNIT_LABEL = (categoryId) => (categoryId === 'listening' ? 'Chương' : 'Tuần');
 
-/**
- * "Học tiếp": the lesson and the part of it the learner was last in (js/resume.js). Once that
- * lesson is done, the next lesson of the skill instead (v54), never a lesson already learned.
- */
+const EXAM_PHASE_LABELS = ['言語知識・読解', '聴解'];
+const examClock = (ms) => { const s = Math.ceil(Math.max(0, ms) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+function examTodayCardHtml() {
+  const info = examTodayCard(readExamSession());
+  if (!info) return '';
+  const submit = info.kind === 'submit';
+  const meta = submit
+    ? 'bài đã hết giờ và chưa được nộp — <strong>không làm tiếp được</strong>, chỉ còn nộp bài để xem điểm.'
+    : `còn <strong data-exam-today-clock>${examClock(info.remainingMs)}</strong> — đồng hồ vẫn chạy.`;
+  return `<section class="resume-card exam-today-card" data-exam-today data-kind="${info.kind}" aria-labelledby="exam-today-title">
+    <div class="resume-card__text">
+      <p class="eyebrow"><span lang="ja">試験</span> · Bài thi thật ${submit ? 'đã hết giờ' : 'đang dở'}</p>
+      <h3 class="resume-card__title" id="exam-today-title">${escapeHtml(info.level)} · ${escapeHtml(info.sitting)}</h3>
+      <p class="resume-card__meta">Phần <span lang="ja">${EXAM_PHASE_LABELS[info.phaseIndex]}</span> · đã trả lời ${info.answered} câu · ${meta}</p>
+    </div>
+    <a class="resume-card__btn" href="#/exam" data-exam-today-link aria-describedby="exam-today-title">${submit ? 'Mở để nộp bài' : 'Tiếp tục bài thi'} <span aria-hidden="true">→</span></a>
+  </section>`;
+}
+
+let examTodayTimer = null;
+function stopExamTodayCountdown() { clearInterval(examTodayTimer); examTodayTimer = null; }
+
+function startExamTodayCountdown(hub) {
+  stopExamTodayCountdown();
+  if (!hub.querySelector('[data-exam-today]')) return;
+  examTodayTimer = setInterval(() => {
+    const cardEl = hub.querySelector('[data-exam-today]');
+    if (!cardEl?.isConnected) { stopExamTodayCountdown(); return; }
+    const info = examTodayCard(readExamSession());
+    if (!info) { cardEl.remove(); stopExamTodayCountdown(); return; }
+    if (info.kind !== cardEl.dataset.kind) {
+      const hadFocus = cardEl.contains(document.activeElement);
+      cardEl.outerHTML = examTodayCardHtml();
+      if (hadFocus) hub.querySelector('[data-exam-today-link]')?.focus({ preventScroll: true });
+    } else {
+      const clock = cardEl.querySelector('[data-exam-today-clock]');
+      if (clock) clock.textContent = examClock(info.remainingMs);
+    }
+  }, 1000);
+}
+
+// The account is often known only after Hôm nay first paints; the card follows it.
+let lastHubData = null;
+onExamSessionOwnerChange(() => {
+  if (lastHubData && document.getElementById('learning-hub')) renderLearningHub(lastHubData);
+});
+
 function resumeCard() {
   const resume = getResume();
   const target = resumeTarget(resume, { lessons: getLessons(), isDone });
@@ -241,27 +243,34 @@ function resumeCard() {
       <button type="button" class="resume-card__btn" data-resume aria-describedby="resume-card-title">Học tiếp <span aria-hidden="true">→</span></button>
     </section>`;
 }
-
 function trendLabel(trend) {
   if (!trend?.samples || trend.delta == null) return 'Chưa đủ mẫu';
   if (trend.delta > 0) return `+${trend.delta} điểm`;
   if (trend.delta < 0) return `${trend.delta} điểm`;
   return 'Ổn định';
 }
-
-/** v101: weak/new reviews today, and what is calmly left for later days. */
-function priorityLine(s) {
+/* * Review items the displayed session itself will ask (unique keys; lessons/exam sets are not review items). */
+function sessionReviewCount(session) {
+  const keys = new Set();
+  for (const step of session?.steps || []) {
+    for (const item of step.items || []) keys.add(item.reviewKey || item.key || `${step.kind}:${keys.size}`);
+    for (const key of step.keys || []) keys.add(key);
+  }
+  return keys.size;
+}
+/* * v101: weak/new reviews today, and what is calmly left for later days. * v108: the day's review plan and this session's share are named separately — * the plan can hold far more items than one session asks. */
+function priorityLine(s, sessionCount = 0) {
   if (!s?.due) return '';
   const head = s.priority
-    ? `Ôn ưu tiên hôm nay: ${s.priority} mục còn yếu/mới trong ${s.today} mục phiên sẽ giao${s.recentMistakes ? `, gồm ${s.recentMistakes} lỗi gần đây` : ''}.`
-    : `Không có mục ưu tiên hôm nay; ${s.today} mục đến hạn để tối vẫn ổn.`;
+    ? `Ôn ưu tiên hôm nay: ${s.priority} mục còn yếu/mới trong ${s.today} mục kế hoạch ôn hôm nay; phiên này giao ${sessionCount} mục ôn${s.recentMistakes ? `, gồm ${s.recentMistakes} lỗi gần đây` : ''}.`
+    : `Không có mục ưu tiên hôm nay; kế hoạch ôn hôm nay có ${s.today} mục, phiên này giao ${sessionCount} mục ôn, để tối vẫn ổn.`;
   const tail = s.deferred ? ` ${s.deferred} mục còn lại ${s.spread ? `đã chia sang các ngày sau (khoảng ${s.daysToClear} ngày)` : 'để sang ngày mai'}.` : '';
   return `<p class="today-forecast" data-priority-reviews>${escapeHtml(head + tail)}</p>`;
 }
-
 function renderLearningHub(data) {
   const hub = document.getElementById('learning-hub');
   if (!hub) return;
+  lastHubData = data;
   const reviews = learningState.getReviews();
   const dueReviews = getDueReviews(reviews.filter(isRetentionEvidence));
   const progress = getProgressMap();
@@ -276,6 +285,9 @@ function renderLearningHub(data) {
   const plan = buildDailyPlan({ lessons: data, progress, reviews, examHistory, maxItems: 3, minutes: settings.studyMinutes, focus, startWeeks: settings.startWeeks });
   const activeSession = sessionStore.active();
   const session = activeSession || todaysPlan();
+  const lastSession = sessionStore.last();
+  const finishedToday = !activeSession && Boolean(lastSession?.finishedAt) && lastSession.day === session.day;
+  const finishedResults = finishedToday ? lastSession.results || {} : null;
   const sessionSteps = session.steps.filter((step) => step.kind !== 'summary');
   const weaknessProfile = buildWeaknessProfile(reviews, { limit: 3 });
   const miniTest = buildMiniTest(reviews, { limit: 5, includeRetention: true });
@@ -308,7 +320,6 @@ function renderLearningHub(data) {
   const stepLabel = (step) => (step.kind === 'lesson'
     ? `<strong>${escapeHtml(CATEGORY_SHORT[findLesson(step.lessonId)?.category?.id] || step.title)}</strong><span lang="ja">${renderFurigana(findLesson(step.lessonId)?.lesson?.title || '')}</span>`
     : `<strong>${escapeHtml(step.title)}</strong><span>${escapeHtml(stepDetail(step))}</span>`);
-
   const measured = readiness.measuredCategories > 0;
   const unmeasured = Object.keys(readiness.byCategory)
     .filter((categoryId) => {
@@ -316,29 +327,29 @@ function renderLearningHub(data) {
       return !(evidence.reviewAttempts || evidence.examQuestions);
     })
     .map((categoryId) => CATEGORY_SHORT[categoryId] || categoryId);
-  // One primary action: the session (or, with nothing left, the next best step).
-  // A due review is the only secondary; placement lives with the skill card it fills in.
+  // One primary action: the session (or the next best step).
   const placementLabel = isNewLearner ? 'Kiểm tra đầu vào' : 'Kiểm tra kiến thức';
   const sessionLength = `${Number(settings.studyMinutes) || session.minutes} phút`;
   const focusLabel = CATEGORY_SHORT[focus] || 'Tự động';
-
   const reopen = rememberOpenDetails(hub);
   hub.innerHTML = `
     <header class="learning-hub-head">
       <div><p class="eyebrow">Lộ trình thích ứng</p><h2 id="learning-hub-title" tabindex="-1">Hôm nay học gì?</h2></div>
     </header>
+    ${examTodayCardHtml()}
     ${resumeCard()}
     <div class="hub-columns">
       <div class="hub-main">
         <section class="today-primary-action session-cta" aria-label="Phiên học hôm nay">
           <div>
-            <p class="eyebrow">今日の学習 · ${activeSession ? `Đang học · bước ${activeSession.stepIndex + 1}/${activeSession.steps.length}` : `Phiên học ${session.minutes} phút`}</p>
-            <h3>${sessionSteps.length ? (activeSession ? 'Tiếp tục phiên học' : 'Sẵn sàng cho hôm nay') : 'Đã hết việc cho hôm nay'}</h3>
+            <p class="eyebrow">今日の学習 · ${activeSession ? `Đang học · bước ${activeSession.stepIndex + 1}/${activeSession.steps.length}` : finishedToday ? `Phiên học ${session.minutes} phút · đã xong` : `Phiên học ${session.minutes} phút`}</p>
+            <h3>${finishedToday ? 'Đã xong phiên hôm nay' : sessionSteps.length ? (activeSession ? 'Tiếp tục phiên học' : 'Sẵn sàng cho hôm nay') : 'Đã hết việc cho hôm nay'}</h3>
+            ${finishedToday && finishedResults?.answered ? `<p class="learning-guidance" data-finished-today>Phiên vừa xong: đúng ${finishedResults.correct}/${finishedResults.answered} câu ôn${finishedResults.lessons?.length ? ` · ${finishedResults.lessons.length} bài đã học` : ''}. Nghỉ ngơi, hoặc học thêm một phiên nếu còn sức.</p>` : ''}
             ${examGuidance(readiness) ? `<p class="learning-guidance">${escapeHtml(examGuidance(readiness))}</p>` : ''}
             ${sessionSteps.length ? `<ol class="session-preview">${sessionSteps.map((step, index) => `<li class="${activeSession && index < activeSession.stepIndex ? 'is-done' : ''}">${stepLabel(step)}</li>`).join('')}</ol>` : `<p>${escapeHtml(nextAction.reason)}</p>`}
             <p class="today-guidance"><strong>Vì sao bước này?</strong> ${escapeHtml(guidance.reason)} ${escapeHtml(guidance.advice)}</p>
             <p class="today-forecast" data-today-forecast>${escapeHtml(guidance.forecastText)}</p>
-            ${priorityLine(priorityReviewSummary(reviews, { settings: settings.scheduler }))}
+            ${priorityLine(priorityReviewSummary(reviews, { settings: settings.scheduler }), sessionReviewCount(session))}
             <details class="session-settings"${dashboardState.sessionSettingsOpen ? ' open' : ''}>
               <summary><span>Phiên <strong data-session-length>${escapeHtml(sessionLength)}</strong> · Ưu tiên <strong>${escapeHtml(focusLabel)}</strong></span><span class="session-settings__change">Đổi</span></summary>
               <div class="study-preferences">
@@ -348,7 +359,7 @@ function renderLearningHub(data) {
             </details>
           </div>
           <div class="session-cta-actions">
-            ${sessionSteps.length ? `<button type="button" class="complete-modal-btn" data-learning-route="#/session"${activeSession ? '' : ' data-session-begin'}>${activeSession ? 'Tiếp tục phiên học' : 'Bắt đầu phiên học'}</button>` : `<button type="button" class="complete-modal-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>`}
+            ${sessionSteps.length ? `<button type="button" class="complete-modal-btn" data-learning-route="#/session"${activeSession ? '' : ' data-session-begin'}>${activeSession ? 'Tiếp tục phiên học' : finishedToday ? 'Học thêm một phiên' : 'Bắt đầu phiên học'}</button>` : `<button type="button" class="complete-modal-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>`}
             ${sessionSteps.length && nextAction.type === 'review' ? `<button type="button" class="study-btn" data-learning-route="${escapeHtml(nextAction.route)}">${escapeHtml(nextAction.label)}</button>` : ''}
           </div>
         </section>
@@ -409,10 +420,16 @@ function renderLearningHub(data) {
     detail: { dailyPlan: plan, weaknessProfile, miniTest, readiness, reviews, guidance, clinic },
   }));
   bindLearningHub(data, hub);
+  startExamTodayCountdown(hub);
 }
-
 function bindLearningHub(data, hub) {
   hub.onclick = (event) => {
+    // v107: claim the sitting for this tab, so the card resumes straight in.
+    const examLink = event.target.closest('[data-exam-today-link]');
+    if (examLink) {
+      if (examLink.closest('[data-exam-today]')?.dataset.kind === 'resume') markExamSessionLive(readExamSession());
+      return;
+    }
     // The hub already shows the plan, so starting goes straight into step 1.
     if (event.target.closest('[data-session-begin]') && !isPreview() && !sessionStore.active()) {
       sessionStore.start(todaysPlan());
@@ -467,22 +484,14 @@ function bindLearningHub(data, hub) {
     repaintFrom('[data-study-focus]');
   });
 }
-/**
- * "Tìm bài trong giáo trình": finds lessons by title and body text, on the
- * curriculum page. (Single kanji, words and grammar patterns are the masthead's
- * "Tra cứu", js/quick-search.js; the two used to share the dashboard.)
- */
+/* * * "Tìm bài trong giáo trình": finds lessons by title and body text, on the * curriculum page. (Single kanji, words and grammar patterns are the masthead's * "Tra cứu", js/quick-search.js; the two used to share the dashboard.) */
 // Words too common to narrow a lesson search when the query has other words (compared without diacritics).
 const COMMON_WORDS = new Set([
   'khong', 'la', 'cua', 'va', 'co', 'cho', 'nhung', 'cac', 'mot', 'duoc', 'trong', 'voi', 'nay', 'do', 'thi',
   'ma', 'de', 'khi', 'nhu', 'cung', 'da', 'se', 'dang', 'rat', 'hay', 'hoac', 'bai', 'nao', 'gi', 've',
   'the', 'of', 'to', 'a', 'an', 'and', 'in', 'is', 'how',
 ]);
-
-/**
- * Lessons for the Giáo trình search: every meaningful word of the query must appear in
- * the lesson (a lone common word is still searched), ranked by searchCurriculum.
- */
+/* * * Lessons for the Giáo trình search: every meaningful word of the query must appear in * the lesson (a lone common word is still searched), ranked by searchCurriculum. */
 export function findLessons(index, query, limit = 12) {
   const words = normalizeSearchText(query).toLowerCase().split(' ').filter(Boolean);
   if (!words.length) return [];
@@ -492,17 +501,14 @@ export function findLessons(index, query, limit = 12) {
     .filter((item) => terms.every((term) => searchTermMatches(item.searchText.toLowerCase(), term)))
     .slice(0, Math.max(1, limit));
 }
-
 function bindLessonSearch(data, scope) {
-  // Title-only index first; focus downloads nothing, a real query upgrades
-  // the index to full body text in the background (js/book-content.js).
+  // Title index first; a real query upgrades it in the background.
   let searchIndex = buildSearchIndex(data, getBookContent);
   let fullIndexPending = false;
   const results = scope.querySelector('[data-learning-results]');
   const searchInput = scope.querySelector('[data-learning-search]');
   if (!searchInput || !results) return;
-  // A redraw removes the focused field, which also fires blur: only a blur that
-  // leaves the field on the page means the learner moved on.
+  // Only a blur leaving the field on the page means the learner moved on.
   searchInput.addEventListener('blur', () => {
     queueMicrotask(() => { if (searchInput.isConnected) dashboardState.searchFocused = false; });
   });
@@ -549,11 +555,9 @@ function bindLessonSearch(data, scope) {
     }
   }
 }
-
 function renderStats() {
   const statsEl = document.getElementById('dash-stats');
   if (!statsEl) return;
-
   const progress = countProgress() || { total: 0, done: 0 };
   const total = Number(progress.total) || 0;
   const done = Number(progress.done) || 0;
@@ -563,7 +567,6 @@ function renderStats() {
   const streak = streakView.value;
   // A row of zeros tells a new learner nothing; it appears with the first finished lesson or study day.
   statsEl.hidden = !done && !streak && !streakView.freezes;
-
   statsEl.innerHTML = `
     <div class="stat-item">
       <div class="stat-value">${done} / ${total}</div>
@@ -578,7 +581,6 @@ function renderStats() {
   `;
   window.dispatchEvent(new CustomEvent('n2:stats-rendered', { detail: { streak } }));
 }
-
 function renderTabs(data) {
   const tabsEl = document.getElementById('category-tabs');
   if (!tabsEl) return;
@@ -589,7 +591,6 @@ function renderTabs(data) {
   tabsEl.innerHTML = makeTab('all', 'Tất cả')
     + (data.categories || []).map((cat) => makeTab(cat.id, cat.name)).join('');
 }
-
 function renderCurriculumOverview(data) {
   const overview = document.getElementById('curriculum-overview');
   if (!overview) return;
@@ -611,21 +612,18 @@ function renderCurriculumOverview(data) {
     </header>
     <div class="curriculum-skill-list">${rows}</div>`;
 }
-
 function renderCategories(data) {
   const mainEl = document.getElementById('dash-main');
   if (!mainEl) return;
   const categories = (data.categories || []).filter(
     (cat) => dashboardState.activeCategory === 'all' || cat.id === dashboardState.activeCategory
   );
-
   if (categories.length === 0) {
     mainEl.innerHTML = '<p class="dash-empty-state">Không có bài học nào.</p>';
     return;
   }
   mainEl.innerHTML = categories.map(renderCategoryBlock).join('');
 }
-
 function renderCategoryBlock(category) {
   const weeks = Array.isArray(category.weeks) ? category.weeks : [];
   let total = 0;
@@ -634,7 +632,6 @@ function renderCategoryBlock(category) {
     total += 1;
     if (isDone(lesson.id)) done += 1;
   }));
-
   const nameEn = category.nameEn ? ` (${escapeHtml(category.nameEn)})` : '';
   return `
     <section class="category-block" data-cat-id="${escapeHtml(category.id)}" aria-labelledby="category-${escapeHtml(category.id)}">
@@ -647,7 +644,6 @@ function renderCategoryBlock(category) {
       </div>
     </section>`;
 }
-
 function renderWeekCard(category, week) {
   const lessons = Array.isArray(week.lessons) ? week.lessons : [];
   const done = lessons.filter((lesson) => isDone(lesson.id)).length;
@@ -656,7 +652,6 @@ function renderWeekCard(category, week) {
   const panelId = `week-${category.id}-${week.week}`;
   const unitLabel = category.unitType === 'chapter' || category.id === 'listening' ? 'Chương' : 'Tuần';
   const title = week.title ? ` · ${renderFurigana(week.title)}` : '';
-
   return `
     <section class="week-card" data-week-key="${escapeHtml(key)}">
       <h4 class="week-title">
@@ -670,7 +665,6 @@ function renderWeekCard(category, week) {
       </div>
     </section>`;
 }
-
 function renderLessonItem(lesson) {
   const done = isDone(lesson.id);
   const typeLabel = lesson.type === 'practice' ? 'Thực chiến' : 'Bài học';
@@ -687,7 +681,6 @@ function renderLessonItem(lesson) {
       <button type="button" class="study-btn" aria-label="Học ${escapeHtml(title.replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1'))}">Học</button>
     </article>`;
 }
-
 function updateAncestorCounts(item, data) {
   const weekCard = item.closest('.week-card');
   if (weekCard) {
@@ -709,12 +702,10 @@ function updateAncestorCounts(item, data) {
     if (output) output.textContent = `${count}/${total} xong`;
   }
 }
-
 function bindEvents(data) {
   const tabsEl = document.getElementById('category-tabs');
   const mainEl = document.getElementById('dash-main');
   const overviewEl = document.getElementById('curriculum-overview');
-
   overviewEl?.addEventListener('click', (event) => {
     if (event.target.closest('[data-curriculum-toggle]')) {
       dashboardState.activeCategory = 'all';
@@ -724,7 +715,6 @@ function bindEvents(data) {
     const categoryId = event.target.closest('[data-curriculum-category]')?.dataset.curriculumCategory;
     if (categoryId) navigate(`#/curriculum/${encodeURIComponent(categoryId)}`);
   });
-
   tabsEl?.addEventListener('click', (event) => {
     const button = event.target.closest('.tab-btn');
     if (!button) return;
@@ -738,7 +728,6 @@ function bindEvents(data) {
     });
     renderCategories(data);
   });
-
   mainEl?.addEventListener('click', async (event) => {
     const weekButton = event.target.closest('.week-toggle');
     if (weekButton) {
@@ -764,12 +753,10 @@ function bindEvents(data) {
       }
       return;
     }
-
     const item = event.target.closest('.lesson-item');
     if (!item) return;
     const id = item.dataset.id;
     if (!id) return;
-
     const bookmarkButton = event.target.closest('[data-action="bookmark"]');
     if (bookmarkButton) {
       const saved = learningState.toggleBookmark(id);
@@ -780,13 +767,11 @@ function bindEvents(data) {
       if (document.getElementById('learning-hub')) renderLearningHub(data);
       return;
     }
-
     if (event.target.closest('.study-btn')) {
       captureDashboardState();
       navigate(`#/lesson/${encodeURIComponent(id)}`);
       return;
     }
-
     const completionButton = event.target.closest('.complete-btn');
     if (!completionButton) return;
     if (!requireAccount('đánh dấu bài đã học')) return;

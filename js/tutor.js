@@ -1,71 +1,40 @@
-// js/tutor.js
-// AI text tutor chat: renders inside #app (or a sheet, js/tutor-context.js), persists
-// the conversation via store.js, and renders Japanese via furigana.js.
+// js/tutor.js AI text tutor chat: renders inside #app (or a sheet, js/tutor-context.js), persists the conversation
+// via store.js, and renders Japanese via furigana.js.
 //
-// v58: the tutor never writes its own prompt. Each turn names a mode and sends the
-// structured context built by js/tutor-context.js (the item asked about, the lesson,
-// recent mistakes, the learner's note, preferences); gemini-proxy builds the prompt.
-// The learner sees what was sent ("Gia sư đang xem: …") and can remove any part of it.
-// Replies are short by default ("Giải thích thêm" asks for more), a drill opens the
-// tutor in "gợi ý thay vì đáp án" mode, "Tạo 3 câu luyện tương tự" adds checked
-// practice questions, and the day's remaining AI uses are shown under the chat.
-
+// v58: the tutor never writes its own prompt. Each turn names a mode and sends the structured context built by
+// js/tutor-context.js (the item asked about, the lesson, recent mistakes, the learner's note, preferences);
+// gemini-proxy builds the prompt. The learner sees what was sent ("Gia sư đang xem: …") and can remove any part of
+// it.
 import { TUTOR_SYSTEM_PROMPT } from './config.js';
-import {
-  getLessons, getProgressMap,
-  getTutorHistory,
-  setTutorHistory,
-  clearTutorHistory,
-  getTutorContext,
-  setTutorContext,
-  getTutorMemory,
-  setTutorMemory,
-} from './store.js';
+import { getLessons, getProgressMap, getTutorHistory, setTutorHistory, clearTutorHistory, getTutorContext, setTutorContext, getTutorMemory, setTutorMemory, } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { storedSessionUser } from './supabase.js';
 import { isPreview } from './preview-mode.js';
 import { STORAGE_OWNER_KEY } from './account-storage.js';
-import {
-  AI_BUDGET_EVENT, aiBudgetLabel, aiServerProtocol, askAI, fetchAiBudget, lastAiBudget, lastLinesWithin, MAX_USER_TEXT_CHARS, openSettings, trimHistory,
-} from './gemini.js';
+import { AI_BUDGET_EVENT, aiBudgetLabel, aiServerProtocol, askAI, fetchAiBudget, lastAiBudget, lastLinesWithin, MAX_USER_TEXT_CHARS, openSettings, trimHistory, } from './gemini.js';
 import { learningState } from './learning-state.js';
 import { examHistoryStore } from './exam-history.js';
 import { buildWeaknessProfile, formatWeaknessContext, calculateReadiness, examGuidance } from './learning-engine.js';
 import { LEGACY_MEMORY_SYSTEM, buildTutorSystemPrompt, firstTutorRequest, normalizeTutorReply } from './tutor-prompt.js';
-import {
-  PRACTICE_ROUNDS, buildRequestContext, contextParts, contextSummary, readStoredContext, readTutorPrefs, validatePracticeItems, withoutPart, writeTutorPrefs,
-} from './tutor-context.js';
+import { PRACTICE_ROUNDS, buildRequestContext, contextParts, contextSummary, readStoredContext, readTutorPrefs, validatePracticeItems, withoutPart, writeTutorPrefs, } from './tutor-context.js';
 import { aiPracticeStore } from './ai-practice.js';
 import { escapeHtml } from './html.js';
-
 // How many new chat turns (user+model) pass between background memory refreshes.
 const MEMORY_REFRESH_EVERY = 6;
 let memoryRefreshInFlight = false;
-
-/**
- * True after every MEMORY_REFRESH_EVERY / 2 learner messages. Counted in
- * learner turns, not in messages: a chat opens with the tutor's challenge, so
- * its length is always odd and "every 6 messages" by length never came round.
- */
+/* * * True after every MEMORY_REFRESH_EVERY / 2 learner messages. Counted in * learner turns, not in messages: a chat opens with the tutor's challenge, so * its length is always odd and "every 6 messages" by length never came round. */
 export function shouldRefreshTutorMemory(chat) {
   const learnerTurns = (Array.isArray(chat) ? chat : []).filter((message) => message?.role === 'user').length;
   const every = MEMORY_REFRESH_EVERY / 2;
   return learnerTurns >= every && learnerTurns % every === 0;
 }
-
 const CLEAR_LABEL = '<span aria-hidden="true">🗑️ </span>Xóa hội thoại';
-
-/**
- * The first press of "Xóa hội thoại" on a chat the learner has written in only asks again
- * (the chat cannot be brought back); a chat with nothing of theirs clears at once.
- * Returns the label for the armed button, or '' when it should clear now.
- */
+/* * * The first press of "Xóa hội thoại" on a chat the learner has written in only asks again * (the chat cannot be brought back); a chat with nothing of theirs clears at once. * Returns the label for the armed button, or '' when it should clear now. */
 export function clearConfirmLabel(chat, armed) {
   const learnerTurns = (Array.isArray(chat) ? chat : []).filter((message) => message?.role === 'user').length;
   if (armed || !learnerTurns) return '';
   return `Bấm lần nữa để xóa ${learnerTurns} câu đã hỏi`;
 }
-
 // Module state — one tutor view is mounted at a time.
 let rootEl = null;
 let history = [];
@@ -78,13 +47,12 @@ let prefs = readTutorPrefs();
 let mountToken = 0;
 let budget = null;
 let budgetListener = null;
-/** The "Tạo 3 câu luyện tương tự" panel: idle | loading | ready | error. */
+/* * The "Tạo 3 câu luyện tương tự" panel: idle | loading | ready | error. */
 let practice = { status: 'idle', items: [], answers: {}, added: {}, error: '' };
 // v59: which set of practice questions this conversation asked for ("Tạo 3 câu khác" asks
 // for the next one; the server caches each set separately, so the next press gets new ones).
 let practiceRound = 0;
-
-/** The structured context of the next request (what the chip shows, minus what was removed). */
+/* * The structured context of the next request (what the chip shows, minus what was removed). */
 function requestContext(detail = 'short') {
   return buildRequestContext(storedContext, {
     weakness: weaknessProfile?.top || [],
@@ -93,11 +61,7 @@ function requestContext(detail = 'short') {
     detail,
   });
 }
-
-/**
- * The v57 lesson context, for a server not updated yet (js/gemini.js sends it only then):
- * what the learner removed from the chip is left out here too.
- */
+/* * * The v57 lesson context, for a server not updated yet (js/gemini.js sends it only then): * what the learner removed from the chip is left out here too. */
 function legacyLessonContext() {
   if (!storedContext) return null;
   const removed = new Set(storedContext.removed);
@@ -112,8 +76,7 @@ function legacyLessonContext() {
     } } : {}),
   };
 }
-
-/** The v57 system prompt, sent only while the server's protocol is unknown. */
+/* * The v57 system prompt, sent only while the server's protocol is unknown. */
 function legacySystemPrompt() {
   if (aiServerProtocol() === 'new') return '';
   // The learner's display name is deliberately not an input — see buildTutorSystemPrompt.
@@ -130,10 +93,9 @@ function legacySystemPrompt() {
     ].filter(Boolean).join('\n'),
   });
 }
-
-// Best-effort, silent background summary of the learner's habits/style so future
-// sessions (and other lesson-seeded chats) can pick up where this one left off.
-// Never blocks the visible conversation and never surfaces its own errors.
+// Best-effort, silent background summary of the learner's habits/style so future sessions (and other lesson-seeded
+// chats) can pick up where this one left off. Never blocks the visible conversation and never surfaces its own
+// errors.
 async function maybeRefreshMemory() {
   if (memoryRefreshInFlight || !shouldRefreshTutorMemory(history)) return;
   memoryRefreshInFlight = true;
@@ -161,11 +123,7 @@ async function maybeRefreshMemory() {
     memoryRefreshInFlight = false;
   }
 }
-
-/**
- * Render the tutor chat UI into `root`.
- * @param {HTMLElement} root
- */
+/* * * Render the tutor chat UI into `root`. * @param {HTMLElement} root */
 export function renderTutor(root) {
   const token = ++mountToken;
   rootEl = root;
@@ -180,12 +138,10 @@ export function renderTutor(root) {
   if (storedContext?.socratic && history.length === 0) prefs = { ...prefs, socratic: true };
   refreshWeakness();
   budget = lastAiBudget();
-
   root.innerHTML = shellTemplate();
   bindShellEvents();
   paintMessages();
   paintBudget();
-
   if (typeof window !== 'undefined') {
     if (budgetListener) window.removeEventListener(AI_BUDGET_EVENT, budgetListener);
     budgetListener = (event) => {
@@ -196,13 +152,14 @@ export function renderTutor(root) {
     window.addEventListener(AI_BUDGET_EVENT, budgetListener);
   }
   if (isSignedIn()) void fetchAiBudget(); // another tab or a new day may have changed it
-
-  if (history.length === 0) {
+  // v108: opening the tutor never calls the AI on its own. Only an explicit "Hỏi gia sư…" tap (askFirst, consumed
+  // here) or the learner's own message starts a turn; an empty chat otherwise waits with an ask button.
+  if (history.length === 0 && storedContext?.askFirst) {
+    const raw = getTutorContext() || {};
+    setTutorContext({ ...raw, askFirst: false });
+    storedContext = { ...storedContext, askFirst: false };
     fetchFirstChallenge(token);
-  } else {
-    scrollToBottom();
-  }
-
+  } else if (history.length > 0) scrollToBottom();
   return {
     cleanup() {
       if (mountToken === token) mountToken += 1;
@@ -212,19 +169,16 @@ export function renderTutor(root) {
     },
   };
 }
-
 function refreshWeakness() {
   const reviews = learningState.getReviews();
   const lessonId = storedContext?.removed.includes('lesson') ? '' : storedContext?.lessonId || '';
   weaknessProfile = buildWeaknessProfile(reviews, { lessonId, limit: 5 });
   if (!weaknessProfile.total && lessonId) weaknessProfile = buildWeaknessProfile(reviews, { limit: 5 });
 }
-
 // ---
 // Shell (rendered once per renderTutor call)
 // ---
-
-/** "Gia sư đang xem: …" — what the next request carries, each part removable. */
+/* * "Gia sư đang xem: …" — what the next request carries, each part removable. */
 function contextChipMarkup() {
   const parts = contextParts(requestContext(), storedContext);
   if (!parts.length) {
@@ -240,7 +194,6 @@ function contextChipMarkup() {
       <p class="tutor-context-chip__note">Chỉ những mục này được gửi kèm câu hỏi của bạn. Bỏ mục nào thì từ câu sau gia sư không còn thấy mục đó.</p>
     </details>`;
 }
-
 function prefsMarkup() {
   const hasFocus = Boolean(requestContext().focus);
   return `
@@ -254,7 +207,6 @@ function prefsMarkup() {
       ${hasFocus ? `<label class="tutor-prefs__hint"><input type="checkbox" data-tutor-socratic${prefs.socratic ? ' checked' : ''}> Gợi ý thay vì đáp án</label>` : ''}
     </div>`;
 }
-
 function shellTemplate() {
   return `
     <div class="chat-wrap">
@@ -291,14 +243,12 @@ function shellTemplate() {
     </div>
   `;
 }
-
 function repaintShell() {
   rootEl.innerHTML = shellTemplate();
   bindShellEvents();
   paintMessages();
   paintBudget();
 }
-
 function paintBudget() {
   const line = rootEl?.querySelector('[data-tutor-budget]');
   if (!line) return;
@@ -307,13 +257,11 @@ function paintBudget() {
   line.textContent = label;
   line.classList.toggle('is-low', Boolean(budget) && budget.remaining <= 10);
 }
-
 function bindShellEvents() {
   const form = rootEl.querySelector('#tutor-form');
   const clearBtn = rootEl.querySelector('#tutor-clear-btn');
   const settingsBtn = rootEl.querySelector('#tutor-settings-btn');
   const messagesEl = rootEl.querySelector('#tutor-messages');
-
   if (form) {
     form.addEventListener('submit', (evt) => {
       evt.preventDefault();
@@ -324,7 +272,6 @@ function bindShellEvents() {
       handleSend(text);
     });
   }
-
   if (clearBtn) {
     let clearArmed = false;
     clearBtn.addEventListener('click', () => {
@@ -345,7 +292,6 @@ function bindShellEvents() {
       practice = { status: 'idle', items: [], answers: {}, added: {}, error: '' };
       practiceRound = 0;
       paintMessages();
-      fetchFirstChallenge(mountToken);
     });
     // Anything else done meanwhile takes the question back.
     clearBtn.addEventListener('blur', () => {
@@ -355,7 +301,6 @@ function bindShellEvents() {
       clearBtn.classList.remove('is-armed');
     });
   }
-
   // Removing a part of the context: kept removed for this conversation, and the chip says so.
   rootEl.querySelector('[data-tutor-context]')?.addEventListener('click', (evt) => {
     const remove = evt.target.closest('[data-tutor-remove]');
@@ -372,7 +317,6 @@ function bindShellEvents() {
     if (chip instanceof HTMLDetailsElement) chip.open = true;
     chip?.querySelector('summary')?.focus?.();
   });
-
   rootEl.querySelector('[data-tutor-lang]')?.addEventListener('change', (evt) => {
     prefs = writeTutorPrefs({ ...readTutorPrefs(), lang: evt.target.value });
     prefs = { ...prefs, socratic: rootEl.querySelector('[data-tutor-socratic]')?.checked ?? prefs.socratic };
@@ -382,22 +326,19 @@ function bindShellEvents() {
     prefs = { ...prefs, socratic: evt.target.checked };
     writeTutorPrefs({ ...readTutorPrefs(), socratic: evt.target.checked });
   });
-
   if (settingsBtn) {
     settingsBtn.addEventListener('click', () => {
       openSettings();
     });
   }
-
-  // Delegated click handler for per-message TTS buttons, retry, "Giải thích thêm" and the
-  // practice panel (survives innerHTML repaints of #tutor-messages because the container
-  // element itself is never replaced).
+  // Delegated click handler for per-message TTS buttons, retry, "Giải thích thêm" and the practice panel (survives
+  // innerHTML repaints of #tutor-messages because the container element itself is never replaced).
   if (messagesEl) {
     messagesEl.addEventListener('click', (evt) => {
       const retryBtn = evt.target.closest('[data-action="tutor-retry"]');
       if (retryBtn && messagesEl.contains(retryBtn)) {
-        // Find the last user message to re-send. If there are no turns yet,
-        // it was the opening challenge that failed — re-fetch that instead.
+        // Find the last user message to re-send. If there are no turns yet, the
+        // learner's own "ask first" tap failed — re-fetch that instead.
         const lastUser = [...history].reverse().find((m) => m && m.role === 'user');
         if (lastUser && typeof lastUser.text === 'string') {
           // Drop the trailing user turn from history before re-sending, so
@@ -408,6 +349,10 @@ function bindShellEvents() {
         } else {
           void fetchFirstChallenge(mountToken);
         }
+        return;
+      }
+      if (evt.target.closest('[data-tutor-ask-first]')) {
+        void fetchFirstChallenge(mountToken);
         return;
       }
       if (evt.target.closest('[data-tutor-more]')) {
@@ -439,7 +384,6 @@ function bindShellEvents() {
         }
         return;
       }
-
       const btn = evt.target.closest('.tts-btn');
       if (!btn || !messagesEl.contains(btn)) return;
       const idx = Number(btn.getAttribute('data-tts-idx'));
@@ -448,31 +392,25 @@ function bindShellEvents() {
     });
   }
 }
-
 // ---
 // Message flow
 // ---
-
-/** What "Giải thích thêm" sends as the learner's turn. */
-export const EXPLAIN_MORE = 'Giải thích thêm';
-
-/** What the practice questions are about, for the notebook's list. */
+/* * What "Giải thích thêm" sends as the learner's turn. */
+const EXPLAIN_MORE = 'Giải thích thêm';
+/* * What the practice questions are about, for the notebook's list. */
 function practiceTopic() {
   const context = requestContext();
   return plainLine(storedContext?.focus?.label || context.focus?.prompt || context.lessonTitle || '');
 }
-
 async function fetchFirstChallenge(token = mountToken) {
   isLoading = true;
   errorText = null;
   paintMessages();
   setFormDisabled(true);
-
   try {
     const full = requestContext();
-    // A question the learner got wrong opens on its explanation: built from the item
-    // alone, which the server may share with others who ask — so nothing personal
-    // (memory, other mistakes) is even sent with it.
+    // A question the learner got wrong opens on its explanation: built from the item alone, which the server may
+    // share with others who ask — so nothing personal (memory, other mistakes) is even sent with it.
     const mode = full.focus ? 'tutor.explain' : 'tutor.chat';
     const { memory, mistakes, ...itemOnly } = full;
     const context = mode === 'tutor.explain' ? itemOnly : full;
@@ -491,16 +429,13 @@ async function fetchFirstChallenge(token = mountToken) {
     isLoading = false;
     errorText = messageFromError(err);
   }
-
   setFormDisabled(false);
   paintMessages();
   scrollToBottom();
 }
-
 async function handleSend(rawText, { detail = 'short' } = {}) {
   const text = String(rawText || '').trim();
   if (!text || isLoading) return;
-
   const priorHistory = history.slice();
   history = [...priorHistory, { role: 'user', text, ...(detail === 'long' ? { detail } : {}) }];
   setTutorHistory(history);
@@ -510,7 +445,6 @@ async function handleSend(rawText, { detail = 'short' } = {}) {
   paintMessages();
   setFormDisabled(true);
   scrollToBottom();
-
   const token = mountToken;
   try {
     // The proxy only ever reads the last 40 turns.
@@ -539,18 +473,15 @@ async function handleSend(rawText, { detail = 'short' } = {}) {
     isLoading = false;
     errorText = messageFromError(err);
   }
-
   setFormDisabled(false);
   paintMessages();
   scrollToBottom();
 }
-
-/** Can the tutor write practice like what it is looking at? */
+/* * Can the tutor write practice like what it is looking at? */
 function canGeneratePractice() {
   const context = requestContext();
   return Boolean(context.focus || context.lessonId);
 }
-
 async function generatePractice() {
   if (practice.status === 'loading') return;
   if (aiServerProtocol() === 'old') {
@@ -590,7 +521,6 @@ async function generatePractice() {
   const list = rootEl?.querySelector('#tutor-messages');
   if (panel && list) list.scrollTop += panel.getBoundingClientRect().top - list.getBoundingClientRect().top - 8;
 }
-
 function messageFromError(err) {
   // The proxy's own Vietnamese message (daily budget, shared budget, budget
   // check unavailable) is shown as is; `reason` picks the advice under it.
@@ -598,20 +528,14 @@ function messageFromError(err) {
   const raw = err && err.message ? String(err.message) : 'Đã có lỗi không xác định.';
   return raw;
 }
-
 function readOwner() {
   try { return globalThis.localStorage?.getItem(STORAGE_OWNER_KEY) || ''; } catch { return ''; }
 }
-
-/** Signed in on this device: a stored session, outside preview. */
+/* * Signed in on this device: a stored session, outside preview. */
 function isSignedIn() {
   try { return !isPreview() && Boolean(storedSessionUser()); } catch { return false; }
 }
-
-/**
- * The advice under an error bubble, by the server's refusal reason. A learner who is
- * signed in is never told to sign in; only a session that ended asks them to sign in again.
- */
+/* * * The advice under an error bubble, by the server's refusal reason. A learner who is * signed in is never told to sign in; only a session that ended asks them to sign in again. */
 export function tutorErrorHint(message, reason = '', { signedIn = false } = {}) {
   const text = String(message || '');
   if (reason === 'user' || reason === 'global' || /hết lượt|quota/i.test(text)) {
@@ -625,7 +549,6 @@ export function tutorErrorHint(message, reason = '', { signedIn = false } = {}) 
   if (/trống|empty/i.test(text)) return 'AI chưa trả lời được câu này. Bấm Thử lại, hoặc hỏi lại theo cách khác.';
   return 'Bấm Thử lại. Nếu vẫn lỗi, kiểm tra kết nối mạng hoặc thử lại sau ít phút.';
 }
-
 function setFormDisabled(disabled) {
   if (!rootEl) return;
   const input = rootEl.querySelector('#tutor-input');
@@ -636,27 +559,22 @@ function setFormDisabled(disabled) {
   if (clearBtn) clearBtn.disabled = disabled;
   if (!disabled && input) input.focus();
 }
-
 // ---
 // Rendering
 // ---
-
 function paintMessages({ keepScroll = false } = {}) {
   const container = rootEl && rootEl.querySelector('#tutor-messages');
   if (!container) return;
   const scrollTop = container.scrollTop;
-
   const parts = history.map((msg, idx) => renderMessage(msg, idx));
   if (isLoading) parts.push(loadingBubble());
   if (errorText) parts.push(errorBubble(errorText));
   if (!isLoading && !errorText && history.at(-1)?.role === 'model') parts.push(replyActions());
   if (practice.status !== 'idle') parts.push(practicePanel());
-
   container.innerHTML = parts.join('') || emptyState();
   if (keepScroll) container.scrollTop = scrollTop;
 }
-
-/** Under the newest reply: ask for more, or for practice like it. */
+/* * Under the newest reply: ask for more, or for practice like it. */
 function replyActions() {
   const lastAsk = [...history].reverse().find((msg) => msg.role === 'user');
   const alreadyLong = lastAsk?.detail === 'long' && history.at(-2) === lastAsk;
@@ -665,8 +583,7 @@ function replyActions() {
     ? `<button type="button" class="study-btn tutor-action" data-tutor-practice-gen>${practice.status === 'ready' ? 'Tạo 3 câu khác' : 'Tạo 3 câu luyện tương tự'}</button>` : '';
   return more || make ? `<div class="tutor-actions" role="group" aria-label="Việc tiếp theo với câu trả lời này">${more}${make}</div>` : '';
 }
-
-/** The generated questions: answer each in place, then keep it in the notebook if wanted. */
+/* * The generated questions: answer each in place, then keep it in the notebook if wanted. */
 function practicePanel() {
   if (practice.status === 'loading') {
     return '<section class="tutor-practice" data-tutor-practice aria-busy="true"><p role="status">Đang tạo 3 câu luyện và kiểm tra từng câu…</p></section>';
@@ -703,21 +620,16 @@ function practicePanel() {
     <ol class="tutor-practice__list">${items}</ol>
   </section>`;
 }
-
 const plainLine = (text) => String(text ?? '').replace(/\{([^{}|]+)\|[^{}]*\}/g, '$1').split('\n')[0].slice(0, 120);
-
 function renderMessage(msg, idx) {
   const isUser = msg.role === 'user';
   const roleClass = isUser ? 'user' : 'model';
-
   const bodyHtml = isUser
     ? escapeHtml(msg.text).replace(/\r\n|\r|\n/g, '<br>')
     : renderFurigana(msg.text);
-
   const ttsBtn = isUser
     ? ''
     : `<button type="button" class="tts-btn" data-tts-idx="${idx}" aria-label="Phát âm">🔊</button>`;
-
   return `
     <div class="chat-msg ${roleClass}">
       <div class="chat-msg-row">
@@ -727,7 +639,6 @@ function renderMessage(msg, idx) {
     </div>
   `;
 }
-
 function loadingBubble() {
   return `
     <div class="chat-msg model chat-loading" role="status">
@@ -737,11 +648,9 @@ function loadingBubble() {
     </div>
   `;
 }
-
 function errorBubble(message) {
-  // The learner's own message is still the last turn in `history`, so a retry
-  // re-sends exactly what they typed instead of making them retype it. The
-  // button is the difference between a dead end and one click.
+  // The learner's own message is still the last turn in `history`, so a retry re-sends exactly what they typed
+  // instead of making them retype it. The button is the difference between a dead end and one click.
   const retryHint = tutorErrorHint(message, errorReason, { signedIn: isSignedIn() });
   return `
     <div class="chat-msg model chat-error" role="alert">
@@ -755,36 +664,31 @@ function errorBubble(message) {
     </div>
   `;
 }
-
 function emptyState() {
+  const focus = Boolean(requestContext().focus);
   return `
     <div class="chat-empty">
-      Chưa có tin nhắn nào.
+      <p>${focus ? 'Gia sư đang xem câu bạn chọn. Bấm nút dưới đây khi muốn nghe giải thích, hoặc tự hỏi theo cách của bạn.' : 'Hỏi gia sư bất cứ điều gì về bài học, hoặc nhờ gia sư gợi ý hôm nay nên học gì. Gia sư chỉ trả lời khi bạn hỏi.'}</p>
+      <button type="button" class="study-btn tutor-action" data-tutor-ask-first>${focus ? 'Hỏi gia sư giải thích câu này' : 'Nhờ gia sư gợi ý hôm nay học gì'}</button>
     </div>
   `;
 }
-
 function scrollToBottom() {
   const container = rootEl && rootEl.querySelector('#tutor-messages');
   if (container) container.scrollTop = container.scrollHeight;
 }
-
 // ---
 // Helpers
 // ---
-
-
-/** Strip {base|reading} furigana markup down to the base text for TTS. */
+/* * Strip {base|reading} furigana markup down to the base text for TTS. */
 function stripFuriganaMarkup(text) {
   return String(text).replace(/\{([^{}|]+)\|([^{}|]+)\}/g, '$1');
 }
-
-/** Speak Japanese text aloud using SpeechSynthesis (ja-JP), preferring a ja voice. */
+/* * Speak Japanese text aloud using SpeechSynthesis (ja-JP), preferring a ja voice. */
 function speak(text) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   const plain = stripFuriganaMarkup(text);
   if (!plain.trim()) return;
-
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(plain);

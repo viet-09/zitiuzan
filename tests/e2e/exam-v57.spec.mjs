@@ -146,7 +146,10 @@ test.describe('real mode', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
     expect((await snapshot(page)).audioTime).toBeGreaterThanOrEqual(12);
     // Another page and back: the recording stopped with the page, so the button is there again.
+    // v107: leaving a real sitting asks first; confirming really leaves.
     await page.evaluate(() => { location.hash = '#/stats'; });
+    await expect(page.getByRole('alertdialog')).toContainText('đồng hồ vẫn chạy');
+    await page.getByRole('button', { name: 'Rời bài thi' }).click();
     await expect(page.locator('.exam-timer-bar')).toHaveCount(0);
     await page.evaluate(() => { location.hash = '#/exam'; });
     await expect(page.locator('[data-action="exam-audio-start"]').first()).toHaveText('▶ Nghe tiếp');

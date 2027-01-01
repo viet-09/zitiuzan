@@ -1,60 +1,39 @@
-// js/grammar-drills.js — "Luyện ngữ pháp" (#/grammar): short rounds built from the book's
-// grammar patterns and their example sentences, the way the JLPT 文法 section asks.
-//   #/grammar                          the three drills, what is due, patterns easily confused
-//   #/grammar/<mode>[/<lesson|pattern>] a 10-item round; a lesson (g3d2) or a pattern
-//                                       (g3d2:1) puts its own items first
-// Modes (js/grammar-study.js): cloze (文の文法1, the right pattern for the blank), order
-// (並べ替え ★: which chunk lands on ★, or the whole order) and connect (接続, the form that
-// goes before a pattern). Every answer goes to the pattern's own recall card, so it reaches
-// the FSRS schedule, the Sổ lỗi sai and the cloud like any recall card; a "so sánh" card
-// sets a pattern beside the ones it is mixed up with.
-// Also the 3-minute "Ngữ pháp" step of the daily session (mountGrammarStep).
-
+// js/grammar-drills.js — "Luyện ngữ pháp" (#/grammar): short rounds built from the book's grammar patterns and their
+// example sentences, the way the JLPT 文法 section asks.
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=107';
+import { ensureLessonContent } from './book-content.js?v=108';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
 import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
-import {
-  GRAMMAR_MODES, GRAMMAR_ROUND_SIZE, MODE_JLPT, MODE_LABEL, TAG_LABEL, buildGrammarIndex, buildRound, checkOrder,
-  clozeBlanks, comparePairs, dueGrammarReviews, pickPool, plain, reviewInput, reviewsByKey, summarizeRound,
-} from './grammar-study.js';
+import { GRAMMAR_MODES, GRAMMAR_ROUND_SIZE, MODE_JLPT, MODE_LABEL, TAG_LABEL, buildGrammarIndex, buildRound, checkOrder, clozeBlanks, comparePairs, dueGrammarReviews, pickPool, plain, reviewInput, reviewsByKey, summarizeRound, } from './grammar-study.js';
 import { escapeHtml } from './html.js';
-import { renderAnswerExplanation } from './answer-explanation.js';
-
+import { flipGuess, guessToggleMarkup, renderAnswerExplanation } from './answer-explanation.js';
 const MODE_INFO = Object.freeze({
   cloze: { glyph: '文', text: 'Câu ví dụ của sách bỏ trống một chỗ: chọn mẫu ngữ pháp đúng giữa các mẫu dễ nhầm.' },
   order: { glyph: '★', text: 'Xếp 4 mảnh thành câu đúng, hoặc chọn mảnh nằm ở ô ★ như đề JLPT.' },
   connect: { glyph: '接', text: 'Trước mẫu ngữ pháp là thể nào: Vる, Vた, Vます, Nの…' },
 });
-
-
-/** The book's grammar notation: furigana, struck-out parts (A<s>い</s>), "}" as an arrow. */
+/* * The book's grammar notation: furigana, struck-out parts (A<s>い</s>), "}" as an arrow. */
 function notation(value) {
   return renderFurigana(value)
     .replace(/&lt;s&gt;/g, '<s>')
     .replace(/&lt;\/s&gt;/g, '</s>')
     .replace(/(^|<br>|\s)\}\s*/g, '$1<span class="grammar-join" aria-hidden="true">→</span> ');
 }
-
 function lessonPlace(lessonId) {
   const found = findLesson(lessonId);
   return found ? `Tuần ${found.week?.week ?? ''} · Ngày ${found.lesson?.day ?? ''}` : '';
 }
-
 const ja = (markup, className = '') => `<span lang="ja"${className ? ` class="${className}"` : ''}>${renderFurigana(markup)}</span>`;
 const tagMarkup = (tag) => {
   const label = TAG_LABEL[tag] || { jp: tag, vi: '' };
   return `<span class="gq-tag"><span lang="ja">${escapeHtml(label.jp)}</span>${label.vi ? `<small>${escapeHtml(label.vi)}</small>` : ''}</span>`;
 };
-
 // --- loading ---
-
 let cached = { signature: '', index: null, pairs: null };
-
-/** The grammar index (and its so-sánh pairs), built once the grammar book is loaded. */
-export async function loadGrammarIndex() {
+/* * The grammar index (and its so-sánh pairs), built once the grammar book is loaded. */
+async function loadGrammarIndex() {
   const lead = getLessons()?.categories?.find((entry) => entry.id === 'grammar')?.weeks?.[0]?.lessons?.[0]?.id || 'g1d1';
   const status = await ensureLessonContent(lead);
   const loaded = Boolean(getBookContent(lead));
@@ -65,10 +44,8 @@ export async function loadGrammarIndex() {
   }
   return { index: cached.index, pairs: cached.pairs, status };
 }
-
 // --- shared pieces ---
-
-/** One example of a pattern with the pattern marked, and its English. */
+/* * One example of a pattern with the pattern marked, and its English. */
 function exampleMarkup(pattern, { prefer = null } = {}) {
   const entries = clozeBlanks(pattern);
   const entry = (prefer && entries.find((candidate) => candidate.example === prefer)) || entries[0];
@@ -79,14 +56,12 @@ function exampleMarkup(pattern, { prefer = null } = {}) {
   const example = pattern.examples.find((candidate) => candidate.lines === 1) || pattern.examples[0];
   return example ? `<p class="gq-example">${ja(example.jp)}${example.en ? `<small lang="en">${escapeHtml(example.en)}</small>` : ''}</p>` : '';
 }
-
 function meaningLine(pattern) {
   const vi = pattern.meaningVi || '';
   return vi ? `<span class="gq-meaning">${escapeHtml(vi)}</span>` : pattern.meaningEn ? `<span class="gq-meaning" lang="en">${escapeHtml(pattern.meaningEn)}</span>` : '';
 }
-
-/** The "so sánh" card: two patterns side by side, one example each. */
-export function compareMarkup(a, b, { reason = '', shared = '' } = {}) {
+/* * The "so sánh" card: two patterns side by side, one example each. */
+function compareMarkup(a, b, { reason = '', shared = '' } = {}) {
   const side = (pattern) => `
     <div class="gq-compare__side">
       <p class="gq-compare__label" lang="ja">${renderFurigana(pattern.label)}</p>
@@ -104,8 +79,7 @@ export function compareMarkup(a, b, { reason = '', shared = '' } = {}) {
     <div class="gq-compare__grid">${side(a)}${side(b)}</div>
   </section>`;
 }
-
-/** The pattern the learner should set beside `pattern` after an answer: the one they picked, else its closest pair. */
+/* * The pattern the learner should set beside `pattern` after an answer: the one they picked, else its closest pair. */
 function comparePartner(item, answer, index, pairs) {
   if (item.mode === 'cloze' && !answer.correct) {
     const key = item.optionKeys?.[answer.selected];
@@ -119,16 +93,13 @@ function comparePartner(item, answer, index, pairs) {
   const partner = pair && index.byKey.get(pair.key);
   return partner ? { pattern: partner, reason: pair.reason, shared: pair.shared } : null;
 }
-
 // --- one item ---
-
 function sentenceWithBlank(item, answer) {
   const blank = answer
     ? `<span class="gq-blank is-filled${answer.correct ? ' is-right' : ' is-wrong'}">${renderFurigana(item.answerMarkup)}</span>`
     : '<span class="gq-blank" aria-label="chỗ trống">（　　　）</span>';
   return `<p class="gq-sentence" lang="ja">${renderFurigana(item.before)}${blank}${renderFurigana(item.after)}</p>`;
 }
-
 function orderFrame(item, state, answer) {
   const slots = [0, 1, 2, 3].map((slot) => {
     const star = slot === item.star;
@@ -154,7 +125,6 @@ function orderFrame(item, state, answer) {
   }).join('');
   return `<p class="gq-frame"><span lang="ja">${renderFurigana(item.prefix)}</span>${slots}<span lang="ja">${renderFurigana(item.suffix)}</span></p>`;
 }
-
 function chunkButtons(item, state, answer) {
   return `<div class="gq-chunks" role="group" aria-label="${item.ask === 'full' ? 'Các mảnh câu, chọn lần lượt theo thứ tự' : 'Mảnh nào nằm ở ô ★'}">
     ${item.shown.map((chunkIndex, position) => {
@@ -169,7 +139,6 @@ function chunkButtons(item, state, answer) {
     }).join('')}
   </div>`;
 }
-
 function promptMarkup(item, state, answer) {
   const pattern = item.pattern;
   if (item.mode === 'cloze') {
@@ -209,7 +178,6 @@ function promptMarkup(item, state, answer) {
       }).join('')}
     </div>`;
 }
-
 function verdictText(item, answer) {
   const pattern = item.pattern;
   if (item.mode === 'cloze') {
@@ -230,12 +198,10 @@ function verdictText(item, answer) {
   return answer.correct ? `<strong>Đúng.</strong> <span lang="ja">${escapeHtml(right)} ＋ ${escapeHtml(plain(pattern.tail))}</span>`
     : `<strong>Chưa đúng.</strong> Đáp án: <span lang="ja">${escapeHtml(right)}</span>.`;
 }
-
 // v58: a wrong answer can be taken to the tutor, which opens in "gợi ý thay vì đáp án" mode.
 installTutorLinks();
-
-/** The drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
-export function grammarTutorFocus(item, answer) {
+/* * The drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
+function grammarTutorFocus(item, answer) {
   const pattern = item.pattern || {};
   const tag = (value) => TAG_LABEL[value]?.jp || String(value ?? '');
   let prompt = '';
@@ -266,7 +232,6 @@ export function grammarTutorFocus(item, answer) {
     label: `Mẫu ${pattern.label || ''}`,
   };
 }
-
 function feedbackMarkup(item, answer, { index, pairs, compareOpen }) {
   if (!answer) return '';
   const pattern = item.pattern;
@@ -300,32 +265,26 @@ function feedbackMarkup(item, answer, { index, pairs, compareOpen }) {
   if (!answer.correct) parts.push(`<p class="gq-tutor">${tutorLinkMarkup({ focus, origin: 'drill', socratic: true }, 'Hỏi gia sư về lỗi này')}</p>`);
   return `<div class="quiz-explain gq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-gq-feedback>${parts.join('')}</div>`;
 }
-
-/**
- * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded answer
- * (the record is already written) and onFinish(answers) at the end.
- */
+/* * * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded answer * (the record is already written) and onFinish(answers) at the end. */
 function createRunner(host, { items, index, pairs, heading = '', onAnswer = () => {}, onFinish = () => {}, onExit = null }) {
   let position = 0;
   let answer = null;
+  let guessed = false;
   let compareOpen = false;
   let state = { placed: [] };
   const answers = [];
   host.innerHTML = '<div data-gq-view></div><p class="sr-only" role="status" aria-live="polite" data-gq-live></p>';
   const view = host.querySelector('[data-gq-view]');
   const live = host.querySelector('[data-gq-live]');
-
   const record = (item, correct, selectedAnswer) => {
-    if (item.pattern.recall?.key) learningState.recordReview(reviewInput(item, { correct, selectedAnswer, now: new Date() }));
+    if (item.pattern.recall?.key) learningState.recordReview(reviewInput(item, { correct, selectedAnswer, guessed, now: new Date() }));
   };
-
   const focusFirst = () => {
     const target = answer ? host.querySelector('[data-gq-next]')
       : host.querySelector('[data-gq-option]:not(:disabled), [data-gq-chunk]:not(:disabled), [data-gq-check]:not(:disabled)');
     if (answer) host.querySelector('[data-gq-feedback]')?.scrollIntoView({ block: 'start' });
     target?.focus({ preventScroll: Boolean(answer) });
   };
-
   const paint = ({ focus = true, keep = null } = {}) => {
     const item = items[position];
     if (!item) return;
@@ -343,6 +302,7 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
         <p class="eyebrow">${escapeHtml(MODE_LABEL[item.mode] || '')} · ${escapeHtml(lessonPlace(item.pattern.lessonId))}</p>${heading}
         <article class="review-question quiz-question gq-item${answer ? ' is-answered' : ''}" data-gq-mode="${escapeHtml(item.mode)}"${item.mode === 'order' ? ` data-gq-ask="${item.ask}"` : ''}>
           ${promptMarkup(item, state, answer)}
+          ${!answer && item.mode !== 'order' ? guessToggleMarkup(guessed, 'data-gq-guess') : ''}
           ${feedbackMarkup(item, answer, { index, pairs, compareOpen })}
         </article>
         ${answer ? `<button type="button" class="complete-modal-btn review-next gq-next" data-gq-next>${last ? 'Xem kết quả' : 'Câu tiếp theo'}</button>`
@@ -354,7 +314,6 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
     }
     if (focus) focusFirst();
   };
-
   const settle = (item, result) => {
     answer = result;
     compareOpen = false;
@@ -363,7 +322,6 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
     paint();
     live.textContent = view.querySelector('[data-gq-feedback] .gq-verdict')?.textContent.replace(/\s+/g, ' ').trim() || '';
   };
-
   const choose = (selected) => {
     const item = items[position];
     if (!item || answer) return;
@@ -389,7 +347,6 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
     record(item, correct, shown);
     settle(item, { correct, selected });
   };
-
   const checkPlaced = () => {
     const item = items[position];
     if (!item || answer || item.mode !== 'order' || item.ask !== 'full' || state.placed.length !== 4) return;
@@ -397,7 +354,6 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
     record(item, check.correct, state.placed.map((i) => item.chunks[i].plain).join(' / '));
     settle(item, { correct: check.correct, check, placed: [...state.placed] });
   };
-
   const undo = () => {
     const item = items[position];
     if (!item || answer || !state.placed.length) return;
@@ -405,7 +361,6 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
     live.textContent = `Đã gỡ ${item.chunks[removed].plain}`;
     paint({ keep: '[data-gq-chunk]:not(:disabled)' });
   };
-
   const next = () => {
     if (position >= items.length - 1) {
       onFinish(answers.slice());
@@ -413,11 +368,11 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
     }
     position += 1;
     answer = null;
+    guessed = false;
     state = { placed: [] };
     live.textContent = '';
     paint();
   };
-
   const onClick = (event) => {
     if (event.target.closest('[data-gq-exit]')) {
       onExit?.();
@@ -443,10 +398,14 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
       paint({ keep: '[data-gq-compare]' });
       return undefined;
     }
+    const guessBtn = event.target.closest('[data-gq-guess]');
+    if (guessBtn && !answer) {
+      guessed = flipGuess(guessBtn);
+      return;
+    }
     if (event.target.closest('[data-gq-next]') && answer) next();
     return undefined;
   };
-
   const onKeydown = (event) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     if (!host.isConnected || document.querySelector('[role="dialog"][aria-modal="true"]:not([hidden])')) return;
@@ -475,7 +434,6 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
       next();
     }
   };
-
   host.addEventListener('click', onClick);
   document.addEventListener('keydown', onKeydown);
   paint({ focus: false });
@@ -487,9 +445,7 @@ function createRunner(host, { items, index, pairs, heading = '', onAnswer = () =
     },
   };
 }
-
 // --- the route ---
-
 function resultMarkup(summary, mode) {
   const missed = summary.missed.map((item) => `<li><span class="gq-pattern__label" lang="ja">${renderFurigana(item.pattern.label)}</span> ${meaningLine(item.pattern)}
     <a class="learn-link" href="#/grammar/${encodeURIComponent(mode)}/${encodeURIComponent(item.pattern.key)}">Luyện lại mẫu này</a></li>`).join('');
@@ -504,8 +460,7 @@ function resultMarkup(summary, mode) {
       <button type="button" class="tts-btn back-btn" data-gq-review>Về Ôn tập</button>
     </div>`;
 }
-
-/** Pairs worth comparing for this learner: their own mistakes first, then the lessons they studied. */
+/* * Pairs worth comparing for this learner: their own mistakes first, then the lessons they studied. */
 function hubPairs(index, pairs, reviews) {
   const byKey = reviewsByKey(reviews);
   const progress = getProgressMap();
@@ -530,7 +485,6 @@ function hubPairs(index, pairs, reviews) {
   }
   return list;
 }
-
 function hubMarkup({ index, pairs, reviews, focusPattern, lesson }) {
   const due = dueGrammarReviews(reviews).length;
   const compare = hubPairs(index, pairs, reviews);
@@ -559,8 +513,7 @@ function hubMarkup({ index, pairs, reviews, focusPattern, lesson }) {
       <div id="gq-pair-panel" class="gq-pair-panel" hidden></div>
     </section>` : ''}`;
 }
-
-/** The #/grammar route. `mode` is '' (the hub) or one of GRAMMAR_MODES; `param` a lesson or pattern key. */
+/* * The #/grammar route. `mode` is '' (the hub) or one of GRAMMAR_MODES; `param` a lesson or pattern key. */
 export function renderGrammarDrills(root, mode = '', param = '') {
   let disposed = false;
   let runner = null;
@@ -576,7 +529,6 @@ export function renderGrammarDrills(root, mode = '', param = '') {
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
   };
-
   const start = async () => {
     const { index, pairs } = await loadGrammarIndex();
     if (disposed) return;
@@ -614,7 +566,6 @@ export function renderGrammarDrills(root, mode = '', param = '') {
     });
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!disposed) runner?.focus(); }));
   };
-
   const onClick = async (event) => {
     if (runner) return;
     const target = event.target;
@@ -653,12 +604,7 @@ export function renderGrammarDrills(root, mode = '', param = '') {
     },
   };
 }
-
-/**
- * The daily session's "Ngữ pháp" step: the due grammar cards it names (step.keys), asked as
- * a mixed round in `host` (a blank, an ordering, a connection, in turn). onAnswer(correct,
- * item) feeds the session's results; onDone() runs once every item is answered.
- */
+/* * * The daily session's "Ngữ pháp" step: the due grammar cards it names (step.keys), asked as * a mixed round in `host` (a blank, an ordering, a connection, in turn). onAnswer(correct, * item) feeds the session's results; onDone() runs once every item is answered. */
 export function mountGrammarStep(host, step, { onAnswer = () => {}, onDone = () => {}, since = '' } = {}) {
   let disposed = false;
   let runner = null;

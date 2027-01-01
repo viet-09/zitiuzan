@@ -302,6 +302,9 @@ test('the remaining uses come from the server before the first question, and a s
   });
   await page.goto('/#/tutor');
   const line = page.locator('[data-tutor-budget]');
+  // v108: opening the tutor calls nothing; the spent budget shows on the ask tap.
+  await expect(page.locator('.chat-error')).toHaveCount(0);
+  await page.locator('[data-tutor-ask-first]').click();
   await expect(page.locator('.chat-error')).toContainText('Bạn đã dùng hết lượt AI hôm nay');
   await expect(line).toHaveText('Hôm nay đã dùng hết lượt hỏi AI — ngày mai dùng tiếp được.');
   await expect(page.locator('.chat-error')).toContainText('Bạn vẫn có thể học bài và ôn lỗi sai bình thường');
@@ -325,6 +328,9 @@ test('an answer that comes after the learner left the tutor is still in the conv
   };
   const answers = page.locator('.chat-msg.model:not(.chat-loading)');
   await page.goto('/#/tutor');
+  // v108: no opening call until the learner asks.
+  await expect(answers).toHaveCount(0);
+  await page.locator('[data-tutor-ask-first]').click();
   await expect(answers).toHaveCount(1);
 
   // Back before the answer: it shows up when it comes.
@@ -357,10 +363,10 @@ test('an answer that comes after the learner left the tutor is still in the conv
   await page.locator('#tutor-clear-btn').click();
   await page.locator('#tutor-clear-btn').click();
   await expect(page.locator('.chat-msg.user')).toHaveCount(0);
-  await expect(answers).toHaveCount(1);
+  await expect(answers).toHaveCount(0); // v108: clearing calls nothing either
   const dropped = page.waitForResponse((res) => res.url().includes('gemini-proxy') && isQuestion(res.request()));
   release();
   await dropped;
   await page.waitForTimeout(150);
-  await expect(answers).toHaveCount(1);
+  await expect(answers).toHaveCount(0);
 });
