@@ -24,8 +24,12 @@ for (const colorScheme of ['light', 'dark']) {
     await page.goto('/#/');
     const button = page.locator('[data-session-begin], .session-cta-actions .complete-modal-btn').first();
     await expect(button).toBeVisible();
-    const box = await button.boundingBox();
-    const nav = await page.locator('.bottom-nav').boundingBox();
+    // The Today card can re-render once data lands; poll so a replaced node
+    // does not read as a null box (assertion itself is unchanged).
+    let box = null;
+    await expect.poll(async () => { box = await button.boundingBox(); return box !== null; }).toBe(true);
+    let nav = null;
+    await expect.poll(async () => { nav = await page.locator('.bottom-nav').boundingBox(); return nav !== null; }).toBe(true);
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(nav.y + 1);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
