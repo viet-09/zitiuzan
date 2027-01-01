@@ -74,15 +74,18 @@ test('v99: another device\'s questions and deletions apply here; older deletions
     explanationVi: 'giải thích', lessonId: 'g2d1', about: '',
     addedAt: new Date(NOW - 1000).toISOString(), source: 'ai',
   });
-  // A newer deletion (removed on the other device) clears it here.
+  // A newer explicit deletion (removed on the other device) clears it here;
+  // since v105 a legacy v:null never deletes (it may be the window bug).
   practice.applyItems(ctxFor(storage), { 'aip-mine': { t: NOW + 1000, v: null } });
+  assert.deepEqual(read(storage, 'n2_ai_practice_v1').map((item) => item.id), ['aip-mine', 'aip-theirs']);
+  practice.applyItems(ctxFor(storage), { 'aip-mine': { t: NOW + 2000, v: ['__deleted__'] } });
   assert.deepEqual(read(storage, 'n2_ai_practice_v1').map((item) => item.id), ['aip-theirs']);
   // The local question is newer than the account's copy: it stays unseen, to go out next.
   const mine = practice.readItems(ctxFor(stored([entry('aip-mine', NOW)])))['aip-mine'];
   assert.equal(practice.ahead(mine, undefined), true);
   assert.equal(practice.ahead(mine, { t: NOW - 1000, v: null }), true);
   assert.equal(practice.ahead(mine, { t: NOW, v: mine.v }), false);
-  assert.equal(practice.ahead(mine, { t: NOW + 1000, v: null }), false);
+  assert.equal(practice.ahead(mine, { t: NOW + 1000, v: null }), true, 'v105: kept question heals a legacy tombstone');
 });
 
 test('v99: the same question kept on two devices is not duplicated', () => {
@@ -139,9 +142,9 @@ test('v99: capture queues the key and a fresh device applies the document', () =
   assert.deepEqual(read(pc, 'n2_ai_practice_v1').map((item) => item.id), ['aip-one']);
 
   // Deleting it on the phone queues a tombstone for the account.
-  createAiPracticeStore(phone).remove('aip-one');
+  createAiPracticeStore(phone).remove('aip-one', NOW + 1000);
   captureChanges(slot, ctxFor(phone), NOW + 1000);
-  assert.deepEqual(slot.pending.aiPractice.s['aip-one'], { t: NOW + 1000, v: null });
+  assert.deepEqual(slot.pending.aiPractice.s['aip-one'], { t: NOW + 1000, v: ['__deleted__'] });
 });
 
 test('v99: adding and removing announce a study-state change; copy no longer says device-only', () => {

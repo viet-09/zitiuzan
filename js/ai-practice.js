@@ -1,11 +1,5 @@
-// js/ai-practice.js — practice questions the AI tutor wrote, kept by the learner (v58).
-//
-// "Tạo 3 câu luyện tương tự" in the tutor (js/tutor.js) writes questions like the one the
-// learner got wrong; each was checked on the server and again in the browser (one right
-// answer, distinct options). A question the learner keeps lands here, and the Sổ lỗi sai
-// page lists them in their own section, clearly marked as written by AI. Since v99 they
-// follow the account between devices (js/study-state-adapters.js 'aiPractice'); they
-// never enter the spaced-repetition schedule and never count as the book's own questions.
+// js/ai-practice.js — AI-written practice questions kept by the learner (v58);
+// sync by account since v99, never FSRS or book questions.
 
 import { announceStudyStateChange } from './account-storage.js';
 import { renderFurigana } from './furigana.js';
@@ -14,6 +8,8 @@ import { renderAnswerExplanation } from './answer-explanation.js';
 
 export const AI_PRACTICE_STORAGE_KEY = 'n2_ai_practice_v1';
 export const AI_PRACTICE_MAX = 60;
+// v105 deletion ledger (read by study-state-adapters).
+export const AI_PRACTICE_SYNC_KEY = 'n2_ai_practice_sync_v1';
 
 
 function read(storage) {
@@ -56,11 +52,17 @@ export function createAiPracticeStore(storage = globalThis.localStorage) {
       announceStudyStateChange({ key: 'aiPractice' });
       return entry;
     },
-    remove(id) {
+    remove(id, now = Date.now()) {
       const list = read(storage);
       const next = list.filter((entry) => entry.id !== id);
       if (next.length === list.length) return;
       write(storage, next);
+      try {
+        const ledger = JSON.parse(storage?.getItem(AI_PRACTICE_SYNC_KEY) || 'null') || {};
+        ledger.deleted = Object.fromEntries(Object.entries({ ...(ledger.deleted || {}), [id]: now })
+          .sort((a, b) => b[1] - a[1]).slice(0, 500));
+        storage?.setItem(AI_PRACTICE_SYNC_KEY, JSON.stringify(ledger));
+      } catch { /* deletion still holds here */ }
       announceStudyStateChange({ key: 'aiPractice' });
     },
   };

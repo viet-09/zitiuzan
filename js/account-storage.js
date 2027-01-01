@@ -17,6 +17,7 @@ export const USER_SCOPED_STORAGE_KEYS = Object.freeze([
   // the learner kept (js/tutor-context.js, js/ai-practice.js).
   'n2_tutor_prefs_v1',
   'n2_ai_practice_v1',
+  'n2_ai_practice_sync_v1',
   'n2_voice_transcript_v2',
   'n2_kanji_gloss_v2',
   'n2_profile_v2',
