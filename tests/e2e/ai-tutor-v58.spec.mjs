@@ -22,10 +22,10 @@ const choice = (lessonId, categoryId, question, index) => ({
   selectedAnswer: question.options[(question.answerIndex + 1) % question.options.length], ...wrong,
 });
 
-const GOOD = { prompt: '{彼|かれ}は{少|すこ}し{疲|つか}れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ: hơi có vẻ (mệt).' };
+const GOOD = { prompt: '{彼|かれ}は{少|すこ}し{疲|つか}れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ gắn sau thân động từ để nói hơi có vẻ mệt; がち là thói quen hay xảy ra nên không hợp ở đây.' };
 const PRACTICE = { items: [
   GOOD,
-  { prompt: '{雨|あめ}が{降|ふ}り（　）な{季節|きせつ}。', options: ['がち', 'ぎみ', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜がち: hay, dễ.' },
+  { prompt: '{雨|あめ}が{降|ふ}り（　）な{季節|きせつ}。', options: ['がち', 'ぎみ', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜がち gắn sau thân động từ để nói hay, dễ xảy ra theo thói quen; ぎみ chỉ là hơi có vẻ nhất thời.' },
   // Two options are the same once the furigana goes: never shown.
   { prompt: 'この{色|いろ}は{白|しろ}（　）。', options: ['っぽい', '{っぽい|っぽい}', 'がち', 'ぎみ'], answerIndex: 0, explanationVi: '' },
   // An answer outside the options: never shown.

@@ -195,7 +195,12 @@ export function withoutPart(stored, part) {
 }
 // ── Generated practice ───
 const normOption = (text) => plainText(text).replace(/^\s*(?:[a-dA-D1-4①-④][.)．、:]\s*)/, '').replace(/\s+/g, '').normalize('NFKC');
-/* * * The generated practice questions that are well formed: a prompt, 3–4 distinct options, * exactly one answer index inside them, a short explanation. At most 3. The same rule as * the server's (supabase/functions/_shared/tutor-modes.js validatePracticeItems). */
+
+/**
+ * The generated practice questions that are well formed: a prompt, 3–4 distinct options,
+ * exactly one answer index inside them, and a substantive explanation (≥40
+ * chars). At most 3; same rule as the server's validatePracticeItems.
+ */
 export function validatePracticeItems(value) {
   const list = Array.isArray(value) ? value : Array.isArray(value?.items) ? value.items : [];
   const seen = new Set();
@@ -207,6 +212,7 @@ export function validatePracticeItems(value) {
     if (!prompt || options.length < 3 || options.length > 4 || options.some((option) => !option)) continue;
     if (!Number.isInteger(item.answerIndex) || item.answerIndex < 0 || item.answerIndex >= options.length) continue;
     if (new Set(options.map(normOption)).size !== options.length) continue;
+    if (clip(item.explanationVi, 400).length < 40) continue;
     const promptKey = normOption(prompt);
     if (seen.has(promptKey)) continue;
     seen.add(promptKey);

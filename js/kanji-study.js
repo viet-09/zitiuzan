@@ -52,8 +52,18 @@ function lessonRows(lessons) {
   }
   return rows;
 }
-/* * * The kanji index: { kanji: Map(char → entry), words: [word], order: [char] }. * entry = { char, lessonId, index, on, kun, strokes, meaning, hanviet, key, prompt, * correctAnswer, words: [word], lessons: [lessonId] } * word = { id, jp, reading, rawJp, rawReading, meaning, meaningEn, lessonId, categoryId, * target, key, prompt, correctAnswer, kanji: [char] } * `getContent(lessonId)` is null for a category not loaded yet: those lessons are skipped. * `getVietnamese(lessonId, index)` / `getKanjiWordVietnamese(lessonId, index)` give the * glosses and `hanViet(char)` the âm Hán Việt ('' when unknown). */
-export function buildKanjiIndex({ lessons, getContent, getVietnamese = () => '', getKanjiWordVietnamese = () => '', hanViet = () => '' }) {
+
+/**
+ * The kanji index: { kanji: Map(char → entry), words: [word], order: [char] }.
+ *   entry = { char, lessonId, index, on, kun, strokes, meaning, hanviet, key, prompt,
+ *             correctAnswer, words: [word], lessons: [lessonId] }
+ *   word  = { id, jp, reading, rawJp, rawReading, meaning, meaningEn, lessonId, categoryId,
+ *             target, key, prompt, correctAnswer, kanji: [char] }
+ * `getContent(lessonId)` is null for a category not loaded yet: those lessons are skipped.
+ * `getVietnamese(lessonId, index)` / `getKanjiWordVietnamese(lessonId, index)` give the
+ * glosses and `hanViet(char)` the âm Hán Việt ('' when unknown).
+ */
+export function buildKanjiIndex({ lessons, getContent, getVietnamese = () => '', getKanjiWordVietnamese = () => '', hanViet = () => '', getExample = () => null }) {
   const kanji = new Map();
   const words = [];
   const order = [];
@@ -87,6 +97,7 @@ export function buildKanjiIndex({ lessons, getContent, getVietnamese = () => '',
       appear(char, row.lessonId);
       (Array.isArray(card.words) ? card.words : []).forEach((raw, sub) => {
         const vi = getKanjiWordVietnamese(row.lessonId, wordIndex);
+        const example = getExample(row.lessonId, wordIndex);
         wordIndex += 1;
         const clean = cleanWord(raw?.jp, raw?.reading);
         if (!clean) return;
@@ -95,6 +106,8 @@ export function buildKanjiIndex({ lessons, getContent, getVietnamese = () => '',
           id: `${row.lessonId}:kanji-word:${index}:${sub}`,
           jp: clean.jp, reading: clean.reading, rawJp: String(raw.jp), rawReading: String(raw.reading || ''),
           meaning: firstGlossLine(vi), meaningEn: String(raw.en || '').trim(),
+          exampleSentence: Array.isArray(example) ? { jp: example[0] || '', vi: example[1] || '' }
+            : example?.jp ? { jp: example.jp, vi: example.vi || '' } : null,
           lessonId: row.lessonId, categoryId: 'kanji', target: { kind: 'kanji-word', index, sub },
           key: recallWord?.key || '', prompt: recallWord?.prompt || '', correctAnswer: recallWord?.correctAnswer || '',
           kanji: [],

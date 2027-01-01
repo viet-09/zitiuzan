@@ -69,7 +69,8 @@
         "images.json",
         "vietnamese.json",
         "kanji-words.vietnamese.json",
-        "explanations.json"
+        "explanations.json",
+        "examples.json"
       ]
     },
     "vocabulary": {
@@ -138,7 +139,8 @@
         "classification.json",
         "images.json",
         "vietnamese.json",
-        "explanations.json"
+        "explanations.json",
+        "examples.json"
       ]
     },
     "grammar": {

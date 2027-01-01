@@ -20,8 +20,8 @@ test('v100: a wrong answer carries a near-miss placeholder, a right one never do
     explanation: 'わけだ là kết luận rút ra từ tình huống.', questionId: 'g1d1:q1',
   });
   assert.match(wrong, /data-near-miss-hint/);
-  assert.match(wrong, /data-correct="わけだ"/);
-  assert.match(wrong, /data-chosen="はずだ"/);
+  assert.match(wrong, /data-correct="%E3%82%8F%E3%81%91%E3%81%A0"/);
+  assert.match(wrong, /data-chosen="%E3%81%AF%E3%81%9A%E3%81%A0"/);
   // Simple + correct stays compact (QUANG's rule): no hint, no explanation.
   const right = renderAnswerExplanation({ isCorrect: true, correctAnswer: 'わけだ', chosenAnswer: 'わけだ' });
   assert.doesNotMatch(right, /data-near-miss-hint/);

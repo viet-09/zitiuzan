@@ -123,7 +123,7 @@ test('preferences default to Vietnamese without hints and survive a round trip',
 });
 
 test('the browser checks generated practice exactly as the server does', () => {
-  const good = { prompt: '疲れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: 'x' };
+  const good = { prompt: '疲れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ gắn sau thân động từ để nói hơi có vẻ mệt; がち là thói quen hay xảy ra nên không hợp ở đây.' };
   const samples = [
     { items: [good] },
     { items: [good, good, { ...good, prompt: 'B', options: ['a', 'b', 'a', 'c'] }, { ...good, prompt: 'C', answerIndex: -1 }, { ...good, prompt: 'D', options: ['1. a', 'a', 'b', 'c'] }] },
@@ -156,7 +156,7 @@ test('the remaining-uses line is calm, and says so plainly when none are left', 
 test('kept AI practice syncs with the account, marked as AI, once per question', () => {
   const storage = memoryStorage();
   const store = createAiPracticeStore(storage);
-  const item = { prompt: '疲れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: 'mệt một chút' };
+  const item = { prompt: '疲れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ gắn sau thân động từ để nói hơi có vẻ mệt; がち là thói quen hay xảy ra nên không hợp ở đây.' };
   const first = store.add(item, { lessonId: 'g1d1', about: 'Mẫu 〜ぎみ', now: Date.UTC(2026, 11, 19) });
   assert.equal(first.source, 'ai');
   assert.equal(store.add({ ...item }).id, first.id, 'the same question is kept once');

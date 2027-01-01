@@ -151,7 +151,7 @@ test('the book is read from a fixed https origin, never one a request names', ()
 // ── practice ─────────────────────────────────────────────────────────────────
 
 test('generated practice keeps only well-formed questions with one distinct right answer', () => {
-  const good = { prompt: '彼は（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 2, explanationVi: 'vì…' };
+  const good = { prompt: '彼は（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 2, explanationVi: '〜ぎみ gắn sau thân động từ để nói hơi có vẻ mệt; がち là thói quen hay xảy ra nên không hợp ở đây.' };
   const items = validatePracticeItems({ items: [
     good,
     { ...good, prompt: '別の問題。', options: ['a', 'b', 'a', 'c'] }, // duplicate option

@@ -1,5 +1,5 @@
-// js/ai-practice.js — AI-written practice questions kept by the learner (v58);
-// sync by account since v99, never FSRS or book questions.
+// AI-written practice questions the learner kept (v58): listed in the Sổ lỗi
+// sai as AI, synced since v99, never in the SRS schedule or the book's count.
 
 import { announceStudyStateChange } from './account-storage.js';
 import { renderFurigana } from './furigana.js';
@@ -33,7 +33,8 @@ export function createAiPracticeStore(storage = globalThis.localStorage) {
     list: () => read(storage),
     /** Adds a checked question (newest first); a question already kept is not added twice. */
     add(item, { lessonId = '', about = '', now = Date.now() } = {}) {
-      if (!item || typeof item.prompt !== 'string' || !Array.isArray(item.options) || !Number.isInteger(item.answerIndex)) return null;
+      if (!item || typeof item.prompt !== 'string' || !Array.isArray(item.options) || !Number.isInteger(item.answerIndex)
+        || String(item.explanationVi || '').trim().length < 40) return null;
       const list = read(storage);
       const existing = list.find((entry) => sameQuestion(entry, item));
       if (existing) return existing;
@@ -88,6 +89,7 @@ function itemMarkup(entry) {
         isCorrect: answered === entry.answerIndex, correctAnswer: entry.options[entry.answerIndex],
         chosenAnswer: entry.options[answered], explanation: entry.explanationVi,
         questionId: `ai:${entry.id}`.slice(0, 100), prompt: entry.prompt, options: entry.options, source: 'ai',
+        manualAi: !String(entry.explanationVi || '').trim(),
       })}
     </div>` : '';
   return `<li class="nb-item nb-ai-item" data-aip-item="${escapeHtml(entry.id)}">

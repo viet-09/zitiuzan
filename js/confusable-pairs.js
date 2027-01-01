@@ -1,6 +1,4 @@
-// js/confusable-pairs.js — v71 hand-reviewed pairs (data/confusable-pairs.json,
-// optional fetch) + personal evidence {pairId:{n,lastDay}}, account-scoped and
-// synced since v98. A card needs definite opposite sides; the label needs n≥2.
+// Hand-reviewed confusable pairs + personal evidence (label needs n≥2).
 import { escapeHtml } from './html.js';
 import { dayKey } from './local-days.js';
 
@@ -117,3 +115,42 @@ export function renderNearMissHint(hit) {
   const side = (s) => `<strong lang="ja">${escapeHtml(s.term)}</strong> (${escapeHtml(s.gloss)})`;
   return `Gần đúng: bạn chọn ${side(hit.chosenSide)} — đáp án là ${side(hit.correctSide)}. ${escapeHtml(hit.pair.cue)}`;
 }
+
+// v109 derived near-miss: both answers in the book word index, uniquely read
+// (furigana may resolve ambiguity), one kanji apart or same reading.
+const hira=(v)=>String(v??'').replace(/[\u30a1-\u30f6]/g,(c)=>String.fromCodePoint(c.codePointAt(0)-96));
+const unlabel=(v)=>String(v??'').trim().replace(/^(?:[a-dA-D1-4①-⑳][.)．、:]?\s*)/,'');
+const surface=(v)=>unlabel(v).replace(/\{([^{}|]+)\|[^{}]*\}/g,'$1').replace(/<[^>]+>/g,'').trim();
+function furiReading(v){const raw=unlabel(v);if(!raw.includes('{'))return'';let out='',last=0;
+ for(const m of raw.matchAll(/\{([^{}|]+)\|([^{}]*)\}/g)){const between=raw.slice(last,m.index);
+  if(/\p{Script=Han}/u.test(between))return'';out+=between+m[2];last=m.index+m[0].length;}
+ const tail=raw.slice(last);return /\p{Script=Han}/u.test(tail)?'':hira(out+tail);}
+export function normalizeNearMissIndex(data){const words=new Map(),similar=new Map();
+ for(const [jp,entries] of Object.entries(data?.words||{})){const list=(Array.isArray(entries)?entries:[])
+  .filter((e)=>Array.isArray(e)&&e[0]&&e[1]).map(([reading,gloss])=>({jp,reading:hira(reading),gloss:String(gloss)}));
+  if(list.length)words.set(jp,list);}
+ for(const [ch,others] of Object.entries(data?.similar||{}))if(others&&typeof others==='object')similar.set(ch,others);
+ return {words,similar};}
+function lookup(index,answer){const list=index?.words?.get(surface(answer))||[];
+ if(!list.length)return null;
+ return new Set(list.map((e)=>e.reading)).size===1?list[0]
+  :list.find((e)=>e.reading===furiReading(answer))||null;}
+export function matchDerivedNearMiss(index,{correctAnswer,selectedAnswer}={}){
+ const correct=lookup(index,correctAnswer),chosen=lookup(index,selectedAnswer);
+ if(!correct||!chosen||correct.jp===chosen.jp)return null;
+ const x=[...correct.jp],y=[...chosen.jp];let diff=null;
+ if(x.length===y.length)for(let i=0;i<x.length;i++){if(x[i]===y[i])continue;
+  if(diff||!/\p{Script=Han}/u.test(x[i]+y[i])){diff=null;break;}diff=[x[i],y[i]];}
+ const relation=diff?'one-kanji':correct.reading===chosen.reading?'same-reading':null;
+ if(!relation)return null;
+ const lookAlike=Boolean(diff&&(index.similar.get(diff[0])?.[diff[1]]>=0.5||index.similar.get(diff[1])?.[diff[0]]>=0.5));
+ return {correct,chosen,relation,lookAlike};}
+export function renderDerivedNearMissHint(hit){if(!hit)return'';
+ const side=(s)=>`<strong lang="ja">${escapeHtml(s.jp)}</strong> (${escapeHtml(s.reading)} · ${escapeHtml(s.gloss)})`;
+ const note=hit.relation==='same-reading'?'Hai từ đọc giống nhau, khác mặt chữ.'
+  :`Hai từ chỉ khác một chữ Hán${hit.lookAlike?', hai chữ trông giống nhau':''}.`;
+ return `Gần đúng: bạn chọn ${side(hit.chosen)} — đáp án là ${side(hit.correct)}. ${note}`;}
+let nearMissPromise=null;
+export function loadNearMissIndex(){nearMissPromise||=fetch('data/near-miss-index.json')
+ .then((r)=>(r.ok?r.json():null)).then((d)=>(d?normalizeNearMissIndex(d):null)).catch(()=>null);
+ return nearMissPromise;}

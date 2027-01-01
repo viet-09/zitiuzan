@@ -154,7 +154,7 @@ test('v99: adding and removing announce a study-state change; copy no longer say
   try {
     const storage = createFakeStorage();
     const store = createAiPracticeStore(storage);
-    const item = { prompt: '疲れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: 'mệt' };
+    const item = { prompt: '疲れ（　）だ。', options: ['ぎみ', 'がち', 'っぽい', 'げ'], answerIndex: 0, explanationVi: '〜ぎみ gắn sau thân động từ để nói hơi có vẻ mệt; がち là thói quen hay xảy ra nên không hợp ở đây.' };
     const kept = store.add(item, { now: NOW });
     store.add(item, { now: NOW + 1 }); // already kept: no change, no announcement
     store.remove(kept.id);

@@ -1,12 +1,6 @@
-// js/learning-features.js — the always-on side of the study tools, started once from js/app.js. It stays small: every
-// tool's code loads the first time it is needed.   · Sổ lỗi sai: every recorded answer, wherever it was given, is fed
-// to the notebook     (js/mistake-notebook.js), so a wrong answer is filed and three right ones in a row     move it
-// to "Đã thuộc".   · Listening: each listening track that appears gets the practice bar     (js/listening-tools.js). 
-// · Quick search: Ctrl/⌘ K, "/" or the masthead button (js/quick-search.js).   · Kanji detail: any
-// [data-kanji-detail="字"] button opens that kanji's sheet     (js/kanji-detail.js), e.g. from the Sổ lỗi sai.   ·
-// Network: a quiet "Ngoại tuyến" mark in the masthead while the device is offline     (lessons already opened keep
-// working; progress syncs when the connection is back).   · Keyboard: "?" lists the shortcuts; on a lesson page 1–9
-// answer the question in view     and Enter checks it or moves on to the next one.
+// Always-on study-tool wiring (notebook, listening, search, kanji detail,
+// offline mark, lesson keys); each tool's code loads on first use.
+
 import { REVIEW_RECORDED_EVENT } from './learning-state.js';
 import { ROUTE_CHANGED_EVENT, ifStillHere } from './router.js';
 import { notebookStore } from './mistake-notebook.js';
@@ -151,7 +145,7 @@ function watchApp() {
       queued = false;
       enhanceListening(app);
       addLessonShortcutButton(app);
-      if (app.querySelector('[data-answer-explanation-ai][data-state="idle"], [data-near-miss-hint]:not([data-state])')) {
+      if (app.querySelector('[data-answer-explanation-ai][data-state="idle"], [data-answer-explanation-ai][data-state="loading"], [data-near-miss-hint]:not([data-state]), [data-answer-explanation-ask]:not([data-state])')) {
         void import('./answer-explanation.js').then((module) => module.hydrateAnswerExplanations(app)).catch(() => {});
       }
     });

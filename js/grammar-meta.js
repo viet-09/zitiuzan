@@ -9,6 +9,7 @@
 // drill prints it after the blank, default core[0]); not (forms 接続 leaves out but
 // everyday Japanese allows, 言われたまま/増えた一方で — never a wrong answer). The
 // book's connection text is what the drill shows after an answer; tags only ask.
+// `connection` (v109) fills patterns whose book form alone prints it.
 
 export const TAG_LABEL = Object.freeze({
   Vru: { jp: 'Vる', vi: 'thể từ điển' },
@@ -179,10 +180,10 @@ export const PATTERN_META = Object.freeze({
   'g6d6:1': { label: 'Nをめぐって', core: ['をめぐって', 'をめぐる'], takes: ['N'], tail: 'をめぐって' },
   'g6d6:2': { label: 'Nにおいて', core: ['における', 'において'], takes: ['N'], tail: 'において' },
   'g6d6:3': { label: 'Nにて', core: ['にて'], takes: ['N'] },
-  'g7d1:0': { label: '〜もかまわず', core: ['もかまわず'], takes: ['N'] },
-  'g7d1:1': { label: '〜にもかかわらず', core: ['にもかかわらず'], takes: ['N', 'Vta', 'Vru'] },
-  'g7d1:2': { label: '〜にかかわらず', core: ['にかかわらず'], takes: ['N'], not: ['Vru', 'Vnai', 'Ai'] },
-  'g7d1:3': { label: 'Nを問わず', core: ['を問わず'], takes: ['N'], not: ['Vru', 'Vnai'] },
+  'g7d1:0': { label: '〜もかまわず', core: ['もかまわず'], takes: ['N'], connection: 'Nも／Vるのも＋かまわず' },
+  'g7d1:1': { label: '〜にもかかわらず', core: ['にもかかわらず'], takes: ['N', 'Vta', 'Vru'], connection: '普通形にも＋かかわらず' },
+  'g7d1:2': { label: '〜にかかわらず', core: ['にかかわらず'], takes: ['N'], not: ['Vru', 'Vnai', 'Ai'], connection: 'Vる・Vない／Aい／N＋にかかわらず' },
+  'g7d1:3': { label: 'Nを問わず', core: ['を問わず'], takes: ['N'], not: ['Vru', 'Vnai'], connection: 'Nを問わず' },
   'g7d2:0': { label: '〜やら〜やら', core: ['やら'], takes: [] },
   'g7d2:1': { label: '〜につけ', core: ['につけ'], takes: ['Vru', 'Ai'] },
   'g7d2:2': { label: '〜にしろ／にせよ', core: ['にしろ', 'にせよ'], takes: ['Vru', 'Vta', 'Vnai', 'Ai'], tail: 'にしろ', not: ['N'] },
@@ -196,10 +197,10 @@ export const PATTERN_META = Object.freeze({
   'g7d4:1': { label: 'Nをこめて', core: ['をこめて'], takes: ['N'] },
   'g7d4:2': { label: 'Nを通じて', core: ['を通じて'], takes: ['N'] },
   'g7d4:3': { label: 'Nを頼りに', core: ['を頼りにして', 'を頼りに'], takes: ['N'], tail: 'を頼りに' },
-  'g7d5:0': { label: '〜恐れがある', core: ['恐れがあります', '恐れがある'], takes: ['Vru', 'Nno'], tail: '恐れがある', not: ['Vnai', 'Vta'] },
-  'g7d5:1': { label: '〜ものがある', core: ['ものがある'], takes: ['Vru', 'Ai', 'nana'], not: ['Vnai', 'Vta'] },
-  'g7d5:2': { label: '〜ばいいというものではない', core: ['というものではない'], takes: ['Vba'], tail: 'いいというものではない', not: ['Vru', 'Vta', 'Vnai', 'Ai', 'N', 'Nno'] },
-  'g7d5:3': { label: 'Vないものか', core: ['ものだろうか', 'ものか'], takes: ['Vnai'], tail: 'ものか', not: ['Vta'] },
+  'g7d5:0': { label: '〜恐れがある', core: ['恐れがあります', '恐れがある'], takes: ['Vru', 'Nno'], tail: '恐れがある', not: ['Vnai', 'Vta'], connection: 'Vる／Nの＋恐れがある' },
+  'g7d5:1': { label: '〜ものがある', core: ['ものがある'], takes: ['Vru', 'Ai', 'nana'], not: ['Vnai', 'Vta'], connection: 'Vる／Aい／naな＋ものがある' },
+  'g7d5:2': { label: '〜ばいいというものではない', core: ['というものではない'], takes: ['Vba'], tail: 'いいというものではない', not: ['Vru', 'Vta', 'Vnai', 'Ai', 'N', 'Nno'], connection: 'Vば／Aければ／na・Nなら＋というものではない' },
+  'g7d5:3': { label: 'Vないものか', core: ['ものだろうか', 'ものか'], takes: ['Vnai'], tail: 'ものか', not: ['Vta'], connection: 'Vない＋もの（だろう）か' },
   'g7d6:0': { label: 'Nをもとに', core: ['をもとにして', 'をもとに'], takes: ['N'], tail: 'をもとに' },
   'g7d6:1': { label: 'Nにつき', core: ['につき'], takes: ['N'] },
   'g7d6:2': { label: 'Nをきっかけに', core: ['を契機として', 'をきっかけに', 'を契機に'], takes: ['N'], tail: 'をきっかけに' },
@@ -225,8 +226,8 @@ export const PATTERN_META = Object.freeze({
   'g8d5:0': { label: 'もっとも', core: ['もっとも'], takes: [] },
   'g8d5:1': { label: 'なお', core: ['なお'], takes: [] },
   'g8d5:2': { label: 'さて', core: ['さて'], takes: [] },
-  'g8d5:3': { label: 'すると（その後）', core: ['すると'], takes: [] },
-  'g8d5:4': { label: 'すると（判断）', core: ['すると'], takes: [] },
+  'g8d5:3': { label: 'すると（その後）', core: ['すると'], takes: [], connection: '文a。すると文b〈その後〉。' },
+  'g8d5:4': { label: 'すると（判断）', core: ['すると'], takes: [], connection: '文a。すると文b〈判断〉。' },
   'g8d6:0': { label: '要するに', core: ['要するに'], takes: [] },
   'g8d6:1': { label: 'しかも', core: ['しかも'], takes: [] },
   'g8d6:2': { label: 'おまけに', core: ['おまけに'], takes: [] },

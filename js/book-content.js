@@ -1,11 +1,5 @@
-// js/book-content.js — lesson bodies, classification, images and Vietnamese
-// explanations total ~2.3 MB, most of it text a learner never opens; fetching all of
-// it at boot cost several seconds on mobile, so the payload is fetched one category
-// at a time, on first use. The manifest at data/book/manifest.json carries the
-// lessonIds per category — all the router needs to decide which file a lesson belongs
-// to — and at 5 KB is the only thing loaded at boot. Two in-memory maps live here
-// rather than in store.js: `loaded` (categories resident) and `inflight` (dedupes
-// concurrent requests for one category, so a fast double-navigation cannot fetch twice).
+// Lesson payloads (~2.3 MB) load one category at a time, on first use; only
+// the 5 KB manifest loads at boot. `loaded`/`inflight` dedupe category loads.
 
 import {
   getLessonImages,
@@ -15,6 +9,7 @@ import {
   setVietnameseExplanations,
   setKanjiWordVietnamese,
   setAuthoredExplanations,
+  setExampleSentences,
   resetBookContent,
 } from './store.js';
 
@@ -77,7 +72,7 @@ async function fetchEnrichment(category, suffix) {
   }
 }
 
-function applyEnrichment(suffix, data) {
+function applyEnrichment(suffix, data, category = '') {
   if (!data) return;
   if (suffix === 'classification.json') {
     for (const [lessonId, body] of Object.entries(data)) {
@@ -97,22 +92,12 @@ function applyEnrichment(suffix, data) {
     }
   } else if (suffix === 'explanations.json') {
     for (const [lessonId, list] of Object.entries(data)) setAuthoredExplanations(lessonId, list);
+  } else if (suffix === 'examples.json') {
+    for (const [lessonId, list] of Object.entries(data)) setExampleSentences(category, lessonId, list);
   }
 }
 
-/**
- * Load one category's main payload plus its enrichment files.
- * Idempotent: a second call for the same category resolves at once.
- *
- * Every file is requested at the same time. The category counts as resident
- * once the body and the text that paints with it (classification and the
- * Vietnamese glosses) have landed, so a lesson never paints without its
- * glosses. The page-scan list (images.json) is only needed by the 📖 viewer,
- * so it loads alongside without holding up the lesson; ensureLessonImages
- * waits for it.
- * @param {string} category
- * @param {Record<string, CategoryEntry>} categories manifest categories
- */
+/** Load one category + enrichment; idempotent. */
 function loadCategory(category, categories) {
   if (loaded.get(category)) return Promise.resolve();
   if (inflight.has(category)) return inflight.get(category);
@@ -130,13 +115,13 @@ function loadCategory(category, categories) {
     const imagePart = enrichments.find(([suffix]) => suffix === 'images.json');
     if (imagePart && !imageLoads.has(category)) {
       imageLoads.set(category, imagePart[1].then((data) => {
-        applyEnrichment('images.json', data);
+        applyEnrichment('images.json', data, category);
         // A list that could not be read (offline) is fetched again next time.
         if (!data) imageLoads.delete(category);
       }));
     }
     const texts = await Promise.all(textParts.map(([, promise]) => promise));
-    textParts.forEach(([suffix], index) => applyEnrichment(suffix, texts[index]));
+    textParts.forEach(([suffix], index) => applyEnrichment(suffix, texts[index], category));
     loaded.set(category, true);
   })();
 
@@ -144,16 +129,7 @@ function loadCategory(category, categories) {
   return task.finally(() => inflight.delete(category));
 }
 
-/**
- * Make one lesson's book content available. Resolves once the category is
- * resident, or immediately if no manifest entry owns the lesson.
- *
- * @param {string} lessonId
- * @returns {Promise<'loaded'|'missing'|'failed'>} 'loaded' when the body is
- *   resident, 'missing' when the manifest does not know this lesson, and
- *   'failed' when the fetch failed — the caller shows a different message for
- *   each, so a network error never looks like an empty lesson.
- */
+/** Make one lesson resident: 'loaded'|'missing'|'failed'. */
 export async function ensureLessonContent(lessonId) {
   const id = String(lessonId || '');
   if (!id) return 'missing';
@@ -170,14 +146,7 @@ export async function ensureLessonContent(lessonId) {
   }
 }
 
-/**
- * The lesson's page-scan entries, once its category (with images.json) is resident.
- * The 📖 button can be pressed before the category has landed; deciding from the
- * store right away would wrongly report a lesson without scans.
- *
- * @param {string} lessonId
- * @returns {Promise<{status: 'loaded'|'missing'|'failed', images: object[]}>}
- */
+/** The lesson's page scans, once its category is resident. */
 export async function ensureLessonImages(lessonId) {
   const known = getLessonImages(lessonId);
   if (Array.isArray(known) && known.length) return { status: 'loaded', images: known };
@@ -187,7 +156,7 @@ export async function ensureLessonImages(lessonId) {
     const entry = (await getManifest())[category];
     if (Array.isArray(entry?.enrichmentFiles) && entry.enrichmentFiles.includes('images.json')) {
       imageLoads.set(category, fetchEnrichment(category, 'images.json').then((data) => {
-        applyEnrichment('images.json', data);
+        applyEnrichment('images.json', data, category);
         if (!data) imageLoads.delete(category);
       }));
     }
@@ -198,12 +167,7 @@ export async function ensureLessonImages(lessonId) {
   return { status, images: Array.isArray(images) ? images : [] };
 }
 
-/**
- * Load every category. Only the curriculum search needs this — it scores every
- * lesson's body text — and it is invoked the first time the learner focuses the
- * search field, never at boot.
- * @returns {Promise<void>}
- */
+/** Load every category (curriculum search only). */
 export async function ensureAllBookContent() {
   const categories = await getManifest();
   await Promise.all(

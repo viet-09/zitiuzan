@@ -22,7 +22,8 @@
     "verify:schema": "node scripts/verify-schema.mjs",
     "feedback": "node scripts/feedback.mjs",
     "deploy:supabase": "node scripts/link-and-deploy.mjs",
-    "check:syntax": "node scripts/check-syntax.mjs"
+    "check:syntax": "node scripts/check-syntax.mjs",
+    "build:v109-enrichment": "node scripts/build-v109-enrichment.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.112.3",

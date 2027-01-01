@@ -32,7 +32,7 @@ const ALSO_READ = Object.freeze({ 面倒くさい: ['めんどくさい'] });
 /* * Markup without furigana: {漢字|かんじ} → 漢字. */
 export const plain = (value) => String(value ?? '').replace(RUBY, '$1').replace(/<\/?s>/g, '');
 /* * Markup read aloud: {漢字|かんじ} → かんじ. */
-const readingOfMarkup = (value) => String(value ?? '').replace(RUBY, '$2');
+export const readingOfMarkup = (value) => String(value ?? '').replace(RUBY, '$2');
 const firstGloss = (value) => String(value ?? '').split('\n')[0].replace(/^★\s*/, '').trim();
 const glossNote = (value) => String(value ?? '').split('\n').slice(1).join(' ').replace(/^★\s*/, '').trim();
 const hira = (value) => toHiragana(String(value ?? '').normalize('NFKC'));
@@ -397,8 +397,20 @@ function focusOf(form, heading) {
   };
 }
 // --- the index ---
-/* * * The vocabulary index: { words: [word], byId: Map, byKey: Map(recall key → word), * lessons: [lessonId], blanks: [blank] }. * word = { id, lessonId, week, day, index, section, rawJp, rawReading, jp, reading, markup, * forms: [{ jp, reading, markup, tail }], kana, phrase: { head, tail } | null, * pos, meaning, note, meaningEn, example, key, prompt, correctAnswer, say } * blank = { lessonId, question, before, after, options, correctIndex, word, exact } * A word whose headword gives no reliable written form (a sentence, a usage note) keeps * jp '' and is used only where a drill needs its meaning alone. * `getContent(lessonId)` is null for a lesson not loaded yet (skipped); `getVietnamese(lessonId, * index)` gives the Vietnamese gloss (first line) and its usage note (★, next line). */
-export function buildVocabIndex({ lessons, getContent, getVietnamese = () => '' }) {
+
+/**
+ * The vocabulary index: { words: [word], byId: Map, byKey: Map(recall key → word),
+ *   lessons: [lessonId], blanks: [blank] }.
+ *   word  = { id, lessonId, week, day, index, section, rawJp, rawReading, jp, reading, markup,
+ *             forms: [{ jp, reading, markup, tail }], kana, phrase: { head, tail } | null,
+ *             pos, meaning, note, meaningEn, example, key, prompt, correctAnswer, say }
+ *   blank = { lessonId, question, before, after, options, correctIndex, word, exact }
+ * A word whose headword gives no reliable written form (a sentence, a usage note) keeps
+ * jp '' and is used only where a drill needs its meaning alone.
+ * `getContent(lessonId)` is null for a lesson not loaded yet (skipped); `getVietnamese(lessonId,
+ * index)` gives the Vietnamese gloss (first line) and its usage note (★, next line).
+ */
+export function buildVocabIndex({ lessons, getContent, getVietnamese = () => '', getExample = () => null }) {
   const words = [];
   const byId = new Map();
   const byKey = new Map();
@@ -437,7 +449,11 @@ export function buildVocabIndex({ lessons, getContent, getVietnamese = () => '' 
           focus: main ? focusOf(main, plain(section?.heading || '')) : null,
           kana: Boolean(main) && !HAN.test(main.jp), phrase: main ? splitPhrase(main.markup) : null,
           pos: main?.tail ? partOfSpeech(main.tail, '') : partOfSpeech(main?.jp || raw?.jp, meaningEn), meaning, note: glossNote(gloss), meaningEn,
-          example: exampleOf(raw), key: card?.key || '', prompt: card?.prompt || '', correctAnswer: card?.correctAnswer || '',
+          example: exampleOf(raw),
+          exampleSentence: (() => { const ex = getExample(row.lessonId, position);
+            return Array.isArray(ex) ? { jp: ex[0] || '', vi: ex[1] || '' }
+              : ex?.jp ? { jp: ex.jp, vi: ex.vi || '' } : null; })(),
+          key: card?.key || '', prompt: card?.prompt || '', correctAnswer: card?.correctAnswer || '',
           say: main ? main.reading : '',
         };
         words.push(word);

@@ -8,6 +8,7 @@ import { CONFUSION_REASON, DRILL_LABEL, DRILL_MODES, KANJI_ROUND_SIZE, buildRoun
 import { loadConfusables, loadKanjiIndex } from './kanji-data.js';
 import { installTutorLinks, tutorLinkMarkup } from './tutor-context.js';
 import { escapeHtml } from './html.js';
+import { renderFurigana } from './furigana.js';
 import { flipGuess, guessToggleMarkup, renderAnswerExplanation } from './answer-explanation.js';
 // v58: a wrong answer can be taken to the tutor, which opens in "gợi ý thay vì đáp án" mode.
 installTutorLinks();
@@ -123,6 +124,7 @@ function feedbackMarkup(item, answer, index) {
   return `<div class="quiz-explain kq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-kq-feedback>
     <p>${verdict}</p>
     ${meaning ? `<p class="kq-muted">${escapeHtml(meaning)}</p>` : ''}
+    ${word.exampleSentence?.jp ? `<p class="vq-example"><span class="vq-example__key">Ví dụ</span> <span lang="ja">${renderFurigana(word.exampleSentence.jp)}</span>${word.exampleSentence.vi ? `<small>${escapeHtml(word.exampleSentence.vi)}</small>` : ''}</p>` : ''}
     ${swaps}
     ${kanjiButtons(index, word.jp + chosen)}
     ${(() => { const focus = kanjiTutorFocus(item, answer); return renderAnswerExplanation({

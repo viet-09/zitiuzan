@@ -1,4 +1,7 @@
 export const RELEASES = Object.freeze([
+  { v: 109, date: '2027-01-01', notes: [
+    'Thêm câu ví dụ cho từ vựng và từ ghép kanji, gợi ý gần đúng rộng hơn.',
+  ] },
   { v: 108, date: '2027-01-01', notes: [
     'Thi thật hỏi trước khi rời bài; Hôm nay có thẻ bài thi đang dở.',
     'Nút Tôi chưa chắc và AI chỉ gọi khi bạn hỏi.',
