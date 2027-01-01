@@ -1,14 +1,3 @@
-// js/streak.js — one streak for the whole app.
-//
-// Signed in, the streak is the server's (get_streak_status, Asia/Tokyo days, rest days
-// included); js/sync.js refreshes it and stores it here. While the latest server answer is
-// not today's, or today's study has not reached the server yet, the app shows an estimate
-// built from that answer and this device's activity, and says so. In preview (no account)
-// there is no server streak: the count comes from this device's activity log.
-//
-// Rest days ("ngày nghỉ"): meeting the daily goal 7 days in a row earns one, at most 2 are
-// held, and one is used by itself for a missed day. The server decides all of it; this
-// module only shows it, without pressure: no countdowns, no warnings about losing anything.
 
 import { addDays, dayKey, diffDays, isDayKey, shortDate } from './local-days.js';
 import { escapeHtml } from './html.js';
@@ -48,8 +37,6 @@ export function studiedThisStreakDay({ todayEntry = null, reviews = [], now = ne
   if (answeredSince) return true;
   const entry = todayEntry || {};
   const logActive = Number(entry.a) > 0 || (Array.isArray(entry.l) && entry.l.length > 0) || Number(entry.s) >= 60;
-  // The local day lies inside the Tokyo day only when they share a date and the local
-  // midnight is not before Tokyo's (devices east of Tokyo start their day earlier).
   const localStart = new Date(at.getTime()).setHours(0, 0, 0, 0);
   return logActive && dayKey(at) === day && localStart >= tokyoStart;
 }
@@ -66,7 +53,6 @@ export function statusFromServer(row, { userId = '', fetchedAt = new Date(), leg
   const today = day(source.today) || tokyoDay(fetchedAt);
   const lastStudyDate = day(source.last_study_date);
   const coveredThrough = day(source.covered_through) || lastStudyDate;
-  // The older database keeps a stale count after a missed day; the app always showed it as 0.
   const alive = coveredThrough && coveredThrough >= addDays(today, -1);
   return {
     userId: String(userId || ''),
@@ -127,11 +113,9 @@ export function streakView({ status = null, ownerId = '', deviceStreak = 0, stud
   const studiedNotSent = studiedToday && !mine.studiedToday;
   if (mine.today === today) {
     if (!studiedNotSent) return { value: int(mine.streak), source: 'server', ...extra, note: '' };
-    // Studied today on this device, and the server has not seen it yet.
     const next = mine.coveredThrough === yesterday && mine.streak > 0 ? int(mine.streak) + 1 : Math.max(1, int(mine.streak));
     return { value: next, source: 'estimate', ...extra, note: online ? 'đang đồng bộ' : 'ước tính, chưa đồng bộ' };
   }
-  // The last answer is from an earlier day: assume no study since then, except today here.
   const covered = day(mine.coveredThrough);
   const missed = covered ? Math.max(0, diffDays(covered, yesterday)) : Infinity;
   const kept = mine.streak > 0 && missed <= int(mine.freezes);
@@ -159,6 +143,14 @@ export function restDayLabel(view) {
   return view.freezes > 0 ? `${view.freezes} ngày nghỉ` : `Ngày nghỉ ${view.freezeProgress}/${FREEZE_TARGET}`;
 }
 
+export function streakBoundaryText({ now = new Date(), timeZone } = {}) {
+  const at = now instanceof Date ? now : new Date(now);
+  const next = Date.parse(`${tokyoDay(at)}T00:00:00+09:00`) + 86_400_000;
+  let time;
+  try { time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(next); } catch { return ''; }
+  return time === '00:00' ? '' : `Ngày chuỗi học theo giờ Tokyo — ngày mới bắt đầu lúc ${time} giờ trên máy này.`;
+}
+
 let tipSequence = 0;
 
 /** The badge with its tooltip: shown on hover and on keyboard focus, read with the badge. */
@@ -171,11 +163,14 @@ export function restDayBadge(view, options = {}) {
     </span>`;
 }
 
-/** The dashboard's "Chuỗi học" stat. */
+/** The dashboard's "Chuỗi học" stat. The device streak follows local days, so
+ *  only an account streak (server/estimate) carries the Tokyo boundary line. */
 export function streakStatMarkup(view, options = {}) {
+  const boundary = view.source === 'device' ? '' : streakBoundaryText(options); // device streak: local days
   return `<div class="stat-item stat-streak" data-streak-stat data-streak-source="${view.source}">
       <div class="stat-value">${view.value} ngày</div>
       <div class="stat-label">Chuỗi học${view.note ? ` <span class="streak-note">· ${escapeHtml(view.note)}</span>` : ''}</div>
+      ${boundary ? `<div class="stat-label streak-boundary">${escapeHtml(boundary)}</div>` : ''}
       ${restDayBadge(view, options)}
     </div>`;
 }

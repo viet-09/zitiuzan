@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v105 (2027-01-01)
+## Hiện trạng — v106 (2027-01-01)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -35,6 +35,19 @@
 - Mỗi lần push chạy test đơn vị, test CSDL trên Postgres 17 thật, Playwright với máy chủ giả, quét axe, tràn ngang và cỡ nút, ngân sách dung lượng.
 - Còn chờ:
   - Thiết bị thật: `docs/DEVICE_VERIFICATION.md`.
+
+## v106 — trò chuyện AI + nhất quán thời gian
+
+- Gộp hai mục rà soát v103 ngày 2027-01-01: (C) trò chuyện AI — pre-roll
+  ~250 ms **trước ngưỡng** theo sample rate thật (v103 chỉ ~21 ms), thanh mức
+  micro có vạch ngưỡng RMS 0,035 cập nhật thưa không re-render, gợi ý nói lại
+  tại chỗ sau 5 s im lặng kể từ khi dừng nói, tối đa một lần/lượt và huỷ khi
+  có transcript/phản hồi; giữ noise gate, barge-in, chỉ tiếng Nhật, fallback.
+  (D) nhất quán thời gian — `clinicPlan` trừ `ctx.offset` khi so `item.t` và
+  khi áp `until`/`hideUntil` (gửi đi cộng offset để vòng tròn không trôi),
+  thẻ chuỗi ghi mốc ngày Tokyo theo giờ máy khi khác Tokyo (Việt Nam 22:00);
+  không đổi múi giờ chuỗi/server.
+- Spec: `docs/V106_SPEC.md`. Chưa kiểm chứng micro thật; shell budget giữ nguyên bằng cắt comment.
 
 ## Các phiên bản đã phát hành
 
@@ -85,6 +98,7 @@
 | v103 | Trò chuyện AI chỉ nghe tiếng Nhật, cổng tạp âm (feedback #8) |
 | v104 | Đáp án vừa rồi trong tổng kết phiên |
 | v105 | Chặn mất dữ liệu câu luyện AI (tombstone cửa sổ đồng bộ) |
+| v106 | Trò chuyện AI nghe đầu câu + nhất quán thời gian |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 

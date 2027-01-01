@@ -102,8 +102,8 @@ test('the setup message goes first and alone, and the microphone opens only once
   await world.socket.say({ setupComplete: {} });
   assert.equal(await started, session);
   assert.deepEqual(of('onMicrophoneState').map((state) => state.active), [true]);
-  // The noise gate holds a short pre-roll, so the first frames leave a few buffers late.
-  hear(0); hear(0); hear(0); hear(0);
+  // The noise gate holds a ~250 ms pre-roll, so the first frames leave some buffers late.
+  for (let i = 0; i < 16; i += 1) hear(0);
   const { audio } = world.socket.sent[1].realtimeInput;
   assert.equal(audio.mimeType, 'audio/pcm;rate=16000');
   assert.ok(Math.abs(atob(audio.data).length / 2 - 1024 / 3) <= 1, '48 kHz in, 16 kHz out');
@@ -166,14 +166,14 @@ test('the noise gate sends silence below the threshold, opens on sustained speec
 
   // Background noise below the speech threshold never leaves as real audio,
   // but the stream keeps its rhythm with silent frames of the same length.
-  times(6, 0.01);
+  times(20, 0.01);
   assert.ok(frames().length >= 3, 'silent frames keep the stream going');
   assert.ok(frames().every(silent), 'below-threshold audio is sent as silence');
 
   // A single loud click does not open the gate or interrupt.
   const beforeClick = frames().length;
   hear(0.5);
-  times(5, 0.01);
+  times(20, 0.01);
   assert.ok(frames().slice(beforeClick).every(silent), 'a lone click stays silence');
   assert.equal(of('onActivityStart').length, 0);
 
@@ -190,7 +190,7 @@ test('the noise gate sends silence below the threshold, opens on sustained speec
   times(5, 0.01);
   assert.ok(frames().slice(beforePause).every((frame) => !silent(frame)), 'hangover keeps the gate open');
   // ...then the gate closes again and quiet audio returns to silence.
-  times(20, 0.01);
+  times(45, 0.01);
   assert.ok(frames().slice(-3).every(silent), 'the gate closes after the hangover');
   await session.stop();
 });

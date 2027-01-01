@@ -133,13 +133,16 @@ export function readExamDrills(storage = globalThis.localStorage) {
 // minus the mode's days) so an old plan seeds with real times; hiding is the
 // reserved item __hide, keep/unhide tombstones. Evidence: v=[n,lastDay],
 // timed at that day plus n; counts only grow.
+// v106: document times are server-clock: reading adds ctx.offset to
+// until/hideUntil (as capture does for item.t); applying subtracts it from
+// item.t and until/hideUntil, like notebook/dictation.
 const CLINIC_DAYS = { slow: CLINIC_SLOW_DAYS, shelve: CLINIC_SHELVE_DAYS, hide: CLINIC_HIDE_DAYS };
-const clinicItem = (until, mode) => ({ t: until - CLINIC_DAYS[mode] * 864e5, v: [until, mode] });
+const clinicItem = (until, mode, offset = 0) => ({ t: until - CLINIC_DAYS[mode] * 864e5, v: [until + offset, mode] });
 const isClinicValue = (v) => Array.isArray(v) && v[0] > 0 && Number.isFinite(v[0]) && Object.hasOwn(CLINIC_DAYS, v[1]);
-function clinicSyncItems(value) {
+function clinicSyncItems(value, offset = 0) {
   const plan = normalizeClinicPlan(value); const items = {};
-  for (const [key, item] of Object.entries(plan.items)) if (key.length <= 160) items[key] = clinicItem(item.until, item.mode);
-  if (plan.hideUntil > 0) items.__hide = clinicItem(plan.hideUntil, 'hide');
+  for (const [key, item] of Object.entries(plan.items)) if (key.length <= 160) items[key] = clinicItem(item.until, item.mode, offset);
+  if (plan.hideUntil > 0) items.__hide = clinicItem(plan.hideUntil, 'hide', offset);
   return items;
 }
 const isEvidenceValue = (v) => Array.isArray(v) && Number.isInteger(v[0]) && v[0] >= 1 && v[0] <= 999
@@ -332,17 +335,24 @@ export const ADAPTERS = Object.freeze([
   },
   {
     key: 'clinicPlan', kind: 'set', tombstones: true, intrinsicTimes: true,
-    readItems: storedItems(CLINIC_STORAGE_KEY, clinicSyncItems),
-    ahead: (mine, theirs) => mine.t > (theirs?.t ?? 0),
+    // Not storedItems: synced until depends on ctx.offset; the plan is small.
+    readItems: (ctx) => {
+      const items = clinicSyncItems(readStoredJSON(ctx.storage, CLINIC_STORAGE_KEY, null), ctx.offset || 0);
+      for (const item of Object.values(items)) item.sig = jsonText([item.t, item.v]);
+      return items;
+    },
+    ahead: (mine, theirs, ctx) => mine.t > (theirs ? theirs.t - (ctx?.offset || 0) : 0),
     applyItems: (ctx, items) => {
+      const offset = ctx.offset || 0;
       const before = normalizeClinicPlan(readStoredJSON(ctx.storage, CLINIC_STORAGE_KEY, null));
       const plan = normalizeClinicPlan(before); const local = clinicSyncItems(plan);
       for (const [key, item] of Object.entries(items)) {
-        if (!key || key.length > 160 || !Number.isFinite(item?.t) || item.t < (local[key]?.t ?? 0)) continue;
+        // Server clock to this device's, for the comparison and the plan alike.
+        if (!key || key.length > 160 || !Number.isFinite(item?.t) || item.t - offset < (local[key]?.t ?? 0)) continue;
         if (item.v === null) { if (key === '__hide') plan.hideUntil = 0; else delete plan.items[key]; }
         else if (isClinicValue(item.v) && (key === '__hide') === (item.v[1] === 'hide')) {
-          if (key === '__hide') plan.hideUntil = item.v[0];
-          else plan.items[key] = { until: item.v[0], mode: item.v[1] };
+          if (key === '__hide') plan.hideUntil = item.v[0] - offset;
+          else plan.items[key] = { until: item.v[0] - offset, mode: item.v[1] };
         }
       }
       const next = normalizeClinicPlan(plan);

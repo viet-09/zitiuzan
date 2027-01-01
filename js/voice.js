@@ -1,5 +1,3 @@
-// js/voice.js — Voice conversation trainer: topic picker → live roleplay → AI review.
-// Exports: renderVoice(root)
 
 import { VOICE_TOPICS } from './config.js';
 import { renderFurigana } from './furigana.js';
@@ -10,22 +8,17 @@ import {
   setVoiceTranscript,
   clearVoiceTranscript,
 } from './store.js';
-import { createLiveSession, isLiveSupported } from './live.js';
+import { createLiveSession, isLiveSupported, LIVE_SPEECH_RMS } from './live.js';
 import { LEGACY_VOICE_REVIEW_SYSTEM as REVIEW_SYSTEM, VOICE_SCHEMAS, legacyVoiceSystem } from './tutor-prompt.js';
 import { getClient, SESSION_EXPIRED_MESSAGE, storedSessionUser } from './supabase.js';
 import { isPreview } from './preview-mode.js';
 import { escapeHtml as esc } from './html.js';
 
-/** Mint a short-lived Gemini Live access token via the mint-live-token Edge
- *  Function — the real GEMINI_API_KEY never reaches this file. Throws if
- *  the user isn't signed in, is rate-limited, or the mint call fails; the
- *  caller already falls back to turn-based (record → send) mode on error. */
 async function mintLiveAccessToken(model) {
   const sb = await getClient();
   if (!sb) throw new Error('Chưa đăng nhập — vui lòng đăng nhập để dùng luyện nói trực tiếp.');
   const { data, error } = await sb.functions.invoke('mint-live-token', { body: { model } });
   if (error?.context?.status === 401) throw new Error(SESSION_EXPIRED_MESSAGE);
-  // Budget errors (429/503) carry the server's own message: show that.
   if (error) throw await extractFunctionError(error);
   if (!data || typeof data.accessToken !== 'string' || !data.accessToken) {
     throw new Error((data && data.error) || 'Chưa mở được phiên luyện nói (máy chủ không gửi mã phiên).');
@@ -33,32 +26,27 @@ async function mintLiveAccessToken(model) {
   return data.accessToken;
 }
 
-// Live tokens are single-use (15-minute sessions): every (re)connection mints
-// a new one and reconnects with the conversation so far, a few times at most,
-// instead of dropping the learner into record-and-send mode.
 export const MAX_LIVE_RECONNECTS = 3;
 const MIN_LIVE_RUN_BEFORE_RECONNECT_MS = 20_000;
 const RECONNECTABLE_LIVE_CODES = new Set(['server-go-away', 'websocket-closed']);
 
-/** Whether a Live failure should reconnect (fresh token) rather than fall back. */
 export function shouldReconnectLive({ error, wasActive, connectedAt, attempts, now = Date.now() }) {
   if (!wasActive || !connectedAt) return false;
   if (attempts >= MAX_LIVE_RECONNECTS) return false;
   if (!RECONNECTABLE_LIVE_CODES.has(error?.code)) return false;
-  // A session that fails within seconds of opening is not an expiry; looping
-  // on it would only spend the learner's AI budget.
   return now - connectedAt >= MIN_LIVE_RUN_BEFORE_RECONNECT_MS;
 }
 
 let liveReconnects = 0;
 let liveConnectedAt = 0;
 
-// Schemas/prompt in js/tutor-prompt.js; since v58 the server builds them.
+export const MIC_METER_MAX_RMS = 0.15;
+export const micMeterPercent = (rms) => { const v = Number(rms); return Number.isFinite(v) && v > 0 ? Math.min(100, v / MIC_METER_MAX_RMS * 100) : 0; };
+export const MIC_METER_THRESHOLD_PERCENT = micMeterPercent(LIVE_SPEECH_RMS);
+export const LIVE_RETRY_HINT_TEXT = 'AI chưa phản hồi — có thể chưa nghe rõ. Bạn thử nói lại chậm và rõ hơn bằng tiếng Nhật nhé.';
+
 const { opening: OPENING_SCHEMA, turn: TURN_SCHEMA, review: REVIEW_SCHEMA } = VOICE_SCHEMAS;
 
-// ---
-// Module state (persists across internal re-renders within the same mount)
-// ---
 
 let rootEl = null;
 let mediaRecorder = null;
@@ -77,6 +65,8 @@ let liveSeenTranscriptSequences = new Set();
 let liveCurrentLearnerTurn = 0;
 let liveTextPending = false;
 let liveTextTargetTurn = 0;
+let liveMicLevel = { rms: 0, threshold: LIVE_SPEECH_RMS, gateOpen: false };
+let liveRetryHintShown = false;
 
 const state = {
   view: 'topics', // 'topics' | 'conversation' | 'review'
@@ -96,25 +86,16 @@ const state = {
   fallbackNotice: '',
 };
 
-// ---
-// Small helpers
-// ---
 
 
 function stripFurigana(text) {
   return String(text == null ? '' : text).replace(/\{([^|{}]*)\|([^{}]*)\}/g, '$1');
 }
 
-/** Signed in on this device: a stored session, outside preview (the same test js/tutor.js uses). */
 function isSignedIn() {
   try { return !isPreview() && Boolean(storedSessionUser()); } catch { return false; }
 }
 
-/**
- * The error line under the speaking practice. Only a learner who is not signed in is told to
- * sign in; an ended session already says so in its own message, and a signed-in learner is
- * told what will actually help.
- */
 export function voiceErrorText(err, { signedIn = false } = {}) {
   const msg = String(err && err.message ? err.message : err ?? '').trim().replace(/[.。]\s*$/, '') || 'lỗi không xác định';
   if (msg === SESSION_EXPIRED_MESSAGE.replace(/[.。]\s*$/, '')) return `${SESSION_EXPIRED_MESSAGE}`;
@@ -127,12 +108,6 @@ function describeError(err) {
   return voiceErrorText(err, { signedIn: isSignedIn() });
 }
 
-/**
- * @param {{jp:string}} topic
- * @param {{spoken?:boolean}} [options] `spoken: true` targets the Live audio
- *   session (no JSON schema exists there — the model must say everything
- *   out loud); omitted/false targets the JSON-schema turn-based fallback.
- */
 function buildSystemPrompt(topic, { spoken = false } = {}) {
   return legacyVoiceSystem(topic, { spoken });
 }
@@ -142,7 +117,6 @@ function transcriptLines(transcript) {
     .map((t) => `${t.speaker === 'learner' ? 'Học viên' : 'Đối tác'}: ${stripFurigana(t.jpPlain || t.jp || '')}`);
 }
 
-/** The transcript as the review reads it: its newest whole lines within what the proxy forwards. */
 export function transcriptForReview(transcript) {
   return lastLinesWithin(transcriptLines(Array.isArray(transcript) ? transcript : []), MAX_USER_TEXT_CHARS);
 }
@@ -164,12 +138,11 @@ async function stopLive() {
   state.liveActive = false;
   liveInputCaption = '';
   liveOutputCaption = '';
+  liveRetryHintShown = false;
+  liveMicLevel = { rms: 0, threshold: LIVE_SPEECH_RMS, gateOpen: false };
   await session?.stop();
 }
 
-// ---
-// Text-to-speech (ja-JP)
-// ---
 
 let cachedVoices = null;
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -197,13 +170,9 @@ function speak(text) {
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utter);
   } catch (e) {
-    // TTS is best-effort only; ignore failures silently.
   }
 }
 
-// ---
-// Microphone recording helpers
-// ---
 
 function pickMimeType() {
   if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
@@ -225,7 +194,6 @@ function blobToBase64(blob) {
   });
 }
 
-/** Every way out of a conversation: the microphone goes off and the spoken reply stops. */
 function releaseMic() {
   if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
   if (mediaRecorder && mediaRecorder.state !== 'inactive') {
@@ -233,7 +201,6 @@ function releaseMic() {
       mediaRecorder.removeEventListener('stop', onRecordingStop);
       mediaRecorder.stop();
     } catch (e) {
-      // ignore
     }
   }
   if (activeStream) {
@@ -254,7 +221,6 @@ async function startRecording() {
   const token = mountToken;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    // Left meanwhile, or tapped twice while the browser was asking: one recording is enough.
     if (token !== mountToken || state.view !== 'conversation' || activeStream) {
       stream.getTracks().forEach((track) => track.stop());
       return;
@@ -357,9 +323,6 @@ function applyAudioTurnResult(data) {
   speak(correction ? `${correction}。${replyFurigana}` : replyFurigana);
 }
 
-// ---
-// Gemini Live transport with automatic record→send fallback
-// ---
 
 function mergeCaption(current, incoming) {
   const next = String(incoming || '');
@@ -371,6 +334,33 @@ function mergeCaption(current, incoming) {
     if (current.endsWith(next.slice(0, size))) return current + next.slice(size);
   }
   return current + next;
+}
+
+const micOver = () => liveMicLevel.gateOpen || liveMicLevel.rms >= liveMicLevel.threshold;
+function updateLiveMicMeterDom() {
+  const meter = rootEl?.querySelector('#live-mic-meter');
+  if (!meter) return;
+  const percent = Math.round(micMeterPercent(liveMicLevel.rms));
+  meter.querySelector('.live-mic-meter__fill').style.width = `${percent}%`;
+  meter.setAttribute('aria-valuenow', percent);
+  meter.setAttribute('aria-valuetext', micOver() ? 'Đã qua ngưỡng bắt tiếng nói' : 'Chưa qua ngưỡng bắt tiếng nói');
+  const label = rootEl.querySelector('#live-mic-meter-state');
+  if (label) label.textContent = micOver() ? 'Đã qua ngưỡng nói' : 'Chưa qua ngưỡng nói';
+}
+function updateLiveRetryHintDom() {
+  const hint = rootEl?.querySelector('#live-retry-hint');
+  if (hint) hint.hidden = !liveRetryHintShown;
+}
+function noteLiveResponse() {
+  if (liveRetryHintShown) { liveRetryHintShown = false; updateLiveRetryHintDom(); }
+}
+function liveMicMeterMarkup() {
+  const percent = Math.round(micMeterPercent(liveMicLevel.rms));
+  return `<div class="live-mic-meter-row"><span id="live-mic-meter-label">Mức micro</span>
+    <div class="live-mic-meter" id="live-mic-meter" role="meter" aria-labelledby="live-mic-meter-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${micOver() ? 'Đã qua ngưỡng bắt tiếng nói' : 'Chưa qua ngưỡng bắt tiếng nói'}"><span class="live-mic-meter__fill" style="width:${percent}%"></span><span class="live-mic-meter__tick" style="left:${MIC_METER_THRESHOLD_PERCENT}%" aria-hidden="true"></span></div>
+    <span id="live-mic-meter-state">${micOver() ? 'Đã qua ngưỡng nói' : 'Chưa qua ngưỡng nói'}</span></div>
+  <p class="live-mic-meter-note">Vạch đứng là ngưỡng bắt tiếng nói — nói rõ hơn vạch để AI nghe được.</p>
+  <p class="live-retry-hint" id="live-retry-hint" role="status"${liveRetryHintShown ? '' : ' hidden'}>${esc(LIVE_RETRY_HINT_TEXT)}</p>`;
 }
 
 function updateLiveCaptionDom() {
@@ -412,7 +402,6 @@ function upsertLiveTranscript({ direction, text, sequence }) {
   if (numericSequence) liveSeenTranscriptSequences.add(numericSequence);
 
   const pendingTurn = liveObservedTurnCount + 1;
-  // Local starts establish the turn before transcripts arrive (reordering).
   const turnNumber = direction === 'input'
     ? (liveCurrentLearnerTurn || allocateLiveLearnerTurn())
     : liveCurrentLearnerTurn > liveObservedTurnCount
@@ -493,7 +482,6 @@ function settleLiveTranscript(snapshot) {
     renderView();
   } else if (sequence > liveCommittedSequence
       && liveCurrentLearnerTurn <= liveCommittedTurnCount) {
-    // A late fragment must not leave the caption panel populated.
     liveInputCaption = '';
     liveOutputCaption = '';
     updateLiveCaptionDom();
@@ -570,6 +558,8 @@ async function startLiveConversation({ reconnecting = false } = {}) {
   liveCurrentLearnerTurn = 0;
   liveTextPending = false;
   liveTextTargetTurn = 0;
+  liveRetryHintShown = false;
+  liveMicLevel = { rms: 0, threshold: LIVE_SPEECH_RMS, gateOpen: false };
   renderView();
 
   try {
@@ -584,14 +574,18 @@ async function startLiveConversation({ reconnecting = false } = {}) {
       callbacks: {
         onInputTranscript: ({ text }) => {
           if (token !== mountToken) return;
+          noteLiveResponse();
           liveInputCaption = mergeCaption(liveInputCaption, text);
           updateLiveCaptionDom();
         },
         onOutputTranscript: ({ text }) => {
           if (token !== mountToken) return;
+          noteLiveResponse();
           liveOutputCaption = mergeCaption(liveOutputCaption, text);
           updateLiveCaptionDom();
         },
+        onModelActivity: () => { if (token === mountToken) noteLiveResponse(); },
+        onMicrophoneLevel: (level) => { if (token === mountToken) { liveMicLevel = level; updateLiveMicMeterDom(); } },
         onTranscript: (fragment) => {
           if (token === mountToken) upsertLiveTranscript(fragment);
         },
@@ -601,9 +595,16 @@ async function startLiveConversation({ reconnecting = false } = {}) {
         onActivityStart: () => {
           if (token !== mountToken) return;
           allocateLiveLearnerTurn();
+          noteLiveResponse();
+        },
+        onRetryHint: () => {
+          if (token !== mountToken) return;
+          liveRetryHintShown = true;
+          updateLiveRetryHintDom();
         },
         onTurnComplete: ({ transcriptSnapshot } = {}) => {
           if (token !== mountToken) return;
+          noteLiveResponse();
           const observed = Number(transcriptSnapshot?.turnCompleteCount) || 0;
           liveObservedTurnCount = Math.max(liveObservedTurnCount, observed);
           liveHighestRequestedTurn = Math.max(liveHighestRequestedTurn, liveObservedTurnCount);
@@ -666,16 +667,12 @@ async function startLiveConversation({ reconnecting = false } = {}) {
   }
 }
 
-/** Replace a Live session the server closed with a new one (new token). */
 async function reconnectLive(token) {
   await stopLive();
   if (token !== mountToken || state.view !== 'conversation') return;
   await startLiveConversation({ reconnecting: true });
 }
 
-// ---
-// Conversation flow
-// ---
 
 async function startConversation(topicId) {
   const topic = VOICE_TOPICS.find((t) => t.id === topicId) || VOICE_TOPICS[0];
@@ -826,7 +823,6 @@ async function endAndReview() {
 }
 
 function goToTopics() {
-  // A session still connecting, or a reply on its way, belongs to the topic being left.
   mountToken += 1;
   fallbackStarting = false;
   releaseMic();
@@ -842,9 +838,6 @@ function goToTopics() {
   renderView();
 }
 
-// ---
-// Rendering
-// ---
 
 function renderView() {
   if (!rootEl) return;
@@ -857,8 +850,6 @@ function renderView() {
   }
 }
 
-/** The chat routes collapse the masthead tools, so each voice view carries its
- *  own settings button. One binder covers whichever view was just painted. */
 function bindVoiceSettingsButtons() {
   rootEl.querySelectorAll('[data-voice-settings]').forEach((btn) => {
     btn.addEventListener('click', () => openSettings());
@@ -920,7 +911,6 @@ function renderConversationView() {
     })
     .join('');
 
-  // Drawn again when a turn ends, maybe while the learner is typing the next one.
   const typed = rootEl.querySelector('#voice-text-input');
   const draft = typed?.value || '';
   const isTyping = Boolean(typed) && typed === document.activeElement;
@@ -939,6 +929,7 @@ function renderConversationView() {
         <section class="live-call-panel" aria-label="Trạng thái cuộc gọi trực tiếp">
           <span class="live-call-indicator" aria-hidden="true"></span>
           <p id="live-call-status" role="status" aria-live="polite">${esc(state.liveStatus || 'Đang chuẩn bị Gemini Live…')}</p>
+          ${liveMicMeterMarkup()}
           <div class="live-captions" aria-label="Phụ đề trực tiếp">
             <p><strong>Bạn:</strong> <span id="live-input-caption" lang="ja">${esc(liveInputCaption)}</span></p>
             <p><strong>AI:</strong> <span id="live-output-caption" lang="ja">${esc(liveOutputCaption)}</span></p>
@@ -980,7 +971,6 @@ function renderConversationView() {
   if (textInput) textInput.value = draft;
   if (isTyping) textInput?.focus({ preventScroll: true });
   const submitText = () => {
-    // One turn at a time: the text waits while a recording runs.
     if (!textInput || state.pending || state.recording) return;
     const val = textInput.value;
     textInput.value = '';
@@ -1095,9 +1085,6 @@ function renderReviewView() {
   if (backBtn) backBtn.addEventListener('click', goToTopics);
 }
 
-// ---
-// Public entry point
-// ---
 
 export function renderVoice(root) {
   mountToken += 1;
