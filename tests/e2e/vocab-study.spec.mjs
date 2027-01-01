@@ -177,7 +177,7 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
       await page.keyboard.press(String(options.indexOf('地元') + 1));
       await expect(page.locator('.vq-blank.is-right')).toHaveText('地元');
       await expect(page.locator('.vq-feedback .vq-example mark')).toHaveText('地元');
-      await page.locator('.vq-feedback .vq-example .speak-btn').click();
+      await page.locator('.vq-feedback .vq-example .speak-btn').first().click();
       await expect.poll(async () => (await spoken(page)).at(-1)?.text).toMatch(/^私の地元では、この魚は食べない。$/);
       expect(await recordOf(page, '地元')).toMatchObject({ lastResult: 'correct', categoryId: 'vocabulary' });
       await expectAccessible(page, '#app');
