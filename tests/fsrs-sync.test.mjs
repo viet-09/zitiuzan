@@ -116,7 +116,7 @@ test('without the v51 columns, rows carry only the old columns and the card stay
   assert.equal(kept.dueAt, review.dueAt);
 });
 
-test('get_streak_status is stored for every screen, and the goal is sent once', async () => {
+test('the streak status is stored for every screen, and the goal is sent once', async () => {
   reset();
   storage.setItem('n2_settings_v2', JSON.stringify({ dailyGoal: { unit: 'minutes', value: 20 } }));
   const goals = [];
@@ -124,10 +124,17 @@ test('get_streak_status is stored for every screen, and the goal is sent once', 
     if (call.method === 'PATCH') goals.push(call.body);
     return json([]);
   };
-  server.rpc.get_streak_status = (_call, json) => json([{ streak: 6, last_study_date: '2026-12-18', covered_through: '2026-12-19', freezes: 1,
-    freeze_progress: 2, freeze_used_on: '2026-12-19', today: '2026-12-19', studied_today: false, goal_met_today: false,
-    daily_goal_unit: 'minutes', daily_goal_value: 20 }]);
+  const zones = [];
+  server.rpc.get_streak_status_in_zone = (call, json) => {
+    zones.push(call.body);
+    return json([{ streak: 6, last_study_date: '2026-12-18', covered_through: '2026-12-19', freezes: 1,
+      freeze_progress: 2, freeze_used_on: '2026-12-19', today: '2026-12-19', studied_today: false, goal_met_today: false,
+      daily_goal_unit: 'minutes', daily_goal_value: 20, time_zone: 'Asia/Saigon' }]);
+  };
   const status = await sync.refreshStreakStatus(USER.id);
+  // The pull in the test above may still ask once more: the last one is this refresh.
+  assert.deepEqual(zones.at(-1), { p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone }, 'the streak is asked for in this device\'s zone');
+  assert.equal(status.timeZone, 'Asia/Saigon', 'the zone the account counts in');
   assert.deepEqual([status.streak, status.freezes, status.coveredThrough, status.restDays], [6, 1, '2026-12-19', true]);
   assert.deepEqual(goals, [{ daily_goal_unit: 'minutes', daily_goal_value: 20 }]);
   assert.deepEqual(readStreakStatus().userId, USER.id);
@@ -148,6 +155,22 @@ test('a device without a goal takes the account\'s', async () => {
   await sync.refreshStreakStatus(USER.id);
   assert.deepEqual(JSON.parse(storage.getItem('n2_settings_v2')).dailyGoal, { unit: 'items', value: 50 });
   assert.equal(server.calls.filter((call) => call.method === 'PATCH').length, 0, 'nothing was sent over it');
+});
+
+test('before the v114 migration the streak is asked for the old way, and counts Tokyo days', async () => {
+  reset();
+  server.tables.user_profiles = (_call, json) => json([]);
+  server.rpc.get_streak_status_in_zone = (_call, json) => json({ code: 'PGRST202', message: 'Could not find the function public.get_streak_status_in_zone(p_time_zone) in the schema cache' }, 404);
+  server.rpc.get_streak_status = (_call, json) => json([{ streak: 4, covered_through: '2026-12-19', today: '2026-12-19', studied_today: true }]);
+  const status = await sync.refreshStreakStatus(USER.id);
+  assert.deepEqual([status.streak, status.restDays, status.timeZone], [4, true, 'Asia/Tokyo']);
+
+  // Any other failure is a failure: what is stored stays, and nothing else is asked.
+  server.calls.length = 0;
+  server.rpc.get_streak_status_in_zone = (_call, json) => json({ message: 'temporarily unavailable' }, 500);
+  assert.equal(await sync.refreshStreakStatus(USER.id), null);
+  assert.equal(server.calls.some((call) => call.path.endsWith('/rpc/get_streak_status')), false);
+  assert.equal(readStreakStatus().streak, 4);
 });
 
 test('without the v51 migration the streak comes from the profile, as before', async () => {

@@ -27,6 +27,7 @@ const APPLIED = [
   '20261223120000_notebook_items.sql',
   '20261223150000_review_clock.sql',
   '20270101120000_feedback_rate_limit.sql',
+  '20270102150000_streak_time_zone.sql',
 ];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 

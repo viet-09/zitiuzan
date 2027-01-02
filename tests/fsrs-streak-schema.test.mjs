@@ -25,11 +25,7 @@ test('every statement of the migration is mirrored in schema.sql', () => {
   const statements = migration.split('\n').filter((line) => /^(alter|create|revoke|grant|drop) /.test(line));
   assert.ok(statements.length >= 30);
   for (const line of statements) assert.ok(schema.includes(line), `schema.sql lacks: ${line}`);
-  // Function bodies are identical.
-  for (const name of ['guard_profile_server_columns', 'streak_day_evidence', 'settle_user_streak', 'touch_user_streak', 'get_streak_status']) {
-    assert.equal(fnBody(schema, name), fnBody(migration, name), `${name} differs`);
-  }
-  // tally_review_answers as v77 rewrote it: tests/exam-cards-schema.test.mjs.
+  // v114 redefined its functions; schema.sql holds those: tests/streak-zone-schema.test.mjs.
 });
 
 test('it is re-runnable', () => {

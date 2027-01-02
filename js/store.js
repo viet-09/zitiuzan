@@ -25,7 +25,7 @@ function writeJSON(key, value) {
   }
 }
 
-// Streak dates use Asia/Tokyo, as the database does.
+// For the device's copy in n2_streak_v2, which no screen reads; js/streak.js has what is shown.
 const STREAK_TIME_ZONE = 'Asia/Tokyo';
 
 const STREAK_DATE_FORMATTER = (() => {
@@ -42,7 +42,7 @@ const STREAK_DATE_FORMATTER = (() => {
   }
 })();
 
-/** Calendar day (YYYY-MM-DD) in Asia/Tokyo — the same boundary the server uses. */
+/** Calendar day (YYYY-MM-DD) in Asia/Tokyo. */
 function localDateString(date = new Date()) {
   try {
     if (STREAK_DATE_FORMATTER) {

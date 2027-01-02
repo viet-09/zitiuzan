@@ -320,6 +320,26 @@ function reportFeedback(state) {
   process.exitCode = 1;
 }
 
+// 20270102150000_streak_time_zone (v114): each account's streak in its own zone. A stored zone this
+// Postgres does not know (names can go with an upgrade) counts as Asia/Tokyo until it is put right.
+const streakZoneQuery = `json_build_object(
+    'has_zone_status_rpc', coalesce(has_function_privilege('authenticated', to_regprocedure('public.get_streak_status_in_zone(text)'), 'execute'), false),
+    'anon_can_send_zone', coalesce(has_function_privilege('anon', to_regprocedure('public.get_streak_status_in_zone(text)'), 'execute'), false),
+    'browser_can_write_zone', (select coalesce(json_agg(attname order by attname), '[]'::json) from pg_attribute
+      where attrelid = 'public.user_profiles'::regclass and attname in ('streak_time_zone', 'streak_time_zone_at')
+        and has_column_privilege('authenticated', attrelid, attnum, 'INSERT, UPDATE')),
+    'unknown_zones', (select count(*)::int from public.user_profiles as profile
+      where to_jsonb(profile) ->> 'streak_time_zone' not in (select name from pg_timezone_names))
+  )`;
+
+function reportStreakZone(state) {
+  const ok = state?.has_zone_status_rpc === true && state.anon_can_send_zone === false && !state.browser_can_write_zone?.length && state.unknown_zones === 0;
+  console.log('STREAK TIME ZONE (20270102150000):', ok ? 'OK' : 'PROBLEMS');
+  if (ok) return;
+  console.log('  - apply supabase/migrations/20270102150000_streak_time_zone.sql; unknown_zones: those accounts count Tokyo days, move each with select public.move_streak_zone(user_id, a name this Postgres knows):', JSON.stringify(state));
+  process.exitCode = 1;
+}
+
 // 20261223090000_study_items (v85): the browser reaches the table only through merge_study_items.
 const studyItemsQuery = `json_build_object(
     'has_study_items_table', coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.user_study_items')), false),
@@ -411,7 +431,8 @@ const verificationQuery = `
     'feedback', ${feedbackQuery},
     'study_items', ${studyItemsQuery},
     'notebook_items', ${notebookItemsQuery},
-    'review_clock', ${reviewClockQuery}
+    'review_clock', ${reviewClockQuery},
+    'streak_zone', ${streakZoneQuery}
   ) as verification;
 `;
 
@@ -439,6 +460,7 @@ if (env.SUPABASE_PAT) {
   reportStudyItems(row?.verification?.study_items);
   reportNotebookItems(row?.verification?.notebook_items);
   reportReviewClock(row?.verification?.review_clock);
+  reportStreakZone(row?.verification?.streak_zone);
 } else {
   await client.connect();
   const tables = await client.query(`
@@ -493,5 +515,7 @@ if (env.SUPABASE_PAT) {
   reportNotebookItems(notebookItems.rows[0].state);
   const reviewClock = await client.query(`select ${reviewClockQuery} as state;`);
   reportReviewClock(reviewClock.rows[0].state);
+  const streakZone = await client.query(`select ${streakZoneQuery} as state;`);
+  reportStreakZone(streakZone.rows[0].state);
   await client.end();
 }

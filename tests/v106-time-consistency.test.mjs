@@ -136,14 +136,23 @@ const { profileStreakMarkup } = await import('../js/streak-view.js');
 
 test('v106: streak boundary copy names the local time the Tokyo day starts', () => {
   const now = new Date(NOW); // 2027-01-01 12:00 Tokyo
-  assert.match(streakBoundaryText({ now, timeZone: 'Asia/Ho_Chi_Minh' }), /22:00/);
-  assert.match(streakBoundaryText({ now, timeZone: 'Asia/Ho_Chi_Minh' }), /Tokyo/);
-  assert.equal(streakBoundaryText({ now, timeZone: 'Asia/Tokyo' }), '');
-  assert.equal(streakBoundaryText({ now, timeZone: 'Asia/Seoul' }), '', 'same offset as Tokyo: no extra line');
-  assert.match(streakBoundaryText({ now, timeZone: 'Asia/Kolkata' }), /20:30/);
-  assert.match(streakBoundaryText({ now, timeZone: 'America/Los_Angeles' }), /07:00/);
-  assert.match(streakBoundaryText({ now, timeZone: 'Australia/Sydney' }), /02:00/);
-  assert.match(streakBoundaryText({ now, timeZone: 'Europe/London' }), /15:00/);
+  const boundary = (timeZone) => streakBoundaryText({ timeZone: 'Asia/Tokyo' }, { now, timeZone });
+  assert.match(boundary('Asia/Ho_Chi_Minh'), /22:00/);
+  assert.match(boundary('Asia/Ho_Chi_Minh'), /Tokyo/);
+  assert.equal(boundary('Asia/Tokyo'), '');
+  assert.equal(boundary('Asia/Seoul'), '', 'same offset as Tokyo: no extra line');
+  assert.match(boundary('Asia/Kolkata'), /20:30/);
+  assert.match(boundary('America/Los_Angeles'), /07:00/);
+  assert.match(boundary('Australia/Sydney'), /02:00/);
+  assert.match(boundary('Europe/London'), /15:00/);
+});
+
+test('v114: no boundary line when the account counts on this device\'s clock, or before its status is known', () => {
+  const options = { now: new Date(NOW), timeZone: 'Asia/Ho_Chi_Minh' };
+  assert.equal(streakBoundaryText({ timeZone: 'Asia/Saigon' }, options), '', 'two names of one zone');
+  assert.equal(streakBoundaryText({}, options), '');
+  assert.equal(streakBoundaryText({ timeZone: 'Asia/Saigon' }, { ...options, timeZone: 'Asia/Tokyo' }),
+    'Ngày chuỗi học theo múi giờ đã lưu trên tài khoản — ngày mới bắt đầu lúc 02:00 giờ trên máy này.');
 });
 
 test('v106: streak cards show the boundary only for account streaks outside Tokyo', () => {

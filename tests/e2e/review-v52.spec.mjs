@@ -13,7 +13,7 @@ async function signedIn(page) {
     const url = new URL(route.request().url());
     const get = route.request().method() === 'GET';
     if (url.pathname === '/auth/v1/user') return route.fulfill({ json: user });
-    if (url.pathname === '/rest/v1/rpc/get_streak_status') {
+    if (url.pathname === '/rest/v1/rpc/get_streak_status_in_zone') {
       return route.fulfill({ json: [{ streak: 12, last_study_date: tokyo, covered_through: tokyo, freezes: 0, freeze_progress: 2, freeze_used_on: null, today: tokyo, studied_today: true, goal_met_today: false, daily_goal_unit: 'minutes', daily_goal_value: 20 }] });
     }
     if (get && url.pathname === '/rest/v1/user_profiles') return route.fulfill({ json: [{ display_name: 'Learner', avatar_type: 'preset', avatar_data: 'fox', streak: 12 }] });

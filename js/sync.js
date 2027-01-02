@@ -14,11 +14,11 @@ import {
   findLesson,
 } from './store.js';
 import { normalizeGoal } from './daily-goal.js';
-import { readStreakStatus, statusFromServer, writeStreakStatus } from './streak.js';
+import { deviceZone, readStreakStatus, statusFromServer, writeStreakStatus } from './streak.js';
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl, sanitizeProfileName } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
-import { ensureLessonContent } from './book-content.js?v=113';
+import { ensureLessonContent } from './book-content.js?v=114';
 import { examHistoryStore, fetchExamHistory } from './exam-history.js';
 import { migrateLegacyStorage, STORAGE_CLEARED_EVENT, STORAGE_OWNER_KEY, writeDurably } from './account-storage.js';
 import { learningState, REVIEW_CAPACITY } from './learning-state.js';
@@ -623,7 +623,7 @@ export async function pullFromCloud(userId) {
   void refreshStreakStatus(userId).catch((error) => console.warn('[sync] streak status:', error?.message || error));
 }
 
-// --- streak status (get_streak_status, 20261219120000_fsrs_streak) ---
+// --- streak status (get_streak_status_in_zone, 20270102150000_streak_time_zone) ---
 
 const goalKey = (goal) => (goal ? `${goal.unit}:${goal.value}` : '');
 // Set when the database has no daily-goal columns, so the app stops sending them this session.
@@ -646,6 +646,12 @@ async function syncDailyGoal(sb, userId, previous) {
   return goalKey(local);
 }
 
+/** The streak counted in this device's time zone; a database before v114 only knows the Tokyo day. */
+async function fetchStreakStatus(sb) {
+  const answer = await sb.rpc('get_streak_status_in_zone', { p_time_zone: deviceZone() });
+  return isMissingFunction(answer.error) ? sb.rpc('get_streak_status') : answer;
+}
+
 export async function refreshStreakStatus(userId) {
   const sb = await getClient();
   if (!sb || !userId || isOffline()) return null;
@@ -662,7 +668,7 @@ export async function refreshStreakStatus(userId) {
     console.warn('[sync] daily goal not saved:', error?.message || error);
   }
   let status = null;
-  const { data, error } = await sb.rpc('get_streak_status');
+  const { data, error } = await fetchStreakStatus(sb);
   const row = error ? null : (Array.isArray(data) ? data[0] : data);
   if (row) status = statusFromServer(row, { userId });
   else if (!error || isMissingFunction(error)) {

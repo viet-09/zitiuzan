@@ -40,7 +40,7 @@ for (const [timezoneId, today, week, daysLeft] of [
       expect(seen.readinessDaysLeft).toBe(daysLeft);
       expect(seen.week).toEqual(week);
       expect(seen.answered).toBe(1);
-      // The streak is the server's Tokyo day on either device.
+      // Without a zone on the account the streak is the server's Tokyo day on either device.
       expect(seen.streakDay).toBe('2027-03-08');
     });
   });

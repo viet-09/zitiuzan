@@ -24,10 +24,7 @@ test('every statement of the migration is mirrored in schema.sql, function bodie
   const statements = migration.split('\n').filter((line) => /^(alter|create|revoke|grant|drop) /.test(line));
   assert.ok(statements.length >= 15);
   for (const line of statements) assert.ok(schema.includes(line), `schema.sql lacks: ${line}`);
-  for (const name of ['get_leaderboard', 'get_leaderboard_avatar']) {
-    assert.equal(fnBody(schema, name), fnBody(migration, name), `${name} differs`);
-  }
-  // Two are redefined by later migrations; schema.sql holds those.
+  // Redefined by later migrations; schema.sql holds those (the leaderboard: tests/streak-zone-schema.test.mjs).
   assert.equal(fnBody(schema, 'study_state_merge'), fnBody(read('supabase/migrations/20261219180000_activity_sync.sql'), 'study_state_merge'));
   assert.equal(fnBody(schema, 'merge_study_state'), fnBody(read('supabase/migrations/20261223120000_notebook_items.sql'), 'merge_study_state'));
   // schema.sql defines the leaderboard once, after the rest-day column it reads.

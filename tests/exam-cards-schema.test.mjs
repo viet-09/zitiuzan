@@ -29,7 +29,7 @@ test('every statement is mirrored in schema.sql, and no foreign key is left on t
   const statements = migration.split('\n').filter((line) => /^(alter|create|revoke|grant|drop| {2}check) /.test(line) || /^ {2}check /.test(line));
   assert.ok(statements.length >= 6);
   for (const line of statements) assert.ok(schema.includes(line), `schema.sql lacks: ${line}`);
-  assert.equal(fnBody(schema, 'tally_review_answers'), fnBody(migration, 'tally_review_answers'));
+  // tally_review_answers as v114 rewrote it: tests/streak-zone-schema.test.mjs.
   assert.doesNotMatch(schema, /lesson_id +text not null references public\.curriculum_lessons\(lesson_id\),\n +category_id +text not null check \(category_id in \([^)]*\)\),\n +prompt/);
 });
 

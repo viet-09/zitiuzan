@@ -436,6 +436,7 @@ test('the v51 migration runs again cleanly, and its rollback restores the previo
   await db.query(migration);
   await db.query('begin');
   try {
+    await db.query(readFileSync(new URL('../supabase/rollback/20270102_streak_time_zone.sql', import.meta.url), 'utf8'));
     await db.query(`insert into public.learning_reviews (user_id, review_key, lesson_id, category_id, last_result, last_reviewed_at, due_at, interval_days)
       values ('${A}', 'k1d1:long', 'k1d1', 'kanji', 'correct', now(), now() + interval '200 days', 200)`);
     await db.query(rollback);

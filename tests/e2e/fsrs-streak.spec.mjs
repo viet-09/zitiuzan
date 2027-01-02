@@ -41,7 +41,7 @@ function overdue(count) {
  */
 async function learner(page, { v51 = true, status = null, profile = { display_name: 'Learner', avatar_type: 'preset', avatar_data: 'fox', streak: 0 },
   local = {}, statusError = false } = {}) {
-  const writes = { reviews: [], rejected: [], patches: [], statusCalls: 0 };
+  const writes = { reviews: [], rejected: [], patches: [], zones: [] };
   await page.route('**/config.json', (route) => route.fulfill({ json: { url: SUPABASE, anonKey: 'local-fixture' } }));
   await page.route(`${SUPABASE}/**`, (route) => {
     const request = route.request();
@@ -49,8 +49,8 @@ async function learner(page, { v51 = true, status = null, profile = { display_na
     const method = request.method();
     if (url.pathname === '/auth/v1/user') return route.fulfill({ json: user });
     if (url.pathname.startsWith('/functions/v1/')) return route.fulfill({ json: { exams: [] } });
-    if (url.pathname === '/rest/v1/rpc/get_streak_status') {
-      writes.statusCalls += 1;
+    if (url.pathname === '/rest/v1/rpc/get_streak_status_in_zone') {
+      writes.zones.push(request.postDataJSON().p_time_zone);
       if (statusError) return route.fulfill({ status: 500, json: { message: 'temporarily unavailable' } });
       if (!v51) return route.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Could not find the function public.get_streak_status without parameters in the schema cache' } });
       return route.fulfill({ json: [status] });
@@ -173,6 +173,27 @@ test('while the server cannot answer, the last known streak is shown as an estim
   await expect(stat).toHaveAttribute('data-streak-source', 'estimate');
   await expect(stat.locator('.streak-note')).toHaveText(/ước tính, chưa đồng bộ/);
   await expect(stat.locator('[data-streak-rest]')).toHaveText(/Ngày nghỉ 1\/7/);
+});
+
+test.describe('a device in Việt Nam (v114)', () => {
+  test.use({ timezoneId: 'Asia/Ho_Chi_Minh' });
+
+  for (const [timeZone, boundary] of [['Asia/Saigon', ''], ['Asia/Tokyo', 'Ngày chuỗi học theo giờ Tokyo — ngày mới bắt đầu lúc 22:00 giờ trên máy này.']]) {
+    test(`an account counting in ${timeZone} ${boundary ? 'says when its day begins here' : 'needs no line about it'}`, async ({ page }) => {
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      const writes = await learner(page, { status: serverStatus({ today, last_study_date: today, covered_through: today, time_zone: timeZone }) });
+      // The card is on screen before the account has answered: the line comes with the answer.
+      await page.goto('/#/profile');
+      const card = page.locator('.profile-streak');
+      await expect(card.locator('[data-streak-value]')).toHaveText('4', { timeout: 15_000 });
+      await expect(card.locator('[data-streak-boundary]')).toHaveText(boundary);
+      await expect(card.locator('[data-streak-boundary]')).toBeVisible({ visible: Boolean(boundary) });
+      expect(writes.zones).toContain('Asia/Saigon'); // Chrome's name for the zone
+      await page.goto('/#/');
+      await expect(page.locator('[data-streak-stat] .stat-value')).toHaveText('4 ngày', { timeout: 15_000 });
+      await expect(page.locator('[data-streak-stat] .streak-boundary')).toHaveText(boundary ? [boundary] : []);
+    });
+  }
 });
 
 test('Cài đặt → Lịch ôn: keyboard-operable, saved, and readable in both themes from 360px', async ({ page }) => {

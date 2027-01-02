@@ -1,6 +1,6 @@
 // js/local-days.js — calendar days in the device's local time: dayKey(now) is the
 // one app day for activity, plan, stats, goal, session, readiness and weekly report.
-// Exception: the server streak counts Asia/Tokyo days (js/streak.js bridges).
+// Exception: the account's streak counts days in the zone it has stored (js/streak.js bridges).
 // Arithmetic via UTC day numbers from local Y/M/D, so DST cannot drift a day.
 
 const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;

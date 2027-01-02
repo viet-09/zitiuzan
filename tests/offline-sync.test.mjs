@@ -509,7 +509,7 @@ test('answers go out before anything that settles the streak', async () => {
   const order = [];
   server.rpc = {
     set_lesson_completion: (_call, json) => { order.push('lesson'); return json([{ streak: 1, last_date: '2026-12-18' }]); },
-    get_streak_status: (_call, json) => { order.push('streak'); return json([{ streak: 1 }]); },
+    get_streak_status_in_zone: (_call, json) => { order.push('streak'); return json([{ streak: 1 }]); },
   };
   server.tables.learning_reviews = (call, json) => { if (call.method === 'POST') order.push('answer'); return json([]); };
   const study = () => {

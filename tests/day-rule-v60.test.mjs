@@ -76,6 +76,6 @@ test('v60 day rule: no learner-facing day module reads the Tokyo day (only the s
   const { readFileSync } = await import('node:fs');
   for (const file of ['js/readiness.js', 'js/weekly-report.js', 'js/study-plan.js', 'js/activity-log.js', 'js/study-stats.js', 'js/daily-goal.js', 'js/progress-views.js']) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
-    assert.ok(!/tokyoDay|Asia\/Tokyo/.test(source), `${file} keeps to the local day`);
+    assert.ok(!/tokyoDay|streakDay|Asia\/Tokyo/.test(source), `${file} keeps to the local day`);
   }
 });

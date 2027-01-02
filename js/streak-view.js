@@ -15,11 +15,12 @@ export function currentStreakView(now = new Date()) {
   const log = activityLog.read(now);
   const series = dailySeries(log, learningState.getReviews(), { now, days: 60 });
   const reviews = learningState.getReviews();
+  const status = readStreakStatus();
   return streakView({
-    status: readStreakStatus(),
+    status,
     ownerId: ownerId(),
     deviceStreak: activeStreak(series, now),
-    studiedToday: studiedThisStreakDay({ todayEntry: activityLog.today(now), reviews, now }),
+    studiedToday: studiedThisStreakDay({ todayEntry: activityLog.today(now), reviews, now, timeZone: status?.timeZone }),
     online: globalThis.navigator?.onLine !== false,
     now,
   });
@@ -39,6 +40,10 @@ export function paintStreaks(root = globalThis.document) {
     el.textContent = view.note ? `· ${view.note}` : '';
     el.hidden = !view.note;
   });
+  root.querySelectorAll('[data-streak-boundary]').forEach((el) => {
+    el.textContent = streakBoundaryText(view);
+    el.hidden = !el.textContent;
+  });
   root.querySelectorAll('[data-streak-rest-slot]').forEach((el) => { el.innerHTML = restDayBadge(view); });
   root.querySelectorAll('[data-streak-rest-card]').forEach((el) => {
     el.hidden = !view.restDays;
@@ -51,11 +56,11 @@ export function paintStreaks(root = globalThis.document) {
 
 /** The profile's streak card: the count, and the rest days spelled out rather than in a tooltip. */
 export function profileStreakMarkup(view = currentStreakView(), options = {}) {
-  const boundary = view.source === 'device' ? '' : streakBoundaryText(options);
+  const boundary = streakBoundaryText(view, options);
   return `<section class="profile-streak" aria-labelledby="profile-streak-title">
       <h2 id="profile-streak-title" class="subheading">Chuỗi học</h2>
       <p class="profile-streak__value"><strong data-streak-value>${view.value}</strong> ngày liên tiếp <small class="streak-note" data-streak-note${view.note ? '' : ' hidden'}>${view.note ? `· ${esc(view.note)}` : ''}</small></p>
-      ${boundary ? `<p class="profile-streak__hint streak-boundary">${esc(boundary)}</p>` : ''}
+      <p class="profile-streak__hint streak-boundary" data-streak-boundary${boundary ? '' : ' hidden'}>${esc(boundary)}</p>
       <div class="profile-streak__rest" data-streak-rest-card${view.restDays ? '' : ' hidden'}>
         <p class="profile-streak__label"><span aria-hidden="true">☾</span> <span data-streak-rest-label>${esc(restDayLabel(view))}</span></p>
         <p class="profile-streak__hint" data-streak-rest-text>${esc(restDayText(view))}</p>

@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v113 (2027-01-02)
+## Hiện trạng — v114 (2027-01-02)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -35,9 +35,23 @@
 - Mỗi lần push chạy test đơn vị, test CSDL trên Postgres 17 thật, Playwright với máy chủ giả, quét axe, tràn ngang và cỡ nút, ngân sách dung lượng.
 - Còn chờ:
   - Thiết bị thật: `docs/DEVICE_VERIFICATION.md`.
-  - Chuỗi ngày theo múi giờ người học (v114, cần migration), tải audio nghe khi mất mạng
-    (GitHub chặn CORS), deploy `mint-live-token`: xem v113.
+  - Chạy migration `20270102150000_streak_time_zone.sql` trên production: xem v114.
+  - Tải audio nghe khi mất mạng (GitHub chặn CORS), deploy `mint-live-token`: xem v113.
 
+## v114 — chuỗi ngày học theo múi giờ người học
+
+- Trạng thái: xong trên nhánh `codex/v114-streak-time-zone` ngày 2027-01-02, chưa push, chưa chạy migration. Spec `docs/V114_SPEC.md`.
+- Mục tiêu: người học ở Việt Nam học sau 22:00 không mất chuỗi vì máy chủ đếm theo ngày Tokyo (mục B1 của bản rà soát v111).
+- Ngoài phạm vi: tính lại chuỗi đã mất, ô chọn múi giờ, các hạn mức theo ngày Tokyo.
+- Thay đổi người học nhìn thấy: chuỗi ngày theo múi giờ của máy; dòng "ngày mới bắt đầu lúc …" chỉ còn khi múi giờ của tài khoản khác giờ máy.
+- Thay đổi dữ liệu/backend: hai cột trong `user_profiles`, RPC `get_streak_status_in_zone(text)`, 9 hàm tính ngày theo múi giờ tài khoản. Migration và app lên trước sau đều được.
+- Test viết trước: `tests/streak-zone.db.test.mjs` (chạy trên Postgres trong CI), `tests/streak-zone-schema.test.mjs`, thêm ca vào `tests/streak-v52`, `tests/v106-time-consistency`, `tests/fsrs-sync`, `tests/e2e/fsrs-streak.spec.mjs`.
+- Lệnh kiểm thử và kết quả: `npm run check` 1.616 test, 1.530 đạt, 0 lỗi, 86 bỏ qua (test CSDL, chạy trong CI); `npm run test:coverage` đạt, 70,95% dòng; `npm run test:e2e` 549 đạt, 1 lỗi không lặp lại được (cuộn bảng rộng của r1d7 bằng phím mũi tên: chạy lại 60 lượt, và 30 lượt với CPU chậm 6 lần, đều đạt; từ v112 phần này chỉ đổi comment).
+- Kiểm tra PC/điện thoại: thẻ chuỗi và hồ sơ trên máy múi giờ Việt Nam ở 360, 390 (tối), 768, 1440 px; không cuộn ngang.
+- Ngân sách (v113 → v114): toàn shell 2.887.139 → 2.889.070/2.950.000; core 2.366.985 → 2.368.916/2.450.000; JS màn hình đầu 911.638 → 913.569/975.000; CSS không đổi.
+- Tương thích ngược/rollback: `supabase/rollback/20270102_streak_time_zone.sql`, revert commit v114 rồi `node scripts/bump-version.mjs`.
+- Rà soát độc lập phần SQL: không có lỗi nặng; đã sửa ba điểm mức vừa (khóa đổi múi giờ 30 ngày còn 7 ngày; tên múi giờ Postgres không còn biết thì tính theo Tokyo, không làm hỏng bảng xếp hạng; rollback không làm mất chuỗi) và các điểm nhẹ.
+- Chưa kiểm chứng/rủi ro còn lại: SQL chưa chạy trên Postgres thật (máy này không có Postgres; CI chạy khi nhánh được push); thiết bị thật: dòng 34 của `docs/DEVICE_VERIFICATION.md`.
 
 ## v113 — sửa lỗi và nâng cấp từ bản rà soát v111
 

@@ -118,6 +118,10 @@ alter table public.user_profiles add column if not exists streak_goal_last_met d
 alter table public.user_profiles add column if not exists streak_frozen_through date;
 alter table public.user_profiles add column if not exists streak_freeze_used_on date;
 alter table public.user_profiles add column if not exists streak_checked_through date;
+-- v114 (20270102150000_streak_time_zone): the zone whose midnight starts this learner's
+-- streak day, and when it last changed. get_streak_status_in_zone() sets both.
+alter table public.user_profiles add column if not exists streak_time_zone text not null default 'Asia/Tokyo';
+alter table public.user_profiles add column if not exists streak_time_zone_at timestamptz;
 alter table public.user_profiles drop constraint if exists user_profiles_daily_goal;
 alter table public.user_profiles add constraint user_profiles_daily_goal check (
   (daily_goal_unit is null and daily_goal_value is null)
@@ -126,6 +130,28 @@ alter table public.user_profiles add constraint user_profiles_daily_goal check (
 alter table public.user_profiles drop constraint if exists user_profiles_streak_freezes;
 alter table public.user_profiles add constraint user_profiles_streak_freezes
   check (streak_freezes between 0 and 2 and streak_goal_run between 0 and 6);
+
+-- Local time in a zone; null for a name this Postgres does not know.
+create or replace function public.zone_clock(p_zone text)
+returns timestamp
+language plpgsql stable set search_path = public, pg_temp as $$
+begin
+  return now() at time zone p_zone;
+exception when invalid_parameter_value then
+  return null;
+end;
+$$;
+revoke all on function public.zone_clock(text) from public, anon, authenticated;
+
+-- A stored name that Postgres stops knowing counts as Asia/Tokyo: it must fail neither the
+-- learner's answers nor the leaderboard, which reads every profile.
+create or replace function public.streak_zone(p_user uuid)
+returns text
+language sql stable set search_path = public, pg_temp as $$
+  select coalesce((select profile.streak_time_zone from public.user_profiles as profile
+    where profile.user_id = p_user and public.zone_clock(profile.streak_time_zone) is not null), 'Asia/Tokyo');
+$$;
+revoke all on function public.streak_zone(uuid) from public, anon, authenticated;
 
 
 -- ---------------------------------------------------------------------------
@@ -282,7 +308,7 @@ alter table public.learning_reviews drop constraint if exists learning_reviews_l
 alter table public.learning_reviews add constraint learning_reviews_lesson_id_form
   check (lesson_id ~ '^([kvgrl][1-8]d[1-7]|exam:[A-Za-z0-9-]{1,27})$');
 
--- Answers given per learner per Asia/Tokyo day, counted from the attempts the
+-- Answers given per learner per streak day (streak_zone), counted from the attempts the
 -- server stores; the streak (settle_user_streak) reads it. Browsers cannot.
 create table if not exists public.study_day_tally (
   user_id  uuid not null references auth.users(id) on delete cascade,
@@ -293,7 +319,7 @@ create table if not exists public.study_day_tally (
 alter table public.study_day_tally enable row level security;
 revoke all on public.study_day_tally from anon, authenticated;
 
--- Counts the attempts a write adds, on the Tokyo day of the answer. Only an
+-- Counts the attempts a write adds, on the learner's streak day of the answer. Only an
 -- answer from today or yesterday (server clock) counts, so a first sync of old
 -- records adds nothing; a new row counts one answer, an update its new
 -- attempts, at most 20 per write. A stale update (keep_newest_learning_review
@@ -302,8 +328,9 @@ create or replace function public.tally_review_answers()
 returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
-  v_today date := (now() at time zone 'Asia/Tokyo')::date;
-  v_day   date := (new.last_reviewed_at at time zone 'Asia/Tokyo')::date;
+  v_zone  text := public.streak_zone(new.user_id);
+  v_today date := (now() at time zone v_zone)::date;
+  v_day   date := (new.last_reviewed_at at time zone v_zone)::date;
   v_added integer;
 begin
   if v_day not between v_today - 1 and v_today then return null; end if;
@@ -516,7 +543,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_user     uuid := auth.uid();
   v_now      timestamptz := clock_timestamp();
-  v_today    date := (clock_timestamp() at time zone 'Asia/Tokyo')::date;
+  v_today    date := (clock_timestamp() at time zone public.streak_zone(auth.uid()))::date;
   v_last     timestamptz;
   v_from     timestamptz;
   v_credit   timestamptz;
@@ -641,7 +668,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
     -- The streak as it stands today: 0 once the last covered day is before yesterday.
     cross join lateral (
       select case
-        when greatest(up.last_study_date, up.streak_frozen_through) >= (now() at time zone 'Asia/Tokyo')::date - 1
+        when greatest(up.last_study_date, up.streak_frozen_through) >= (now() at time zone public.streak_zone(up.user_id))::date - 1
           then coalesce(up.streak, 0)
         else 0
       end as streak
@@ -651,9 +678,9 @@ language sql stable security definer set search_path = public, pg_temp as $$
       from public.learning_progress as progress
       group by progress.user_id
     ) lp on lp.user_id = up.user_id
-    -- "Today" follows the same Asia/Tokyo day boundary as the streak, so both
-    -- stats roll over together. A session opened before midnight counts
-    -- against the day it started, which is where the learner watched it tick.
+    -- "Today" is one Asia/Tokyo day for everyone, so the board compares the same
+    -- hours. A session opened before midnight counts against the day it started,
+    -- which is where the learner watched it tick.
     left join (
       select sessions.user_id, sum(sessions.credited_ms) as today_ms
       from public.study_sessions as sessions
@@ -681,7 +708,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
   where auth.uid() is not null
     and up.user_id = p_user_id
     and (
-      (up.streak > 0 and greatest(up.last_study_date, up.streak_frozen_through) >= (now() at time zone 'Asia/Tokyo')::date - 1)
+      (up.streak > 0 and greatest(up.last_study_date, up.streak_frozen_through) >= (now() at time zone public.streak_zone(up.user_id))::date - 1)
       or exists (select 1 from public.learning_progress lp where lp.user_id = up.user_id)
     );
 $$;
@@ -689,12 +716,12 @@ revoke all on function public.get_leaderboard_avatar(uuid) from public, anon;
 grant execute on function public.get_leaderboard_avatar(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------------
--- 9. The streak (Asia/Tokyo days), settled day by day on the server, with
+-- 9. The streak (days in streak_zone), settled day by day on the server, with
 -- rest days ("ngày nghỉ"). touch_user_streak and get_streak_status always
 -- operate on auth.uid(); touch_user_streak's parameter is kept for backwards
 -- compatibility and must equal the caller.
 -- ---------------------------------------------------------------------------
--- What one Tokyo day shows for a learner, from server-written rows only:
+-- What one streak day shows for a learner, from server-written rows only:
 -- lessons finished (set_lesson_completion), server-timed study, answers
 -- (study_day_tally). Studied: any lesson, a minute of study, or an answer.
 -- Goal met: the learner's goal in minutes or in answers + lessons; with no
@@ -703,8 +730,9 @@ create or replace function public.streak_day_evidence(p_user uuid, p_day date)
 returns table(studied boolean, goal_met boolean, minutes integer, items integer)
 language plpgsql stable set search_path = public, pg_temp as $$
 declare
-  v_start   timestamptz := p_day::timestamp at time zone 'Asia/Tokyo';
-  v_end     timestamptz := (p_day + 1)::timestamp at time zone 'Asia/Tokyo';
+  v_zone    text := public.streak_zone(p_user);
+  v_start   timestamptz := p_day::timestamp at time zone v_zone;
+  v_end     timestamptz := (p_day + 1)::timestamp at time zone v_zone;
   v_lessons integer;
   v_ms      bigint;
   v_answers integer;
@@ -791,7 +819,7 @@ begin
       end if;
       v_last := greatest(v_last, v_day);
     end if;
-    if v_ev.goal_met and v_goal is distinct from v_day then
+    if v_ev.goal_met and (v_goal is null or v_goal < v_day) then
       v_run := case when v_goal = v_day - 1 then v_run + 1 else 1 end;
       v_goal := v_day;
       if v_run >= 7 then
@@ -833,7 +861,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_caller     uuid := auth.uid();
   v_target     uuid := coalesce(p_user_id, auth.uid());
-  v_today      date := (now() at time zone 'Asia/Tokyo')::date;
+  v_today      date := (now() at time zone public.streak_zone(auth.uid()))::date;
 begin
   -- `is distinct from`: with `<>` a NULL caller compared as unknown and was let through.
   if v_caller is null or v_target is distinct from v_caller then
@@ -859,7 +887,7 @@ returns table(
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_user  uuid := auth.uid();
-  v_today date := (now() at time zone 'Asia/Tokyo')::date;
+  v_today date := (now() at time zone public.streak_zone(auth.uid()))::date;
 begin
   if v_user is null then raise exception 'Authentication required'; end if;
   perform public.settle_user_streak(v_user, v_today);
@@ -871,8 +899,8 @@ begin
     case when profile.streak_goal_last_met >= v_today - 1 then profile.streak_goal_run else 0 end,
     profile.streak_freeze_used_on,
     v_today,
-    profile.last_study_date is not distinct from v_today,
-    profile.streak_goal_last_met is not distinct from v_today,
+    coalesce(profile.last_study_date >= v_today, false),
+    coalesce(profile.streak_goal_last_met >= v_today, false),
     profile.daily_goal_unit,
     profile.daily_goal_value
   from public.user_profiles as profile where profile.user_id = v_user;
@@ -880,6 +908,77 @@ end;
 $$;
 revoke all on function public.get_streak_status() from public, anon;
 grant execute on function public.get_streak_status() to authenticated;
+
+-- Moves a learner, whose profile row the caller has locked, to another zone. That must not end
+-- a streak:
+--   toward the west, the old day's date has not come yet: what was done since the old
+--     midnight moves to the new today;
+--   toward the east, the hours the move takes away are not a missed day.
+create or replace function public.move_streak_zone(p_user uuid, p_zone text)
+returns void
+language plpgsql set search_path = public, pg_temp as $$
+declare
+  v_before date := (now() at time zone public.streak_zone(p_user))::date;
+  v_after  date := (now() at time zone p_zone)::date;
+begin
+  perform public.settle_user_streak(p_user, least(v_before, v_after));
+  if v_after < v_before then
+    insert into public.study_day_tally as tally (user_id, day, answers)
+      select moved.user_id, v_after, moved.answers from public.study_day_tally as moved
+        where moved.user_id = p_user and moved.day = v_before
+      on conflict (user_id, day) do update set answers = tally.answers + excluded.answers;
+    delete from public.study_day_tally as moved where moved.user_id = p_user and moved.day = v_before;
+    update public.study_time_guard as guard set day = v_after where guard.user_id = p_user and guard.day = v_before;
+  elsif v_after > v_before then
+    update public.user_profiles as profile
+      set streak_frozen_through = case
+            when profile.streak > 0 and greatest(profile.last_study_date, profile.streak_frozen_through) >= v_before - 1
+              then greatest(profile.streak_frozen_through, v_after - 1)
+            else profile.streak_frozen_through
+          end,
+          streak_checked_through = v_after - 1
+      where profile.user_id = p_user;
+  end if;
+  update public.user_profiles as profile
+    set streak_time_zone = p_zone, streak_time_zone_at = now()
+    where profile.user_id = p_user;
+end;
+$$;
+revoke all on function public.move_streak_zone(uuid, text) from public, anon, authenticated;
+
+-- get_streak_status() in the learner's own time zone: keeps the zone the device sends and
+-- returns the status with the zone in use. A name Postgres does not know, or another name for
+-- the same clock, changes nothing.
+-- shortcut: at most one change in 7 days, so after a short trip the day keeps the zone of the trip
+-- for up to a week; wait for the same zone on several days instead if learners notice it.
+create or replace function public.get_streak_status_in_zone(p_time_zone text)
+returns table(
+  streak integer, last_study_date date, covered_through date, freezes integer, freeze_progress integer,
+  freeze_used_on date, today date, studied_today boolean, goal_met_today boolean,
+  daily_goal_unit text, daily_goal_value integer, time_zone text
+)
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_user    uuid := auth.uid();
+  v_changed timestamptz;
+begin
+  if v_user is null then raise exception 'Authentication required'; end if;
+  -- The two rows in the order heartbeat_study_session() locks them.
+  perform 1 from public.study_time_guard as guard where guard.user_id = v_user for update;
+  select profile.streak_time_zone_at into v_changed
+    from public.user_profiles as profile where profile.user_id = v_user for update;
+  -- The list of names is slow to read and comes last: it keeps out what Postgres also takes
+  -- for a zone, such as 'X+20'.
+  if found and public.zone_clock(p_time_zone) <> public.zone_clock(public.streak_zone(v_user))
+     and (v_changed is null or v_changed < now() - interval '7 days')
+     and exists (select 1 from pg_catalog.pg_timezone_names as known where known.name = p_time_zone) then
+    perform public.move_streak_zone(v_user, p_time_zone);
+  end if;
+  return query select status.*, public.streak_zone(v_user) from public.get_streak_status() as status;
+end;
+$$;
+revoke all on function public.get_streak_status_in_zone(text) from public, anon;
+grant execute on function public.get_streak_status_in_zone(text) to authenticated;
 
 -- Atomic, idempotent completion mutation. Direct progress writes are revoked
 -- below so streak and progress cannot diverge and unknown lesson ids cannot
@@ -1018,6 +1117,8 @@ begin
       new.streak_frozen_through := null;
       new.streak_freeze_used_on := null;
       new.streak_checked_through := null;
+      new.streak_time_zone := 'Asia/Tokyo';
+      new.streak_time_zone_at := null;
     else
       new.user_id := old.user_id;
       new.streak := old.streak;
@@ -1030,6 +1131,8 @@ begin
       new.streak_frozen_through := old.streak_frozen_through;
       new.streak_freeze_used_on := old.streak_freeze_used_on;
       new.streak_checked_through := old.streak_checked_through;
+      new.streak_time_zone := old.streak_time_zone;
+      new.streak_time_zone_at := old.streak_time_zone_at;
     end if;
     new.updated_at := now();
   end if;
