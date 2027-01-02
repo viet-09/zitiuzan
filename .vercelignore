@@ -55,6 +55,7 @@
 /data/book/*
 !/data/book/*.json
 /data/book/kanji-w1.json
+/data/book/vocabulary.examples.authored.json
 !/data/book/images
 /data/book/images/**/*.png
 

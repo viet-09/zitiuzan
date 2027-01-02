@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v111 (2027-01-01)
+## Hiện trạng — v112 (2027-01-02)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -36,6 +36,16 @@
 - Còn chờ:
   - Thiết bị thật: `docs/DEVICE_VERIFICATION.md`.
 
+
+## v112 — câu ví dụ soạn sẵn đợt 2 cho từ vựng
+
+- 256 câu ví dụ kèm dịch Việt soạn sẵn (32 mục/tuần × 8 tuần) cho mục chưa
+  có ví dụ: bao phủ 310/1.478 → 566/1.478. Nguồn authored riêng
+  `data/book/vocabulary.examples.authored.json`, builder chỉ lấp ô trống qua
+  cổng strict của v109, không ghi đè; mục forms rỗng (cụm/ghi chú sách,
+  177 mục) không vào đợt này. Spec `docs/V112_SPEC.md`, issue #41.
+- Còn lại: ví dụ từ vựng 912 mục, hợp chất kanji 823/2.107, near-miss
+  211/3.703, thiết bị thật chưa kiểm chứng.
 
 ## v111 — giải thích đề thi thật
 

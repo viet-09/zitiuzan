@@ -118,3 +118,14 @@ Ngày truy cập: **2027-01-01**. Chỉ nguồn chính thức của hãng; chỉ
 | Anki | 26.11 (2026-12-09): đáp án gõ không phân biệt hoa/thường, tìm kiếm số | Đã có tương đương ở nghe chép; không đổi | https://forums.ankiweb.net/t/anki-26-11-is-out/74985 |
 
 Áp dụng ở **v104**: đáp án vừa rồi trong tổng kết phiên. Ứng viên tiếp theo: mở rộng cặp dễ nhầm theo lỗi sai thật, đa dạng dạng bài ôn có kiểm soát tín hiệu FSRS, giải thích soạn sẵn cho đề thi thật, FSRS-6 khi đủ dữ liệu hiệu chỉnh.
+
+## Cập nhật 2027-01-02 (cho v112)
+
+Ngày truy cập: **2027-01-02**. Chỉ nguồn chính thức của hãng; chỉ học ý tưởng, không sao chép giao diện/nội dung/thương hiệu hay cơ chế khóa tính năng, guilt/FOMO.
+
+| Ứng dụng | Điểm mới/đáng dùng | Áp dụng vào zitiuzan | Nguồn chính thức |
+|---|---|---|---|
+| Bunpro | Stories Update (12/2026): chữ trong truyện bấm được để tra ngữ pháp/từ vựng trong ngữ cảnh và thêm vào ôn tập; giải thích ngữ pháp kèm câu ví dụ cho từng sắc thái | Từ vựng phải có câu ngữ cảnh thật kèm dịch để dùng được, không chỉ nghĩa đơn lẻ; zitiuzan đã có tra từ trong câu (v87) + lưu câu (v74/v85), phần thiếu là câu ví dụ cho 1.168/1.478 mục từ vựng | https://bunpro.jp/news |
+| WaniKani | Content Updates hằng tháng (12/2026): thêm câu ngữ cảnh, từ ghép thường gặp và sửa giải thích đọc/nghĩa cho mục đã có | Bảo trì nội dung theo đợt nhỏ có kiểm chứng thay vì chờ bản lớn; mỗi đợt khóa bằng ratchet bao phủ không giảm | https://blog.wanikani.com/category/product/ |
+
+Áp dụng ở **v112**: soạn sẵn 256 câu ví dụ kèm dịch Việt cho từ vựng chưa có ví dụ (32 mục/tuần × 8 tuần, 310/1.478 → 566/1.478), qua cùng cổng chắc chắn strict của v109, nạp lười, 0 lượt AI. Ứng viên tiếp theo: câu ví dụ hợp chất kanji đợt 2 (823/2.107), mở rộng cặp dễ nhầm theo lỗi sai thật, đa dạng dạng bài ôn có kiểm soát tín hiệu FSRS, FSRS-6 khi đủ dữ liệu hiệu chỉnh.

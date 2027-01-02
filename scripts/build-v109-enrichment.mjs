@@ -112,6 +112,32 @@ export function strictExampleMatch(jp, form, reading) {
   return false;
 }
 
+/**
+ * Authored examples (v112, data/book/vocabulary.examples.authored.json):
+ * hand-written sentences keyed "<lessonId>:<index>", merged over the reused
+ * enrichment. They only fill empty slots and must pass the same certainty
+ * gates; a bad key, an occupied slot or a failing sentence is a build error,
+ * never a silent overwrite. `formsByKey` maps the key to the entry's forms.
+ */
+export function applyAuthoredExamples(examples, authored, formsByKey) {
+  for (const [key, entry] of Object.entries(authored || {})) {
+    const forms = formsByKey.get(key);
+    if (!forms) throw new Error(`authored example for unknown vocabulary entry ${key}`);
+    const [lessonId, indexText] = key.split(':');
+    const index = Number(indexText);
+    const list = examples[lessonId] || [];
+    if (list[index]) throw new Error(`authored example ${key} already has an example`);
+    const [jp, vi] = Array.isArray(entry) ? entry : [];
+    const valid = typeof jp === 'string' && typeof vi === 'string' && vi.trim().length >= 8
+      && validExampleSentence(jp)
+      && forms.some((form) => strictExampleMatch(jp, form.jp, form.reading));
+    if (!valid) throw new Error(`invalid authored example ${key}: ${jp}`);
+    list[index] = [jp, vi];
+    examples[lessonId] = list;
+  }
+  return examples;
+}
+
 // --- sentence pool ----------------------------------------------------------
 
 const SOURCE_RANK = {
@@ -402,6 +428,13 @@ export function buildV109Enrichment(root = fileURLToPath(new URL('..', import.me
   }
   for (const list of Object.values(vocabExamples)) {
     for (let i = 0; i < list.length; i += 1) list[i] ??= null;
+  }
+  // v112: hand-authored sentences fill the slots reuse could not, under the
+  // same gates; the source file is optional so older trees still build.
+  const authoredPath = path.join(root, 'data/book/vocabulary.examples.authored.json');
+  if (fs.existsSync(authoredPath)) {
+    const formsByKey = new Map(vocabTargets.map(({ word, forms }) => [`${word.lessonId}:${word.index}`, forms]));
+    applyAuthoredExamples(vocabExamples, readJson('data/book/vocabulary.examples.authored.json'), formsByKey);
   }
 
   const kanjiExamples = {};
