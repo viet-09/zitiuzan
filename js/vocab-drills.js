@@ -2,7 +2,7 @@
 // type, meaning, reading, cloze); answers land on the word's recall card.
 
 import { getBookContent, getExampleSentence, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=111';
+import { ensureLessonContent } from './book-content.js?v=112';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';

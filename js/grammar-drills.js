@@ -1,7 +1,7 @@
 // js/grammar-drills.js — "Luyện ngữ pháp" (#/grammar): short rounds built from the book's grammar patterns and their
 // example sentences, the way the JLPT 文法 section asks.
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=111';
+import { ensureLessonContent } from './book-content.js?v=112';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';

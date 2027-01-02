@@ -1,4 +1,7 @@
 export const RELEASES = Object.freeze([
+  { v: 112, date: '2027-01-02', notes: [
+    'Thêm 256 câu ví dụ kèm dịch Việt cho từ vựng ở cả 8 tuần.',
+  ] },
   { v: 111, date: '2027-01-01', notes: [
     'Đề thi thật có giải thích soạn sẵn cho từng câu đã trả lời.',
   ] },

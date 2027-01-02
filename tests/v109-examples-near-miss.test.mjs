@@ -39,7 +39,7 @@ const kanjiWordVi = json('data/book/kanji-words.vietnamese.json');
 // Denominators: vocabulary entries, raw kanji[].words compounds, and
 // correct×wrong option pairs of non-multi book questions.
 const RATCHET = {
-  vocabBefore: 67, vocabAfter: 310, vocabTotal: 1478,
+  vocabBefore: 67, vocabAfter: 566, vocabTotal: 1478, // 310 at v109 + 256 authored at v112
   kanjiBefore: 0, kanjiAfter: 823, kanjiTotal: 2107,
   nearBefore: 11, nearAfter: 211, nearTotal: 3703,
 };
@@ -84,7 +84,7 @@ test('v109 H/I: materialized enrichment is exactly what the builder builds, cove
   const vocabBefore = vocab.words.filter((w) => w.example).length;
   const vocabAfter = vocab.words.filter((w) => w.example || w.exampleSentence).length;
   assert.equal(vocabBefore, RATCHET.vocabBefore, 'v104 vocab example coverage');
-  assert.equal(vocabAfter, RATCHET.vocabAfter, 'v109 vocab example coverage (existing ∪ enrichment)');
+  assert.equal(vocabAfter, RATCHET.vocabAfter, 'vocab example coverage (existing ∪ enrichment ∪ authored v112)');
 
   const kanji = buildKanjiIndex({
     lessons, getContent: (id) => allBook[id] || null,
