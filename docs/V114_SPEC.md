@@ -1,8 +1,7 @@
 # v114 — chuỗi ngày học theo múi giờ người học
 
-Trạng thái: **làm trên nhánh `codex/v114-streak-time-zone`, base v113**. Chưa push, chưa chạy
-migration trên production: chờ chủ dự án đồng ý. SQL chưa chạy trên Postgres thật ở máy này;
-test CSDL (`tests/streak-zone.db.test.mjs`) chạy trong CI khi nhánh được push.
+Trạng thái: **phát hành 2027-01-02**, base v113. Migration đã áp production. Test CSDL
+(`tests/streak-zone.db.test.mjs`) đạt trên Postgres 17 trong CI.
 
 Nguồn: mục B1 của bản rà soát v111. Người dùng: học viên đã đăng nhập, ngoài Nhật Bản.
 
