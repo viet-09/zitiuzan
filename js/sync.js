@@ -18,7 +18,7 @@ import { readStreakStatus, statusFromServer, writeStreakStatus } from './streak.
 import { getProfile, normalizeProfile, saveProfile } from './profile.js';
 import { isSafeImageDataUrl, sanitizeProfileName } from './profile-avatar.js';
 import { legacyLessonId } from './review-recovery.js';
-import { ensureLessonContent } from './book-content.js?v=112';
+import { ensureLessonContent } from './book-content.js?v=113';
 import { examHistoryStore, fetchExamHistory } from './exam-history.js';
 import { migrateLegacyStorage, STORAGE_CLEARED_EVENT, STORAGE_OWNER_KEY, writeDurably } from './account-storage.js';
 import { learningState, REVIEW_CAPACITY } from './learning-state.js';
@@ -599,8 +599,10 @@ export async function pullFromCloud(userId) {
     // Also send a card the database can now hold but lacks (the first sync after the v51 migration).
     const lacksCard = (review) => reviewColumnsV51 === true && review.fsrs && !remoteByKey.get(review.key)?.fsrs
       && Date.parse(review.fsrs.at) === Date.parse(review.lastReviewedAt);
+    // And a "Tôi chưa chắc" the row lacks: a version before v113 sent the answer without it.
+    const lacksGuess = (review) => reviewColumnsV51 === true && review.guessed === true && !remoteByKey.get(review.key)?.guessed;
     const toPush = merged.filter((review) => changedKeys.has(review.key)
-      || remoteByKey.get(review.key)?.lastReviewedAt !== review.lastReviewedAt || lacksCard(review));
+      || remoteByKey.get(review.key)?.lastReviewedAt !== review.lastReviewedAt || lacksCard(review) || lacksGuess(review));
     const ownerChanged = () => localStorage.getItem(STORAGE_OWNER_KEY) !== userId;
     if (ownerChanged()) return;
     const sent = await pushReviewsRemote(toPush, userId, { shouldStop: ownerChanged });

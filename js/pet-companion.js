@@ -11,8 +11,8 @@ import {
   getContextualPetAdvice,
   getPetBounds,
   getPetStatePath,
-} from './pet-companion-state.js?v=112';
-import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=112';
+} from './pet-companion-state.js?v=113';
+import { getClipDuration, isPetClipLooping, mountPetMotion } from './pet-motion.js?v=113';
 
 const POSITION_STORAGE_KEY = 'n2_pet_position_v1';
 const BOTTOM_INSET = 74;
@@ -79,8 +79,10 @@ export function mountPetCompanion(host, options = {}) {
   let lastAdvice = '';
 
   function petSize() {
+    // Hidden on the chat routes the mount measures 0, but its style still has the size it comes back with.
     const rect = owner.getBoundingClientRect();
-    return { width: rect.width || 56, height: rect.height || 83 };
+    const style = getComputedStyle(owner);
+    return { width: rect.width || parseFloat(style.width) || 56, height: rect.height || parseFloat(style.height) || 83 };
   }
 
   function travelOptions() {
@@ -165,7 +167,7 @@ export function mountPetCompanion(host, options = {}) {
     return waypoint.duration;
   }
 
-    function enterState(next, { announce = false, restart = false } = {}) {
+  function enterState(next, { announce = false, restart = false } = {}) {
     const previous = state;
     state = PET_COMPANION_STATES.includes(next) ? next : 'idle';
     host.dataset.petState = state;
@@ -192,7 +194,7 @@ export function mountPetCompanion(host, options = {}) {
     scheduleNext(LOOP_DURATION[state] || getClipDuration(state, skinId) + 400);
   }
 
-    function advance(preferred) {
+  function advance(preferred) {
     if (destroyed || reducedMotion || drag) return;
     if (queuedPath.length) {
       const step = queuedPath.shift();
@@ -210,7 +212,7 @@ export function mountPetCompanion(host, options = {}) {
     enterState(next, { announce: next === 'play' || next === 'cheer' });
   }
 
-    function transitionTo(target, { announce = false } = {}) {
+  function transitionTo(target, { announce = false } = {}) {
     clearStateTimer();
     const path = getPetStatePath(state, target).slice(1);
     queuedPath = path.length ? path : [target];

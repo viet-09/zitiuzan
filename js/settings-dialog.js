@@ -264,7 +264,7 @@ export function openAppSettings() {
         </section>
         <section class="settings-group" aria-labelledby="app-settings-ai">
           <h3 class="settings-group__title" id="app-settings-ai"><span lang="ja">AI</span> · Trợ lý AI</h3>
-          <p class="settings-group__hint">Model cho hội thoại trực tiếp của gia sư và luyện nói.</p>
+          <p class="settings-group__hint">Chọn phiên bản AI cho trò chuyện trực tiếp khi luyện nói.</p>
           <button type="button" class="study-btn" data-settings-ai>Cài đặt AI <span aria-hidden="true">→</span></button>
         </section>
       </div>

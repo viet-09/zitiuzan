@@ -30,6 +30,10 @@ test('the size chosen in Cài đặt is on <html> before the first paint; anythi
   assert.equal(getTextSize(), 'normal');
 });
 
+test('v113: no rule transitions every property, so a new size shows at once instead of growing into place', () => {
+  for (const name of ['styles', 'ux', 'learning', 'app-health']) assert.doesNotMatch(read(`css/${name}.css`), /transition:\s*all\b/, name);
+});
+
 test('text is sized in rem or em, so it follows the setting; only what sits in a box of fixed size stays in px', () => {
   // The masthead and the tab bar, a sign in a round button or a check box, a portrait, the fox, chart labels.
   const FIXED = /masthead|nav-btn|\.settings-btn|checkbox|\.tts-btn$|furigana-toggle|modal-close|avatar(?!-)|pet-(art|widget__quest)|writing-trigger|::before|__axis|pass-label|stroke-number/;

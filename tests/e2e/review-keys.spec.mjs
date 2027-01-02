@@ -55,6 +55,13 @@ test('corrected mistakes can be practised again before they are due', async ({ p
   // Right once since the mistake (interval 1 day): still in Sổ lỗi sai, which wants three in a row.
   await open(page, '#/review', { lastResult: 'correct', attempts: 2, correctAttempts: 1, intervalDays: 1, dueAt: '2099-01-01T00:00:00Z' });
   await expect(page.getByRole('heading', { name: 'Chưa có câu đến hạn ôn' })).toBeVisible();
+  // v113: a learner with a schedule reads when it goes on, not how to begin.
+  await expect(page.locator('[data-next-review]')).toContainText('1/1/2099');
+  await expect(page.locator('[data-next-review]')).toContainText('2 mục');
+  await expect(page.locator('.review-session--empty')).not.toContainText('Hãy làm phần luyện tập trong một bài học');
+  await page.getByRole('link', { name: 'Luyện thêm' }).click();
+  await expect(page.locator('.notebook-cram')).toBeVisible();
+  await page.goBack();
   await page.getByRole('button', { name: 'Luyện đến khi thuộc · 2 câu' }).click();
   await expect(page.locator('.eyebrow').filter({ hasText: 'Hán tự · Sổ lỗi sai' })).toBeVisible();
   await expect(page.locator('[data-nb-option]').first()).toBeFocused();

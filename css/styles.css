@@ -102,6 +102,8 @@
 }
 /* --- Design tokens --- */
 :root {
+  /* What a control changes when hovered, pressed or chosen; never a size, so "Cỡ chữ" shows at once. */
+  --press: color .14s cubic-bezier(.2,.7,.2,1), background-color .14s cubic-bezier(.2,.7,.2,1), border-color .14s cubic-bezier(.2,.7,.2,1), transform .14s cubic-bezier(.2,.7,.2,1), opacity .14s cubic-bezier(.2,.7,.2,1);
   --bg-page: #F6F3EC;
   --bg-card: #FCFBF7;
   --paper-2: #EEE9DD;
@@ -163,7 +165,7 @@
 html {
   -webkit-text-size-adjust: 100%;
 }
-/* v89 "Cỡ chữ" (js/theme.js). Text is sized in rem, so it follows; what sits in a box of fixed size stays in px: the masth */
+/* v89 "Cỡ chữ" (js/theme.js). Text is sized in rem, so it follows; what sits in a box of fixed size stays in px: the masthead, the tab bar, a sign in a round button, chart labels. */
 :root[data-text='large'] { font-size: 112.5%; }
 :root[data-text='larger'] { font-size: 125%; }
 body {
@@ -282,7 +284,7 @@ a {
   letter-spacing: 0.08em;
   color: var(--text-primary);
   cursor: pointer;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .settings-btn:hover {
   background: var(--text-primary);
@@ -368,7 +370,7 @@ a {
   letter-spacing: 0.06em;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
   color: var(--text-primary);
   flex-shrink: 0;
   border-radius: var(--radius);
@@ -464,7 +466,7 @@ a {
   padding: 14px;
   border: 1px solid var(--border-color);
   background: var(--bg-page);
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
   cursor: pointer;
   border-radius: var(--radius);
   min-height: 44px;
@@ -491,7 +493,7 @@ a {
   justify-content: center;
   background: var(--bg-card);
   border-radius: 2px;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .lesson-item.completed .custom-checkbox {
   background: var(--text-primary);
@@ -595,7 +597,7 @@ a {
   cursor: pointer;
   color: var(--text-primary);
   flex-shrink: 0;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .tts-btn:active {
   transform: scale(0.92);
@@ -740,7 +742,7 @@ body.furigana-off rt {
   font-weight: 700;
   cursor: pointer;
   color: var(--text-primary);
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .furigana-toggle-btn[aria-pressed="true"] {
   background: var(--text-primary);
@@ -762,7 +764,7 @@ body.furigana-off rt {
   letter-spacing: 0.06em;
   border-radius: var(--radius);
   cursor: pointer;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .complete-toggle-btn:active {
   transform: translateY(1px);
@@ -1129,7 +1131,7 @@ body.furigana-off rt {
   text-align: center;
   padding: 8px;
   line-height: 1.15;
-  transition: all .12s;
+  transition: var(--press);
 }
 .content-section .price-tag:hover:not(:disabled) {
   background: var(--paper-2);
@@ -1190,7 +1192,7 @@ body.furigana-off rt {
   cursor: pointer;
   font-size: .9375rem;
   text-align: left;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .quiz-option:hover:not(:disabled) {
   border-color: var(--text-primary);
@@ -1279,7 +1281,7 @@ body.furigana-off rt {
   font-weight: 500;
   border-radius: var(--radius);
   cursor: pointer;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .view-book-btn:hover {
   border-color: var(--text-primary);
@@ -1392,8 +1394,10 @@ body.furigana-off rt {
   letter-spacing: 0.05em;
   cursor: pointer;
   color: var(--text-primary);
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
+.chat-settings-btn { flex: none; white-space: nowrap; }
+a.chat-settings-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .chat-clear-btn:hover,
 .chat-settings-btn:hover {
   background: var(--text-primary);
@@ -1510,7 +1514,7 @@ body.furigana-off rt {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   cursor: pointer;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .chat-send-btn:hover {
   background: var(--text-primary);
@@ -1616,7 +1620,7 @@ body.furigana-off rt {
   min-height: 44px;
   text-align: left;
   white-space: normal;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .voice-topic-btn:hover {
   border-color: var(--accent-red);
@@ -1665,7 +1669,7 @@ body.furigana-off rt {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
   padding: 0;
 }
 .record-btn.recording {
@@ -1854,7 +1858,7 @@ body.furigana-off rt {
   letter-spacing: 0.05em;
   cursor: pointer;
   border-radius: var(--radius);
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .complete-modal-btn:hover {
   background: var(--text-primary);
@@ -2335,7 +2339,6 @@ body.furigana-off rt {
 }
 .audio-coverage--complete { border-left-color: var(--cat-reading); background: var(--tint-green); }
 .lesson-audio-intros { margin: 12px 0 18px; font-family: var(--font-sans); }
-.lesson-audio-intros summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 @keyframes live-pulse { 0%,100% { opacity: .55; transform: scale(.85); } 50% { opacity: 1; transform: scale(1); } }
 /* Streak pet — small always-on corner companion (not embedded in dashboard) */
 .stat-streak { grid-column: span 1; }
@@ -2580,7 +2583,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
   font-size: .8125rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .auth-pill:hover { opacity: 0.9; transform: translateY(-1px); }
 .lb-table-wrap {
@@ -2665,7 +2668,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
   background: var(--bg-card);
   border-radius: var(--radius);
   cursor: pointer;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .exam-pick-btn:hover {
   border-color: var(--text-primary);
@@ -2901,7 +2904,7 @@ canvas.kanji-sheet-cell.is-rejected { animation: kanji-stroke-reject .32s cubic-
   font-weight: 700;
   font-size: 1rem;
   cursor: pointer;
-  transition: all 0.14s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: var(--press);
 }
 .exam-audio-choice:hover:not(:disabled) {
   border-color: var(--text-primary);
@@ -4042,6 +4045,13 @@ body.modal-open { overflow: hidden; }
   /* One toolbar row on phones: chat height is the scarce resource there. */
   .chat-toolbar { flex-wrap: nowrap; gap: 6px; padding: 8px; }
   .chat-toolbar > * { flex: 1 1 0; min-width: 0; padding: 6px 8px; font-size: .6875rem; letter-spacing: .02em; line-height: 1.2; text-align: center; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  /* v113: with the language choice in the row, its two buttons are icons; the question before wiping takes the whole row. */
+  .chat-toolbar > .tutor-prefs { flex: 1 1 auto; padding: 0; }
+  .chat-toolbar .tutor-prefs :is(label, select) { width: 100%; min-width: 0; }
+  .chat-toolbar:has(.tutor-prefs) > a { flex: none; }
+  .chat-toolbar:has(.tutor-prefs) > button:not(.is-armed) { flex: 0 0 44px; padding: 0; font-size: 1rem; }
+  .chat-toolbar:has(.tutor-prefs) .chat-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .chat-toolbar:has(.is-armed) > .tutor-prefs { display: none; }
   .masthead-tools .settings-btn { width: 44px; padding: 0; justify-content: center; }
   .masthead-tools .settings-btn .settings-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .masthead-tools .settings-btn__icon { font-size: 18px; }
@@ -4160,18 +4170,18 @@ body.modal-open { overflow: hidden; }
 }
 .plan-date__picks { display: flex; flex-wrap: wrap; gap: 6px; }
 .plan-date .plan-link { justify-self: start; }
-:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical) > summary {
+:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical, .lesson-audio-intros) > summary {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px;
   border-top: 1px solid var(--border-color); color: var(--text-muted); cursor: pointer; list-style: none;
   font: 700 .74rem/1.2 var(--font-sans); letter-spacing: .07em; text-transform: uppercase;
 }
-:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical) > summary::-webkit-details-marker { display: none; }
-:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical) > summary::after {
+:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical, .lesson-audio-intros) > summary::-webkit-details-marker { display: none; }
+:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical, .lesson-audio-intros) > summary::after {
   content: ''; width: 7px; height: 7px; flex: none; margin-right: 5px;
   border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
-:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical)[open] > summary::after { transform: rotate(225deg); }
-:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical) > summary:hover { color: var(--text-primary); }
+:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical, .lesson-audio-intros)[open] > summary::after { transform: rotate(225deg); }
+:is(.plan-date-details, .goal-change, .goal-reminder, .stats-table, .stats-technical, .lesson-audio-intros) > summary:hover { color: var(--text-primary); }
 .plan-date-details[open] > .plan-date, .goal-change[open] > .goal-picker { padding-bottom: 10px; }
 /* Daily goal */
 .goal-card { min-width: 0; padding: 16px 18px; border: 1px solid var(--border-color); background: var(--bg-card); }
@@ -4414,7 +4424,7 @@ body.modal-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .passage-table-scroller.is-wide::after { transition: none; }
 }
-/* Answer markers (js/quiz-items.js). A one-answer question is a radio group with round markers; only a choose-all question */
+/* Answer markers (js/quiz-items.js). A one-answer question is a radio group with round markers; only a choose-all question (the book's □ items) keeps square ones. */
 .quiz-options.is-single > .quiz-option,
 .quiz-options.is-multi > .quiz-option { position: relative; padding-left: 42px; }
 .reading-section .quiz-options.is-single > .quiz-option::before,
@@ -4570,7 +4580,7 @@ body.modal-open { overflow: hidden; }
 .lb-avatar-slot { display: inline-flex; flex: none; line-height: 0; }
 .lb-avatar-slot:not([data-loaded='true']) .lb-avatar { transition: opacity .2s ease; }
 @media (prefers-reduced-motion: reduce) { .lb-avatar-slot .lb-avatar { transition: none; } }
-/* Sweep fixes (scripts/lesson-sweep.mjs). The 音/訓 label kept its own 0.75 opacity, which drops below AA contrast on the da */
+/* Sweep fixes (scripts/lesson-sweep.mjs). The 音/訓 label kept its own 0.75 opacity, which drops below AA contrast on the dark card; the muted colour is already the quieter tone. */
 .kanji-reading .kanji-reading-label { opacity: 1; }
 /* A black document pill (開催期間, 特典1) reverses its colours, so its furigana follows the pill's text. */
 .passage-body.is-document .passage-line.is-pill rt { color: inherit; opacity: 0.85; }
@@ -4660,6 +4670,8 @@ body.modal-open { overflow: hidden; }
 .chat-empty p{margin:0 auto 14px;max-width:42ch;line-height:1.55;}
 @media (max-width:1099px) {
 .review-next{position:sticky;bottom:calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 10px);z-index:60;box-shadow:0 6px 18px rgb(0 0 0/.25);scroll-margin-bottom:calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 76px);}
+/* v113: the fox docks where this button sticks. Hidden, not removed: it keeps its size and place. */
+:root:has(.review-next) .streak-pet-mount{visibility:hidden;}
 .review-session, .notebook-drill{padding-bottom:84px;}
 .quiz-explain, .answer-explanation{scroll-margin-bottom:calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 84px);}
 }

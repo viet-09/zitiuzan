@@ -115,3 +115,13 @@ test('it runs on a v89 database, again cleanly, and the rollback brings the old 
     await before.close();
   }
 });
+
+test('"Tôi chưa chắc" fits the fsrs column and stays with its answer when the server puts the time right', { skip }, async () => {
+  const guessed = { ...answer(null, Date.now() + 9 * HOUR), guessed: true };
+  await ctx.as('authenticated', A, async (q) => {
+    await send(q, guessed);
+    assert.equal((await stored(q)).review.guessed, true);
+    const { rows: [row] } = await q(`select pg_column_size(fsrs) as size from public.learning_reviews where user_id = '${A}'`);
+    assert.ok(row.size <= 512, `${row.size}`);
+  });
+});

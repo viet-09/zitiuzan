@@ -53,13 +53,37 @@ test('v60 budget: the first screen loads at most 975 KB of JavaScript (uncompres
 });
 
 test('v80: the vendored Supabase client has what the app uses and leaves out realtime and storage', async () => {
-  assert.ok(size('vendor/supabase.js') < 135_000, `${size('vendor/supabase.js')} bytes: rebuild it with npm run build:vendor`);
+  assert.ok(size('vendor/supabase.js') < 118_000, `${size('vendor/supabase.js')} bytes: rebuild it with npm run build:vendor`);
   const { createClient } = await import('../vendor/supabase.js');
   const client = createClient('https://fixture.supabase.co', 'key', { auth: { persistSession: false, autoRefreshToken: false } });
   for (const used of [client.from, client.rpc, client.functions.invoke, client.auth.getSession, client.auth.signInWithOAuth]) assert.equal(typeof used, 'function');
   // The client tells realtime about every new token and every sign-out.
   assert.doesNotThrow(() => { client._handleTokenChanged('SIGNED_IN', 'CLIENT', 'token'); client._handleTokenChanged('SIGNED_OUT', 'CLIENT'); });
   assert.throws(() => client.channel('x'), TypeError);
+});
+
+test('v113: without passkeys and wallets the client still signs in with Google, keeps a session and signs out', async () => {
+  const { createClient } = await import('../vendor/supabase.js');
+  const key = 'sb-fixture-auth-token';
+  const session = { access_token: 'a.b.c', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'user-1' } };
+  const store = new Map([[key, JSON.stringify(session)]]);
+  const storage = { getItem: (name) => store.get(name) ?? null, setItem: (name, value) => store.set(name, value), removeItem: (name) => store.delete(name) };
+  const requests = [];
+  const client = createClient('https://fixture.supabase.co', 'key', {
+    auth: { storage, storageKey: key, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: async (url, init) => { requests.push(`${init.method} ${new URL(url).pathname}`); return new Response(null, { status: 204 }); } },
+  });
+  const events = [];
+  client.auth.onAuthStateChange((event) => { events.push(event); });
+  assert.equal((await client.auth.getSession()).data.session.user.id, 'user-1');
+  const { data, error } = await client.auth.signInWithOAuth({ provider: 'google', options: { skipBrowserRedirect: true } });
+  assert.equal(error, null);
+  assert.match(data.url, /\/auth\/v1\/authorize\?provider=google/);
+  // Signing out goes through the admin part of the library, so that part must stay in the build.
+  assert.equal((await client.auth.signOut()).error, null);
+  assert.deepEqual(requests, ['POST /auth/v1/logout']);
+  assert.equal(store.has(key), false, 'the session is gone from this device');
+  assert.ok(events.includes('SIGNED_OUT'));
 });
 
 /** The routes app.js loads on first visit: [specifier, module file]. */
@@ -122,4 +146,13 @@ test('v60 budget: no module or stylesheet is loaded under two URLs (index.html, 
   const split = [...uses].filter(([, byUrl]) => byUrl.size > 1)
     .map(([file, byUrl]) => `${file}: ${[...byUrl].map(([query, where]) => `"${query || '(no query)'}" in ${[...where].join(', ')}`).join(' vs ')}`);
   assert.deepEqual(split, []);
+});
+
+test('v113: no comment was flattened or cut to win bytes, and no dead dictation rule came back', () => {
+  const files = ['sw.js', ...['js', 'css'].flatMap((dir) => fs.readdirSync(path.join(root, dir)).filter((name) => /\.(js|css)$/.test(name)).map((name) => `${dir}/${name}`))];
+  for (const file of files) assert.doesNotMatch(read(file), /\/\*\*? +\* /, `${file}: a JSDoc block joined into one line`);
+  // Three comments of css/styles.css once ended in the middle of a word.
+  assert.doesNotMatch(read('css/styles.css'), /the masth \*\/|on the da \*\/|choose-all question \*\//);
+  // The line-by-line dictation these styled went away in v93.
+  assert.doesNotMatch(read('css/learning.css'), /\.lp-(?:dots?|speaker|dict__nav|dict__head|field__total|hint--small)\b/);
 });

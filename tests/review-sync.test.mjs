@@ -6,6 +6,8 @@ import {
   reviewFromRow,
   reviewToRow,
 } from '../js/review-sync.js';
+import { applyAnswerKeyMigration, recordReviewResult, reviewFingerprint } from '../js/learning-engine.js';
+import { buildNotebook } from '../js/mistake-notebook.js';
 
 test('review sync rows round-trip the complete answerable weakness', () => {
   const review = {
@@ -69,4 +71,69 @@ test('v61 patch: sync merge rescues local explanation fields only for the same q
   assert.equal('explanation' in row, false);
   assert.equal('evidence' in row, false);
   assert.equal('knowledge' in row, false);
+});
+
+const T0 = Date.parse('2027-01-01T03:00:00.000Z');
+const DAY = 86_400_000;
+const answer = (previous, at, extra = {}) => recordReviewResult(previous, {
+  key: 'g1d1:q0', lessonId: 'g1d1', categoryId: 'grammar', source: 'lesson-book', prompt: '問', options: ['一', '二'],
+  correctIndex: 0, correctAnswer: '一', selectedAnswer: '一', correct: true, now: new Date(at), ...extra,
+});
+const overTheWire = (review) => reviewFromRow(JSON.parse(JSON.stringify(reviewToRow(review, 'user-1'))));
+
+test('"Tôi chưa chắc" reaches the other device, in the notebook and its badge, and costs the card nothing', () => {
+  const guessed = answer(null, T0, { guessed: true });
+  const row = reviewToRow(guessed, 'user-1');
+  assert.equal('guessed' in row, false, 'no column of its own: the database needs no migration');
+  assert.deepEqual(row.fsrs, { ...guessed.fsrs, guessed: true });
+  const there = overTheWire(guessed);
+  assert.equal(there.guessed, true);
+  assert.deepEqual(there.fsrs, guessed.fsrs, 'the schedule is the same');
+  const [entry] = buildNotebook([there], undefined, new Date(T0));
+  assert.deepEqual([entry.guessed, entry.streak, entry.learned], [true, 0, false]);
+  assert.equal('guessed' in overTheWire(answer(null, T0)), false, 'a confident answer carries no flag');
+});
+
+test('a pull of the same answer keeps the flag on the device that set it', () => {
+  const guessed = answer(null, T0, { guessed: true });
+  assert.equal(mergeReviewCollections([guessed], [overTheWire(guessed)])[0].guessed, true);
+  const fromOldVersion = { ...overTheWire(guessed), guessed: undefined };
+  assert.equal(mergeReviewCollections([guessed], [fromOldVersion])[0].guessed, true, 'a row written by v111');
+});
+
+test('the newest answer decides: a later confident one clears the flag on both devices, an older one does not', () => {
+  const guessed = answer(null, T0, { guessed: true });
+  const sure = answer(overTheWire(guessed), T0 + DAY);
+  for (const [local, remote] of [[guessed, overTheWire(sure)], [sure, overTheWire(guessed)]]) {
+    const [merged] = mergeReviewCollections([local], [remote]);
+    assert.deepEqual([Boolean(merged.guessed), merged.attempts], [false, 2]);
+  }
+  const unsure = answer(sure, T0 + 9 * DAY, { guessed: true });
+  assert.equal(mergeReviewCollections([sure], [overTheWire(unsure)])[0].guessed, true);
+});
+
+test('without an FSRS card (the old scheduler) the flag still travels, and is no card to any version', () => {
+  const guessed = answer(null, T0, { guessed: true, scheduler: { fsrs: false } });
+  assert.deepEqual(reviewToRow(guessed, 'user-1').fsrs, { at: guessed.lastReviewedAt, guessed: true });
+  const there = overTheWire(guessed);
+  assert.equal(there.guessed, true);
+  assert.equal('fsrs' in there, false);
+});
+
+test('a flag left behind by an older answer is not read: versions before v51 update the row without `fsrs`', () => {
+  const row = reviewToRow(answer(null, T0, { guessed: true }), 'user-1');
+  const stale = reviewFromRow({ ...row, attempts: 2, last_reviewed_at: new Date(T0 + DAY).toISOString() });
+  assert.equal('guessed' in stale, false);
+});
+
+test('a database without the v51 columns gets no flag and no `fsrs`', () => {
+  assert.equal('fsrs' in reviewToRow(answer(null, T0, { guessed: true }), 'user-1', { fsrs: false }), false);
+});
+
+test('an answer-key change that resets a card clears its "Tôi chưa chắc" too', () => {
+  const old = answer(null, T0, { guessed: true });
+  const target = { lessonId: 'g1d1', prompt: '問', options: ['一', '二'], correctIndex: 1 };
+  const table = { 'g1d1:q0': { from: reviewFingerprint(old), to: 'g1d1:q0', target } };
+  const [moved] = applyAnswerKeyMigration([old], table, new Date(T0 + DAY)).reviews;
+  assert.deepEqual([moved.attempts, moved.correctIndex, Boolean(moved.guessed)], [0, 1, false]);
 });

@@ -117,6 +117,9 @@ test('mint-live-token mints a single-use, short-lived token against the shared b
   assert.equal(body.uses, 1);
   assert.ok(Date.parse(body.expireTime) - before <= 15 * 60_000 + 1_000);
   assert.ok(Date.parse(body.newSessionExpireTime) - before <= 60_000 + 1_000);
+  // Without a mask Google ignores the app's own setup: no topic, no corrections, no rules (v113).
+  assert.deepEqual(body.fieldMask.split(','), ['model', 'generationConfig', 'tools']);
+  assert.deepEqual(Object.keys(body.bidiGenerateContentSetup), ['model', 'generationConfig'], 'and no tools: the mask keeps them off');
   assert.equal(headers.get('x-goog-api-key'), KEY);
   assert.doesNotMatch(url, /key=/);
 });

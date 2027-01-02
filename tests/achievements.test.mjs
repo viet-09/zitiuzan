@@ -122,9 +122,24 @@ test('the readiness views write every level out and escape nothing unsafe', () =
   assert.equal((html.match(/class="readiness-skill"/g) || []).length, 5);
   assert.match(html, /aria-hidden="true"/);
   assert.match(html, /Chưa đặt ngày thi/);
+  assert.match(html, /trang Hôm nay tính theo lần trả lời gần nhất của từng câu/, 'v113: why the two pages show different percentages');
   assert.match(views.renderReadinessCard(result), /readiness-mini/);
   // Nothing learned at all: the dashboard card stays away.
   assert.equal(views.renderReadinessCard(assessReadiness({ today: '2027-03-10', now: NOW })), '');
+});
+
+test('v113: the one language score of a mock exam is written once, not as if each skill had been measured', () => {
+  const skills = ['kanji', 'vocabulary', 'grammar'];
+  const days = { '2027-03-05': { s: 0, l: [], a: 300, c: 270, n: Object.fromEntries(skills.map((skill) => [skill, 100])), w: Object.fromEntries(skills.map((skill) => [skill, 10])) } };
+  const view = (language) => views.renderReadinessSection(assessReadiness({
+    today: '2027-03-10', now: NOW, days, examHistory: [attempt('a1', { language, reading: 31, listening: 22 })],
+  }));
+  const html = view(34);
+  assert.equal(html.match(/34\/60/g).length, 1);
+  assert.equal(html.match(/34\/60 \(một điểm chung cho Hán tự, Từ vựng và Ngữ pháp\)/g)?.length, 1);
+  assert.equal(html.match(/chung điểm Kiến thức ngôn ngữ ở trên/g)?.length, 2);
+  // Under the floor of 19 every row still says so.
+  assert.equal(view(17).match(/dưới mức tối thiểu 19\./g).length, 3);
 });
 
 test('the weekly views: the recap and the stats section, with a disabled "next" on this week', () => {
@@ -136,7 +151,7 @@ test('the weekly views: the recap and the stats section, with a disabled "next" 
   const current = buildWeeklyReport({ days, today: '2027-03-10' });
   const section = views.renderWeeklySection(current, { streak: { value: 4 } });
   assert.match(section, /data-week-step="1" disabled/);
-  assert.match(section, /Chuỗi hiện tại/);
+  assert.match(section, /Chuỗi hiện tại<\/dt><dd><span data-streak-value>4<\/span>/, 'the server answer replaces it, as in the top tile');
   assert.match(section, /Tuần này chưa có buổi học nào/);
   assert.doesNotMatch(views.renderWeeklySection(last), /Chuỗi hiện tại/);
 });

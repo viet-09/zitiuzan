@@ -7,6 +7,8 @@ test.use({ serviceWorkers: 'block' });
 for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
   test(`v76: week pack size first, deliberate download, real cache after reload, delete at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
+    // Chrome rates a busy test machine "3g", and the app then asks once more; the unit test covers that question.
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'connection', { get: () => undefined }));
     await setUp(page, 'account');
     await fakeAudio(page);
     await page.goto('/#/');

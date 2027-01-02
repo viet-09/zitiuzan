@@ -27,16 +27,16 @@ const GROUPS = [
   { ja: '文法', label: 'Ngữ pháp', types: LANGUAGE_MONDAI.slice(6, 9) },
   { ja: '読解', label: 'Đọc hiểu', types: LANGUAGE_MONDAI.slice(9) },
 ];
-/* * Known from mock exams alone, and practised in the book's lessons. */
+/** Known from mock exams alone, and practised in the book's lessons. */
 const LISTENING_GROUP = { ja: '聴解', label: 'Nghe hiểu', types: [1, 2, 3, 4, 5].map((number) => mondaiType('listening', `問題${number}`)) };
 const resultsNow = () => typeResults({ drills: readExamDrills(), history: examHistoryStore.get() });
-/* * The sitting to drill `type` from next: the oldest one not done, then the one done longest ago. */
+/** The sitting to drill `type` from next: the oldest one not done, then the one done longest ago. */
 export function nextSitting(type, sittings, done, skip = new Set()) {
   const last = (sitting) => done[`${type}|${sitting}`]?.t || 0;
   return sittings.filter((sitting) => !skip.has(sitting))
     .sort((a, b) => last(a) - last(b) || a.localeCompare(b))[0] || null;
 }
-/* * The 問題 of a type in a sitting, whichever section it is filed under. */
+/** The 問題 of a type in a sitting, whichever section it is filed under. */
 export function findMondai(content, type) {
   for (const section of content?.sections || []) {
     const part = (section.parts || []).find((item) => item.questions?.length && mondaiType(section.id, item.part).key === type);
@@ -47,7 +47,7 @@ export function findMondai(content, type) {
 // The open set stays in memory, so leaving the page and coming back loses nothing.
 let set = null;
 let page = null;
-/* * While the set is a step of the daily session: { onAnswer, onDone }. */
+/** While the set is a step of the daily session: { onAnswer, onDone }. */
 let step = null;
 let sittings = null;
 const contents = new Map();
@@ -133,7 +133,7 @@ function saveSet() {
   } catch { /* storage full or blocked: the score still shows */ }
   announceStudyStateChange();
 }
-/* * Counts the answer once for the day: through its card when it has one, else directly. */
+/** Counts the answer once for the day: through its card when it has one, else directly. */
 function record(question, answer) {
   const guessed = Boolean(answer.guessed);
   const type = LANGUAGE_MONDAI.find((entry) => entry.key === set.type);
@@ -196,7 +196,7 @@ function paintSet(type) {
   if (step) page.querySelector('.quiz-question').focus({ preventScroll: true });
   resume();
 }
-/* * The page of one question type. */
+/** The page of one question type. */
 function renderSet(root, type) {
   root.innerHTML = `
     <section class="exam-page exam-drill">
@@ -210,7 +210,7 @@ function renderSet(root, type) {
     </section>`;
   return openSet(root.querySelector('.exam-drill'), type);
 }
-/* * Runs a set of `type` in `host` (its [data-drill-about] and [data-drill-body]): the one left open, else the next. Returns the cleanup. */
+/** Runs a set of `type` in `host` (its [data-drill-about] and [data-drill-body]): the one left open, else the next. Returns the cleanup. */
 function openSet(host, type, asStep = null) {
   page = host;
   step = asStep;
@@ -253,7 +253,7 @@ function openSet(host, type, asStep = null) {
     step = null;
   };
 }
-/* * The "Đề thật" step of the daily session: one set, with no way on from it. `since` is when the session began. */
+/** The "Đề thật" step of the daily session: one set, with no way on from it. `since` is when the session began. */
 export function mountExamStep(host, { type: key }, { onAnswer, onDone, since }) {
   const done = Object.entries(readExamDrills()).find(([id, item]) => id.startsWith(`${key}|`) && item.t >= Date.parse(since));
   if (done) {
@@ -264,7 +264,7 @@ export function mountExamStep(host, { type: key }, { onAnswer, onDone, since }) 
   host.innerHTML = '<p class="exam-picker-sub" data-drill-about role="status">Đang tải câu hỏi…</p><div data-drill-body></div>';
   return { destroy: openSet(host, LANGUAGE_MONDAI.find((entry) => entry.key === key), { onAnswer, onDone }) };
 }
-/* * Where the latest answers stand from 0 to 100 %, and where the ones before stood. The card says both in words. */
+/** Where the latest answers stand from 0 to 100 %, and where the ones before stood. The card says both in words. */
 function progressTrack({ recent, before }) {
   const x = ({ right, total }) => `${Math.round((right / total) * 100)}%`;
   return `<svg class="type-track" aria-hidden="true" focusable="false">
@@ -303,7 +303,7 @@ function paintHub(root) {
           ? card(type, index + 1, type.href) : card(type, LANGUAGE_MONDAI.indexOf(type) + 1, `#/exam/drill/${type.key}`))).join('')}</ul>`).join('')}
     </section>`;
 }
-/* * The list, drawn again in place when the account's exams and sets arrive after it. Returns the cleanup. */
+/** The list, drawn again in place when the account's exams and sets arrive after it. Returns the cleanup. */
 function renderHub(root) {
   const repaint = () => {
     const active = root.contains(document.activeElement) ? document.activeElement : null;
@@ -315,7 +315,7 @@ function renderHub(root) {
   events.forEach((type) => window.addEventListener(type, repaint));
   return () => events.forEach((type) => window.removeEventListener(type, repaint));
 }
-/* * The #/exam/drill route; `typeKey` is one of LANGUAGE_MONDAI, anything else shows the list. */
+/** The #/exam/drill route; `typeKey` is one of LANGUAGE_MONDAI, anything else shows the list. */
 export function renderExamDrill(root, typeKey = '') {
   const type = LANGUAGE_MONDAI.find((entry) => entry.key === typeKey);
   return type ? renderSet(root, type) : renderHub(root);

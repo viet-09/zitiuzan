@@ -3,18 +3,18 @@
 import { isPracticeForm, isRecallCard, isRetentionEvidence, reviewRequiresLesson } from './learning-engine.js';
 export const NOTEBOOK_STORAGE_KEY = 'n2_mistake_notebook_v1';
 export const NOTEBOOK_CHANGED_EVENT = 'n2:notebook-changed';
-/* * Right this many times in a row and an item counts as learned. */
+/** Right this many times in a row and an item counts as learned. */
 export const CLEAR_AFTER = 3;
-/* * Wrong this many times and an item is a "leech": repeating it again helps little. */
+/** Wrong this many times and an item is a "leech": repeating it again helps little. */
 export const LEECH_LAPSES = 8;
-/* * Local records kept at most (the oldest untouched ones go first). */
+/** Local records kept at most (the oldest untouched ones go first). */
 export const NOTEBOOK_CAPACITY = 3000;
 const time = (value) => {
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : 0;
 };
 const iso = (now) => (now instanceof Date ? now : new Date(now)).toISOString();
-/* * Streak implied by a scheduler interval: 0 → 0, 1 → 1, 3 → 2, 7+ → 3. */
+/** Streak implied by a scheduler interval: 0 → 0, 1 → 1, 3 → 2, 7+ → 3. */
 export function streakFromInterval(intervalDays) {
   const days = Number(intervalDays) || 0;
   if (days >= 7) return 3;
@@ -22,7 +22,10 @@ export function streakFromInterval(intervalDays) {
   if (days >= 1) return 1;
   return 0;
 }
-/* * * Right answers in a row a synced record shows: the FSRS card's own count when the card * belongs to the latest answer, else the count its interval implies. */
+/**
+ * Right answers in a row a synced record shows: the FSRS card's own count when the card
+ * belongs to the latest answer, else the count its interval implies.
+ */
 function streakFromReview(review) {
   const card = review?.fsrs;
   const run = Number(card?.run);
@@ -32,7 +35,7 @@ function streakFromReview(review) {
 export function emptyNotebook() {
   return { v: 1, items: {} };
 }
-/* * A stored notebook made safe to read. Entry: { s: streak, w: wrong count here, t: last answer, c: learned at | null }. */
+/** A stored notebook made safe to read. Entry: { s: streak, w: wrong count here, t: last answer, c: learned at | null }. */
 export function normalizeNotebook(value) {
   const notebook = emptyNotebook();
   if (!value || typeof value !== 'object' || !value.items || typeof value.items !== 'object') return notebook;
@@ -64,11 +67,17 @@ function prune(notebook) {
     });
   return notebook;
 }
-/* * True for a record the notebook follows: graded book questions and recall cards, not AI or retired ones. */
+/** True for a record the notebook follows: graded book questions and recall cards, not AI or retired ones. */
 function isNotebookEvidence(review) {
   return Boolean(review?.key) && isRetentionEvidence(review) && review.source !== 'retired';
 }
-/* * * Applies one recorded answer (the review record as it is after the answer) to the notebook. * A wrong answer files the item, or files it again; a right one moves its streak on, and * the CLEAR_AFTER-th in a row marks it learned. Right answers to items that were never * wrong change nothing. Returns { notebook, cleared } — cleared is true when this answer * moved the item to "Đã thuộc". */
+/**
+ * Applies one recorded answer (the review record as it is after the answer) to the notebook.
+ * A wrong answer files the item, or files it again; a right one moves its streak on, and
+ * the CLEAR_AFTER-th in a row marks it learned. Right answers to items that were never
+ * wrong change nothing. Returns { notebook, cleared } — cleared is true when this answer
+ * moved the item to "Đã thuộc".
+ */
 export function applyAnswer(notebook, review, now = new Date()) {
   if (!isNotebookEvidence(review)) return { notebook, cleared: false };
   const key = review.key;
@@ -98,13 +107,13 @@ export function applyAnswer(notebook, review, now = new Date()) {
   notebook.items[key] = { s, w: entry?.w || 0, t: at, c: cleared ? at : null };
   return { notebook: prune(notebook), cleared };
 }
-/* * Puts a learned item back among the ones being fixed. */
+/** Puts a learned item back among the ones being fixed. */
 export function restoreItem(notebook, key, now = new Date()) {
   const entry = notebook.items[key];
   notebook.items[key] = { s: 0, w: entry?.w || 0, t: iso(now), c: null };
   return notebook;
 }
-/* * How an item can be practised away from its lesson: 'choice', 'form', 'card' or '' (only in the lesson). */
+/** How an item can be practised away from its lesson: 'choice', 'form', 'card' or '' (only in the lesson). */
 export function drillKind(review) {
   if (isRecallCard(review)) return review.prompt && review.correctAnswer ? 'card' : '';
   if (isPracticeForm(review)) return 'form';
@@ -113,7 +122,11 @@ export function drillKind(review) {
   const index = Number(review?.correctIndex);
   return options.length >= 2 && Number.isInteger(index) && index >= 0 && index < options.length ? 'choice' : '';
 }
-/* * * The notebook as the learner sees it: one entry per item ever answered wrong. * The local streak counts while this device saw the item's latest answer; otherwise the * synced record decides (a wrong latest answer resets it, an interval implies a streak). */
+/**
+ * The notebook as the learner sees it: one entry per item ever answered wrong.
+ * The local streak counts while this device saw the item's latest answer; otherwise the
+ * synced record decides (a wrong latest answer resets it, an interval implies a streak).
+ */
 export function buildNotebook(reviews, stored = emptyNotebook(), now = new Date()) {
   const items = stored?.items || {};
   const seen = new Set();
@@ -155,7 +168,7 @@ export function buildNotebook(reviews, stored = emptyNotebook(), now = new Date(
   entries.push(...listeningMarkEntries(stored));
   return entries.sort(compareEntries);
 }
-/* * Being fixed first, the hardest and most recent first; learned items by when they were learned. */
+/** Being fixed first, the hardest and most recent first; learned items by when they were learned. */
 export function compareEntries(a, b) {
   return Number(a.learned) - Number(b.learned)
     || (a.learned ? time(b.learnedAt) - time(a.learnedAt) : 0)
@@ -164,7 +177,7 @@ export function compareEntries(a, b) {
     || b.lastAt - a.lastAt
     || a.key.localeCompare(b.key);
 }
-/* * Counts for the header and the skill filter. */
+/** Counts for the header and the skill filter. */
 export function summarizeNotebook(entries) {
   const summary = { active: 0, learned: 0, leeches: 0, drillable: 0, byCategory: {} };
   for (const entry of entries || []) {
@@ -181,20 +194,27 @@ export function summarizeNotebook(entries) {
   }
   return summary;
 }
-/* * Entries matching a skill ('' = all), a lesson ('' = all) and a status ('active' | 'learned'). */
+/** Entries matching a skill ('' = all), a lesson ('' = all) and a status ('active' | 'learned'). */
 export function filterNotebook(entries, { categoryId = '', lessonId = '', status = 'active' } = {}) {
   return (entries || []).filter((entry) => (!categoryId || entry.categoryId === categoryId)
     && (!lessonId || entry.lessonId === lessonId)
     && (status === 'learned' ? entry.learned : !entry.learned));
 }
-/* * * One drill round: items being fixed that can be practised here, leeches held back to * at most two per round (they need the lesson more than repetition), the rest by priority. */
+/**
+ * One drill round: items being fixed that can be practised here, leeches held back to
+ * at most two per round (they need the lesson more than repetition), the rest by priority.
+ */
 export function pickDrillRound(entries, { size = 10, categoryId = '', lessonId = '' } = {}) {
   const pool = filterNotebook(entries, { categoryId, lessonId, status: 'active' }).filter((entry) => entry.drill);
   const leeches = pool.filter((entry) => entry.leech).slice(0, 2);
   const rest = pool.filter((entry) => !entry.leech);
   return [...rest, ...leeches].sort(compareEntries).slice(0, Math.max(1, size));
 }
-/* * * Where a wrongly answered item goes back into a running round: a few questions later * (never straight away, so the answer is not just still in mind), at most once. * Returns the new queue. */
+/**
+ * Where a wrongly answered item goes back into a running round: a few questions later
+ * (never straight away, so the answer is not just still in mind), at most once.
+ * Returns the new queue.
+ */
 export function requeueAfterMistake(queue, index, { gap = 3, alreadyRequeued = false } = {}) {
   if (alreadyRequeued || index < 0 || index >= queue.length) return queue;
   const next = [...queue];
@@ -203,12 +223,12 @@ export function requeueAfterMistake(queue, index, { gap = 3, alreadyRequeued = f
   return next;
 }
 // --- across devices (js/study-state-sync.js) ---
-/* * The entries as synced items: { key: { t: last answer (ms), v: [streak, wrong count, learned at in seconds or 0] } }. */
+/** The entries as synced items: { key: { t: last answer (ms), v: [streak, wrong count, learned at in seconds or 0] } }. */
 export function notebookSyncItems(notebook) {
   return Object.fromEntries(Object.entries(normalizeNotebook(notebook).items).map(([key, entry]) => (
     [key, { t: time(entry.t), v: [entry.s, entry.w, entry.c ? Math.floor(time(entry.c) / 1000) : 0] }])));
 }
-/* * One synced item back into an entry, or null when it is malformed. */
+/** One synced item back into an entry, or null when it is malformed. */
 function entryFromSyncItem(item) {
   const t = Number(item?.t);
   const v = item?.v;
@@ -218,7 +238,11 @@ function entryFromSyncItem(item) {
     s: v[0], w: v[1], t: new Date(t).toISOString(), c: Number.isFinite(learned) && learned > 0 ? new Date(learned * 1000).toISOString() : null,
   } } }).items.x;
 }
-/* * * Lays synced items over the local notebook: an item replaces the local entry when its last * answer is newer; nothing local is removed except by the capacity limit. Returns * { notebook, changed } (the keys that changed). */
+/**
+ * Lays synced items over the local notebook: an item replaces the local entry when its last
+ * answer is newer; nothing local is removed except by the capacity limit. Returns
+ * { notebook, changed } (the keys that changed).
+ */
 export function mergeNotebookItems(notebook, items) {
   const next = normalizeNotebook(notebook);
   const changed = [];
@@ -241,18 +265,18 @@ export function mergeNotebookItems(notebook, items) {
 // % or better).
 const LISTENING_MARK_PREFIX = 'listen:';
 export const isListeningMark = (key) => typeof key === 'string' && key.startsWith(LISTENING_MARK_PREFIX);
-/* * The key of one line: lesson, CD track, line id (js/dictation.js) and a fingerprint of its text. */
+/** The key of one line: lesson, CD track, line id (js/dictation.js) and a fingerprint of its text. */
 export function listeningMarkKey({ lessonId, track, line, hash = '' }) {
   return `${LISTENING_MARK_PREFIX}${lessonId}|${track}|${line}|${hash}`;
 }
-/* * { lessonId, track, line, hash } of a listening key, or null. */
+/** { lessonId, track, line, hash } of a listening key, or null. */
 export function parseListeningMarkKey(key) {
   if (!isListeningMark(key)) return null;
   const [lessonId, track, line, hash = ''] = key.slice(LISTENING_MARK_PREFIX.length).split('|');
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(lessonId || '') || !track || !/^\d+\.\d+$/.test(line || '')) return null;
   return { lessonId, track, line, hash };
 }
-/* * Files a listening line: wrong once more, its streak back to 0 (learned or not). */
+/** Files a listening line: wrong once more, its streak back to 0 (learned or not). */
 export function markListeningLine(notebook, key, text = '', now = new Date()) {
   if (!parseListeningMarkKey(key)) return notebook;
   const entry = notebook.items[key];
@@ -260,14 +284,17 @@ export function markListeningLine(notebook, key, text = '', now = new Date()) {
   if (text) (notebook.marks ||= {})[key] = String(text).slice(0, 600);
   return prune(notebook);
 }
-/* * The learner says the line is clear now: it goes to "Đã thuộc" (and can be put back). */
+/** The learner says the line is clear now: it goes to "Đã thuộc" (and can be put back). */
 export function unmarkListeningLine(notebook, key, now = new Date()) {
   const entry = notebook.items[key];
   if (!entry || entry.c) return notebook;
   notebook.items[key] = { ...entry, t: iso(now), c: iso(now) };
   return notebook;
 }
-/* * * A dictation of a filed line. Lines never filed, or already learned, are left as they are; * a miss counts as one more wrong time; CLEAR_AFTER right in a row moves it to "Đã thuộc". */
+/**
+ * A dictation of a filed line. Lines never filed, or already learned, are left as they are;
+ * a miss counts as one more wrong time; CLEAR_AFTER right in a row moves it to "Đã thuộc".
+ */
 export function applyListeningResult(notebook, key, correct, now = new Date()) {
   const entry = notebook.items[key];
   if (!parseListeningMarkKey(key) || !entry || entry.c) return { notebook, cleared: false };
@@ -281,7 +308,11 @@ export function applyListeningResult(notebook, key, correct, now = new Date()) {
   notebook.items[key] = { s, w: entry.w, t: at, c: cleared ? at : null };
   return { notebook, cleared };
 }
-/* * * The listening lines of a stored notebook as notebook entries. Their `review` is not a * spaced-repetition record: source 'listening-mark', the line's text as `prompt` when this * device knows it ('' when it was marked on another one), never drilled outside its lesson. */
+/**
+ * The listening lines of a stored notebook as notebook entries. Their `review` is not a
+ * spaced-repetition record: source 'listening-mark', the line's text as `prompt` when this
+ * device knows it ('' when it was marked on another one), never drilled outside its lesson.
+ */
 export function listeningMarkEntries(stored) {
   const entries = [];
   for (const [key, local] of Object.entries(stored?.items || {})) {
@@ -320,7 +351,7 @@ export function createNotebookStore(storage = globalThis.localStorage, { notify 
   };
   return {
     read,
-    /* * Feeds one recorded answer in; returns true when it moved the item to "Đã thuộc". */
+    /** Feeds one recorded answer in; returns true when it moved the item to "Đã thuộc". */
     record(review, now = new Date()) {
       const before = read();
       const had = JSON.stringify(before.items[review?.key] || null);
@@ -335,19 +366,19 @@ export function createNotebookStore(storage = globalThis.localStorage, { notify 
       write(restoreItem(read(), key, now));
       notify({ key, restored: true });
     },
-    /* * "Câu này nghe khó": files a listening line (again). */
+    /** "Câu này nghe khó": files a listening line (again). */
     markListening(key, text = '', now = new Date()) {
       write(markListeningLine(read(), key, text, now));
       notify({ key, listening: 'marked' });
     },
-    /* * "Đã nghe rõ": moves a marked line to "Đã thuộc". */
+    /** "Đã nghe rõ": moves a marked line to "Đã thuộc". */
     unmarkListening(key, now = new Date()) {
       const before = read();
       if (!before.items[key] || before.items[key].c) return;
       write(unmarkListeningLine(before, key, now));
       notify({ key, listening: 'cleared' });
     },
-    /* * A dictation of a marked line: right (score ≥ HEARD_RIGHT) or not. Returns true when it moved it to "Đã thuộc". */
+    /** A dictation of a marked line: right (score ≥ HEARD_RIGHT) or not. Returns true when it moved it to "Đã thuộc". */
     listeningResult(key, correct, now = new Date()) {
       const before = read();
       const had = JSON.stringify(before.items[key] || null);
@@ -358,7 +389,7 @@ export function createNotebookStore(storage = globalThis.localStorage, { notify 
       }
       return cleared;
     },
-    /* * 'active', 'learned' or '' for a listening line. */
+    /** 'active', 'learned' or '' for a listening line. */
     listeningState(key) {
       const entry = read().items[key];
       if (!entry) return '';

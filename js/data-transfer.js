@@ -116,7 +116,7 @@ function mergeMined(current, incoming) {
  */
 function mergeReviews(current, incoming) {
   const known = new Map((Array.isArray(current) ? current : []).map((review) => [review?.key, review]));
-  return incoming.map((review) => (isExamCard(review) ? { ...known.get(review.key), ...review } : review))
+  return incoming.map((review) => (isExamCard(review) ? { ...known.get(review.key), guessed: undefined, ...review } : review))
     .filter((review) => !isExamCard(review) || review.prompt);
 }
 
@@ -241,7 +241,7 @@ export function undoImport(storage = globalThis.localStorage) {
 }
 
 export function summaryMarkdown(file) {
-  const lines = ['# Dữ liệu học zitiuzan', '', `Xuất lúc: ${file.exportedAt || ''} · Định dạng schema ${file.schema}`, ''];
+  const lines = ['# Dữ liệu học zitiuzan', '', `Xuất lúc: ${file.exportedAt || ''} · Phiên bản dữ liệu ${file.schema}`, ''];
   for (const [key, label] of SECTIONS) if (key in file.data) lines.push(`- ${label}: ${sectionCount(key, file.data[key])}`);
   const mined = file.data.n2_mined_sentences_v1?.items || [];
   if (mined.length) {

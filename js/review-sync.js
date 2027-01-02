@@ -58,10 +58,14 @@ export function reviewToRow(review, userId, { fsrs = true } = {}) {
   };
 }
 
-/** The record's FSRS card when it belongs to the record's latest answer, else null. */
+/**
+ * The record's FSRS card when it belongs to the record's latest answer, else null. "Tôi chưa chắc"
+ * travels inside it (no column of its own); older versions read past the extra key.
+ */
 function cardFor(review) {
-  const card = normalizeCard(review?.fsrs);
-  return card && Date.parse(card.at) === Date.parse(review.lastReviewedAt) ? compactCard(card) : null;
+  const stored = normalizeCard(review?.fsrs);
+  const card = stored && Date.parse(stored.at) === Date.parse(review.lastReviewedAt) ? compactCard(stored) : null;
+  return review.guessed === true ? { ...(card || { at: iso(review.lastReviewedAt) }), guessed: true } : card;
 }
 
 /** Convert a Supabase row back to the stable local SRS shape. */
@@ -85,6 +89,8 @@ export function reviewFromRow(row) {
     lastReviewedAt: iso(source.last_reviewed_at),
     dueAt: iso(source.due_at),
     ...(normalizeCard(source.fsrs) ? { fsrs: compactCard(normalizeCard(source.fsrs)) } : {}),
+    // Only for the answer it was given with: a version from before v51 updates the row without `fsrs`.
+    ...(source.fsrs?.guessed === true && Date.parse(source.fsrs.at) === Date.parse(source.last_reviewed_at) ? { guessed: true } : {}),
   };
 }
 
@@ -138,6 +144,7 @@ export function mergeReviewCollections(localReviews, remoteReviews, now = Infini
       const next = rescueLocalExplanation({ ...review, key }, current);
       if (!next.fsrs && current.fsrs) next.fsrs = current.fsrs;
       if (!next.prevDueAt && current.prevDueAt) next.prevDueAt = current.prevDueAt;
+      if (current.guessed === true) next.guessed = true;
       merged.set(key, next);
     } else {
       merged.set(key, rescueLocalExplanation(current, { ...review, key }));

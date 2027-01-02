@@ -109,3 +109,12 @@ test('v75: readable Markdown and escaped CSV; backup is account-scoped, module o
   assert.ok(!sw.slice(sw.indexOf('CORE_SHELL'), sw.indexOf('OPTIONAL_SHELL')).includes('data-transfer'));
   assert.ok(sw.slice(sw.indexOf('OPTIONAL_SHELL')).includes("'./js/data-transfer.js'"));
 });
+
+test('an imported later answer to an exam card does not inherit "Tôi chưa chắc" from the older one here', () => {
+  const exam = seed().n2_reviews_v1[1];
+  const later = { ...exam, attempts: 2, lastResult: 'correct', lastReviewedAt: '2027-01-03T03:00:00.000Z' };
+  const here = memory({ n2_reviews_v1: [{ ...exam, guessed: true, lastResult: 'correct', lastReviewedAt: '2027-01-01T03:00:00.000Z' }] });
+  applyImport(buildExport(memory({ n2_reviews_v1: [later] })).data, here);
+  const [card] = JSON.parse(here.getItem('n2_reviews_v1'));
+  assert.deepEqual([card.attempts, Boolean(card.guessed), card.prompt], [2, false, exam.prompt]);
+});

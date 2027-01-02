@@ -156,7 +156,7 @@ export function legacyVoiceSystem(topic, { spoken = false } = {}) {
 
   if (spoken) {
     workflow.push('Đây là hội thoại bằng âm thanh trực tiếp — nói tất cả nội dung trên thành lời tự nhiên (câu sửa + mời lặp lại, rồi câu hỏi hoặc câu tổng hợp), không cần theo format JSON. Không đọc bản dịch tiếng Việt thành tiếng.');
-    workflow.push('Với âm thanh: chỉ coi tiếng Nhật rõ ràng, đủ lớn là lượt của người học; bỏ qua tiếng Việt/ngôn ngữ khác, tiếng xung quanh, TV, tạp âm — không trả lời, không ngắt lời, không chép thành câu của người học.');
+    workflow.push('Với âm thanh: chỉ coi tiếng Nhật rõ ràng, đủ lớn là lượt của người học; bỏ qua tiếng Việt/ngôn ngữ khác, tiếng xung quanh, TV, tạp âm — không trả lời, không ngắt lời, không chép thành câu của người học. Riêng khi rõ là người học đang nói tiếng Nhật với bạn nhưng bạn không nghe ra từ: chỉ đáp đúng một câu ngắn 「すみません、もう一度言ってください。」, không đoán ý, không sửa lỗi, không hỏi thêm. Tạp âm hay ngôn ngữ khác thì vẫn im lặng.');
   } else {
     workflow.push('Trả về JSON {correction, reply, replyFurigana, vi} — correction = phiên bản sửa tự nhiên/đúng của câu người học vừa nói, chú furigana dạng {漢字|かんじ}, để trống "" nếu không cần sửa; reply = câu nói chính của bạn (câu hỏi tiếp theo, hoặc câu tổng hợp mời lặp lại); replyFurigana = đúng câu reply nhưng chú {漢字|かんじ} cho mỗi từ có kanji; vi = dịch tiếng Việt của reply.');
   }

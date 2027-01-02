@@ -43,8 +43,9 @@ export async function startGoogleSignIn({ button = null, status = null } = {}) {
   try {
     await signInWithGoogle();
   } catch (error) {
+    console.warn('[auth] Google sign-in did not open:', error?.message || error);
     if (status) {
-      status.textContent = error instanceof Error && error.message ? error.message : 'Không mở được đăng nhập Google. Thử lại sau nhé.';
+      status.textContent = 'Không mở được đăng nhập Google. Kiểm tra mạng rồi thử lại nhé.';
       status.classList.add('is-error');
     }
     if (button) button.disabled = false;

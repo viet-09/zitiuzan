@@ -6,7 +6,12 @@
 // (tests/sw-caching.test.mjs follows dynamic import() too), so after one visit
 // every route still opens offline.
 
+import { isPreview } from './preview-mode.js';
 import { getCurrentRoute } from './router.js';
+import { learnerBusy } from './study-state-sync.js';
+
+// The route whose error page already reloaded by itself; forgotten once a route opens.
+const RETRIED_KEY = 'n2_route_retry';
 
 const SKELETONS = Object.freeze({
   // Toolbar, a display headline and the first paragraphs of a page.
@@ -48,6 +53,32 @@ function routeError(root) {
     </section>`;
   // A reload, not a second import(): the browser may remember that a module failed to load.
   root.querySelector('[data-route-retry]').addEventListener('click', () => location.reload());
+  return { cleanup: retryOnceWhenOnline() };
+}
+
+/** One reload by itself when the connection returns. Returns what stops waiting for it. */
+function retryOnceWhenOnline() {
+  let isGone = false;
+  const stop = () => {
+    isGone = true;
+    window.removeEventListener('online', retry);
+  };
+  async function retry() {
+    // A reload would drop a preview's answers, or what is open or typed in a dialog.
+    if (isPreview() || learnerBusy()) return;
+    try {
+      // HEAD: sw.js answers a GET from its cache, connection or not.
+      const response = await fetch('./manifest.webmanifest', { method: 'HEAD', cache: 'no-store' });
+      if (!response.ok || isGone || learnerBusy()) return;
+      sessionStorage.setItem(RETRIED_KEY, location.hash);
+    } catch { return; /* still offline, or nowhere to note that it was tried */ }
+    stop();
+    location.reload();
+  }
+  try {
+    if (sessionStorage.getItem(RETRIED_KEY) !== location.hash) window.addEventListener('online', retry);
+  } catch { /* storage blocked: the button is still there */ }
+  return stop;
 }
 
 /**
@@ -72,11 +103,11 @@ export function lazyRoute(load, exportName, { skeleton = 'page', ready = null } 
     return Promise.all([fetchModule(), waitFor]).then(([loaded]) => {
       // Left before the code arrived: the new route owns the page now.
       if (getCurrentRoute().epoch !== epoch) return null;
+      try { sessionStorage.removeItem(RETRIED_KEY); } catch { /* storage blocked */ }
       return loaded[exportName](root, ...args);
     }, (error) => {
-      if (getCurrentRoute().epoch === epoch) routeError(root);
       console.warn('[route] module failed to load:', error?.message || error);
-      return null;
+      return getCurrentRoute().epoch === epoch ? routeError(root) : null;
     });
   };
   renderer.preload = () => fetchModule().catch(() => null);

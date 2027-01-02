@@ -200,6 +200,8 @@ test('config.json, cross-origin and non-GET requests are left to the network, un
   assert.equal((await dispatch(listeners, 'https://abc.supabase.co/rest/v1/x')).handled, false);
   assert.equal((await dispatch(listeners, 'https://fonts.gstatic.com/a.woff2', { destination: 'font' })).handled, false);
   assert.equal((await dispatch(listeners, 'data/lessons.json', { method: 'POST' })).handled, false);
+  // How js/boot.js and js/route-loader.js ask whether the network is really back.
+  assert.equal((await dispatch(listeners, 'manifest.webmanifest', { method: 'HEAD' })).handled, false);
   assert.equal(caches.stores.size, 0);
 });
 

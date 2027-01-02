@@ -1,8 +1,8 @@
 // js/dictation.js — the data side of "Nghe chép" (dictation), with no DOM:
 //   · the lines of a listening transcript worth writing down, cleaned of speaker names,
 //     printed notes and numbering, long monologue lines cut into sentences;
-//   · where a line roughly sits in its track (the transcripts carry no timings, so the
-//     estimate is proportional to how long each line takes to say, in kana);
+//   · where a line sits in its track: measured (data/book/listening.timings.json) or, without
+//     that file, estimated from how long each line takes to say, in kana;
 //   · the lines a session step asks for.
 // What it remembers is js/dictation-records.js; the comparison itself is js/jp-compare.js; the
 // screens are js/listening-practice.js.
@@ -19,7 +19,7 @@ const MIN_PIECE = 8;
 // Mirrors js/quiz-items.js: a speaker name (with furigana or a footnote mark) and a colon.
 const SPEAKER_LINE = /^((?:\{[^{}|]+\|[^{}]+\}|[^\s：:{}（(※《「]){1,10}(?:（(?:\{注\|[^{}]+\}|注)\d*）)?)[：:]\s*/;
 const plain = (text) => String(text ?? '').replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1');
-const isNoteLine = (line) => /^(?:[（(]注\d*[）)]|＊|（.*）$)/.test(plain(line).trim());
+const isNoteLine = (line) => /^(?:[（(](?:注|選択肢)\d*[）)]|＊|（.*）$|質問\d・)/.test(plain(line).trim());
 const isStageLine = (line) => /^《.+》$/.test(String(line).trim());
 
 export function lineHash(text) {
@@ -40,6 +40,8 @@ export function cleanLine(line) {
     text = text.slice(match[0].length);
   }
   text = text
+    // From ＊ on, the book adds the other options or an explanation that nobody says.
+    .replace(/\s*＊.*$/, '')
     .replace(/^\s*(?:\{例題\|[^{}]+\}|例題)[）)]\s*/, '')
     .replace(/^\s*[①-⑳]\s*/, '')
     // A written form or note in brackets is printed for the reader, not said.
@@ -72,7 +74,7 @@ export function dictationLines(transcript) {
     if (!text) return;
     splitSentences(text).forEach((piece, part) => {
       const length = spokenLength(piece);
-      pieces.push({ id: `${line}.${part}`, line, part, text: piece, speaker: part === 0 ? speaker : speaker, length, usable: length >= 2 });
+      pieces.push({ id: `${line}.${part}`, at: pieces.length, line, part, text: piece, speaker: part === 0 ? speaker : speaker, length, usable: length >= 2 });
     });
   });
   const total = pieces.reduce((sum, piece) => sum + piece.length, 0) || 1;
@@ -84,7 +86,7 @@ export function dictationLines(transcript) {
   }).filter((piece) => piece.usable).map(({ usable, ...piece }) => piece);
 }
 
-// --- the track's own pauses (v54) ---
+// --- where the recording says each line (v113, scripts/align-listening-lines.py) ---
 
 export const TIMINGS_URL = 'data/book/listening.timings.json';
 let timingsPromise = null;
@@ -107,81 +109,47 @@ export function loadTrackTimings({ fetchImpl = null } = {}) {
 
 export function trackTiming(src) {
   const timing = timings?.[src];
-  return timing && Array.isArray(timing.s) && timing.s.length && Number(timing.d) > 0 ? timing : null;
+  return Array.isArray(timing?.t) ? timing : null;
 }
 
-export function speechTimeAt(timing, f, { ending = false } = {}) {
-  const segments = timing.s;
-  const total = segments.reduce((sum, [a, b]) => sum + (b - a), 0);
-  const target = Math.min(1, Math.max(0, f)) * total;
-  let spoken = 0;
-  for (const [a, b] of segments) {
-    // Exactly at the end of a segment, the next one is where speech goes on.
-    if (spoken + (b - a) > target || (ending && spoken + (b - a) >= target)) return (a + (target - spoken)) / 10;
-    spoken += b - a;
-  }
-  return segments.at(-1)[1] / 10;
+// timing.t: start and end of every sentence of the track in order, in tenths of a second.
+function heardSpan(line, total, timing) {
+  if (!timing || Math.abs(timing.d / 10 - total) > 1.5) return null;
+  const start = timing.t[line.at * 2] / 10;
+  const end = timing.t[(line.at + (line.parts?.length || 1)) * 2 - 1] / 10;
+  return end > start ? { start, end } : null;
 }
 
-function snapStart(timing, t, reach = 1.2) {
-  let best = t;
-  let distance = Infinity;
-  for (const [a] of timing.s) {
-    const start = a / 10;
-    const gap = start <= t ? t - start : (start - t) * 2; // prefer the start just before
-    if (gap < distance && (start <= t ? t - start <= reach : start - t <= reach / 2)) {
-      best = start;
-      distance = gap;
-    }
-  }
-  return best;
-}
-
-function snapEnd(timing, t, reach = 1.2) {
-  for (const [a, b] of timing.s) {
-    const start = a / 10;
-    const end = b / 10;
-    if (t >= start - 0.05 && t <= end) return end - t <= reach ? end : t;
-  }
-  return t;
-}
+const tenth = (seconds) => Math.round(seconds * 10) / 10;
 
 export function estimateBounds(line, duration, { pad = 1.2, timing = null } = {}) {
   const total = Number(duration);
   if (!line || !Number.isFinite(total) || total <= 0) return null;
-  if (timing && Math.abs(timing.d / 10 - total) <= 1.5) {
-    const start = snapStart(timing, speechTimeAt(timing, line.start));
-    const end = snapEnd(timing, speechTimeAt(timing, line.end, { ending: true }));
-    const a = Math.max(0, start - 0.3);
-    const b = Math.min(total, end + 0.4);
-    return { a: Math.round(a * 10) / 10, b: Math.round(Math.max(b, a + 1) * 10) / 10 };
-  }
-  const a = Math.max(0, line.start * total - pad);
-  const b = Math.min(total, line.end * total + pad * 0.6);
-  return { a: Math.round(a * 10) / 10, b: Math.round(Math.max(b, a + 1) * 10) / 10 };
+  const heard = heardSpan(line, total, timing);
+  const a = Math.max(0, heard ? heard.start - 0.3 : line.start * total - pad);
+  const b = Math.min(total, heard ? heard.end + 0.4 : line.end * total + pad * 0.6);
+  return { a: tenth(a), b: tenth(Math.max(b, a + 1)) };
 }
 
 export function transcriptBounds(lines, duration, { timing = null } = {}) {
   const total = Number(duration);
   const list = (Array.isArray(lines) ? lines : []).filter((line) => line && (line.length || plain(line.text).trim()));
   if (!list.length || !Number.isFinite(total) || total <= 0) return [];
-  const measured = Boolean(timing && Math.abs(timing.d / 10 - total) <= 1.5 && timing.s?.length);
   const chars = list.reduce((sum, line) => sum + (line.length || plain(line.text).replace(/\s/g, '').length), 0);
   const rate = chars / total;
-  const confidence = measured && rate >= 1 && rate <= 14 ? 'high' : rate >= 1 && rate <= 14 ? 'medium' : 'low';
+  const guess = rate >= 1 && rate <= 14 ? 'medium' : 'low';
   const bounds = [];
   let previous = 0;
   list.forEach((line, index) => {
-    const startShare = Number.isFinite(line.start) ? line.start : index / list.length;
-    const raw = measured ? speechTimeAt(timing, startShare) : startShare * total;
-    const a = Math.min(total, Math.max(previous, raw));
-    bounds.push({ id: line.id, a: Math.round(a * 10) / 10, b: total, confidence });
+    const heard = heardSpan(line, total, timing);
+    const share = Number.isFinite(line.start) ? line.start : index / list.length;
+    const a = Math.min(total, Math.max(previous, heard ? heard.start : share * total));
+    bounds.push({ id: line.id, a: tenth(a), b: total, confidence: heard ? 'high' : guess });
     previous = a;
   });
   bounds.forEach((bound, index) => { bound.b = index + 1 < bounds.length ? bounds[index + 1].a : total; });
   return bounds;
 }
-
 
 export function findTrackBlock(lessonId, content, trackSrc) {
   if (!content || !trackSrc) return null;
@@ -194,12 +162,14 @@ export function findTrackBlock(lessonId, content, trackSrc) {
 
 export function dictationTurns(transcript) {
   const turns = [];
+  let at = 0;
   (Array.isArray(transcript) ? transcript : []).forEach((raw, line) => {
     if (!String(raw ?? '').trim() || isNoteLine(raw) || isStageLine(raw)) return;
     const { speaker, text } = cleanLine(raw);
     if (!text) return;
     const parts = splitSentences(text).map((piece, part) => ({ id: `${line}.${part}`, line, part, text: piece, speaker }));
-    turns.push({ id: `${line}.0`, line, part: 0, text, speaker, length: spokenLength(text), parts });
+    turns.push({ id: `${line}.0`, at, line, part: 0, text, speaker, length: spokenLength(text), parts });
+    at += parts.length;
   });
   const total = turns.reduce((sum, turn) => sum + turn.length, 0) || 1;
   let before = 0;

@@ -106,7 +106,11 @@ const serverStatus = (patch = {}) => ({
 test('dashboard, stats and profile show the same server streak, with a calm rest-day tooltip', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await learner(page, { status: serverStatus(), profile: { display_name: 'Learner', avatar_type: 'preset', avatar_data: 'fox', streak: 99, last_study_date: tokyoDay(-30) } });
+  // One day studied on this device: the weekly report has a grid, and the device alone would say "1 ngày".
+  const today = new Date();
+  const day = [today.getFullYear(), today.getMonth() + 1, today.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+  const log = { v: 1, since: day, days: { [day]: { s: 600, l: [], a: 5, c: 4, n: { kanji: 5 }, w: { kanji: 1 } } }, meta: {} };
+  await learner(page, { status: serverStatus(), local: { n2_activity_log_v1: log }, profile: { display_name: 'Learner', avatar_type: 'preset', avatar_data: 'fox', streak: 99, last_study_date: tokyoDay(-30) } });
   await page.goto('/');
   const stat = page.locator('[data-streak-stat]');
   await expect(stat.locator('.stat-value')).toHaveText('4 ngày', { timeout: 15_000 });
@@ -140,6 +144,11 @@ test('dashboard, stats and profile show the same server streak, with a calm rest
 
   await page.goto('/#/stats');
   await expect(page.locator('.stats-summary [data-streak-value]')).toHaveText('4');
+  // v113: one streak on the page, also after looking at another week.
+  await expect(page.locator('#weekly-report [data-streak-value]')).toHaveText('4');
+  await page.locator('[data-week-step="-1"]').click();
+  await page.locator('[data-week-step="1"]').click();
+  await expect(page.locator('#weekly-report [data-streak-value]')).toHaveText('4');
   await expect(page.locator('.stats-summary [data-streak-rest]')).toHaveText(/1 ngày nghỉ/);
   await page.goto('/#/profile');
   await expect(page.locator('.profile-streak [data-streak-value]')).toHaveText('4');

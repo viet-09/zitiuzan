@@ -7,7 +7,7 @@ import { guessToggleMarkup, renderAnswerExplanation } from './answer-explanation
 import { deriveExplanationForReview } from './explanation-derive.js';
 import { escapeHtml } from './html.js';
 const KINDS = new Set(['choice', 'multi', 'order', 'written']);
-/* * Which form the question takes; anything unknown is plain single choice. */
+/** Which form the question takes; anything unknown is plain single choice. */
 export function quizItemKind(question) {
   return KINDS.has(question?.type) ? question.type : 'choice';
 }
@@ -15,7 +15,13 @@ function validIndexList(list, size) {
   return Array.isArray(list) && list.length > 0 && new Set(list).size === list.length
     && list.every((index) => Number.isInteger(index) && index >= 0 && index < size);
 }
-/* * * Where the stored answer comes from, as the learner must be told: * 'book' (read from the printed key), 'ai-solved' (a model's guess) or * 'unverified' (no key, or a stored key nobody matched to the page). * Data written before answers were labelled carries no answerSource and was * extracted from the book, so it counts as 'book'. */
+/**
+ * Where the stored answer comes from, as the learner must be told:
+ * 'book' (read from the printed key), 'ai-solved' (a model's guess) or
+ * 'unverified' (no key, or a stored key nobody matched to the page).
+ * Data written before answers were labelled carries no answerSource and was
+ * extracted from the book, so it counts as 'book'.
+ */
 export function answerProvenance(question) {
   const kind = quizItemKind(question);
   const size = Array.isArray(question?.options) ? question.options.length : 0;
@@ -43,11 +49,15 @@ function answerLabel(provenance) {
 function optionButtons(options, action, extra = '') {
   return options.map((option, index) => `<button type="button" class="quiz-option" data-action="${action}" data-idx="${index}"${extra} lang="ja">${renderFurigana(option)}</button>`).join('');
 }
-/* * * The choices of a one-answer question: a radio group, so it reads (and looks, with round * markers) as "pick one". Only a choose-all question keeps square, pressable markers. * Picking a choice still answers at once, as before. */
+/**
+ * The choices of a one-answer question: a radio group, so it reads (and looks, with round
+ * markers) as "pick one". Only a choose-all question keeps square, pressable markers.
+ * Picking a choice still answers at once, as before.
+ */
 export function singleChoiceOptions(options, { className = 'quiz-options', hidden = false, label = 'Chọn một đáp án' } = {}) {
   return `<div class="${className} is-single" role="radiogroup" aria-label="${escapeHtml(label)}"${hidden ? ' hidden' : ''}>${optionButtons(options, 'quiz-option', ' role="radio" aria-checked="false"')}</div>`;
 }
-/* * Arrow keys move between the choices of a radio group, as they do between native radios. */
+/** Arrow keys move between the choices of a radio group, as they do between native radios. */
 export function handleQuizKeydown(event) {
   const option = event?.target?.closest?.('[role="radio"]');
   const group = option?.closest?.('[role="radiogroup"]');
@@ -82,7 +92,7 @@ export function splitQuestionPassage(prompt) {
   }
   return { instruction: lines[0], passageLines: body };
 }
-/* * A printed conversation: speaker names in their own column, stage lines and footnotes set apart. */
+/** A printed conversation: speaker names in their own column, stage lines and footnotes set apart. */
 export function renderDialogue(lines) {
   const body = lines.map((line) => {
     const match = isNoteLine(line) ? null : line.match(SPEAKER_LINE);
@@ -97,9 +107,9 @@ export function renderDialogue(lines) {
   }).join('');
   return `<div class="quiz-passage script-frame" lang="ja">${body}</div>`;
 }
-/* * Whether lines read as a conversation (two or more speaker turns). */
+/** Whether lines read as a conversation (two or more speaker turns). */
 export const isDialogue = (lines) => lines.filter((line) => !isNoteLine(line) && SPEAKER_LINE.test(line)).length > 1;
-/* * One CD track as a labelled player; js/lesson-audio.js gives it its source. */
+/** One CD track as a labelled player; js/lesson-audio.js gives it its source. */
 export function renderAudioTrack(track, label = '') {
   if (!track) return '<p class="text-muted">Audio của phần này chưa có trong bộ nguồn.</p>';
   return `
@@ -108,7 +118,7 @@ export function renderAudioTrack(track, label = '') {
       <audio controls preload="metadata" data-lesson-audio-key="${escapeHtml(track.src || '')}">Trình duyệt không hỗ trợ phát âm thanh.</audio>
     </figure>`;
 }
-/* * A printed figure (js/book-layout.js). The page CSP forbids inline styles, so a viewBox does the cropping. */
+/** A printed figure (js/book-layout.js). The page CSP forbids inline styles, so a viewBox does the cropping. */
 export function renderFigure(figure) {
   if (!figure) return '';
   const crops = figure.crops.map(({ crop, width, images }) => `<svg viewBox="${crop}" width="${width}" aria-hidden="true">${images
@@ -116,10 +126,16 @@ export function renderFigure(figure) {
   return `<div class="quiz-figure" role="img" aria-label="${escapeHtml(figure.alt)}">${crops}</div>`;
 }
 /* --- Printed tables --- */
-/* * Tables this wide do not fit a phone: they scroll sideways and keep their first column in view. */
+/** Tables this wide do not fit a phone: they scroll sideways and keep their first column in view. */
 export const WIDE_TABLE_COLUMNS = 4;
 export const TABLE_SCROLL_HINT = 'Kéo ngang để xem thêm →';
-/* * * A printed table from js/book-layout.js passageParts rows. Two columns are label and value; * a wider table starts with its header row, whose blank cells (the book leaves the row-label * columns empty) stay blank instead of looking like missing headings. A table of * WIDE_TABLE_COLUMNS or more scrolls inside a focusable, named region with a hint that * bindTableScroll() shows only while there is more to the right. */
+/**
+ * A printed table from js/book-layout.js passageParts rows. Two columns are label and value;
+ * a wider table starts with its header row, whose blank cells (the book leaves the row-label
+ * columns empty) stay blank instead of looking like missing headings. A table of
+ * WIDE_TABLE_COLUMNS or more scrolls inside a focusable, named region with a hint that
+ * bindTableScroll() shows only while there is more to the right.
+ */
 export function renderPassageTable(rows) {
   const width = Math.max(0, ...rows.map((row) => row.length));
   const hasHeader = width > 2 && rows.length > 1;
@@ -147,7 +163,7 @@ export function renderPassageTable(rows) {
     + (isWide ? `<p class="table-scroll-hint" data-table-scroll-hint hidden aria-hidden="true">${TABLE_SCROLL_HINT}</p>` : '')
     + `<div class="passage-table-wrap" role="region" aria-label="${escapeHtml(label)}" tabindex="0">${table}</div></div>`;
 }
-/* * Marks which edges of one table region still hide columns, and hides the hint once used. */
+/** Marks which edges of one table region still hide columns, and hides the hint once used. */
 export function updateTableScroll(scroller) {
   const wrap = scroller?.querySelector?.('.passage-table-wrap');
   if (!wrap) return;
@@ -161,7 +177,7 @@ export function updateTableScroll(scroller) {
   if (hint) hint.hidden = !overflow || scroller.classList.contains('was-scrolled');
 }
 let tableResizeBound = false;
-/* * Wires every table region under root (idempotent); call again after anything changes their width. */
+/** Wires every table region under root (idempotent); call again after anything changes their width. */
 export function bindTableScroll(root) {
   const scrollers = [...(root?.querySelectorAll?.('[data-table-scroller]') || [])];
   for (const scroller of scrollers) {
@@ -180,18 +196,18 @@ export function bindTableScroll(root) {
     document.fonts?.ready?.then(refresh).catch?.(() => {});
   }
 }
-/* * Says where "右の文章" and the like are on screen; '' when the text points to no other page. */
+/** Says where "右の文章" and the like are on screen; '' when the text points to no other page. */
 export function renderPagePointer(text) {
   const pointer = pagePointer(text);
   return pointer ? `<p class="quiz-instruction">Trong sách giấy, <span lang="ja">${pointer.term}</span> ${pointer.paper}. Trên web, đó là ${pointer.place}.</p>` : '';
 }
-/* * The conversation a question calls 左ページ, reopened beside it; a lost source page is said plainly. */
+/** The conversation a question calls 左ページ, reopened beside it; a lost source page is said plainly. */
 function renderLeftPage(lines) {
   if (!lines) return '';
   if (!lines.length) return '<p class="readiness-evidence">Câu này hỏi về hội thoại ở trang bên trái (<span lang="ja">左ページ</span>), nhưng file sách nguồn bị thiếu đúng trang đó nên web chưa có. Hãy xem trang này trong sách giấy trước khi trả lời.</p>';
   return `<details class="quiz-left-page"><summary><span lang="ja">左ページ</span> = hội thoại phần <span lang="ja">練習</span> ở trên. Bấm để xem lại ngay tại đây</summary>${renderDialogue(lines)}</details>`;
 }
-/* * Where the learner finds what is not printed: in the audio, or as numbers on a figure. */
+/** Where the learner finds what is not printed: in the audio, or as numbers on a figure. */
 function choiceHint({ range, isNumeric, isSpoken, isListening, hasNumbersOnFigure }) {
   if (hasNumbersOnFigure) return `${isSpoken ? 'Đề được đọc trong audio. ' : ''}Các lựa chọn ${range} là số ghi trên hình.`;
   if (isListening && isNumeric) return `${isSpoken ? 'Đề và các' : 'Các'} lựa chọn ${range} được đọc trong audio.`;
@@ -241,10 +257,15 @@ function renderWrittenBody() {
         <button type="button" class="complete-modal-btn" data-action="quiz-self" data-correct="1">Đúng</button>
       </div>`;
 }
-/* * Written items print their parts ("①ひ＿こし…") above the answer button. */
+/** Written items print their parts ("①ひ＿こし…") above the answer button. */
 const renderWrittenParts = (options) => (options.length
   ? `<ul class="quiz-written-parts" lang="ja">${options.map((option) => `<li>${renderFurigana(option)}</li>`).join('')}</ul>` : '');
-/* * * One question as markup. `reviewKey` names it in the spaced-repetition log; * `header` is optional markup placed above the prompt. A question from js/book-layout.js may * carry `shown` (the printed text where the stored prompt or options are only numbers), * `figure` and `leftPage`; what is recorded and graded stays the stored question. */
+/**
+ * One question as markup. `reviewKey` names it in the spaced-repetition log;
+ * `header` is optional markup placed above the prompt. A question from js/book-layout.js may
+ * carry `shown` (the printed text where the stored prompt or options are only numbers),
+ * `figure` and `leftPage`; what is recorded and graded stays the stored question.
+ */
 export function renderQuizItem(question, { reviewKey = '', header = '', categoryId = '', guess = true } = {}) {
   const options = Array.isArray(question?.options) ? question.options.map(String) : [];
   const kind = quizItemKind(question);
@@ -363,7 +384,7 @@ function gradeChoice(container, button) {
   finish(container, answer, { isCorrect: !referenceOnly && correct >= 0 ? selected === correct : null, correctAnswer: correct >= 0 ? optionText(container, correct) : '', chosenAnswer: optionText(container, selected) });
   return { kind: 'choice', selected, correctIndex: correct, isCorrect: !referenceOnly && correct >= 0 ? selected === correct : null };
 }
-/* * The option's printed label ("a." → a, "3 …" → 3), else its position. */
+/** The option's printed label ("a." → a, "3 …" → 3), else its position. */
 const optionLabel = (container, index) => /^\s*([a-zA-Z]|\d{1,2})[.．\s]/.exec(plain(optionText(container, index)))?.[1] || String(index + 1);
 function gradeMulti(container) {
   const answer = numbersOf(container.dataset.answerSet);
@@ -390,7 +411,7 @@ function gradeMulti(container) {
 function placedOrder(container) {
   return [...container.querySelectorAll('.order-slot')].map((slot) => (slot.dataset.idx === undefined ? null : Number(slot.dataset.idx)));
 }
-/* * The printed sentence with its blanks filled in answer order (just the parts if the blanks don't line up). */
+/** The printed sentence with its blanks filled in answer order (just the parts if the blanks don't line up). */
 function assembledSentence(prompt, parts) {
   const pieces = plain(prompt || '').replace(/^[①-⑳]\s*/, '').split(/＿{2,}/);
   if (pieces.length !== parts.length + 1) return parts.map(plain).join(' ');
@@ -450,7 +471,7 @@ function unplaceSlot(container, slot) {
   syncOrderControls(container);
   chip?.focus?.();
 }
-/* * Shows the printed answer and asks the learner to grade what they wrote; nothing is recorded yet. */
+/** Shows the printed answer and asks the learner to grade what they wrote; nothing is recorded yet. */
 function revealWritten(container, button) {
   const status = container.querySelector('.quiz-explain');
   status.hidden = false;
@@ -460,7 +481,7 @@ function revealWritten(container, button) {
   button.remove();
   grades.querySelector('button')?.focus?.();
 }
-/* * What the spaced-repetition log keeps about a graded question; correctIndex -1 means no single right option. */
+/** What the spaced-repetition log keeps about a graded question; correctIndex -1 means no single right option. */
 export function reviewEntry({ container, kind, selected, correctIndex = -1, isCorrect }) {
   const data = container.dataset;
   const options = JSON.parse(data.reviewOptions || '[]');
@@ -476,7 +497,11 @@ export function reviewEntry({ container, kind, selected, correctIndex = -1, isCo
   return { prompt: data.reviewPrompt || 'Câu hỏi ôn tập', options, correctIndex, correctAnswer, selectedAnswer, correct: isCorrect === true, ...(data.guessed === '1' ? { guessed: true } : {}), explanation: data.explanation || data.revisionNote || model?.explanation || '', ...(model?.evidence ? { evidence: model.evidence } : {}), ...(model?.knowledge ? { knowledge: model.knowledge } : {}) };
 }
 export const QUIZ_ACTIONS = new Set(['quiz-option', 'quiz-guess', 'quiz-toggle', 'quiz-check', 'order-place', 'order-unplace', 'quiz-reveal', 'quiz-self']);
-/* * * Applies one click to its question. Returns the grading result when the * question has just been answered ({ kind, isCorrect, ... }; isCorrect is null * when there is no verified key to grade against), otherwise null. */
+/**
+ * Applies one click to its question. Returns the grading result when the
+ * question has just been answered ({ kind, isCorrect, ... }; isCorrect is null
+ * when there is no verified key to grade against), otherwise null.
+ */
 export function handleQuizAction(action, button) {
   const container = button?.closest?.('.quiz-question');
   if (!container || container.classList.contains('is-answered')) return null;

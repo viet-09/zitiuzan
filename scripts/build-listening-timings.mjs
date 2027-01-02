@@ -1,12 +1,10 @@
 #!/usr/bin/env node
 // scripts/build-listening-timings.mjs
-// Rebuilds data/book/listening.timings.json: each lesson track's speech segments
-// [start, end] in tenths of a second, measured with ffmpeg silencedetect
-// (noise -35 dB, pauses of 0.4 s or more). js/listening-practice.js places each
-// transcript line by its share of the speech and snaps its ends to these pauses.
-//
-// Needs ffmpeg on PATH. Tracks are downloaded once from the repo's audio-v1
-// release into a cache folder (default: .cache/listening-audio, git-ignored).
+// Rebuilds data/book/listening.timings.json: when each line of the listening
+// transcripts is said. Downloads the tracks once from the repo's audio-v1
+// release into a cache folder (default: .cache/listening-audio, git-ignored),
+// then places the lines with scripts/align-listening-lines.py, which needs
+// Python, faster-whisper and an NVIDIA GPU.
 //
 // Usage: node scripts/build-listening-timings.mjs [cacheDir]
 import fs from 'node:fs';
@@ -33,28 +31,7 @@ async function ensureAudio(src) {
   return file;
 }
 
-function speechSegments(file) {
-  const run = spawnSync('ffmpeg', ['-hide_banner', '-i', file, '-af', 'silencedetect=noise=-35dB:d=0.4', '-f', 'null', '-'], { encoding: 'utf8' });
-  const log = `${run.stderr || ''}${run.stdout || ''}`;
-  const dur = /Duration: (\d+):(\d+):([\d.]+)/.exec(log);
-  if (!dur) throw new Error(`no duration for ${file}`);
-  const total = +dur[1] * 3600 + +dur[2] * 60 + +dur[3];
-  const segments = [];
-  let speechFrom = 0;
-  let inSilence = false;
-  for (const [, kind, at] of log.matchAll(/silence_(start|end): ([\d.]+)/g)) {
-    if (kind === 'start') { if (+at - speechFrom > 0.05) segments.push([speechFrom, +at]); inSilence = true; }
-    else { speechFrom = +at; inSilence = false; }
-  }
-  if (!inSilence && total - speechFrom > 0.05) segments.push([speechFrom, total]);
-  return { d: Math.round(total * 10), s: segments.map(([a, b]) => [Math.round(a * 10), Math.round(b * 10)]) };
-}
-
-const tracks = {};
-for (const src of [...sources].sort()) {
-  try { tracks[src] = speechSegments(await ensureAudio(src)); } catch (err) { console.error('skipped', src, err.message); }
-}
-const out = { v: 1, unit: 'tenths of a second', how: 'ffmpeg silencedetect=noise=-35dB:d=0.4 on each track', tracks };
-const target = path.join(root, 'data/book/listening.timings.json');
-fs.writeFileSync(target, JSON.stringify(out));
-console.log(`${Object.keys(tracks).length} tracks → ${path.relative(root, target)} (${fs.statSync(target).size} bytes)`);
+for (const src of [...sources].sort()) await ensureAudio(src);
+const run = spawnSync('python', [path.join(root, 'scripts/align-listening-lines.py'), cacheDir], { stdio: 'inherit' });
+if (run.error) console.error(`python: ${run.error.message}`);
+process.exit(run.status ?? 1);

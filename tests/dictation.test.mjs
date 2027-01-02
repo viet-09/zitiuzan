@@ -14,6 +14,7 @@ const { popoverMarkup } = await import('../js/word-lookup.js');
 const { USER_SCOPED_STORAGE_KEYS } = await import('../js/account-storage.js');
 const { parseListeningMarkKey } = await import('../js/mistake-notebook.js');
 const { listeningBlocks } = await import('../js/book-layout.js');
+const { comparableChars, readingOf } = await import('../js/jp-compare.js');
 
 const listening = JSON.parse(fs.readFileSync(new URL('../data/book/listening.json', import.meta.url), 'utf8'));
 const lessons = JSON.parse(fs.readFileSync(new URL('../data/lessons.json', import.meta.url), 'utf8'));
@@ -24,6 +25,24 @@ test('a line is cleaned of its speaker, numbering, printed notes and ※', () =>
   assert.deepEqual(cleanLine('①ひっこしのトラック（{引|ひ}っ{越|こ}しのトラック）'), { speaker: '', text: 'ひっこしのトラック' });
   assert.equal(cleanLine('{女|おんな}：まったく、{調子|ちょうし}がいいんだから（※）。').text, 'まったく、{調子|ちょうし}がいいんだから。');
   assert.equal(cleanLine('店員：はい。').speaker, '店員');
+  // From ＊ on, the book adds the other options or an explanation that nobody says.
+  assert.equal(cleanLine('①こっきょう（{国境|こっきょう}）　＊1 {皇居|こうきょ}　2 {故郷|こきょう}').text, 'こっきょう');
+  assert.equal(cleanLine('{女|おんな}：それ、{預|あず}からせて。　＊{女|おんな}の{人|ひと}が{預|あず}かる。').text, 'それ、{預|あず}からせて。');
+});
+
+test('a drill line reads in furigana what it prints in kana (v113)', () => {
+  let checked = 0;
+  for (const [lessonId, content] of Object.entries(listening)) {
+    for (const block of listeningBlocks(lessonId, content)) {
+      for (const raw of block.transcript || []) {
+        const drill = /^[①-⑳]\s*([^（(：{]+)（([^（）]*\{[^（）]*)）/.exec(raw);
+        if (!drill) continue;
+        checked += 1;
+        assert.ok(comparableChars(drill[1]).join('').endsWith(comparableChars(readingOf(drill[2])).join('')), `${lessonId}: ${raw}`);
+      }
+    }
+  }
+  assert.ok(checked >= 10, String(checked));
 });
 
 test('long lines are cut at their sentence ends, short ones are kept whole', () => {
@@ -55,6 +74,7 @@ test('every listening lesson with a transcript gives usable lines', () => {
       assert.ok(lines.length, `${lessonId} ${block.track.src} has no dictation lines`);
       for (const line of lines) {
         assert.ok(!/^[\s（(]/.test(line.text), `${lessonId} ${line.id}: ${line.text}`);
+        assert.doesNotMatch(line.text, /＊|どれでも|^\{質問\|しつもん\}1・/, `${lessonId} ${line.id} is printed, not said`);
         assert.ok(line.end > line.start && line.end <= 1 + 1e-9);
       }
       assert.equal(findTrackBlock(lessonId, content, block.track.src).lines.length, lines.length);
@@ -230,47 +250,45 @@ test('reading the records is parsed once per change, so a long transcript paints
   }
 });
 
-// --- v54: line places from the track's own pauses ------------------------------------------
+// --- v113: where the recording says each line -----------------------------------------------
 
-test('with the track\'s speech segments, a line after a long pause is placed after it, not inside it (v54)', async () => {
-  const { speechTimeAt } = await import('../js/dictation.js');
-  // 2 s, 1.5 s and 2 s of speech; a 6 s pause for answering before the last part.
-  const timing = { d: 130, s: [[0, 20], [25, 40], [100, 120]] };
-  assert.equal(speechTimeAt(timing, 0), 0);
-  assert.equal(speechTimeAt(timing, 1), 12);
-  assert.ok(Math.abs(speechTimeAt(timing, 3.5 / 5.5) - 10) < 1e-9, 'the time when 3.5 s of speech have gone by');
-  const line = { start: 3.5 / 5.5, end: 1 };
-  const linear = estimateBounds(line, 13);
-  assert.ok(linear.a < 7.5, 'the old estimate starts the line in the middle of the pause');
-  const placed = estimateBounds(line, 13, { timing });
-  assert.ok(placed.a >= 9.5 && placed.a <= 10, `starts just before the speech after the pause (${placed.a})`);
-  assert.ok(placed.b >= 12 && placed.b <= 13);
-  // A line that starts a little into a segment snaps back to where that speech starts.
-  const second = estimateBounds({ start: 2.2 / 5.5, end: 3.5 / 5.5 }, 13, { timing });
-  assert.ok(second.a <= 2.5 && second.a >= 2.1, `snapped to the segment start (${second.a})`);
-  assert.ok(second.b >= 4 && second.b <= 4.5, `and ends where that speech ends, before the pause (${second.b})`);
-  // A recording of another length than the one measured: the old estimate.
-  assert.deepEqual(estimateBounds(line, 20, { timing }), estimateBounds(line, 20));
+test('a line plays where the recording says it, a turn from its first sentence to its last (v113)', () => {
+  // Tenths of a second: a turn of two sentences, then a line after a long pause for answering.
+  const timing = { d: 300, t: [50, 62, 65, 90, 200, 210] };
+  const line = { at: 2, start: 0.5, end: 1 };
+  assert.deepEqual(estimateBounds(line, 30, { timing }), { a: 19.7, b: 21.4 });
+  assert.deepEqual(estimateBounds({ at: 0, parts: ['', ''], start: 0, end: 0.5 }, 30, { timing }), { a: 4.7, b: 9.4 });
+  // A recording of another length than the one measured, or a line from before this version: the old estimate.
+  assert.deepEqual(estimateBounds(line, 40, { timing }), estimateBounds(line, 40));
+  assert.deepEqual(estimateBounds({ start: 0.5, end: 1 }, 30, { timing }), estimateBounds({ start: 0.5, end: 1 }, 30));
+  assert.deepEqual(estimateBounds({ ...line, at: 9 }, 30, { timing }), estimateBounds(line, 30));
 });
 
-test('the speech segments of every lesson track are measured, and the file stays small (v54)', async () => {
-  const fs = await import('node:fs');
-  const timings = JSON.parse(fs.readFileSync(new URL('../data/book/listening.timings.json', import.meta.url), 'utf8'));
-  const listening = JSON.parse(fs.readFileSync(new URL('../data/book/listening.json', import.meta.url), 'utf8'));
-  const srcs = new Set(Object.values(listening).flatMap((lesson) => (lesson.audioTracks || []).map((track) => track.src)));
-  assert.deepEqual(Object.keys(timings.tracks).sort(), [...srcs].sort());
-  for (const [src, track] of Object.entries(timings.tracks)) {
-    assert.ok(Number.isInteger(track.d) && track.d > 0, src);
-    let last = -1;
-    for (const [a, b] of track.s) {
-      assert.ok(Number.isInteger(a) && Number.isInteger(b) && a >= last && b > a && b <= track.d, `${src} ${a}-${b}`);
-      last = b;
+test('every sentence of every transcript has a measured place, for the text as it stands (v113)', () => {
+  const file = new URL('../data/book/listening.timings.json', import.meta.url);
+  const { tracks } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const seen = [];
+  for (const [lessonId, content] of Object.entries(listening)) {
+    for (const block of listeningBlocks(lessonId, content)) {
+      const src = block.track?.src;
+      const turns = dictationTurns(block.transcript);
+      if (!src || !turns.length) continue;
+      seen.push(src);
+      const texts = turns.flatMap((turn) => turn.parts.map((part) => part.text));
+      const { d, h, t } = tracks[src];
+      assert.equal(h, lineHash(texts.join('\n')), `${src}: its text changed, run scripts/align-listening-lines.py again`);
+      assert.equal(t.length, texts.length * 2, src);
+      t.forEach((at, index) => assert.ok(Number.isInteger(at) && at <= d && (index % 2 ? at > t[index - 1] : at >= (t[index - 1] ?? 0)), `${src} ${index}: ${at}`));
+      // The numbering the places rely on is the same for lines and for turns.
+      for (const line of dictationLines(block.transcript)) assert.equal(texts[line.at], line.text);
+      for (const turn of turns) assert.equal(texts[turn.at], turn.parts[0].text);
     }
   }
-  assert.ok(fs.statSync(new URL('../data/book/listening.timings.json', import.meta.url)).size < 40_000);
+  assert.deepEqual(Object.keys(tracks).sort(), seen.sort());
+  assert.ok(fs.statSync(file).size < 20_000);
 });
 
-test('the measured segments load once, and a failed load leaves the old estimate (v54)', async () => {
+test('the measured places load once, and a failed load leaves the old estimate (v54)', async () => {
   const { TIMINGS_URL, loadTrackTimings, trackTiming } = await import('../js/dictation.js');
   const source = (await import('node:fs')).readFileSync(new URL('../js/dictation.js', import.meta.url), 'utf8');
   assert.ok(source.includes(`fetch('${TIMINGS_URL}')`), 'the literal path is the constant');
@@ -278,9 +296,10 @@ test('the measured segments load once, and a failed load leaves the old estimate
   const failing = () => { calls += 1; return Promise.reject(new TypeError('offline')); };
   assert.equal(await loadTrackTimings({ fetchImpl: failing }), null);
   assert.equal(trackTiming('cd1/25.mp3'), null);
-  const ok = () => { calls += 1; return Promise.resolve({ ok: true, json: async () => ({ tracks: { 'cd1/25.mp3': { d: 714, s: [[5, 18]] } } }) }); };
+  const ok = () => { calls += 1; return Promise.resolve({ ok: true, json: async () => ({ tracks: { 'cd1/25.mp3': { d: 714, t: [5, 18] }, 'cd1/26.mp3': { d: 714, s: [[5, 18]] } } }) }); };
   await loadTrackTimings({ fetchImpl: ok });
   await loadTrackTimings({ fetchImpl: ok });
   assert.equal(calls, 2, 'tried again after the failure, then kept');
-  assert.deepEqual(trackTiming('cd1/25.mp3').s, [[5, 18]]);
+  assert.deepEqual(trackTiming('cd1/25.mp3').t, [5, 18]);
+  assert.equal(trackTiming('cd1/26.mp3'), null, 'a file from before v113, still in a cache, is not used');
 });

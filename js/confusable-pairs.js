@@ -21,7 +21,7 @@ export function normalizePairs(data) {
 // or (v100) exactly one side's reading, unless both sides share that reading.
 function sideOf(pair, value) {
   const t = text(value);
-  if (!t) return null;
+  if (!t || t.length > 20) return null; // a whole sentence is not a choice of word
   const hits = [pair.a, pair.b].filter((s) => t.includes(text(s.term)));
   if (hits.length === 1) return hits[0];
   if (hits.length === 2) {
@@ -112,7 +112,7 @@ export function renderNearMissHint(hit) {
 }
 
 // v109 derived near-miss: both answers in the book word index, uniquely read
-// (furigana may resolve ambiguity), one kanji apart or same reading.
+// (furigana may resolve ambiguity), one kanji apart with another in common, or same reading.
 const hira=(v)=>String(v??'').replace(/[\u30a1-\u30f6]/g,(c)=>String.fromCodePoint(c.codePointAt(0)-96));
 const unlabel=(v)=>String(v??'').trim().replace(/^(?:[a-dA-D1-4①-⑳][.)．、:]?\s*)/,'');
 const surface=(v)=>unlabel(v).replace(/\{([^{}|]+)\|[^{}]*\}/g,'$1').replace(/<[^>]+>/g,'').trim();
@@ -136,6 +136,8 @@ export function matchDerivedNearMiss(index,{correctAnswer,selectedAnswer}={}){
  const x=[...correct.jp],y=[...chosen.jp];let diff=null;
  if(x.length===y.length)for(let i=0;i<x.length;i++){if(x[i]===y[i])continue;
   if(diff||!/\p{Script=Han}/u.test(x[i]+y[i])){diff=null;break;}diff=[x[i],y[i]];}
+ // 段/札 or 甘い/辛い differ in one kanji like any two words: near needs one in common.
+ if(diff&&!x.some((c,i)=>c===y[i]&&/\p{Script=Han}/u.test(c)))diff=null;
  const relation=diff?'one-kanji':correct.reading===chosen.reading?'same-reading':null;
  if(!relation)return null;
  const lookAlike=Boolean(diff&&(index.similar.get(diff[0])?.[diff[1]]>=0.5||index.similar.get(diff[1])?.[diff[0]]>=0.5));

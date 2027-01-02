@@ -52,7 +52,7 @@
         "reading": "あがる",
         "meaningVi": "上がる (lên cao, tăng lên) và 揚がる (được chiên, được kéo lên) — phân biệt theo kanji.",
         "example": {
-          "jp": "{今年|こんねん}は{物価|ぶっか}がかなり{上|あ}がった。",
+          "jp": "{今年|ことし}は{物価|ぶっか}がかなり{上|あ}がった。",
           "vi": "Năm nay giá cả đã tăng lên đáng kể."
         }
       },
@@ -143,7 +143,7 @@
         "reading": "おちる",
         "meaningVi": "落ちる vừa mang nghĩa vật lý 'rơi, rớt xuống' vừa mang nghĩa 'thi trượt, không đạt'.",
         "example": {
-          "jp": "{今年|こんねん}の{試験|しけん}に{落|お}ちてしまった。",
+          "jp": "{今年|ことし}の{試験|しけん}に{落|お}ちてしまった。",
           "vi": "Tôi đã thi trượt kỳ thi năm nay."
         }
       },
@@ -345,10 +345,10 @@
       {
         "word": "者",
         "reading": "しゃ",
-        "meaningVi": "Tiếp vĩ ngữ chỉ 'người' đứng sau danh từ, ví dụ 専門者, 参加者.",
+        "meaningVi": "Tiếp vĩ ngữ chỉ 'người' đứng sau danh từ, ví dụ 研究者, 参加者.",
         "example": {
-          "jp": "この{研究|けんきゅう}{分野|ぶんや}の{専門|せんもん}{者|しゃ}に{相談|そうだん}した。",
-          "vi": "Tôi đã tham khảo ý kiến của chuyên gia trong lĩnh vực nghiên cứu này."
+          "jp": "この{分野|ぶんや}の{研究者|けんきゅうしゃ}に{相談|そうだん}した。",
+          "vi": "Tôi đã tham khảo ý kiến của một nhà nghiên cứu trong lĩnh vực này."
         }
       },
       {

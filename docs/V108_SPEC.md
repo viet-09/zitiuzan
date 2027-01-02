@@ -229,9 +229,9 @@ trừng phạt, không guilt/FOMO).
 - Không đổi công thức FSRS, trọng số, hay lịch của câu không đánh dấu.
 
 ### Ghi nhận "cần ôn lại"
-- Bản ghi ôn mang cờ `guessed: true` cho lần trả lời gần nhất (chỉ trên máy;
-  cột sync hiện tại không có trường này — xem dưới). Lần trả lời chắc chắn sau
-  đó xoá cờ.
+- Bản ghi ôn mang cờ `guessed: true` cho lần trả lời gần nhất. Lần trả lời chắc
+  chắn sau đó xoá cờ. Từ v113 cờ đi theo tài khoản, nằm trong cột `fsrs` sẵn có
+  (`docs/V113_SPEC.md` mục A7); v108–v111 chỉ giữ trên máy.
 - Chuỗi đúng liên tiếp của thẻ FSRS (`run`) về 0 khi đoán đúng, để mục không
   tự coi là "đã thuộc" nhờ một câu đoán; `run` đồng bộ trong thẻ FSRS nên máy
   khác cũng thấy.
@@ -306,9 +306,8 @@ chủ động bấm hỏi.**
 - Thứ tự thị giác nút chính trên điện thoại khác thứ tự DOM: người dùng bàn
   phím/screen reader trên điện thoại vẫn gặp nút sau nội dung thẻ như trước;
   đổi cả DOM sẽ xáo trộn bố cục PC đã ổn định, để dành quyết định riêng.
-- Cờ `guessed` không đồng bộ qua cột review hiện tại; trạng thái cần ôn lại
-  đồng bộ qua sổ lỗi + `run` của thẻ FSRS. Thêm cột sync là quyết định schema
-  riêng.
+- Ở v108–v111 cờ `guessed` không đồng bộ; trạng thái cần ôn lại chỉ đồng bộ qua
+  sổ lỗi + `run` của thẻ FSRS. v113 đã sửa, không cần thêm cột.
 - Ảnh chụp màn hình e2e lưu ngoài repo khi chạy; headless Linux không đại diện
   Safari/iOS hay Chrome Android.
 

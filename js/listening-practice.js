@@ -18,7 +18,7 @@ import { notebookStore, NOTEBOOK_CHANGED_EVENT } from './mistake-notebook.js';
 import { lineMarkup, markKeyFor } from './transcript-tools.js';
 import { wordPopover } from './word-lookup.js';
 import { getBookContent, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=112';
+import { ensureLessonContent } from './book-content.js?v=113';
 import { renderFurigana } from './furigana.js';
 import { getCurrentRoute, ROUTE_CHANGED_EVENT } from './router.js';
 import { renderAudioTrack } from './quiz-items.js';
@@ -217,7 +217,7 @@ export function mountDictation(host, { audio, lessonId, track, lines, turns = li
   };
 
   const listen = (loop, turn = null) => {
-    const span = turn || { start: turns[0]?.start ?? 0, end: turns.at(-1)?.end ?? 1 };
+    const span = turn || { at: turns[0]?.at, parts: turns.flatMap((entry) => entry.parts), start: turns[0]?.start ?? 0, end: turns.at(-1)?.end ?? 1 };
     const bounds = estimateBounds(span, audio?.duration, { timing: trackTiming(track) });
     if (!audio || !bounds) {
       announce('Audio chưa tải xong. Bấm phát một lần rồi thử lại.');
@@ -458,7 +458,7 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
       closePopover();
     }
   };
-  const confidenceLabel = { high: 'cao', medium: 'vừa', low: 'thấp' };
+  const confidenceLabel = { medium: 'vừa', low: 'thấp' };
   const highlight = () => {
     const bounds = transcriptBounds(lines, audio?.duration, { timing: trackTiming(track) });
     const at = Number(audio?.currentTime) || 0;
@@ -469,7 +469,8 @@ export function mountTranscript(host, { audio, lessonId, track, lines, announce 
     const el = host.querySelector(`[data-lp-line-id="${CSS.escape(bounds[index].id)}"]`);
     el?.classList.add('is-current');
     el?.setAttribute('aria-current', 'true');
-    if (status) status.textContent = `Đang nghe gần câu ${index + 1} (ước lượng · độ tin cậy ${confidenceLabel[bounds[index].confidence]}).`;
+    const guess = confidenceLabel[bounds[index].confidence];
+    if (status) status.textContent = guess ? `Đang nghe gần câu ${index + 1} (ước lượng · độ tin cậy ${guess}).` : `Đang nghe câu ${index + 1}.`;
   };
   host.addEventListener('click', onClick);
   host.addEventListener('change', onChange);
@@ -523,7 +524,9 @@ export function attachAudioSetController(root = document) {
   box.dataset.bound = '';
   const button = box.querySelector('[data-lesson-audio-all-btn]');
   const status = box.querySelector('[data-lesson-audio-all-status]');
-  button?.addEventListener('click', async () => {
+  // Drawn disabled: this file loads after the lesson, and a tap before it did nothing.
+  button.disabled = false;
+  button.addEventListener('click', async () => {
     let keys = [];
     try { keys = JSON.parse(box.dataset.tracks || '[]'); } catch { keys = []; }
     const urls = keys.map((key) => lessonAudioUrl(key)).filter(Boolean);
@@ -537,7 +540,10 @@ export function attachAudioSetController(root = document) {
         : `Đã tải cả bài nghe ngoại tuyến (${result.total} track${result.bytes ? ` · ${formatAudioBytes(result.bytes)}` : ''}).`;
     } catch {
       status.textContent = 'Chưa tải được cả bài nghe. Kiểm tra mạng rồi bấm lại.';
-    } finally { button.disabled = false; }
+    } finally {
+      button.disabled = false;
+      for (const panel of panels) void panel.refreshAudio();
+    }
   });
   return box;
 }
@@ -551,7 +557,7 @@ export function attachPractice(audio) {
   if (!figure || !lessonId || !track) return null;
   audio.dataset.lpAttached = '';
   attachAudioSetController();
-  // Where each line sits in the track, from its measured pauses (a small file, once).
+  // Where each line sits in the track (a small file, once).
   void loadTrackTimings();
   const found = findTrackBlock(lessonId, getBookContent(lessonId), track);
   const lines = found?.lines || [];
@@ -571,7 +577,7 @@ export function attachPractice(audio) {
     </div>
     <p class="lp-offline" data-lp-offline hidden></p>
     <div class="lp-audio-cache" data-lp-audio-cache>
-      <span>Audio CD của sách</span>
+      <span>Audio CD của sách · ${escapeHtml(label)}</span>
       <button type="button" class="study-btn" data-lp-audio-download>Tải audio bài này để nghe ngoại tuyến</button>
       <span role="status" data-lp-audio-status>Chưa tải ngoại tuyến. Nên dùng Wi-Fi nếu file lớn.</span>
     </div>
@@ -580,6 +586,11 @@ export function attachPractice(audio) {
   figure.after(element);
   const host = element.querySelector('[data-lp-panel]');
   const live = element.querySelector('[data-lp-live]');
+  // The lesson's own download box keeps the single tracks behind one line, in lesson order.
+  const audioRow = element.querySelector('[data-lp-audio-cache]');
+  const audioButton = audioRow.querySelector('[data-lp-audio-download]');
+  const audioStatus = audioRow.querySelector('[data-lp-audio-status]');
+  document.querySelector(`[data-lesson-audio-slot="${CSS.escape(track)}"]`)?.replaceChildren(audioRow);
   const announce = (text) => {
     live.textContent = '';
     requestAnimationFrame(() => { live.textContent = text; });
@@ -598,53 +609,47 @@ export function attachPractice(audio) {
   const audioUrl = lessonAudioUrl(track);
   let cachedObjectUrl = '';
   const paintAudioCache = async () => {
-    const statusEl = element.querySelector('[data-lp-audio-status]');
-    const button = element.querySelector('[data-lp-audio-download]');
-    if (!statusEl || !button || !audioUrl) return;
+    if (!audioUrl) return;
     try {
       const status = await audioCacheStatus(audioUrl);
       if (!element.isConnected) return;
       if (status.state === 'cached') {
-        button.textContent = 'Xóa bản audio đã tải';
-        button.dataset.cached = '1';
-        statusEl.textContent = `Đã tải ngoại tuyến${status.bytes ? ` · ${formatAudioBytes(status.bytes)}` : ''}.`;
+        audioButton.textContent = 'Xóa bản audio đã tải';
+        audioButton.dataset.cached = '1';
+        audioStatus.textContent = `Đã tải ngoại tuyến${status.bytes ? ` · ${formatAudioBytes(status.bytes)}` : ''}.`;
         if (!cachedObjectUrl) {
           cachedObjectUrl = await cachedAudioObjectUrl(audioUrl);
           if (cachedObjectUrl && audio.paused) audio.src = cachedObjectUrl;
         }
       } else if (status.state === 'unsupported') {
-        button.disabled = true;
-        statusEl.textContent = 'Trình duyệt này không hỗ trợ tải audio ngoại tuyến.';
+        audioButton.disabled = true;
+        audioStatus.textContent = 'Trình duyệt này không hỗ trợ tải audio ngoại tuyến.';
       } else {
-        button.textContent = 'Tải audio bài này để nghe ngoại tuyến';
-        delete button.dataset.cached;
-        statusEl.textContent = 'Chưa tải ngoại tuyến. Nên dùng Wi-Fi nếu file lớn.';
+        audioButton.textContent = 'Tải audio bài này để nghe ngoại tuyến';
+        delete audioButton.dataset.cached;
+        audioStatus.textContent = 'Chưa tải ngoại tuyến. Nên dùng Wi-Fi nếu file lớn.';
       }
     } catch {
-      statusEl.textContent = 'Chưa kiểm tra được bản tải ngoại tuyến.';
+      audioStatus.textContent = 'Chưa kiểm tra được bản tải ngoại tuyến.';
     }
   };
-  element.querySelector('[data-lp-audio-download]')?.addEventListener('click', async (event) => {
-    const button = event.currentTarget;
-    const statusEl = element.querySelector('[data-lp-audio-status]');
-    button.disabled = true;
+  audioButton.addEventListener('click', async () => {
+    audioButton.disabled = true;
     try {
-      if (button.dataset.cached) {
+      if (audioButton.dataset.cached) {
         await deleteCachedAudio(audioUrl);
         if (cachedObjectUrl) URL.revokeObjectURL(cachedObjectUrl);
         cachedObjectUrl = '';
         audio.src = audioUrl;
-        statusEl.textContent = 'Đã xóa bản tải ngoại tuyến.';
       } else {
-        statusEl.textContent = 'Đang tải audio…';
-        const saved = await downloadAudio(audioUrl);
-        statusEl.textContent = `Đã tải ngoại tuyến${saved.bytes ? ` · ${formatAudioBytes(saved.bytes)}` : ''}.`;
+        audioStatus.textContent = 'Đang tải audio…';
+        await downloadAudio(audioUrl);
       }
+      await paintAudioCache();
     } catch (error) {
-      statusEl.textContent = error?.message || 'Chưa tải được audio.';
+      audioStatus.textContent = error?.message || 'Chưa tải được audio.';
     } finally {
-      button.disabled = false;
-      void paintAudioCache();
+      audioButton.disabled = false;
     }
   });
   void paintAudioCache();
@@ -699,6 +704,7 @@ export function attachPractice(audio) {
 
   const panel = {
     element,
+    refreshAudio: paintAudioCache,
     refreshPassive() {
       // A dictation in progress keeps its typing; the other views repaint.
       if (open === 'transcript') view?.refresh?.();

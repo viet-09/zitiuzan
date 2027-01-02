@@ -145,6 +145,25 @@ for (const viewport of [{ name: 'phone', width: 360, height: 780 }, { name: 'des
       await expectAccessible(page, '#app');
     });
 
+    test('a line plays where the recording says it, and the text follows the sound (v113)', async ({ page }) => {
+      const { d, t } = JSON.parse(readFileSync('data/book/listening.timings.json', 'utf8')).tracks['cd1/25.mp3'];
+      const places = page.waitForResponse('**/listening.timings.json*');
+      const panel = await openLesson(page, { seconds: d / 10 });
+      await places;
+      const audio = panel.locator('xpath=preceding-sibling::*[1]//audio');
+      await expect.poll(() => audio.evaluate((el) => Math.round(el.duration * 10))).toBe(d);
+      await panel.locator('[data-lp-mode="transcript"]').click();
+      await panel.locator('[data-lp-seek]').nth(2).click();
+      const from = await audio.evaluate((el) => el.currentTime);
+      expect(Math.abs(from - (t[4] / 10 - 0.3))).toBeLessThan(0.5);
+      await expect(panel.locator('[data-lp-current]')).toHaveText('Đang nghe câu 3.');
+      await expect(panel.locator('.lp-line').nth(2)).toHaveAttribute('aria-current', 'true');
+      await audio.evaluate((el, at) => { el.pause(); el.currentTime = at; }, t[12] / 10 + 0.2);
+      // The seventh sentence is the sixth turn, because the third turn has two sentences.
+      await expect(panel.locator('[data-lp-current]')).toHaveText('Đang nghe câu 6.');
+      await expect(panel.locator('.lp-line.is-current')).toHaveAttribute('data-lp-line-id', '5.0');
+    });
+
     test('offline: the panel still opens and says why the audio is missing', async ({ page, context }) => {
       const panel = await openLesson(page);
       await context.setOffline(true);

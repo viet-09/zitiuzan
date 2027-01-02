@@ -27,7 +27,7 @@
 7. **Cập nhật phiên bản:** dùng `node scripts/bump-version.mjs` khi phát hành để đồng bộ `?v=N` và `CACHE_NAME`; chạy `npm run check:version`. Cập nhật README/OPERATIONS/backlog nếu hành vi hoặc vận hành thay đổi.
 8. **Ghi bằng chứng:** mỗi phiên bản phải ghi test đã chạy, kết quả, phần chưa kiểm chứng và rủi ro còn lại. Không ghi “đã test” nếu chỉ đọc code.
 
-## Hiện trạng — v112 (2027-01-02)
+## Hiện trạng — v113 (2027-01-02)
 
 - 233 bài thuộc 5 kỹ năng; phiên học hằng ngày theo một kế hoạch, FSRS-5, sổ lỗi sai, câu đã lưu, thi thử, luyện theo dạng từ đề thật, gia sư AI và luyện nói, thống kê, hồ sơ và thú cưng, bảng xếp hạng, chuông báo bản mới và góp ý, cỡ chữ.
 - PWA học được khi mất mạng; dữ liệu học đi theo tài khoản giữa các máy (một tài liệu trạng thái cộng một dòng cho mỗi mục trong `user_study_items`); hàng đợi offline theo chủ sở hữu.
@@ -35,7 +35,24 @@
 - Mỗi lần push chạy test đơn vị, test CSDL trên Postgres 17 thật, Playwright với máy chủ giả, quét axe, tràn ngang và cỡ nút, ngân sách dung lượng.
 - Còn chờ:
   - Thiết bị thật: `docs/DEVICE_VERIFICATION.md`.
+  - Chuỗi ngày theo múi giờ người học (v114, cần migration), tải audio nghe khi mất mạng
+    (GitHub chặn CORS), deploy `mint-live-token`: xem v113.
 
+
+## v113 — sửa lỗi và nâng cấp từ bản rà soát v111
+
+- Trạng thái: xong trong kho mã ngày 2027-01-02, chờ chủ dự án duyệt push và deploy `mint-live-token`. Spec `docs/V113_SPEC.md`.
+- Mục tiêu: kiểm lại từng mục của bản rà soát v111, sửa mục đúng, ghi rõ mục bản rà soát nói chưa đúng; ghép với v112.
+- Ngoài phạm vi: công thức FSRS/readiness, cách chấm, quota AI, schema. Không migration.
+- Thay đổi người học nhìn thấy: cỡ chữ đổi ngay; giải thích thi thử dùng chữ thường; đọc tính giờ báo bấm nhầm; trang lỗi tự mở lại khi có mạng; nhãn "Đúng nhưng chưa chắc" đi theo tài khoản; gia sư nghe được giọng nhỏ và xin nói lại khi nghe chưa rõ; Ôn tập báo ngày ôn tới và có "Luyện thêm"; nút điều khiển gia sư nằm một hàng trên điện thoại; tải audio từng track nằm trong mục gấp; bài nghe phát đúng câu đã chọn và lời thoại sáng theo tiếng đọc; nghe chép không đòi gõ phần sách in thêm mà audio không nói; nút "Thử lại" của trang mất mạng chạy lại được (từ v112 nó gọi file của v111).
+- Thay đổi dữ liệu: bỏ hoặc thay câu ví dụ sai (từ vựng 567/1.478, từ ghép Hán tự 785/2.107), 290 câu viết tay, gợi ý gần đúng 176/3.703; 14 cách đọc sửa theo trang sách; mốc đầu, cuối đo từ audio cho 1.007 câu lời thoại của 102 track, thay cho ước lượng (lệch giữa 4,2 giây); 29 đáp án tham khảo ngữ pháp tuần 1–8 ngày 7 sửa sai. Lịch ôn giữ nguyên nhờ `cardIdentity` và bảng chuyển khoá.
+- Thay đổi backend (chưa deploy): `mint-live-token` gửi `fieldMask`. Trước đó Google bỏ qua toàn bộ thiết lập app gửi khi luyện nói trực tiếp.
+- Test viết trước: mỗi mục một test đỏ rồi xanh; thêm `tests/e2e/phone-v113.spec.mjs` và test quét dữ liệu ví dụ/cách đọc.
+- Lệnh kiểm thử và kết quả: `npm run check` 1.598 test, 1.521 đạt, 0 lỗi, 77 bỏ qua (test CSDL, chạy trong CI); `npm run test:coverage` đạt, 70,92% dòng; `npm run test:e2e` 548 đạt, 0 lỗi (12,5 phút, 5 worker).
+- Kiểm tra PC/điện thoại: chụp và xem 10 trang đã đổi ở 360, 390, 768, 1440 px và 740×360, sáng/tối; không trang nào cuộn ngang; mục gấp và nút kết thúc cuộc gọi dùng được bằng bàn phím và ở màn hình thấp.
+- Ngân sách (v112 → v113): toàn shell 2.907.530 → 2.887.139/2.950.000; core 2.390.805 → 2.366.985/2.450.000; JS màn hình đầu 938.742 → 911.638/975.000; CSS 347.965 → 348.088/370.000.
+- Tương thích ngược/rollback: bản ghi cũ đọc nguyên vẹn, app cũ bỏ qua cờ `guessed`. Revert commit v113 rồi `node scripts/bump-version.mjs`; `mint-live-token` có bước lùi riêng trong `docs/OPERATIONS.md`.
+- Chưa kiểm chứng/rủi ro còn lại: micro thật, iPhone/Android thật, Safari; nút tải audio vẫn không tải được trên trình duyệt thật (GitHub không gửi CORS); 203 câu Nghe đề thật chưa có giải thích vì thiếu lời thoại.
 
 ## v112 — câu ví dụ soạn sẵn đợt 2 cho từ vựng
 
@@ -49,7 +66,7 @@
 
 ## v111 — giải thích đề thi thật
 
-- 3.233 câu/31 đề có explanation soạn sẵn trong DB; exam-check/review/drill hiện authored, 0 AI tự động. Spec `docs/V111_SPEC.md`.
+- 3.233 câu/31 đề có explanation soạn sẵn trong DB (đo lại trên production 2027-01-02, chỉ đọc: 3.030/3.233, còn 203 câu Nghe thiếu lời thoại); exam-check/review/drill hiện authored, 0 AI tự động. Spec `docs/V111_SPEC.md`.
 
 ## v110 — thống kê/offline/audio/transcript/đọc tính giờ
 
@@ -135,6 +152,8 @@
 | v109 | Câu ví dụ + near-miss mở rộng + drill/AI explanation |
 | v110 | Thống kê/offline/audio/transcript/đọc tính giờ/trần góp ý |
 | v111 | Giải thích soạn sẵn đề thi thật |
+| v112 | Câu ví dụ soạn sẵn đợt 2 cho từ vựng |
+| v113 | Sửa lỗi và nâng cấp từ bản rà soát v111 |
 
 v61–v76 làm trên branch riêng và lên production cùng v77 ngày 2026-12-22; từ v77 làm thẳng trên `main`. Spec của từng bản: `docs/VNN_SPEC.md` (v77, v78, v91 và v92 chỉ sửa lỗi nên không có).
 

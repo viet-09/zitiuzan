@@ -40,11 +40,18 @@ export async function audioCacheStatus(url, { caches: cachesApi = globalThis.cac
 export async function downloadAudio(url, { caches: cachesApi = globalThis.caches, fetchFn = globalThis.fetch } = {}) {
   if (!isCacheableAudioUrl(url)) throw new Error('Địa chỉ audio này không hỗ trợ tải ngoại tuyến.');
   const cache = await openCache(cachesApi);
-  const response = await fetchFn(url, { mode: 'cors', credentials: 'omit' });
-  if (!response?.ok) throw new Error('Chưa tải được audio. Kiểm tra mạng rồi thử lại.');
-  const bytes = await responseBytes(response);
-  await cache.put(url, response.clone());
-  return { state: 'cached', bytes };
+  const response = await fetchFn(url, { mode: 'cors', credentials: 'omit' }).catch((error) => {
+    console.warn('[audio] download failed:', error?.message || error);
+  });
+  if (!response?.ok) throw new Error('Chưa tải được audio lúc này. Có mạng thì bạn vẫn nghe được trong bài.');
+  try {
+    const bytes = await responseBytes(response);
+    await cache.put(url, response.clone());
+    return { state: 'cached', bytes };
+  } catch (error) {
+    console.warn('[audio] save failed:', error?.message || error);
+    throw new Error('Chưa lưu được audio vào máy. Kiểm tra mạng và dung lượng trống rồi thử lại.');
+  }
 }
 
 export async function deleteCachedAudio(url, { caches: cachesApi = globalThis.caches } = {}) {

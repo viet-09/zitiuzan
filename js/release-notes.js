@@ -1,4 +1,10 @@
 export const RELEASES = Object.freeze([
+  { v: 113, date: '2027-01-02', notes: [
+    'Trò chuyện AI nghe được giọng nhỏ hơn và xin nói lại khi nghe chưa rõ.',
+    'Bài nghe phát đúng câu bạn chọn, lời thoại sáng theo tiếng đọc.',
+    'Ôn tập báo ngày ôn tới và cho luyện thêm khi đã hết câu đến hạn.',
+    'Sửa câu ví dụ, cách đọc và đáp án tham khảo sai; trang lỗi do mất mạng tự mở lại khi có mạng.',
+  ] },
   { v: 112, date: '2027-01-02', notes: [
     'Thêm 256 câu ví dụ kèm dịch Việt cho từ vựng ở cả 8 tuần.',
   ] },

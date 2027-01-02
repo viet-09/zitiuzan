@@ -2,14 +2,14 @@
 // into SRS, and immediately recalculates JLPT readiness from the same evidence model used by the dashboard.
 import { getLessons, getProgressMap, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { buildMiniTest, buildWeaknessProfile, calculateReadiness, formatWeaknessContext, getContextReviews, getLegacyReviews, isRecallCard } from './learning-engine.js';
-import { CLEAR_AFTER, buildNotebook, notebookStore, summarizeNotebook } from './mistake-notebook.js';
+import { buildMiniTest, buildWeaknessProfile, calculateReadiness, formatWeaknessContext, getContextReviews, getDueReviews, getLegacyReviews, isRecallCard, isRetentionEvidence } from './learning-engine.js';
+import { CLEAR_AFTER, buildNotebook, drillKind, notebookStore, summarizeNotebook } from './mistake-notebook.js';
 import { examHistoryStore } from './exam-history.js';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { captureDashboardState } from './dashboard.js';
 import { CATEGORY_NAME } from './session-page.js';
-import { recordPetMemory } from './pet.js?v=112';
+import { recordPetMemory } from './pet.js?v=113';
 import { dueKanjiWordReviews } from './kanji-due.js';
 import { dueGrammarReviews } from './grammar-due.js';
 import { dueVocabReviews } from './vocab-due.js';
@@ -17,6 +17,7 @@ import { flipGuess, guessToggleMarkup, renderAnswerExplanation } from './answer-
 import { explainedRecord } from './explanation-derive.js';
 import { escapeHtml } from './html.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
+import { dayKey, longDate } from './local-days.js';
 function readiness() {
   return calculateReadiness({
     lessons: getLessons(),
@@ -25,7 +26,10 @@ function readiness() {
     examHistory: examHistoryStore.get(),
   });
 }
-/* * * The Sổ lỗi sai card: how many mistakes are still being fixed, and the way into the notebook * and its drill (js/notebook-page.js). Shown only outside a running test. */
+/**
+ * The Sổ lỗi sai card: how many mistakes are still being fixed, and the way into the notebook
+ * and its drill (js/notebook-page.js). Shown only outside a running test.
+ */
 function mistakeBookMarkup() {
   const entries = buildNotebook(learningState.getReviews(), notebookStore.read());
   if (!entries.length) return '';
@@ -37,7 +41,7 @@ function mistakeBookMarkup() {
     ${round ? `<div class="notebook-card__actions"><button type="button" class="study-btn" data-review-practice>Luyện đến khi thuộc · ${round} câu</button></div>` : ''}
   </section>`;
 }
-/* * v54: the way into the kanji drills (js/kanji-drills.js), with today's due kanji words. */
+/** v54: the way into the kanji drills (js/kanji-drills.js), with today's due kanji words. */
 function kanjiCardMarkup() {
   const due = dueKanjiWordReviews(learningState.getReviews()).length;
   return `<section class="notebook-card kanji-card" aria-labelledby="kanji-card-title">
@@ -46,7 +50,7 @@ function kanjiCardMarkup() {
     <div class="notebook-card__actions"><a class="study-btn" href="#/kanji/${due ? 'reading' : 'confusable'}">${due ? `Ôn ${Math.min(10, due)} từ đến hạn` : 'Luyện chữ dễ nhầm'}</a></div>
   </section>`;
 }
-/* * v55: the way into the grammar drills (js/grammar-drills.js), with today's due patterns. */
+/** v55: the way into the grammar drills (js/grammar-drills.js), with today's due patterns. */
 function grammarCardMarkup() {
   const due = dueGrammarReviews(learningState.getReviews()).length;
   return `<section class="notebook-card grammar-card" aria-labelledby="grammar-card-title">
@@ -55,7 +59,7 @@ function grammarCardMarkup() {
     <div class="notebook-card__actions"><a class="study-btn" href="#/grammar/cloze">${due ? `Ôn ${Math.min(10, due)} mẫu đến hạn` : 'Luyện chọn mẫu đúng'}</a></div>
   </section>`;
 }
-/* * v56: the way into the vocabulary drills (js/vocab-drills.js), with today's due words. */
+/** v56: the way into the vocabulary drills (js/vocab-drills.js), with today's due words. */
 function vocabCardMarkup() {
   const due = dueVocabReviews(learningState.getReviews()).length;
   return `<section class="notebook-card vocab-card" aria-labelledby="vocab-card-title">
@@ -64,11 +68,21 @@ function vocabCardMarkup() {
     <div class="notebook-card__actions"><a class="study-btn" href="#/vocab/${due ? 'type' : 'cloze'}">${due ? `Ôn ${Math.min(10, due)} từ đến hạn` : 'Luyện điền từ vào câu'}</a></div>
   </section>`;
 }
-/* * v80: the way into the drills on past exams (js/exam-drill.js). */
+/** v80: the way into the drills on past exams (js/exam-drill.js). */
 const examCardMarkup = () => `<section class="notebook-card exam-card" aria-labelledby="exam-card-title">
     <div class="notebook-card__head"><h2 class="subheading" id="exam-card-title"><span lang="ja">模試</span> · Luyện theo dạng đề thi</h2><a class="learn-link" href="#/exam/drill">Mở <span aria-hidden="true">→</span></a></div>
     <p class="notebook-card__counts">Câu của đề N2 các năm, chia theo từng <span lang="ja">問題</span>: vài phút một bộ, chấm ngay từng câu.</p>
   </section>`;
+/** Nothing to ask now: what is due below, or when the schedule goes on, with practice that leaves it alone. */
+function emptyLeadMarkup(hasDue) {
+  if (hasDue) return '<p>Các mục đến hạn nằm ngay bên dưới.</p>';
+  const reviews = learningState.getReviews();
+  const ahead = getDueReviews(reviews.filter(isRetentionEvidence), '9999-12-31');
+  if (!ahead.length) return '<p>Hãy làm phần luyện tập trong một bài học. Các câu có đáp án trong dữ liệu bài học sẽ tự động xuất hiện ở đây đúng lịch ôn.</p>';
+  const next = dayKey(new Date(ahead[0].dueAt));
+  return `<p data-next-review>Hôm nay không còn mục nào đến hạn. Lần ôn tiếp theo: <strong>${longDate(next)}</strong> · ${ahead.filter((review) => dayKey(new Date(review.dueAt)) === next).length} mục.</p>
+    ${reviews.some(drillKind) ? '<p>Muốn học thêm, bạn có thể luyện ngay. Phần này không đổi lịch ôn.</p><div class="review-result__actions"><a class="study-btn" href="#/mistakes/cram">Luyện thêm</a></div>' : ''}`;
+}
 export function renderReview(root) {
   const contextLessons = () => [...new Map(getContextReviews(learningState.getReviews()).map((review) => [review.lessonId, review])).values()];
   const examCards = () => learningState.getDueReviews().filter((review) => isExamLessonId(review.lessonId) && isRecallCard(review)).length;
@@ -96,7 +110,7 @@ export function renderReview(root) {
       <section class="review-session review-session--empty">
         <p class="eyebrow">Mini-test thích ứng</p>
         <h1 class="section-heading" data-route-heading>${contextLessons().length ? 'Có bài cần ôn lại' : examCards() ? 'Có câu cần ôn lại' : 'Chưa có câu đến hạn ôn'}</h1>
-        <p>Hãy làm phần luyện tập trong một bài học. Các câu có đáp án trong dữ liệu bài học sẽ tự động xuất hiện ở đây đúng lịch ôn.</p>
+        ${emptyLeadMarkup(contextLessons().length || examCards())}
         ${contextMarkup()}
         ${mistakeBookMarkup()}
         ${examCardMarkup()}

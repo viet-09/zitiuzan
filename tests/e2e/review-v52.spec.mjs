@@ -90,6 +90,8 @@ test('a new lesson in the session is marked learned on the way out, or left for 
   await page.setViewportSize({ width: 390, height: 844 });
   await signedIn(page);
   await page.goto('/');
+  // The account's answer: a session started before it would offer a lesson the account has done.
+  await expect(page.locator('[data-streak-stat] .stat-value')).toHaveText('12 ngày', { timeout: 15_000 });
   await page.getByRole('button', { name: /Bắt đầu phiên học/i }).click();
   await expect(page).toHaveURL(/#\/session/);
   // Nothing is due for this learner: the first step is a new lesson.

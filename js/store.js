@@ -158,7 +158,8 @@ export function getVietnameseExplanation(lessonId, index) {
   return typeof value === 'string' && value ? value : null;
 }
 
-/** Vietnamese explanations aligned to the lesson's primary array. */
+/** entries: string[], one Vietnamese gloss per example word inside the
+ * kanji cards, in the order renderKanji flattens kanji[].words[]. */
 export function setKanjiWordVietnamese(lessonId, entries) {
   if (typeof lessonId !== 'string' || !lessonId) return;
   if (Array.isArray(entries)) _kanjiWordViById.set(lessonId, entries);

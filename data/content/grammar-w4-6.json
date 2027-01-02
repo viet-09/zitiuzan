@@ -5,7 +5,7 @@
     "formation": "Danh từ + の{上|うえ}では",
     "explanationVi": "「〜の上では」dùng để giới hạn phạm vi nhận định trong một khía cạnh cụ thể (bản đồ, số liệu, giấy tờ, lý thuyết...), ngụ ý rằng thực tế có thể khác với những gì thấy trên phương diện đó. Câu sau thường xuất hiện sự đối lập bằng が、しかし、けれども. Đây là cách diễn đạt trang trọng, hay dùng trong văn viết, báo cáo, phân tích.",
     "examples": [
-      {"jp": "{地図|ちず}の{上|うえ}では{近|ちか}いが、{実際|じっさい}に{歩|あるい}てみるとかなり{遠|とお}い。", "vi": "Trên bản đồ thì gần, nhưng thực tế đi bộ thì khá xa."},
+      {"jp": "{地図|ちず}の{上|うえ}では{近|ちか}いが、{実際|じっさい}に{歩|ある}いてみるとかなり{遠|とお}い。", "vi": "Trên bản đồ thì gần, nhưng thực tế đi bộ thì khá xa."},
       {"jp": "{計算|けいさん}の{上|うえ}では{利益|りえき}が{出|で}るはずだったが、{現実|げんじつ}はそう{甘|あま}くなかった。", "vi": "Về mặt tính toán thì lẽ ra có lợi nhuận, nhưng thực tế không dễ dàng như vậy."},
       {"jp": "{書類|しょるい}の{上|うえ}では{手続|てつづ}きは{完了|かんりょう}している。", "vi": "Trên giấy tờ thì thủ tục đã hoàn tất."},
       {"jp": "{理論|りろん}の{上|うえ}では{可能|かのう}だが、{実行|じっこう}するのは{難|むずか}しい。", "vi": "Về mặt lý thuyết thì có thể, nhưng thực hiện thì khó."},
@@ -49,7 +49,7 @@
     "examples": [
       {"jp": "{体|からだ}に{悪|わる}いと{知|し}りつつ、タバコをやめられない。", "vi": "Biết rõ là có hại cho sức khỏe nhưng vẫn không bỏ thuốc được."},
       {"jp": "{間違|まちが}っていると{分|わ}かりつつも、{謝|あやま}ることができなかった。", "vi": "Mặc dù biết mình sai nhưng tôi không thể xin lỗi được."},
-      {"jp": "{景色|けいしき}を{楽|たの}しみつつ、ゆっくりと{山道|やまみち}を{歩|ある}いた。", "vi": "Vừa thưởng thức cảnh vật vừa đi chậm trên đường núi."},
+      {"jp": "{景色|けしき}を{楽|たの}しみつつ、ゆっくりと{山道|やまみち}を{歩|ある}いた。", "vi": "Vừa thưởng thức cảnh vật vừa đi chậm trên đường núi."},
       {"jp": "{失敗|しっぱい}するかもしれないと{思|おも}いつつ、{挑戦|ちょうせん}してみた。", "vi": "Mặc dù nghĩ có thể sẽ thất bại nhưng tôi vẫn thử thách."},
       {"jp": "{忙|いそが}しいと{知|し}りつつ、{友人|ゆうじん}に{頼|たの}んでしまった。", "vi": "Biết rõ là bạn đang bận nhưng tôi vẫn nhờ vả."}
     ],
@@ -89,7 +89,7 @@
     "formation": "Xem lại cách kết hợp riêng của từng mẫu ở các bài trước trong tuần; bài thực chiến này tập trung vào việc phân biệt sắc thái và kết hợp nhiều mẫu trong một câu/đoạn văn",
     "explanationVi": "Bài luyện tập tổng hợp tuần 4 giúp ôn lại 6 mẫu ngữ pháp: 「〜の上では」(giới hạn phạm vi nhận định, thường đối lập với thực tế), 「〜向け」(dành cho một đối tượng cụ thể), 「〜にこたえて」(đáp lại kỳ vọng/yêu cầu), 「〜つつ」(đồng thời hoặc nhượng bộ khi biết rõ điều gì đó), 「〜ざるを得ない」(buộc phải làm dù không muốn), 「〜にあたって」(vào lúc làm việc quan trọng, mang tính trang trọng). Khi làm bài thi thực chiến, cần chú ý phân biệt sắc thái nhượng bộ/bắt buộc/trang trọng của từng mẫu để chọn đáp án phù hợp với ngữ cảnh câu.",
     "examples": [
-      {"jp": "{地図|ちず}の{上|うえ}では{近|ちか}く{見|み}えるが、{実際|じっさい}に{歩|あるい}てみると{遠|とお}かった。", "vi": "Trên bản đồ thì trông gần, nhưng thực tế đi bộ thì lại xa."},
+      {"jp": "{地図|ちず}の{上|うえ}では{近|ちか}く{見|み}えるが、{実際|じっさい}に{歩|ある}いてみると{遠|とお}かった。", "vi": "Trên bản đồ thì trông gần, nhưng thực tế đi bộ thì lại xa."},
       {"jp": "この{辞書|じしょ}は{初心者|しょしんしゃ}{向|む}けに{作|つく}られている。", "vi": "Cuốn từ điển này được làm dành cho người mới bắt đầu."},
       {"jp": "{お客様|おきゃくさま}の{要望|ようぼう}にこたえて、サービスを{改善|かいぜん}した。", "vi": "Đáp lại yêu cầu của khách hàng, chúng tôi đã cải thiện dịch vụ."},
       {"jp": "{機械|きかい}の{使用|しよう}にあたって、{危険|きけん}だと{知|し}りつつも{注意|ちゅうい}{事項|じこう}を{確認|かくにん}せざるを{得|え}ない。", "vi": "Trước khi sử dụng máy, mặc dù biết là nguy hiểm nhưng vẫn buộc phải kiểm tra các lưu ý."}
@@ -200,7 +200,7 @@
     "formation": "Động từ thể thường (hiện tại/quá khứ)／Danh từ + である + {以上|いじょう}（は）",
     "explanationVi": "「〜以上」dùng để diễn tả rằng vì một sự việc/tình huống nào đó đã xảy ra hoặc đã được xác định là sự thật không thể thay đổi, nên người nói cho rằng cần phải/tất nhiên phải hành động tương ứng ở mệnh đề sau, thường mang tính quyết tâm, trách nhiệm hoặc đạo lý. Mệnh đề sau hay dùng ~なければならない、~べきだ、~つもりだ.",
     "examples": [
-      {"jp": "{自分|じぶん}で{決|き}めた{以上|いじょう}、{最後|さいご}まで{やり遂|とげ}げるつもりだ。", "vi": "Một khi đã tự mình quyết định thì tôi định sẽ làm đến cùng."},
+      {"jp": "{自分|じぶん}で{決|き}めた{以上|いじょう}、{最後|さいご}までやり{遂|と}げるつもりだ。", "vi": "Một khi đã tự mình quyết định thì tôi định sẽ làm đến cùng."},
       {"jp": "{日本|にほん}に{住|す}む{以上|いじょう}は、{日本|にほん}のルールを{守|まも}らなければならない。", "vi": "Một khi đã sống ở Nhật thì phải tuân thủ quy tắc của Nhật."},
       {"jp": "{引|ひ}き{受|う}けた{以上|いじょう}は、{責任|せきにん}を{持|も}って{最後|さいご}まで{行|おこな}うべきだ。", "vi": "Một khi đã nhận việc thì phải chịu trách nhiệm làm đến cùng."},
       {"jp": "{試合|しあい}に{出|で}る{以上|いじょう}は、{全力|ぜんりょく}を{出|だ}さなければ{意味|いみ}がない。", "vi": "Một khi đã tham gia thi đấu thì phải cố gắng hết mình mới có ý nghĩa."},
@@ -231,7 +231,7 @@
       {"jp": "{声|こえ}の{大|おお}きさにかけては、{彼|かれ}はだれにも{負|ま}けない。", "vi": "Về khoản giọng to thì anh ấy không thua ai cả."},
       {"jp": "{料理|りょうり}の{腕|うで}にかけては、{母|はは}が{家族|かぞく}の{中|なか}で{一番|いちばん}だ。", "vi": "Về tài nấu ăn thì mẹ là số một trong nhà."},
       {"jp": "{記憶力|きおくりょく}にかけては、{彼女|かのじょ}はクラスで{一番|いちばん}だ。", "vi": "Về khả năng ghi nhớ thì cô ấy là số một trong lớp."},
-      {"jp": "パソコンの{知識|ちしき}にかけては、{彼|かれ}に{自信|じしん}がある。", "vi": "Về kiến thức máy tính thì anh ấy rất tự tin."},
+      {"jp": "パソコンの{知識|ちしき}にかけては、{彼|かれ}は{自信|じしん}がある。", "vi": "Về kiến thức máy tính thì anh ấy rất tự tin."},
       {"jp": "{足|あし}の{速|はや}さにかけては、この{学校|がっこう}で{誰|だれ}にも{負|ま}けない。", "vi": "Về tốc độ chạy thì ở trường này không ai thua kém."}
     ],
     "notes": "「〜にかけては」luôn mang nghĩa tích cực, khẳng định điểm mạnh, khác với 「〜にとって」hay 「〜において」mang tính trung hòa hơn. Thường dùng trong cả văn nói và văn viết khi muốn khẳng định thế mạnh riêng biệt của một người."
@@ -256,7 +256,7 @@
     "formation": "Động từ／Tính từ thể thường、Danh từ + に{決|き}まっている",
     "explanationVi": "「〜に決まっている」dùng để khẳng định một cách chắc chắn, dứt khoát rằng điều gì đó tất nhiên sẽ xảy ra hoặc đúng như vậy, dựa trên suy luận logic, kinh nghiệm hoặc lẽ thường mà người nói tin tưởng tuyệt đối. Mang sắc thái chủ quan, đôi khi hơi áp đặt ý kiến cá nhân, thường dùng phổ biến trong văn nói khi tranh luận hoặc bày tỏ quan điểm mạnh.",
     "examples": [
-      {"jp": "こんな{準備|じゅんび}{不足|ぶそく}では、{試合|しあい}に{負|ま}けることに{決|き}まっている。", "vi": "Chuẩn bị thiếu sót như thế này thì chắc chắn sẽ thua trận đấu."},
+      {"jp": "こんな{準備|じゅんび}{不足|ぶそく}では、{試合|しあい}に{負|ま}けるに{決|き}まっている。", "vi": "Chuẩn bị thiếu sót như thế này thì chắc chắn sẽ thua trận đấu."},
       {"jp": "{練習|れんしゅう}もしないで、{上手|じょうず}になれるわけがない。{下手|へた}に{決|き}まっている。", "vi": "Không luyện tập mà giỏi lên được thì vô lý. Chắc chắn sẽ dở."},
       {"jp": "あんなに{高|たか}い{店|みせ}は、おいしいに{決|き}まっている。", "vi": "Quán ăn đắt như vậy chắc chắn là ngon."},
       {"jp": "{嘘|うそ}をつけば、いつかばれるに{決|き}まっている。", "vi": "Nếu nói dối thì chắc chắn có ngày sẽ bị phát hiện."},
@@ -288,7 +288,7 @@
       {"jp": "{僕|ぼく}から{見|み}ると、この{計画|けいかく}には{無理|むり}があると{思|おも}う。", "vi": "Nhìn từ góc độ của tôi thì tôi nghĩ kế hoạch này có phần vô lý."},
       {"jp": "{声|こえ}の{大|おお}きさにかけては、{彼|かれ}はだれにも{負|ま}けない。", "vi": "Về khoản giọng to thì anh ấy không thua ai cả."},
       {"jp": "{留学|りゅうがく}に{行|い}こうか{行|い}くまいか、まだ{迷|まよ}っている。", "vi": "Tôi vẫn còn đang lưỡng lự có nên đi du học hay không."},
-      {"jp": "{練習|れんしゅう}もしないで{試合|しあい}に{出|で}れば、{負|ま}けることに{決|き}まっている。その{結果|けっか}を{巡|めぐ}って、チーム{内|ない}で{議論|ぎろん}になった。", "vi": "Nếu thi đấu mà không luyện tập thì chắc chắn sẽ thua. Xoay quanh kết quả đó, trong nhóm đã nảy ra tranh luận."}
+      {"jp": "{練習|れんしゅう}もしないで{試合|しあい}に{出|で}れば、{負|ま}けるに{決|き}まっている。その{結果|けっか}を{巡|めぐ}って、チーム{内|ない}で{議論|ぎろん}になった。", "vi": "Nếu thi đấu mà không luyện tập thì chắc chắn sẽ thua. Xoay quanh kết quả đó, trong nhóm đã nảy ra tranh luận."}
     ],
     "notes": "Tuần 6 gồm các mẫu diễn tả lập trường/góc nhìn (から見ると、にかけては), quyết tâm sau khi đã quyết định (以上), do dự giữa hai lựa chọn (うか〜まいか), khẳng định chắc chắn theo lẽ thường (に決まっている) và chỉ vấn đề trung tâm của tranh luận (を巡って). Cần phân biệt 「に決まっている」(khẳng định chủ quan, cứng nhắc) với 「に違いない」(suy luận có căn cứ khách quan hơn)."
   }

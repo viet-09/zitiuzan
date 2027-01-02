@@ -104,7 +104,7 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
       const stats = page.locator('.notebook__stats');
       await expect(stats).toContainText('Đang sửa5');
       await expect(stats).toContainText('Đã thuộc1');
-      await expect(stats).toContainText('Câu khó1');
+      await expect(stats).toContainText('Câu khó · sai từ 8 lần1');
       await expect(page.locator('.nb-item')).toHaveCount(5);
       await expect(page.locator('.nb-item.is-leech .nb-item__tip')).toContainText('đã sai 9 lần');
       await expect(page.locator('.nb-badge--lesson')).toHaveCount(1);
@@ -130,7 +130,8 @@ for (const viewport of [{ name: 'phone', width: 390, height: 844 }, { name: 'des
       await page.keyboard.press(kanji.k1d2.practice[0].answerIndex === 0 ? '2' : '1');
       await expect(page.locator('.nb-verdict')).toContainText('hỏi lại sau vài câu');
       await expect(page.locator('[data-nb-next]')).toBeFocused();
-      await expect(page.locator('.review-session__head')).toContainText('Câu 1/6');
+      // The repeat is announced; the round keeps the five questions the button promised.
+      await expect(page.locator('.review-session__head')).toContainText('Câu 1/5 · còn 1 câu hỏi lại');
       await expectNoOverflow(page);
       await expectAccessible(page, '#app');
       await page.locator('[data-nb-exit]').click();

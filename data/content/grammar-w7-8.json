@@ -19,7 +19,7 @@
     "formation": "Danh từ1 + もあれば + Danh từ2 + もある （chủ thể là người/động vật dùng 〜もいれば〜もいる）",
     "explanationVi": "Cấu trúc dùng để liệt kê song song hai (hoặc nhiều) loại sự vật, sự việc khác nhau, thường mang tính đối lập, nhằm nhấn mạnh sự đa dạng, không đồng nhất của một phạm trù nào đó. Mang tính khách quan, không thiên vị bên nào.",
     "examples": [
-      {"jp": "この{店|みせ}には{甘|あま}いクッキーもあれば、しょっぱいケーキもある。", "vi": "Ở quán này có bánh quy ngọt, cũng có bánh ngọt vị mặn."},
+      {"jp": "この{店|みせ}には{甘|あま}いクッキーもあれば、しょっぱいケーキもある。", "vi": "Ở quán này có bánh quy ngọt, cũng có bánh gatô vị mặn."},
       {"jp": "{社員|しゃいん}の{中|なか}には{英語|えいご}が{得意|とくい}な{人|ひと}もいれば、{苦手|にがて}な{人|ひと}もいる。", "vi": "Trong số nhân viên, có người giỏi tiếng Anh, cũng có người không giỏi."},
       {"jp": "{人生|じんせい}には{楽|たの}しいこともあれば、{辛|つら}いこともある。", "vi": "Trong cuộc đời, có lúc vui cũng có lúc buồn."},
       {"jp": "{旅行先|りょこうさき}には{静|しず}かな{村|むら}もあれば、{賑|にぎ}やかな{都市|とし}もある。", "vi": "Điểm du lịch có làng quê yên tĩnh, cũng có thành phố nhộn nhịp."},
@@ -161,8 +161,8 @@
     "explanationVi": "「もっとも」đứng đầu câu thứ hai, dùng để bổ sung thêm một chi tiết mang tính ngoại lệ hoặc điều kiện, nhằm giảm nhẹ mức độ khẳng định tuyệt đối của câu trước, giúp lời nói trở nên khách quan và thận trọng hơn. Gần nghĩa với 「ただし」nhưng mang sắc thái nhẹ nhàng hơn, như một lời tự đính chính của người nói.",
     "examples": [
       {"jp": "{彼|かれ}は{約束|やくそく}の{時間|じかん}に{来|き}なかった。もっとも、{渋滞|じゅうたい}のせいだったらしいが。", "vi": "Anh ấy không đến đúng giờ hẹn. Tuy nhiên, nghe nói là do bị tắc đường."},
-      {"jp": "この{仕事|しごと}は{誰|だれ}にでもできる。もっとも、{経験|けいけん}があれば{もっと}{早|はや}くできるだろう。", "vi": "Công việc này ai cũng làm được. Có điều, nếu có kinh nghiệm thì sẽ làm nhanh hơn."},
-      {"jp": "{今年|こんねん}の{夏|なつ}は{涼|すず}しいと{思|おも}う。もっとも、まだ7{月|がつ}なので、これから{暑|あつ}くなるかもしれない。", "vi": "Tôi nghĩ hè năm nay mát. Tuy nhiên, mới tháng 7 nên có thể sẽ nóng lên."},
+      {"jp": "この{仕事|しごと}は{誰|だれ}にでもできる。もっとも、{経験|けいけん}があればもっと{早|はや}くできるだろう。", "vi": "Công việc này ai cũng làm được. Có điều, nếu có kinh nghiệm thì sẽ làm nhanh hơn."},
+      {"jp": "{今年|ことし}の{夏|なつ}は{涼|すず}しいと{思|おも}う。もっとも、まだ7{月|がつ}なので、これから{暑|あつ}くなるかもしれない。", "vi": "Tôi nghĩ hè năm nay mát. Tuy nhiên, mới tháng 7 nên có thể sẽ nóng lên."},
       {"jp": "{彼女|かのじょ}の{意見|いけん}に{賛成|さんせい}だ。もっとも、{一部|いちぶ}{納得|なっとく}できない{点|てん}もある。", "vi": "Tôi đồng ý với ý kiến của cô ấy. Tuy vậy, cũng có một số điểm tôi chưa thấy thỏa đáng."},
       {"jp": "この{計画|けいかく}で{問題|もんだい}はないはずだ。もっとも、{予算|よさん}が{足|た}りるかどうかは{分|わ}からない。", "vi": "Kế hoạch này chắc sẽ không có vấn đề gì. Tuy nhiên, không rõ ngân sách có đủ hay không."}
     ],

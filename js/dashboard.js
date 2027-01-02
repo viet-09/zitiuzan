@@ -2,13 +2,13 @@
 import { getLessons, countProgress, isDone, getProgressMap, getBookContent, findLesson, getSettings, setSettings, } from './store.js';
 import { renderFurigana } from './furigana.js';
 import { navigate, rememberOpenDetails } from './router.js';
-import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=112';
+import { announceLessonCompleted, PET_CONTEXT_EVENT } from './pet.js?v=113';
 import { toggleLessonCompletion } from './completion.js';
 import { buildDailyPlan, buildNextBestAction, buildTodayGuidance, buildMiniTest, buildSearchIndex, buildWeaknessProfile, calculateReadiness, examGuidance, normalizeSearchText, searchCurriculum, searchTermMatches, summarizeMastery, isRetentionEvidence, getDueReviews, } from './learning-engine.js';
 import { learningState } from './learning-state.js';
 import { initialExpandedWeeks } from './dashboard-state.js';
 import { examHistoryStore } from './exam-history.js';
-import { ensureAllBookContent } from './book-content.js?v=112';
+import { ensureAllBookContent } from './book-content.js?v=113';
 import { sessionStore } from './study-session.js';
 import { hasNoEvidence, stepDetail, todaysPlan } from './session-plan.js';
 import { renderPlanBand } from './feature-panels.js'; // features: exam plan + daily goal band
@@ -68,7 +68,7 @@ function restoreDashboardPosition(root) {
   });
   return true;
 }
-/* * Render the dashboard and report whether the router should preserve scroll. */
+/** Render the dashboard and report whether the router should preserve scroll. */
 export function renderDashboard(root) {
   const data = getLessons();
   if (!data || !Array.isArray(data.categories)) {
@@ -249,7 +249,7 @@ function trendLabel(trend) {
   if (trend.delta < 0) return `${trend.delta} điểm`;
   return 'Ổn định';
 }
-/* * Review items the displayed session itself will ask (unique keys; lessons/exam sets are not review items). */
+/** Review items the displayed session itself will ask (unique keys; lessons/exam sets are not review items). */
 function sessionReviewCount(session) {
   const keys = new Set();
   for (const step of session?.steps || []) {
@@ -258,7 +258,11 @@ function sessionReviewCount(session) {
   }
   return keys.size;
 }
-/* * v101: weak/new reviews today, and what is calmly left for later days. * v108: the day's review plan and this session's share are named separately — * the plan can hold far more items than one session asks. */
+/**
+ * v101: weak/new reviews today, and what is calmly left for later days.
+ * v108: the day's review plan and this session's share are named separately —
+ * the plan can hold far more items than one session asks.
+ */
 function priorityLine(s, sessionCount = 0) {
   if (!s?.due) return '';
   const head = s.priority
@@ -484,14 +488,21 @@ function bindLearningHub(data, hub) {
     repaintFrom('[data-study-focus]');
   });
 }
-/* * * "Tìm bài trong giáo trình": finds lessons by title and body text, on the * curriculum page. (Single kanji, words and grammar patterns are the masthead's * "Tra cứu", js/quick-search.js; the two used to share the dashboard.) */
+/**
+ * "Tìm bài trong giáo trình": finds lessons by title and body text, on the
+ * curriculum page. (Single kanji, words and grammar patterns are the masthead's
+ * "Tra cứu", js/quick-search.js; the two used to share the dashboard.)
+ */
 // Words too common to narrow a lesson search when the query has other words (compared without diacritics).
 const COMMON_WORDS = new Set([
   'khong', 'la', 'cua', 'va', 'co', 'cho', 'nhung', 'cac', 'mot', 'duoc', 'trong', 'voi', 'nay', 'do', 'thi',
   'ma', 'de', 'khi', 'nhu', 'cung', 'da', 'se', 'dang', 'rat', 'hay', 'hoac', 'bai', 'nao', 'gi', 've',
   'the', 'of', 'to', 'a', 'an', 'and', 'in', 'is', 'how',
 ]);
-/* * * Lessons for the Giáo trình search: every meaningful word of the query must appear in * the lesson (a lone common word is still searched), ranked by searchCurriculum. */
+/**
+ * Lessons for the Giáo trình search: every meaningful word of the query must appear in
+ * the lesson (a lone common word is still searched), ranked by searchCurriculum.
+ */
 export function findLessons(index, query, limit = 12) {
   const words = normalizeSearchText(query).toLowerCase().split(' ').filter(Boolean);
   if (!words.length) return [];

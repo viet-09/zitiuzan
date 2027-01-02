@@ -10,9 +10,15 @@ const PROCESSOR_BUFFER_SIZE = 1024;
 const MAX_BUFFERED_BYTES = 1024 * 1024;
 const TRANSCRIPT_SETTLE_MS = 500;
 const GO_AWAY_MARGIN_MS = 250;
+/** The level that always counts as speech: the maximum speechThreshold() gives, and the level while the AI speaks. */
 export const LIVE_SPEECH_RMS = 0.035;
-const SPEECH_RMS = LIVE_SPEECH_RMS;
+const MIN_SPEECH_RMS = 0.012;
+const NOISE_MARGIN = 3;
+const NOISE_MIN_BLOCKS = 5;
+const NOISE_BLOCKS = 50;
+const ECHO_HOLD_MS = 500;
 const SPEECH_BUFFERS = 2;
+const SOFT_SPEECH_MS = 250;
 const GATE_PRE_ROLL_MS = 250;
 const GATE_HANGOVER_MS = 300;
 const LEVEL_INTERVAL_MS = 100;
@@ -61,6 +67,16 @@ function audioRms(samples) {
   let sum = 0;
   for (let i = 0; i < samples.length; i += 1) sum += samples[i] * samples[i];
   return Math.sqrt(sum / samples.length);
+}
+
+/**
+ * The level that counts as speech in this room: three times the quietest of the last ~5 s, from
+ * averages of ~100 ms taken while the AI is silent. A quiet speaker's pauses keep it low; steady
+ * noise raises it, so noise alone never passes.
+ */
+export function speechThreshold(blocks) {
+  if (blocks.length < NOISE_MIN_BLOCKS) return LIVE_SPEECH_RMS;
+  return Math.min(LIVE_SPEECH_RMS, Math.max(MIN_SPEECH_RMS, Math.min(...blocks) * NOISE_MARGIN));
 }
 
 async function closeContext(context) {
@@ -161,9 +177,9 @@ class LiveSession {
     this._hintResponded = false;
     this._hintShown = false;
     this._messageQueue = Promise.resolve();
-    this._loudBuffers = 0;
-    this._quietBuffers = 0;
+    Object.assign(this, { _loudBuffers: 0, _clearBuffers: 0, _quietBuffers: 0, _softBuffers: 12 });
     Object.assign(this, { _gateOpen: false, _gateLoud: 0, _gateQuiet: 0, _gateHangover: 14, _gatePreRollBuffers: 14, _preRoll: [], _levelEvery: 5, _levelCount: 0, _levelPeak: 0 });
+    Object.assign(this, { _threshold: LIVE_SPEECH_RMS, _noise: [], _noiseEnergy: 0, _noiseCount: 0, _echoHold: 0, _echoHoldBuffers: 0 });
     this._learnerSpeaking = false;
     this._suppressOutput = false;
     this._awaitingServerInterruption = false;
@@ -181,7 +197,7 @@ class LiveSession {
     return this.state === 'ready' && this.socket?.readyState === SOCKET_OPEN;
   }
 
-    async start() {
+  async start() {
     if (this.state !== 'idle') {
       throw new LiveSessionError('Phiên Gemini Live chỉ dùng được một lần; hãy tạo phiên mới.', 'session-not-reusable');
     }
@@ -199,24 +215,24 @@ class LiveSession {
     }
   }
 
-    stop() {
+  stop() {
     if (this._failing) return this._failing;
     this._stopping ||= this._stop();
     return this._stopping;
   }
 
-    sendText(text) {
+  sendText(text) {
     this._noteResponse();
     this._send({ realtimeInput: { text } });
   }
 
-    _noteResponse() {
+  _noteResponse() {
     this._hintResponded = true;
     clearTimeout(this._hintTimer);
     this._hintTimer = null;
   }
 
-    sendClientContent(turns) {
+  sendClientContent(turns) {
     this._send({ clientContent: { turns, turnComplete: true } });
   }
 
@@ -232,7 +248,7 @@ class LiveSession {
     await this._release(1000, 'client-stop');
   }
 
-    _abort(error) {
+  _abort(error) {
     this._failing ||= (async () => {
       this._fatalError = error;
       this.state = 'failed';
@@ -243,7 +259,7 @@ class LiveSession {
     return this._failing;
   }
 
-    async _release(code, reason) {
+  async _release(code, reason) {
     clearTimeout(this._setupTimer);
     clearTimeout(this._goAwayTimer);
     clearTimeout(this._transcriptTimer);
@@ -263,7 +279,7 @@ class LiveSession {
   }
 
 
-    _connect() {
+  _connect() {
     const connected = new Promise((resolve, reject) => { this._connected = { resolve, reject }; });
     const socket = new WebSocket(`${LIVE_ENDPOINT}?access_token=${encodeURIComponent(this.accessToken)}`);
     this.socket = socket;
@@ -281,7 +297,7 @@ class LiveSession {
     return connected;
   }
 
-    _armSetupTimer() {
+  _armSetupTimer() {
     clearTimeout(this._setupTimer);
     this._setupTimer = setTimeout(() => {
       void this._abort(new LiveSessionError('Gemini Live không phản hồi đúng hạn.', 'setup-timeout'));
@@ -305,7 +321,7 @@ class LiveSession {
     };
   }
 
-    _enqueueMessage(data) {
+  _enqueueMessage(data) {
     this._messageQueue = this._messageQueue.then(async () => {
       if (!this.active) return;
       try {
@@ -332,7 +348,7 @@ class LiveSession {
     if (message.goAway && this.active) this._handleGoAway(message.goAway);
   }
 
-    _handleGoAway({ timeLeft }) {
+  _handleGoAway({ timeLeft }) {
     this._goAwayError = new LiveSessionError('Gemini Live sẽ đóng phiên hiện tại.', 'server-go-away');
     const seconds = Number.parseFloat(timeLeft);
     if (!Number.isFinite(seconds)) return;
@@ -355,7 +371,7 @@ class LiveSession {
     if (!content.interrupted && !content.generationComplete && !content.turnComplete) return;
     this._modelResponseActive = false;
     this._awaitingServerInterruption = false;
-    this._suppressOutput = this._learnerSpeaking;
+    this._suppressOutput &&= this._learnerSpeaking;
     if (content.interrupted) {
       this._clearPlayback();
       this._emit('onInterruption');
@@ -375,7 +391,7 @@ class LiveSession {
     return this.outputContext;
   }
 
-    async _playAudio({ data, mimeType = '' }) {
+  async _playAudio({ data, mimeType = '' }) {
     if (this._suppressOutput) return;
     try {
       const context = await this._ensureOutputContext();
@@ -400,7 +416,7 @@ class LiveSession {
     }
   }
 
-    _clearPlayback() {
+  _clearPlayback() {
     const hadPlayback = this.playbackSources.size > 0;
     for (const source of this.playbackSources) {
       source.onended = null;
@@ -413,7 +429,7 @@ class LiveSession {
   }
 
 
-    async _openMicrophone() {
+  async _openMicrophone() {
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: MICROPHONE });
     } catch (error) {
@@ -432,6 +448,8 @@ class LiveSession {
     this._gateHangover = Math.max(4, Math.round((GATE_HANGOVER_MS / 1000) * context.sampleRate / PROCESSOR_BUFFER_SIZE));
     this._gatePreRollBuffers = Math.ceil((GATE_PRE_ROLL_MS / 1000) * context.sampleRate / PROCESSOR_BUFFER_SIZE) + SPEECH_BUFFERS;
     this._levelEvery = Math.max(1, Math.round((LEVEL_INTERVAL_MS / 1000) * context.sampleRate / PROCESSOR_BUFFER_SIZE));
+    this._echoHoldBuffers = Math.ceil((ECHO_HOLD_MS / 1000) * context.sampleRate / PROCESSOR_BUFFER_SIZE);
+    this._softBuffers = Math.ceil((SOFT_SPEECH_MS / 1000) * context.sampleRate / PROCESSOR_BUFFER_SIZE);
     this._levelCount = 0;
     this._levelPeak = 0;
     this.resampler = new StreamingResampler(context.sampleRate, LIVE_INPUT_SAMPLE_RATE);
@@ -453,15 +471,16 @@ class LiveSession {
     if (processor) processor.onaudioprocess = null;
     for (const track of stream.getTracks()) track.stop();
     await closeContext(inputContext);
-    this._emit('onMicrophoneLevel', { rms: 0, threshold: SPEECH_RMS, gateOpen: false });
+    this._emit('onMicrophoneLevel', { rms: 0, threshold: LIVE_SPEECH_RMS, gateOpen: false });
     this._emit('onMicrophoneState', { active: false });
   }
 
   _handleMicrophoneBuffer(samples) {
     if (!this.ready) return;
     const rms = audioRms(samples);
-    const loud = rms >= SPEECH_RMS;
-    this._trackSpeech(loud);
+    const threshold = this._thresholdFor(rms);
+    const loud = rms >= threshold;
+    this._trackSpeech(loud, rms >= LIVE_SPEECH_RMS);
     this._levelPeak = Math.max(this._levelPeak, rms);
     this._levelCount += 1;
     const pcm = float32ToPcm16Bytes(this.resampler.process(samples));
@@ -475,8 +494,27 @@ class LiveSession {
       this._levelCount = 0;
       const peak = this._levelPeak;
       this._levelPeak = 0;
-      this._emit('onMicrophoneLevel', { rms: peak, threshold: SPEECH_RMS, gateOpen: this._gateOpen });
+      this._emit('onMicrophoneLevel', { rms: peak, threshold, gateOpen: this._gateOpen });
     }
+  }
+
+  /** While the AI speaks, and for the echo after it, the level stays at its maximum and the room is not measured. */
+  _thresholdFor(rms) {
+    if (this.playbackSources.size || this._modelResponseActive) this._echoHold = this._echoHoldBuffers;
+    else if (this._echoHold) this._echoHold -= 1;
+    if (this._echoHold) return LIVE_SPEECH_RMS;
+    const threshold = this._threshold;
+    this._noiseEnergy += rms * rms;
+    this._noiseCount += 1;
+    if (this._noiseCount >= this._levelEvery) {
+      const average = Math.sqrt(this._noiseEnergy / this._noiseCount);
+      // Exact zeros are a microphone warming up or muted, not a quiet room.
+      if (average > 0) this._noise = [...this._noise.slice(1 - NOISE_BLOCKS), average];
+      this._threshold = speechThreshold(this._noise);
+      this._noiseEnergy = 0;
+      this._noiseCount = 0;
+    }
+    return threshold;
   }
 
   _gateFrames(pcm, loud) {
@@ -498,25 +536,32 @@ class LiveSession {
     return frames;
   }
 
-    _trackSpeech(loud) {
+  /** A soft sound may be a cough or the TV: it is speech only once it lasts, and only a `clear` voice silences the AI. */
+  _trackSpeech(loud, clear) {
     if (loud) {
       this._loudBuffers += 1;
+      this._clearBuffers = clear ? this._clearBuffers + 1 : 0;
       this._quietBuffers = 0;
-      if (this._learnerSpeaking || this._loudBuffers < SPEECH_BUFFERS) return;
-      this._learnerSpeaking = true;
-      clearTimeout(this._hintTimer);
-      this._hintTimer = null;
-      this._hintResponded = false;
-      this._emit('onActivityStart');
+      const voice = this._clearBuffers >= SPEECH_BUFFERS;
+      if (!this._learnerSpeaking && (voice || this._loudBuffers >= this._softBuffers)) {
+        this._learnerSpeaking = true;
+        clearTimeout(this._hintTimer);
+        this._hintTimer = null;
+        this._hintResponded = false;
+        this._emit('onActivityStart');
+      }
+      if (!voice || this._suppressOutput) return;
       this._suppressOutput = true;
       const interrupted = this._clearPlayback();
       this._awaitingServerInterruption ||= this._modelResponseActive;
       if (interrupted) this._emit('onInterruption');
       return;
     }
-    this._loudBuffers = 0;
+    this._clearBuffers = 0;
     this._quietBuffers += 1;
-    if (!this._learnerSpeaking || this._quietBuffers < SPEECH_BUFFERS * 2) return;
+    if (this._quietBuffers < SPEECH_BUFFERS * 2) return;
+    this._loudBuffers = 0;
+    if (!this._learnerSpeaking) return;
     this._learnerSpeaking = false;
     this._emit('onActivityEnd');
     if (!this._hintResponded && !this._hintShown) {
@@ -549,14 +594,14 @@ class LiveSession {
     this._transcriptTimer = setTimeout(() => this._settleTranscript(), TRANSCRIPT_SETTLE_MS);
   }
 
-    _settleTranscript() {
+  _settleTranscript() {
     const snapshot = this._transcriptSnapshot();
     if (snapshot.sequence === this._settled.sequence && snapshot.turnCompleteCount === this._settled.turnCompleteCount) return;
     this._settled = snapshot;
     this._emit('onTranscriptSettled', { snapshot });
   }
 
-    _emit(name, payload) {
+  _emit(name, payload) {
     try {
       this.callbacks[name]?.(payload);
     } catch (error) {

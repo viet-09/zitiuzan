@@ -87,6 +87,13 @@ export function nothingYet(result) {
 
 export function renderReadinessSection(result) {
   const rank = BANDS[result.band].rank;
+  // The exam gives one 言語知識 score for three skills: it is written once.
+  let sharedShown = false;
+  const reasonText = (row) => row.reason.replace(/(t)hi thử phần Kiến thức ngôn ngữ khoảng \d+\/60/i, (text, t) => {
+    if (sharedShown) return `${t}hi thử: chung điểm Kiến thức ngôn ngữ ở trên`;
+    sharedShown = true;
+    return `${text} (một điểm chung cho Hán tự, Từ vựng và Ngữ pháp)`;
+  });
   return `
     <section class="stats-section readiness" id="readiness" aria-labelledby="stats-readiness-title" data-readiness-band="${esc(result.band)}">
       <header class="stats-section__head">
@@ -102,7 +109,7 @@ export function renderReadinessSection(result) {
         ${result.skills.map((row) => `
         <li class="readiness-skill" data-level="${esc(row.level)}" data-skill="${esc(row.skill)}">
           <p class="readiness-skill__head"><span class="readiness-skill__name">${esc(SKILL_LABEL[row.skill])}</span>${row.level === 'unknown' ? '' : pips(LEVELS[row.level].rank)}<span class="readiness-skill__level">${esc(LEVELS[row.level].label)}</span></p>
-          <p class="readiness-skill__reason">${esc(row.reason)}</p>
+          <p class="readiness-skill__reason">${esc(reasonText(row))}</p>
         </li>`).join('')}
       </ul>`}
       ${result.actions.length ? `<div class="readiness-next">
@@ -115,6 +122,7 @@ export function renderReadinessSection(result) {
           <li>Mỗi kỹ năng dựa trên tối đa bốn nguồn: số bài đã học, trí nhớ FSRS của các mục đã học (từ ${MIN_RECALL_ITEMS} mục), tỉ lệ đúng 30 ngày qua (từ ${MIN_ACCURACY_ANSWERS} câu) và điểm thi thử gần đây. Có nguồn nào thì dùng nguồn đó; chỉ có số bài thì ghi "chưa đủ dữ liệu".</li>
           <li>Thi thử nặng nhất (40%), rồi tỉ lệ đúng (25%), trí nhớ (20%), số bài (15%). Một phần thi dưới 19/60 giữ kỹ năng đó ở mức "Cần củng cố", vì JLPT trượt nếu một phần dưới 19.</li>
           <li>Mức chung cần ít nhất ba kỹ năng đã đo, tính cả kỹ năng yếu nhất. Chưa có đề thi thử đủ ba phần trong 180 ngày thì mức chung không vượt quá "Gần sẵn sàng".</li>
+          <li>Phần trăm ở trang Hôm nay tính theo lần trả lời gần nhất của từng câu, nên thường cao hơn tỉ lệ đúng 30 ngày ở đây.</li>
           <li>Đây là chỉ báo để định hướng ôn tập, không phải điểm JLPT hay lời hứa đỗ.</li>
         </ul>
       </details>
@@ -191,7 +199,7 @@ export function renderWeeklySection(report, { streak = null } = {}) {
         <div><dt>Câu trả lời</dt><dd>${c.answered}${c.accuracy == null ? '' : `<small> · đúng ${c.accuracy}%</small>`} ${delta(report.deltas.answered, 'câu')}</dd></div>
         <div><dt>Lỗi đã sửa</dt><dd>${report.fixed} ${delta(report.deltas.fixed, 'lỗi')}</dd></div>
         <div><dt>Ngày có học</dt><dd>${c.activeDays}<small>/${report.elapsedDays}</small>${report.restDays ? `<small> · ${report.restDays} ngày không học</small>` : ''}</dd></div>
-        ${streak && report.isCurrent ? `<div><dt>Chuỗi hiện tại</dt><dd>${esc(streak.value)}<small> ngày</small></dd></div>` : ''}
+        ${streak && report.isCurrent ? `<div><dt>Chuỗi hiện tại</dt><dd><span data-streak-value>${esc(streak.value)}</span><small> ngày</small></dd></div>` : ''}
       </dl>`}
       ${skillRows.length ? `<div class="stats-table weekly-report__skills"><div class="stats-table__scroll" tabindex="0" role="region" aria-label="Tỉ lệ đúng theo kỹ năng trong tuần">
         <table>

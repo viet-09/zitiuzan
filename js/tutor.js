@@ -22,14 +22,22 @@ import { escapeHtml } from './html.js';
 // How many new chat turns (user+model) pass between background memory refreshes.
 const MEMORY_REFRESH_EVERY = 6;
 let memoryRefreshInFlight = false;
-/* * * True after every MEMORY_REFRESH_EVERY / 2 learner messages. Counted in * learner turns, not in messages: a chat opens with the tutor's challenge, so * its length is always odd and "every 6 messages" by length never came round. */
+/**
+ * True after every MEMORY_REFRESH_EVERY / 2 learner messages. Counted in
+ * learner turns, not in messages: a chat opens with the tutor's challenge, so
+ * its length is always odd and "every 6 messages" by length never came round.
+ */
 export function shouldRefreshTutorMemory(chat) {
   const learnerTurns = (Array.isArray(chat) ? chat : []).filter((message) => message?.role === 'user').length;
   const every = MEMORY_REFRESH_EVERY / 2;
   return learnerTurns >= every && learnerTurns % every === 0;
 }
-const CLEAR_LABEL = '<span aria-hidden="true">🗑️ </span>Xóa hội thoại';
-/* * * The first press of "Xóa hội thoại" on a chat the learner has written in only asks again * (the chat cannot be brought back); a chat with nothing of theirs clears at once. * Returns the label for the armed button, or '' when it should clear now. */
+const CLEAR_LABEL = '<span aria-hidden="true">🗑️ </span><span class="chat-btn-label">Xóa hội thoại</span>';
+/**
+ * The first press of "Xóa hội thoại" on a chat the learner has written in only asks again
+ * (the chat cannot be brought back); a chat with nothing of theirs clears at once.
+ * Returns the label for the armed button, or '' when it should clear now.
+ */
 export function clearConfirmLabel(chat, armed) {
   const learnerTurns = (Array.isArray(chat) ? chat : []).filter((message) => message?.role === 'user').length;
   if (armed || !learnerTurns) return '';
@@ -47,12 +55,12 @@ let prefs = readTutorPrefs();
 let mountToken = 0;
 let budget = null;
 let budgetListener = null;
-/* * The "Tạo 3 câu luyện tương tự" panel: idle | loading | ready | error. */
+/** The "Tạo 3 câu luyện tương tự" panel: idle | loading | ready | error. */
 let practice = { status: 'idle', items: [], answers: {}, added: {}, error: '' };
 // v59: which set of practice questions this conversation asked for ("Tạo 3 câu khác" asks
 // for the next one; the server caches each set separately, so the next press gets new ones).
 let practiceRound = 0;
-/* * The structured context of the next request (what the chip shows, minus what was removed). */
+/** The structured context of the next request (what the chip shows, minus what was removed). */
 function requestContext(detail = 'short') {
   return buildRequestContext(storedContext, {
     weakness: weaknessProfile?.top || [],
@@ -61,7 +69,10 @@ function requestContext(detail = 'short') {
     detail,
   });
 }
-/* * * The v57 lesson context, for a server not updated yet (js/gemini.js sends it only then): * what the learner removed from the chip is left out here too. */
+/**
+ * The v57 lesson context, for a server not updated yet (js/gemini.js sends it only then):
+ * what the learner removed from the chip is left out here too.
+ */
 function legacyLessonContext() {
   if (!storedContext) return null;
   const removed = new Set(storedContext.removed);
@@ -76,7 +87,7 @@ function legacyLessonContext() {
     } } : {}),
   };
 }
-/* * The v57 system prompt, sent only while the server's protocol is unknown. */
+/** The v57 system prompt, sent only while the server's protocol is unknown. */
 function legacySystemPrompt() {
   if (aiServerProtocol() === 'new') return '';
   // The learner's display name is deliberately not an input — see buildTutorSystemPrompt.
@@ -123,7 +134,10 @@ async function maybeRefreshMemory() {
     memoryRefreshInFlight = false;
   }
 }
-/* * * Render the tutor chat UI into `root`. * @param {HTMLElement} root */
+/**
+ * Render the tutor chat UI into `root`.
+ * @param {HTMLElement} root
+ */
 export function renderTutor(root) {
   const token = ++mountToken;
   rootEl = root;
@@ -178,7 +192,7 @@ function refreshWeakness() {
 // ---
 // Shell (rendered once per renderTutor call)
 // ---
-/* * "Gia sư đang xem: …" — what the next request carries, each part removable. */
+/** "Gia sư đang xem: …" — what the next request carries, each part removable. */
 function contextChipMarkup() {
   const parts = contextParts(requestContext(), storedContext);
   if (!parts.length) {
@@ -200,7 +214,7 @@ function prefsMarkup() {
     <div class="tutor-prefs" data-tutor-prefs>
       <label class="tutor-prefs__lang">
         <select data-tutor-lang aria-label="Giải thích bằng">
-          <option value="vi"${prefs.lang === 'vi' ? ' selected' : ''}>Giải thích tiếng Việt</option>
+          <option value="vi"${prefs.lang === 'vi' ? ' selected' : ''}>Tiếng Việt</option>
           <option value="ja"${prefs.lang === 'ja' ? ' selected' : ''} lang="ja">やさしい日本語</option>
         </select>
       </label>
@@ -208,18 +222,19 @@ function prefsMarkup() {
     </div>`;
 }
 function shellTemplate() {
+  // With a question open the hint switch needs the row of its own; otherwise one row holds every control.
+  const hasFocus = Boolean(requestContext().focus);
   return `
     <div class="chat-wrap">
       <h1 class="sr-only" data-route-heading>Gia sư AI</h1>
       ${contextChipMarkup()}
       <div class="chat-toolbar">
         ${storedContext?.lessonId || storedContext?.focus ? '' : '<a href="#/voice" class="chat-settings-btn">Luyện nói</a>'}
-        <button type="button" id="tutor-clear-btn" class="chat-clear-btn">${CLEAR_LABEL}</button>
-        <button type="button" id="tutor-settings-btn" class="chat-settings-btn">
-          ⚙ Cài đặt
-        </button>
+        ${hasFocus ? '' : prefsMarkup()}
+        <button type="button" id="tutor-clear-btn" class="chat-clear-btn" title="Xóa hội thoại">${CLEAR_LABEL}</button>
+        <button type="button" id="tutor-settings-btn" class="chat-settings-btn" title="Cài đặt"><span aria-hidden="true">⚙ </span><span class="chat-btn-label">Cài đặt</span></button>
       </div>
-      ${prefsMarkup()}
+      ${hasFocus ? prefsMarkup() : ''}
       <div class="chat-messages" id="tutor-messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
       <p class="tutor-budget" data-tutor-budget hidden></p>
       <form class="chat-input-row" id="tutor-form">
@@ -281,6 +296,7 @@ function bindShellEvents() {
         clearArmed = true;
         clearBtn.textContent = ask;
         clearBtn.classList.add('is-armed');
+        clearBtn.focus(); // Safari leaves a tapped button unfocused, and then no blur takes the question back.
         return;
       }
       clearArmed = false;
@@ -395,9 +411,9 @@ function bindShellEvents() {
 // ---
 // Message flow
 // ---
-/* * What "Giải thích thêm" sends as the learner's turn. */
+/** What "Giải thích thêm" sends as the learner's turn. */
 const EXPLAIN_MORE = 'Giải thích thêm';
-/* * What the practice questions are about, for the notebook's list. */
+/** What the practice questions are about, for the notebook's list. */
 function practiceTopic() {
   const context = requestContext();
   return plainLine(storedContext?.focus?.label || context.focus?.prompt || context.lessonTitle || '');
@@ -477,7 +493,7 @@ async function handleSend(rawText, { detail = 'short' } = {}) {
   paintMessages();
   scrollToBottom();
 }
-/* * Can the tutor write practice like what it is looking at? */
+/** Can the tutor write practice like what it is looking at? */
 function canGeneratePractice() {
   const context = requestContext();
   return Boolean(context.focus || context.lessonId);
@@ -531,11 +547,14 @@ function messageFromError(err) {
 function readOwner() {
   try { return globalThis.localStorage?.getItem(STORAGE_OWNER_KEY) || ''; } catch { return ''; }
 }
-/* * Signed in on this device: a stored session, outside preview. */
+/** Signed in on this device: a stored session, outside preview. */
 function isSignedIn() {
   try { return !isPreview() && Boolean(storedSessionUser()); } catch { return false; }
 }
-/* * * The advice under an error bubble, by the server's refusal reason. A learner who is * signed in is never told to sign in; only a session that ended asks them to sign in again. */
+/**
+ * The advice under an error bubble, by the server's refusal reason. A learner who is
+ * signed in is never told to sign in; only a session that ended asks them to sign in again.
+ */
 export function tutorErrorHint(message, reason = '', { signedIn = false } = {}) {
   const text = String(message || '');
   if (reason === 'user' || reason === 'global' || /hết lượt|quota/i.test(text)) {
@@ -574,7 +593,7 @@ function paintMessages({ keepScroll = false } = {}) {
   container.innerHTML = parts.join('') || emptyState();
   if (keepScroll) container.scrollTop = scrollTop;
 }
-/* * Under the newest reply: ask for more, or for practice like it. */
+/** Under the newest reply: ask for more, or for practice like it. */
 function replyActions() {
   const lastAsk = [...history].reverse().find((msg) => msg.role === 'user');
   const alreadyLong = lastAsk?.detail === 'long' && history.at(-2) === lastAsk;
@@ -583,7 +602,7 @@ function replyActions() {
     ? `<button type="button" class="study-btn tutor-action" data-tutor-practice-gen>${practice.status === 'ready' ? 'Tạo 3 câu khác' : 'Tạo 3 câu luyện tương tự'}</button>` : '';
   return more || make ? `<div class="tutor-actions" role="group" aria-label="Việc tiếp theo với câu trả lời này">${more}${make}</div>` : '';
 }
-/* * The generated questions: answer each in place, then keep it in the notebook if wanted. */
+/** The generated questions: answer each in place, then keep it in the notebook if wanted. */
 function practicePanel() {
   if (practice.status === 'loading') {
     return '<section class="tutor-practice" data-tutor-practice aria-busy="true"><p role="status">Đang tạo 3 câu luyện và kiểm tra từng câu…</p></section>';
@@ -680,11 +699,11 @@ function scrollToBottom() {
 // ---
 // Helpers
 // ---
-/* * Strip {base|reading} furigana markup down to the base text for TTS. */
+/** Strip {base|reading} furigana markup down to the base text for TTS. */
 function stripFuriganaMarkup(text) {
   return String(text).replace(/\{([^{}|]+)\|([^{}|]+)\}/g, '$1');
 }
-/* * Speak Japanese text aloud using SpeechSynthesis (ja-JP), preferring a ja voice. */
+/** Speak Japanese text aloud using SpeechSynthesis (ja-JP), preferring a ja voice. */
 function speak(text) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   const plain = stripFuriganaMarkup(text);

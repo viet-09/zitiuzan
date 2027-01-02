@@ -7,7 +7,9 @@
 // sentence and the furigana at that position confirms its reading (strict), or
 // the sentence is a book practice question filled with that very answer
 // (direct). Surface/stem-only matches are left out — they have real false
-// positives and need human review. Run: node scripts/build-v109-enrichment.mjs
+// positives and need human review. What neither rule can see (the right word in
+// another sense) is decided by a person in scripts/example-review.json.
+// Run: node scripts/build-v109-enrichment.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,8 +26,8 @@ const HAN = /\p{Script=Han}/u;
 const HIRA = /[\u3041-\u3096]/u;
 const KATA = /[\u30a1-\u30faー]/u;
 
-/** A clean, self-standing example sentence: 8–45 plain chars, no choice
- * symbols, no strange latin, no speaker prefix, no decoration. */
+/** A clean, self-standing example sentence: 8–45 plain chars up to its 。！？, no choice
+ * symbols, no strange latin, no speaker prefix, no decoration, nothing cut off. */
 export function validExampleSentence(jp) {
   const p = plain(jp).trim();
   if (p.length < 8 || p.length > 45) return false;
@@ -35,11 +37,14 @@ export function validExampleSentence(jp) {
   const okLatin = new Set(['LDK', 'DK', 'CD', 'DVD', 'TV', 'PC', 'IT', 'AI', 'km', 'cm', 'mm', 'kg', 'OK']);
   const latin = p.match(/[A-Za-z]+/g) || [];
   if (latin.some((word) => word.length > 1 && !okLatin.has(word))) return false;
-  if (/[=＝<>＊*★☆◆●○×△□■→⇒※]/.test(p)) return false;
+  if (/[=＝<>＊*★☆◆●○×△□■→⇒※《》]/.test(p)) return false;
   if (/語群|選びなさい|答えなさい|入れなさい|下の.*選/.test(p)) return false;
   if (/[A-ZＡ-Ｚ]「/.test(p)) return false;
   if ((p.match(/「/g) || []).length !== (p.match(/」/g) || []).length) return false;
-  if (/[、：:・／/]$/.test(p) || /^[、：:・]/.test(p)) return false;
+  if (!/[。！？!?]$/.test(p) || /^[、：:・]/.test(p)) return false;
+  // Option, item and question numbers, footnote marks, table cells, placeholders.
+  if (/^(?:[(（]\d{1,2}[)）]|\d{1,2}[\s　]|問[\s　]*\d|問題[\s　]*[\d次])|[(（]\s*注\s*\d*\s*[)）]|[|｜〇]/.test(p)) return false;
+  if (['（）', '()', '『』', '〈〉'].some(([open, close]) => p.split(open).length !== p.split(close).length)) return false;
   return true;
 }
 
@@ -94,6 +99,9 @@ function boundaryOk(p, at, form) {
   if (HIRA.test(form[0]) && HIRA.test(prev)) return false;
   if (KATA.test(form[0]) && KATA.test(prev)) return false;
   if (KATA.test(form.at(-1)) && KATA.test(next)) return false;
+  // One kanji right before a kana form is the stem of a verb (読みにくい, 励まし);
+  // two are a word of their own (毎日せっせと).
+  if (HIRA.test(form[0]) && !HAN.test(form) && HAN.test(prev) && !HAN.test(p[at - 2] || '')) return false;
   if (HIRA.test(form.at(-1)) && !HAN.test(form) && HIRA.test(next)
     && !'はがをにへとでもやかねよな'.includes(next)) return false;
   return true;
@@ -174,12 +182,19 @@ function collectPool(root, readJson) {
     const sentences = splitSentences(jp);
     for (const piece of sentences) {
       let sentence = piece.jp.trim();
-      // A dialogue line keeps its sentence, not its speaker (男：…).
-      sentence = sentence.replace(/^[^。！？「」]{1,14}[：:]\s*/, '');
+      // A dialogue line keeps its sentence, not its speaker (男：…; 9:30 is a time);
+      // a numbered one not its number, an annotated one not its （注2）.
+      sentence = sentence.replace(/^[^。！？「」]{1,14}[：:](?!\d)\s*/, '')
+        .replace(/^[\s　]*(?:[(（]\d{1,2}[)）][\s　]*|\d{1,2}[\s　]+)/, '')
+        .replace(/[(（]\s*注\s*\d*\s*[)）]/g, '');
+      // Of the question prompts only the dialogue lines are examples, not the questions.
+      if (source.endsWith('-q') && /(?<!です|ます|でした|ました)か。$|筆者|文章|本文/.test(plain(sentence))) continue;
       sentence = sentence.replace(/^[「『]/, '').replace(/[」』]$/, '');
       // Book practice prints spaces around the blank; they are not the sentence's.
       sentence = sentence.replace(/([^A-Za-z0-9])\s+(?=[^A-Za-z0-9])/g, '$1')
         .replace(/([^A-Za-z0-9])\s+$/g, '$1');
+      // The book prints its own example phrases (ビールを一気に飲む) without a 。
+      if (source === 'book-vocab-example' && !/[。！？!?]$/.test(sentence) && plain(sentence).length >= 8) sentence += '。';
       const entry = {
         jp: sentence,
         vi: sentences.length === 1 ? String(vi || '').trim() : '',
@@ -251,8 +266,10 @@ function collectPool(root, readJson) {
     for (const lesson of Object.values(lessons)) {
       for (const q of lesson.practice || lesson.questions || []) {
         if (!Number.isInteger(q.answerIndex) || !q.options?.[q.answerIndex]) continue;
+        // The label goes (2 閉店, a. 閉店), a number that belongs to the answer stays (3番線).
         const answerMarkup = String(q.options[q.answerIndex])
-          .replace(/^\s*(?:[a-dA-D1-4①-⑳][.)．、:]?\s*)/, '').trim();
+          .replace(/^\s*(?:[①-⑳]\s*|[a-dA-D1-4](?:[.)．、:]\s*|\s+))/, '').trim();
+        if (!answerMarkup || /^[a-dA-D1-4]$/.test(answerMarkup)) continue;
         let prompt = String(q.prompt || '').replace(/[(（]\s*a[.．][^()（）]*[)）]/, '（　）');
         const blank = BLANK.exec(prompt);
         if (!blank) continue;
@@ -263,7 +280,8 @@ function collectPool(root, readJson) {
         prompt = before + answerMarkup + (answerPlain.endsWith('な') && after.startsWith('な') ? after.slice(1) : after);
         const answer = {
           plain: answerPlain,
-          reading: hira(readingOfMarkup(answerMarkup)),
+          word: answerPlain.replace(/^\d+/, ''),
+          reading: hira(readingOfMarkup(answerMarkup)).replace(/^\d+/, ''),
           at: plain(before).length,
         };
         add(prompt, '', `practice-${category}`, answer);
@@ -336,17 +354,24 @@ function candidatesBySurface(pool, surfaces) {
   return bySurface;
 }
 
+/** What learners get for a pool sentence: [jp] or [jp, vi]. */
+const exampleOf = (entry) => (entry.vi ? [entry.jp, entry.vi] : [entry.jp]);
+
 /** The best certain example for one of `forms` ([{jp, reading, requires?}]). */
-function findExample(candidates, forms) {
+function findExample(candidates, forms, { kanaWords, readings }) {
   let best = null;
   for (const form of forms) {
+    // つい is not in ついに, なんと not in なんとなく: longer book words are taken out first.
+    const longer = HAN.test(form.jp) ? [] : kanaWords.filter((word) => word.length > form.jp.length && word.startsWith(form.jp));
     for (const entry of candidates.get(form.jp) || []) {
       if (form.requires && !entry.p.includes(form.requires)) continue;
-      const strict = strictExampleMatch(entry.jp, form.jp, form.reading);
+      const own = longer.reduce((text, word) => text.replaceAll(word, '　'), entry.jp);
+      const strict = strictExampleMatch(own, form.jp, form.reading);
       const direct = entry.answer && form.jp.length >= 2
-        && entry.answer.plain === form.jp
-        && (!entry.answer.reading || entry.answer.reading === hira(form.reading)
-          || entry.answer.reading === hira(form.jp));
+        && entry.answer.word === form.jp
+        && (entry.answer.reading === hira(form.reading)
+          // Printed without furigana: certain only for a word the book reads one way (not 気味 きみ / ぎみ).
+          || ((!entry.answer.reading || entry.answer.reading === hira(form.jp)) && readings.get(form.jp).size === 1));
       if (!strict && !direct) continue;
       const score = scoreOf(entry);
       if (!best || score > best.score || (score === best.score && entry.jp < best.jp)) {
@@ -354,13 +379,28 @@ function findExample(candidates, forms) {
       }
     }
   }
-  return best ? (best.vi ? [best.jp, best.vi] : [best.jp]) : null;
+  return best ? exampleOf(best) : null;
+}
+
+/** A person's decision for one entry (scripts/example-review.json): a pool sentence by its plain text, or null for none. */
+function decidedExample(pool, id, { word, use }, headword) {
+  if (plain(headword) !== word) throw new Error(`example-review.json: ${id} is ${plain(headword)}, not ${word}`);
+  if (use === null) return null;
+  const entry = pool.find((candidate) => candidate.p === use);
+  if (!entry) throw new Error(`example-review.json: no source sentence "${use}" for ${id} ${word}`);
+  return exampleOf(entry);
 }
 
 // --- targets ----------------------------------------------------------------
 
 function vocabForms(word) {
-  const forms = word.forms.map((form) => ({ jp: form.jp, reading: form.reading }));
+  // 果たして〜だろうか needs its second half too, or any 果たして would do; so does the verb
+  // printed alone after a ／ (クレームをつける／言う is クレームを言う, not any 言う).
+  const object = /^(.{2,}?)[をが]/u.exec(word.forms[0]?.jp || '')?.[1];
+  const forms = word.forms.map((form, i) => ({
+    jp: form.jp, reading: form.reading,
+    requires: vocabPlain(form.frame || '').split('〜')[1] || (i && !/[をが]/u.test(form.jp) ? object : undefined),
+  }));
   // A phrase's tail counts only with its head keyword in the same sentence
   // (友達と付き合う for 友達に付き合う); the tail alone is too generic.
   for (const form of word.forms) {
@@ -413,7 +453,7 @@ export function buildV109Enrichment(root = fileURLToPath(new URL('..', import.me
   const kanjiTargets = [];
   for (const [lessonId, lesson] of Object.entries(book.kanji)) {
     for (const card of lesson.kanji || []) {
-      for (const raw of card.words || []) kanjiTargets.push({ lessonId, forms: kanjiForms(raw) });
+      for (const raw of card.words || []) kanjiTargets.push({ lessonId, raw: raw.jp, forms: kanjiForms(raw) });
     }
   }
   const surfaces = new Set();
@@ -421,10 +461,20 @@ export function buildV109Enrichment(root = fileURLToPath(new URL('..', import.me
     for (const form of target.forms) if (form.jp) surfaces.add(form.jp);
   }
   const candidates = candidatesBySurface(pool, surfaces);
+  const kanaWords = [...surfaces].filter((surface) => !HAN.test(surface));
+  const readings = new Map([...surfaces].map((surface) => [surface, new Set()]));
+  for (const { forms } of [...vocabTargets, ...kanjiTargets]) for (const form of forms) readings.get(form.jp)?.add(hira(form.reading));
+  const { decisions } = readJson('scripts/example-review.json');
+  const unused = new Set(Object.keys(decisions));
+  const exampleFor = (id, headword, forms) => {
+    if (!unused.delete(id)) return findExample(candidates, forms, { kanaWords, readings });
+    return decidedExample(pool, id, decisions[id], headword);
+  };
+  const vocabWords = (lessonId) => book.vocabulary[lessonId].sections.flatMap((section) => section.words || []);
   const vocabExamples = {};
   for (const { word, forms } of vocabTargets) {
     vocabExamples[word.lessonId] ||= [];
-    vocabExamples[word.lessonId][word.index] = findExample(candidates, forms);
+    vocabExamples[word.lessonId][word.index] = exampleFor(`vocabulary:${word.lessonId}:${word.index}`, vocabWords(word.lessonId)[word.index].jp, forms);
   }
   for (const list of Object.values(vocabExamples)) {
     for (let i = 0; i < list.length; i += 1) list[i] ??= null;
@@ -438,10 +488,11 @@ export function buildV109Enrichment(root = fileURLToPath(new URL('..', import.me
   }
 
   const kanjiExamples = {};
-  for (const { lessonId, forms } of kanjiTargets) {
+  for (const { lessonId, raw, forms } of kanjiTargets) {
     kanjiExamples[lessonId] ||= [];
-    kanjiExamples[lessonId].push(findExample(candidates, forms));
+    kanjiExamples[lessonId].push(exampleFor(`kanji:${lessonId}:${kanjiExamples[lessonId].length}`, raw, forms));
   }
+  if (unused.size) throw new Error(`example-review.json: no such entry: ${[...unused].join(', ')}`);
 
   // Near-miss index: every book word surface with its reading and Vietnamese
   // gloss (vocabulary first, so its gloss wins a shared surface+reading),
@@ -460,10 +511,14 @@ export function buildV109Enrichment(root = fileURLToPath(new URL('..', import.me
     const list = words[surface] ||= [];
     if (!list.some(([r]) => r === read)) list.push([read, meaning]);
   };
+  // Three entries in the book (room, money, time): one gloss that covers them, where the first would win.
+  addWord('余裕', 'よゆう', 'sự dư dả (chỗ trống, tiền bạc, thời gian)');
   for (const word of vocab.words) {
     for (const form of word.forms) addWord(form.jp, form.reading, word.meaning);
   }
   for (const word of kanji.words) addWord(word.jp, word.reading, word.meaning);
+  // The book lists only こんにち; the everyday reading makes the bare word ambiguous, so no guess.
+  addWord('今日', 'きょう', 'hôm nay');
   const similar = {};
   for (const [char, list] of Object.entries(readJson('data/kanji-similar.json').similar || {})) {
     const kept = (list || []).filter(([, score]) => score >= 0.5);
@@ -475,7 +530,7 @@ export function buildV109Enrichment(root = fileURLToPath(new URL('..', import.me
     words: Object.fromEntries(Object.entries(words).sort(([a], [b]) => a.localeCompare(b, 'ja'))),
     similar,
   };
-  return { vocabExamples, kanjiExamples, nearMissIndex };
+  return { vocabExamples, kanjiExamples, nearMissIndex, pool };
 }
 
 /** One lesson/surface per line, so a book change shows as a small diff. */

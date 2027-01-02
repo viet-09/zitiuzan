@@ -1,7 +1,7 @@
 // js/grammar-drills.js — "Luyện ngữ pháp" (#/grammar): short rounds built from the book's grammar patterns and their
 // example sentences, the way the JLPT 文法 section asks.
 import { getBookContent, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=112';
+import { ensureLessonContent } from './book-content.js?v=113';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -14,7 +14,7 @@ const MODE_INFO = Object.freeze({
   order: { glyph: '★', text: 'Xếp 4 mảnh thành câu đúng, hoặc chọn mảnh nằm ở ô ★ như đề JLPT.' },
   connect: { glyph: '接', text: 'Trước mẫu ngữ pháp là thể nào: Vる, Vた, Vます, Nの…' },
 });
-/* * The book's grammar notation: furigana, struck-out parts (A<s>い</s>), "}" as an arrow. */
+/** The book's grammar notation: furigana, struck-out parts (A<s>い</s>), "}" as an arrow. */
 function notation(value) {
   return renderFurigana(value)
     .replace(/&lt;s&gt;/g, '<s>')
@@ -32,7 +32,7 @@ const tagMarkup = (tag) => {
 };
 // --- loading ---
 let cached = { signature: '', index: null, pairs: null };
-/* * The grammar index (and its so-sánh pairs), built once the grammar book is loaded. */
+/** The grammar index (and its so-sánh pairs), built once the grammar book is loaded. */
 async function loadGrammarIndex() {
   const lead = getLessons()?.categories?.find((entry) => entry.id === 'grammar')?.weeks?.[0]?.lessons?.[0]?.id || 'g1d1';
   const status = await ensureLessonContent(lead);
@@ -45,7 +45,7 @@ async function loadGrammarIndex() {
   return { index: cached.index, pairs: cached.pairs, status };
 }
 // --- shared pieces ---
-/* * One example of a pattern with the pattern marked, and its English. */
+/** One example of a pattern with the pattern marked, and its English. */
 function exampleMarkup(pattern, { prefer = null } = {}) {
   const entries = clozeBlanks(pattern);
   const entry = (prefer && entries.find((candidate) => candidate.example === prefer)) || entries[0];
@@ -60,7 +60,7 @@ function meaningLine(pattern) {
   const vi = pattern.meaningVi || '';
   return vi ? `<span class="gq-meaning">${escapeHtml(vi)}</span>` : pattern.meaningEn ? `<span class="gq-meaning" lang="en">${escapeHtml(pattern.meaningEn)}</span>` : '';
 }
-/* * The "so sánh" card: two patterns side by side, one example each. */
+/** The "so sánh" card: two patterns side by side, one example each. */
 function compareMarkup(a, b, { reason = '', shared = '' } = {}) {
   const side = (pattern) => `
     <div class="gq-compare__side">
@@ -79,7 +79,7 @@ function compareMarkup(a, b, { reason = '', shared = '' } = {}) {
     <div class="gq-compare__grid">${side(a)}${side(b)}</div>
   </section>`;
 }
-/* * The pattern the learner should set beside `pattern` after an answer: the one they picked, else its closest pair. */
+/** The pattern the learner should set beside `pattern` after an answer: the one they picked, else its closest pair. */
 function comparePartner(item, answer, index, pairs) {
   if (item.mode === 'cloze' && !answer.correct) {
     const key = item.optionKeys?.[answer.selected];
@@ -200,7 +200,7 @@ function verdictText(item, answer) {
 }
 // v58: a wrong answer can be taken to the tutor, which opens in "gợi ý thay vì đáp án" mode.
 installTutorLinks();
-/* * The drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
+/** The drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
 function grammarTutorFocus(item, answer) {
   const pattern = item.pattern || {};
   const tag = (value) => TAG_LABEL[value]?.jp || String(value ?? '');
@@ -265,7 +265,10 @@ function feedbackMarkup(item, answer, { index, pairs, compareOpen }) {
   if (!answer.correct) parts.push(`<p class="gq-tutor">${tutorLinkMarkup({ focus, origin: 'drill', socratic: true }, 'Hỏi gia sư về lỗi này')}</p>`);
   return `<div class="quiz-explain gq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-gq-feedback>${parts.join('')}</div>`;
 }
-/* * * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded answer * (the record is already written) and onFinish(answers) at the end. */
+/**
+ * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded answer
+ * (the record is already written) and onFinish(answers) at the end.
+ */
 function createRunner(host, { items, index, pairs, heading = '', onAnswer = () => {}, onFinish = () => {}, onExit = null }) {
   let position = 0;
   let answer = null;
@@ -460,7 +463,7 @@ function resultMarkup(summary, mode) {
       <button type="button" class="tts-btn back-btn" data-gq-review>Về Ôn tập</button>
     </div>`;
 }
-/* * Pairs worth comparing for this learner: their own mistakes first, then the lessons they studied. */
+/** Pairs worth comparing for this learner: their own mistakes first, then the lessons they studied. */
 function hubPairs(index, pairs, reviews) {
   const byKey = reviewsByKey(reviews);
   const progress = getProgressMap();
@@ -513,7 +516,7 @@ function hubMarkup({ index, pairs, reviews, focusPattern, lesson }) {
       <div id="gq-pair-panel" class="gq-pair-panel" hidden></div>
     </section>` : ''}`;
 }
-/* * The #/grammar route. `mode` is '' (the hub) or one of GRAMMAR_MODES; `param` a lesson or pattern key. */
+/** The #/grammar route. `mode` is '' (the hub) or one of GRAMMAR_MODES; `param` a lesson or pattern key. */
 export function renderGrammarDrills(root, mode = '', param = '') {
   let disposed = false;
   let runner = null;
@@ -604,7 +607,11 @@ export function renderGrammarDrills(root, mode = '', param = '') {
     },
   };
 }
-/* * * The daily session's "Ngữ pháp" step: the due grammar cards it names (step.keys), asked as * a mixed round in `host` (a blank, an ordering, a connection, in turn). onAnswer(correct, * item) feeds the session's results; onDone() runs once every item is answered. */
+/**
+ * The daily session's "Ngữ pháp" step: the due grammar cards it names (step.keys), asked as
+ * a mixed round in `host` (a blank, an ordering, a connection, in turn). onAnswer(correct,
+ * item) feeds the session's results; onDone() runs once every item is answered.
+ */
 export function mountGrammarStep(host, step, { onAnswer = () => {}, onDone = () => {}, since = '' } = {}) {
   let disposed = false;
   let runner = null;

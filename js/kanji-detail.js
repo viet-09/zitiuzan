@@ -347,7 +347,7 @@ export function openKanjiDetail({ char = '', trigger = null, onExplain = null } 
     repaintKeepingFocus();
   };
 
-    const repaintKeepingFocus = () => {
+  const repaintKeepingFocus = () => {
     const active = document.activeElement;
     const attribute = active && body.contains(active)
       ? [...active.attributes].find((attr) => attr.name.startsWith('data-kd-')) : null;
@@ -403,7 +403,7 @@ export function openKanjiDetail({ char = '', trigger = null, onExplain = null } 
     if (event.target.closest('[data-kd-write]')) {
       const char = current;
       close({ restoreFocus: false });
-      void import('./kanji-writing.js?v=112').then((module) => module.openKanjiWritingPad({ character: char, trigger }));
+      void import('./kanji-writing.js?v=113').then((module) => module.openKanjiWritingPad({ character: char, trigger }));
       return undefined;
     }
     if (event.target.closest('[data-kd-animate]')) return animateStrokes();

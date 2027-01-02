@@ -30,9 +30,17 @@ test('study time is only counted on study routes', () => {
   assert.ok(!STUDY_ROUTES.includes('stats'));
 });
 
-test('new UI never sets inline style attributes (the CSP forbids them)', () => {
-  for (const file of ['js/feature-panels.js', 'js/stats-page.js', 'js/feature-runtime.js']) {
-    assert.doesNotMatch(fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), /style="/, file);
+test('no page sets inline style attributes (the CSP forbids them)', () => {
+  for (const file of fs.readdirSync(new URL('../js/', import.meta.url)).filter((name) => name.endsWith('.js'))) {
+    assert.ok(!fs.readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8').includes('style="'), file);
+  }
+});
+
+test('v113: pages speak of the AI, not of its provider, models or protocols', () => {
+  // js/live.js keeps its own error texts: liveFallbackNotice never shows them.
+  for (const file of fs.readdirSync(new URL('../js/', import.meta.url)).filter((name) => name.endsWith('.js') && name !== 'live.js')) {
+    const code = fs.readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8').replace(/\/\*[^]*?\*\/|^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(code, /Gemini Live|(?:hỏi|tới) Gemini|Live model|[Pp]hiên Live|WebSocket\/|Định dạng schema|[Mm]odel (?:cho|nhanh|khác)/, file);
   }
 });
 

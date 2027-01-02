@@ -40,7 +40,8 @@
     var ping = function () {
       button.disabled = true;
       if (status) status.textContent = 'Đang kiểm tra kết nối…';
-      fetch('./manifest.webmanifest', { cache: 'no-store' }).then(function (response) {
+      // HEAD: sw.js answers a GET from its cache, connection or not.
+      fetch('./manifest.webmanifest', { method: 'HEAD', cache: 'no-store' }).then(function (response) {
         if (response.ok) location.reload();
         else throw new Error('offline');
       }).catch(function () {

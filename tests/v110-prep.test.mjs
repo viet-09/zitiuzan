@@ -8,7 +8,7 @@ const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), '
 const { buildAnswerExplanation, renderAnswerExplanation } = await import('../js/answer-explanation.js');
 const { transcriptBounds } = await import('../js/dictation.js');
 const { downloadAudioSet } = await import('../js/audio-cache.js');
-const { readingBlocks, timedReadingChars, isTimedReadingPassage } = await import('../js/book-layout.js');
+const { readingBlocks, timedReadingChars, isTimedReadingPassage, timedReadingSpeed } = await import('../js/book-layout.js');
 
 test('J: technical stats fold away and accuracy labels name what they measure', () => {
   const stats = read('js/stats-page.js');
@@ -29,9 +29,23 @@ test('J: offline.html is precached, pinged before reload, and booted app wins', 
   assert.match(sw, /caches\.match\('\.\/index\.html'\)\.then\(\(cached\) => cached \|\| caches\.match\('\.\/offline\.html'\)\)/);
   const offline = read('offline.html');
   assert.match(offline, /Bạn đang ngoại tuyến/);
-  assert.match(read('js/boot.js'), /fetch\('\.\/manifest\.webmanifest', \{ cache: 'no-store' \}\)/);
+  assert.match(read('js/boot.js'), /fetch\('\.\/manifest\.webmanifest', \{ method: 'HEAD', cache: 'no-store' \}\)/, 'a GET would be answered from the cache of sw.js');
   assert.match(read('js/boot.js'), /if \(response\.ok\) location\.reload\(\)/);
   assert.doesNotMatch(offline, /setInterval\([^)]*reload/);
+  const version = sw.match(/CACHE_NAME = 'n2-journal-v(\d+)'/)[1];
+  assert.deepEqual([...offline.matchAll(/\?v=(\d+)/g)].map((stamp) => stamp[1]), [version, version], 'offline, only the files of this version are in the cache');
+  assert.match(read('scripts/bump-version.mjs'), /'offline\.html'/, 'a release stamps it too');
+});
+
+test('v113: a timed read that was a mis-tap shows no speed', () => {
+  assert.equal(timedReadingSpeed(358, 2), null, 'the report: 10 740 characters a minute');
+  assert.equal(timedReadingSpeed(307, 14), null, 'under 15 seconds');
+  assert.equal(timedReadingSpeed(1131, 30), null, '2 262 a minute');
+  assert.equal(timedReadingSpeed(375, 15), 1500, 'both limits themselves are allowed');
+  assert.equal(timedReadingSpeed(450, 60), 450);
+  const lesson = read('js/lesson.js');
+  assert.match(lesson, /timedReadingSpeed\(chars, seconds\)/);
+  assert.match(lesson, /có vẻ bấm nhầm nên chưa tính tốc độ/);
 });
 
 test('K: one controller downloads the whole lesson sequentially, skipping cached, surviving failures', async () => {
@@ -55,10 +69,9 @@ test('K: transcript bounds are monotonic with confidence and a safe fallback', (
     { id: '0.0', text: 'あ'.repeat(20), start: 0, end: 0.5 },
     { id: '1.0', text: 'い'.repeat(20), start: 0.5, end: 1 },
   ];
-  const bounds = transcriptBounds(lines, 20, { timing: { d: 200, s: [[0, 80], [100, 190]] } });
-  assert.equal(bounds.length, 2);
-  assert.ok(bounds[0].a >= 0 && bounds[0].b <= bounds[1].a && bounds[1].b <= 20);
-  assert.equal(bounds[0].confidence, 'high');
+  const bounds = transcriptBounds(lines.map((line, at) => ({ ...line, at })), 20, { timing: { d: 200, t: [10, 80, 120, 190] } });
+  // v113: measured line by line, so the highlight no longer guesses.
+  assert.deepEqual(bounds, [{ id: '0.0', a: 1, b: 12, confidence: 'high' }, { id: '1.0', a: 12, b: 20, confidence: 'high' }]);
   const plain = transcriptBounds(lines, 20);
   assert.ok(plain[0].b <= plain[1].a);
   assert.equal(plain[0].confidence, 'medium');

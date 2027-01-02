@@ -275,6 +275,10 @@ test('v103: voice prompts only take clear Japanese as the learner turn, ignoring
   assert.match(spoken, /chỉ coi tiếng Nhật rõ ràng/i);
   assert.match(spoken, /tiếng Việt\/ngôn ngữ khác/);
   assert.match(spoken, /không trả lời, không ngắt lời/);
+  // v113: Japanese it could not make out gets a short "say it again", noise still gets nothing.
+  assert.match(spoken, /もう一度言ってください/);
+  assert.match(spoken, /Tạp âm hay ngôn ngữ khác thì vẫn im lặng/);
+  assert.doesNotMatch(legacyVoiceSystem(topic), /もう一度言ってください/);
   // The non-spoken legacy string is hash-recognised for old clients: unchanged.
   assert.deepEqual(LEGACY_SYSTEMS[sha(legacyVoiceSystem(topic))], { mode: 'voice', topicId: 'travel' });
   assert.doesNotMatch(legacyVoiceSystem(topic), /chỉ coi tiếng Nhật rõ ràng/i);

@@ -121,7 +121,7 @@ export function createSpeech({
     finish(entry, false);
   };
 
-    const speak = (text, { onStart = null, onEnd = null, id = '' } = {}) => {
+  const speak = (text, { onStart = null, onEnd = null, id = '' } = {}) => {
     const spoken = spokenText(text);
     if (!spoken || !supported) return Promise.resolve(false);
     if (id && current && current.id === id) {

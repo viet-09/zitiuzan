@@ -532,7 +532,7 @@ function refreshQuietly(keys, reason) {
 }
 
 /** A learner busy on the page: a dialog open, or focus in a field. */
-function learnerBusy() {
+export function learnerBusy() {
   const active = document.activeElement;
   return Boolean(document.querySelector('.modal-overlay') || (active && active !== document.body && active.matches?.('input, select, textarea')));
 }

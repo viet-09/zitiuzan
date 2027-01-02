@@ -142,10 +142,10 @@ export function createUpdateController({ isBusy = () => false, show = () => {}, 
     return 'shown';
   };
   return {
-        offer(worker) { if (worker && worker !== waiting) { waiting = worker; dismissed = false; } return evaluate(); },
-        evaluate,
-        dismiss() { dismissed = true; return evaluate(); },
-        accept() {
+    offer(worker) { if (worker && worker !== waiting) { waiting = worker; dismissed = false; } return evaluate(); },
+    evaluate,
+    dismiss() { dismissed = true; return evaluate(); },
+    accept() {
       // Another tab may have activated it already: then a plain reload is what is left to do.
       if (!waiting || ['activating', 'activated', 'redundant'].includes(waiting.state)) return false;
       waiting.postMessage({ type: 'SKIP_WAITING' });

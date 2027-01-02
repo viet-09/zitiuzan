@@ -244,7 +244,7 @@ async function callGeminiProxy(body, { signal, allowEmpty = false } = {}) {
     // `invoke()` resolves {data, error} rather than rejecting, so this branch
     // only fires on a hard throw from a future/patched build.
     if (isInvokeTimeout(networkErr)) throw new Error(TIMEOUT_MESSAGE);
-    throw new Error(`Không thể kết nối tới máy chủ AI: ${networkErr && networkErr.message ? networkErr.message : networkErr}`);
+    throw new Error(OFFLINE_MESSAGE, { cause: networkErr });
   }
 
   if (error) {
@@ -309,7 +309,7 @@ export async function askJSON({ mode, context = {}, system, history = [], user, 
  */
 export async function askAudio({ mode = 'voice.audio', context = {}, system, history = [], audioBase64, mimeType, promptText, schema, signal }) {
   if (!audioBase64) {
-    throw new Error('Thiếu dữ liệu âm thanh để gửi tới Gemini.');
+    throw new Error('Chưa ghi được âm thanh. Hãy thử ghi lại.');
   }
 
   const { text } = await askAI({
@@ -417,11 +417,11 @@ export function openSettings() {
 
   const help = document.createElement('p');
   help.className = 'settings-help';
-  help.textContent = 'Trợ lý AI (gia sư, luyện nói, giải nghĩa hán tự) chạy qua máy chủ nên bạn cần đăng nhập để dùng. Chat và luyện nói luôn dùng model nhanh nhất để trả lời tức thì; hết lượt trong ngày, máy chủ tự chuyển sang model khác. Ở đây bạn chỉ chọn model cho hội thoại trực tiếp (Live).';
+  help.textContent = 'Bạn cần đăng nhập để dùng trợ lý AI (gia sư, luyện nói, giải nghĩa Hán tự). Ở đây bạn chỉ chọn phiên bản AI cho trò chuyện trực tiếp khi luyện nói; các phần khác luôn dùng bản nhanh nhất.';
 
   const liveLabel = document.createElement('label');
   liveLabel.setAttribute('for', 'gemini-settings-live-model');
-  liveLabel.textContent = 'Live model';
+  liveLabel.textContent = 'Phiên bản AI khi trò chuyện trực tiếp';
 
   const liveInput = document.createElement('input');
   liveInput.type = 'text';

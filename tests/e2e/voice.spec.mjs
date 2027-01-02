@@ -36,6 +36,7 @@ test('a topic left while its opening is on the way: the next topic opens, and th
   const replies = page.locator('.chat-msg.model:not(.chat-loading)');
   await expect(replies).toHaveCount(1);
   await expect(replies).toContainText('返事2です。');
+  await expect(page.locator('.live-fallback-notice')).toHaveText('Chưa mở được trò chuyện trực tiếp. Đã chuyển sang chế độ ghi rồi gửi.');
   const late = page.waitForResponse((res) => res.url().includes('gemini-proxy'));
   release();
   await late;
@@ -152,7 +153,9 @@ test('a Live call streams the microphone, shows the reply, and lets go of everyt
   await expect(meter).toBeVisible();
   await expect(meter).toHaveAttribute('role', 'meter');
   await expect(meter).toHaveAttribute('aria-valuemax', '100');
-  await expect(page.locator('.live-mic-meter-note')).toContainText('ngưỡng bắt tiếng nói');
+  await expect(page.locator('.live-mic-meter-note')).toContainText('tự chỉnh theo tiếng ồn');
+  // Placed from script: the page's security policy drops style attributes, so v106's mark sat at 0.
+  expect(await meter.evaluate((el) => (el.querySelector('.live-mic-meter__tick').getBoundingClientRect().left - el.getBoundingClientRect().left) / el.clientWidth)).toBeGreaterThan(0.05);
   await expect(page.locator('#live-retry-hint')).toBeHidden();
   expect(sent[0].setup.model).toMatch(/^models\//);
   await expect.poll(() => sent.some((message) => message.realtimeInput?.text === '会話を始めましょう。')).toBe(true);

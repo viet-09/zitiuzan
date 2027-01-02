@@ -2,7 +2,7 @@
 // type, meaning, reading, cloze); answers land on the word's recall card.
 
 import { getBookContent, getExampleSentence, getLessons, getProgressMap, getVietnameseExplanation, findLesson } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=112';
+import { ensureLessonContent } from './book-content.js?v=113';
 import { learningState } from './learning-state.js';
 import { navigate } from './router.js';
 import { renderFurigana } from './furigana.js';
@@ -30,12 +30,12 @@ function lessonPlace(lessonId) {
 const meaningText = (word) => word.meaning || word.meaningEn || '';
 const meaningMarkup = (word) => (word.meaning ? `<span class="vq-meaning">${escapeHtml(word.meaning)}</span>`
   : word.meaningEn ? `<span class="vq-meaning" lang="en">${escapeHtml(word.meaningEn)}</span>` : '');
-/* * The word with its reading over it (the furigana toggle hides it like anywhere else). */
+/** The word with its reading over it (the furigana toggle hides it like anywhere else). */
 const wordMarkup = (word, className = 'vq-word') => `<span class="${className}" lang="ja">${renderFurigana(word.frame || word.markup || word.jp)}</span>`;
 const wordSpeak = (word) => speakButton(word.jp, { say: word.say || word.reading || word.jp, label: word.jp });
 // --- loading ---
 let cached = { signature: '', index: null };
-/* * The vocabulary index, built once the vocabulary book is loaded. */
+/** The vocabulary index, built once the vocabulary book is loaded. */
 async function loadVocabIndex() {
   const lead = getLessons()?.categories?.find((entry) => entry.id === 'vocabulary')?.weeks?.[0]?.lessons?.[0]?.id || 'v1d1';
   const status = await ensureLessonContent(lead);
@@ -109,7 +109,7 @@ function promptMarkup(item, answer, { voice }) {
     ${item.sentenceEn ? `<p class="vq-gloss" lang="en">${escapeHtml(item.sentenceEn)}</p>` : ''}
     ${optionsMarkup(item, answer)}`;
 }
-/* * The typed answer with each kana marked as right, near or wrong. */
+/** The typed answer with each kana marked as right, near or wrong. */
 function diffMarkup(result) {
   const chars = (result?.units || []).flatMap((unit) => unit.chars || []);
   if (!chars.length) return '';
@@ -132,7 +132,7 @@ function verdictMarkup(item, answer) {
   if (item.mode === 'listen' || item.mode === 'meaning') return `<strong>Chưa đúng.</strong> Nghĩa đúng: ${escapeHtml(right)}.`;
   return `<strong>Chưa đúng.</strong> Đáp án: <span lang="ja">${renderFurigana(right)}</span>.`;
 }
-/* * The vocabulary drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
+/** The vocabulary drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
 export function vocabTutorFocus(item, answer) {
   const word = item?.word || {};
   const typed = item?.mode === 'type';
@@ -194,7 +194,10 @@ function feedbackMarkup(item, answer) {
   parts.push(`<p class="vq-links"><a class="learn-link" href="#/lesson/${encodeURIComponent(word.lessonId)}">Mở bài ${escapeHtml(lessonPlace(word.lessonId))}</a>${tutor}</p>`);
   return `<div class="quiz-explain vq-feedback ${answer.correct ? 'is-right' : 'is-wrong'}" data-vq-feedback>${parts.join('')}</div>`;
 }
-/* * * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded * answer (the record is already written) and onFinish(answers) at the end. */
+/**
+ * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded
+ * answer (the record is already written) and onFinish(answers) at the end.
+ */
 function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish = () => {}, onExit = null, idPrefix = 'vq', voice = false, autoplay = false }) {
   let position = 0;
   let answer = null;
@@ -379,7 +382,7 @@ function createRunner(host, { items, heading = '', onAnswer = () => {}, onFinish
   paint({ focus: false });
   return {
     focus: focusFirst,
-    /* * Starts the round: focus, and the first word read aloud in the listening drill. */
+    /** Starts the round: focus, and the first word read aloud in the listening drill. */
     start() {
       focusFirst();
       if (autoplay && items[0]?.mode === 'listen') play();
@@ -413,7 +416,7 @@ function resultMarkup(summary, mode) {
       <button type="button" class="tts-btn back-btn" data-vq-review>Về Ôn tập</button>
     </div>`;
 }
-/* * Words the learner should look at again: their own mistakes first, newest first. */
+/** Words the learner should look at again: their own mistakes first, newest first. */
 function weakWords(index, reviews) {
   const byKey = reviewsByKey(reviews);
   return index.words.filter((word) => word.key && word.jp)
@@ -458,7 +461,7 @@ function hubMarkup({ index, reviews, focusWord, lesson, voice }) {
         <a class="learn-link" href="#/vocab/type/${encodeURIComponent(word.id)}">Luyện<span class="sr-only"> từ ${escapeHtml(word.jp)}</span></a></li>`).join('')}</ul>
     </section>` : ''}`;
 }
-/* * The #/vocab route. `mode` is '' (the hub) or one of VOCAB_MODES; `param` a lesson or a word id. */
+/** The #/vocab route. `mode` is '' (the hub) or one of VOCAB_MODES; `param` a lesson or a word id. */
 export function renderVocabDrills(root, mode = '', param = '') {
   let disposed = false;
   let runner = null;

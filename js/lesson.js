@@ -13,7 +13,7 @@ import {
   renderPassageTable, renderQuizItem, reviewEntry, singleChoiceOptions,
 } from './quiz-items.js';
 import {
-  aroundFigure, exampleGroups, isLeadSentence, isTimedReadingPassage, listeningBlocks, missingPracticePage, passageParts, passageSegments, readingBlocks, readingIntro, splitBilingualIntro, timedReadingChars,
+  aroundFigure, exampleGroups, isLeadSentence, isTimedReadingPassage, timedReadingSpeed, listeningBlocks, missingPracticePage, passageParts, passageSegments, readingBlocks, readingIntro, splitBilingualIntro, timedReadingChars,
 } from './book-layout.js';
 import { advanceSessionFromLesson, sessionLessonBar } from './session-page.js';
 import { STUDY_STATE_APPLIED_EVENT } from './study-state-sync.js';
@@ -25,13 +25,13 @@ import { learningState } from './learning-state.js';
 import { buildKnowledgeItems, selectKnowledgeQueue } from './knowledge-items.js';
 import { buildBookViewerModel, renderBookViewerStrip } from './book-viewer.js';
 import { activateModalDialog } from './modal-dialog.js';
-import { openKanjiWritingPad } from './kanji-writing.js?v=112';
-import { openKanjiSheet } from './kanji-sheet.js?v=112';
-import { announceLessonCompleted } from './pet.js?v=112';
+import { openKanjiWritingPad } from './kanji-writing.js?v=113';
+import { openKanjiSheet } from './kanji-sheet.js?v=113';
+import { announceLessonCompleted } from './pet.js?v=113';
 import { currentStreakView } from './streak-view.js';
 import { fetchLessonReview } from './lesson-review.js';
 import { formatHanViet, hanVietOf, loadHanViet } from './kanji-hanviet.js';
-import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=112';
+import { ensureLessonContent, ensureLessonImages } from './book-content.js?v=113';
 import { formatKanjiReading, kanjiReadingLabel, splitKanjiReadings } from './kanji-readings.js';
 import { speakButton, spokenWord, stopSpeech } from './speech.js';
 import { escapeHtml, flashAttrs, flashHint, flipKey, gradeBtns, innerCtl } from './html.js';
@@ -250,7 +250,7 @@ const markBlanks = (html) => html.replace(/（[\s\u3000]*([①-⑳]?)[\s\u3000]*
 const renderBoxLine = (line) => (isEnglishText(line)
   ? `<p class="passage-en" lang="en">${escapeHtml(plainJapanese(line))}</p>`
   : renderJapaneseLine(line, 'passage-line', { tts: false }));
-/* * One printed segment of a passage (js/book-layout.js passageSegments). */
+/** One printed segment of a passage (js/book-layout.js passageSegments). */
 function renderPassageSegment(segment, isDocument) {
   // An asterisk footnote, set right under the line that carries its mark.
   if (segment.type === 'note') return `<div class="passage-note">${segment.lines.map(renderBoxLine).join('')}</div>`;
@@ -338,7 +338,7 @@ function renderTranscript(lines, scriptPage) {
     : lines.map((line) => renderJapaneseLine(line, 'transcript-line', { tts: false })).join('');
   return `<details class="transcript-block"><summary>Xem lời thoại sau khi nghe</summary><div class="script-title-row"><h4 class="subheading">Bản ghi</h4>${ttsButton(lines.join('\n'))}</div>${body}</details>`;
 }
-/* * A chapter-2 worked example (例をやってみよう): its step, printed choices, then script and answer to check. */
+/** A chapter-2 worked example (例をやってみよう): its step, printed choices, then script and answer to check. */
 function renderWorkedExample(example) {
   if (!example) return '<p class="quiz-instruction">Ví dụ mẫu của sách, không có câu hỏi.</p>';
   const choices = example.choices?.length
@@ -366,8 +366,9 @@ function renderListening(lessonId, content) {
   const blocks = listeningBlocks(lessonId, content);
   const trackKeys = [...new Set([...introTracks, ...blocks.map((block) => block.track)].map((track) => track?.src).filter(Boolean))];
   const allMarkup = trackKeys.length > 1 ? `<div class="lp-audio-cache" data-lesson-audio-all data-tracks="${escapeHtml(JSON.stringify(trackKeys))}">
-      <button type="button" class="study-btn" data-lesson-audio-all-btn>Tải cả bài nghe để nghe ngoại tuyến (${trackKeys.length} track)</button>
+      <button type="button" class="study-btn" data-lesson-audio-all-btn disabled>Tải cả bài nghe để nghe ngoại tuyến (${trackKeys.length} track)</button>
       <span role="status" data-lesson-audio-all-status>Chỉ tải khi bạn bấm; nên dùng Wi-Fi.</span>
+      <details class="lesson-audio-intros" data-lesson-audio-each><summary>Tải hoặc xóa từng track</summary>${trackKeys.map((key) => `<div data-lesson-audio-slot="${escapeHtml(key)}"></div>`).join('')}</details>
     </div>` : '';
   const body = blocks.map((block) => `
     ${block.title ? `<h3 class="quiz-section-title" lang="ja">${escapeHtml(block.title)}</h3>` : ''}
@@ -406,11 +407,11 @@ function renderBookContent(categoryId, content, lessonId = '') {
   if (categoryId === 'listening') return renderListening(lessonId, content);
   return '<p class="text-muted">Không có renderer cho danh mục này.</p>';
 }
-/* * COPY_GLOSSARY: "Đánh dấu đã học" / "Đã học". aria-pressed carries the state, so the label names it. */
+/** COPY_GLOSSARY: "Đánh dấu đã học" / "Đã học". aria-pressed carries the state, so the label names it. */
 function completionLabel(done) {
   return done ? '<span aria-hidden="true">✓ </span>Đã học' : 'Đánh dấu đã học';
 }
-/* * The lesson after this one in the same skill's book order, or null at the end of the book. */
+/** The lesson after this one in the same skill's book order, or null at the end of the book. */
 function nextLessonAfter(lessonId, lessons = getLessons()) {
   for (const category of lessons?.categories || []) {
     const ordered = (category.weeks || []).flatMap((week) => week.lessons || []);
@@ -419,7 +420,11 @@ function nextLessonAfter(lessonId, lessons = getLessons()) {
   }
   return null;
 }
-/* * * "Kết thúc bài": the closing beat of a lesson read outside a study session. * Marks it learned (or says it is), then offers the next lesson of the book. * In a session the session bar already owns "what next", so this stays out. */
+/**
+ * "Kết thúc bài": the closing beat of a lesson read outside a study session.
+ * Marks it learned (or says it is), then offers the next lesson of the book.
+ * In a session the session bar already owns "what next", so this stays out.
+ */
 function renderLessonFinish(lessonId, done) {
   if (sessionLessonBar(lessonId)) return '';
   const next = nextLessonAfter(lessonId);
@@ -464,7 +469,7 @@ function finishNote(done) {
     ? 'Bài đã tính vào tiến độ; các câu bạn trả lời được lên lịch ôn.'
     : 'Làm hết phần luyện tập thì bài tự được đánh dấu. Đã nắm rồi thì đánh dấu ngay.';
 }
-/* * Every completion control on the page shows the same state. */
+/** Every completion control on the page shows the same state. */
 function paintCompletion(scope, done) {
   scope?.querySelectorAll('[data-action="toggle-complete"], [data-action="finish-complete"]').forEach((control) => {
     control.classList.toggle('is-done', done);
@@ -536,7 +541,11 @@ function pageHtml(found, lessonId, content) {
       </div>
     </article>`;
 }
-/* * * One AI-written revision question, in the same shape handleQuiz already knows * how to grade. The review key is prefixed `:r` so these never collide with * the book's `:q` keys in the spaced-repetition log. */
+/**
+ * One AI-written revision question, in the same shape handleQuiz already knows
+ * how to grade. The review key is prefixed `:r` so these never collide with
+ * the book's `:q` keys in the spaced-repetition log.
+ */
 function renderRevisionItem(question, lessonId, index) {
   const options = Array.isArray(question?.options) ? question.options : [];
   const correct = Number.isInteger(question?.answerIndex) ? question.answerIndex : -1;
@@ -577,7 +586,14 @@ function handleQuiz(action, button, lessonId, categoryId) {
   updateLessonProgress(page);
   void maybeAutoComplete(page, lessonId, categoryId);
 }
-/* * * Finishing every practice question is the learner saying they are done with * the lesson, so record it instead of making them hunt for the button. * * The toolbar is patched in place rather than repainted: `is-answered` lives * only in the DOM, so a re-render here would blank the quiz they just * finished. */
+/**
+ * Finishing every practice question is the learner saying they are done with
+ * the lesson, so record it instead of making them hunt for the button.
+ *
+ * The toolbar is patched in place rather than repainted: `is-answered` lives
+ * only in the DOM, so a re-render here would blank the quiz they just
+ * finished.
+ */
 async function maybeAutoComplete(scope, lessonId, categoryId) {
   if (!scope || !lessonId) return;
   // Only the book's practice decides completion. The "Ôn lại" set is extra drilling on top, so requiring it would
@@ -595,7 +611,7 @@ async function maybeAutoComplete(scope, lessonId, categoryId) {
   const status = scope.querySelector('[data-lesson-progress-text]');
   if (status) status.textContent = `${questions.length}/${questions.length} câu · đã hoàn thành`;
 }
-/* * The book's own practice questions — never the AI revision set. */
+/** The book's own practice questions — never the AI revision set. */
 function bookQuestions(scope) {
   return [...(scope?.querySelectorAll('#lesson-content .quiz-question') || [])];
 }
@@ -622,7 +638,14 @@ function updateLessonProgress(scope) {
   }
   updateLessonNavCurrent(scope);
 }
-/* * * Scroll to a section of the lesson. * * These used to be `<a href="#lesson-practice">`, which in a hash-routed app * is not an in-page anchor at all: it rewrites location.hash, the router fails * to parse it as a route and falls back to the dashboard. Clicking "Luyện tập" * therefore threw the learner out of the lesson entirely. */
+/**
+ * Scroll to a section of the lesson.
+ *
+ * These used to be `<a href="#lesson-practice">`, which in a hash-routed app
+ * is not an in-page anchor at all: it rewrites location.hash, the router fails
+ * to parse it as a route and falls back to the dashboard. Clicking "Luyện tập"
+ * therefore threw the learner out of the lesson entirely.
+ */
 function updateLessonNavCurrent(scope) {
   const buttons = [...(scope?.querySelectorAll('.lesson-local-nav [data-target]') || [])];
   if (!buttons.length || typeof window === 'undefined') return;
@@ -739,7 +762,10 @@ export function renderLesson(root, id) {
     recallRevealed = !recallRevealed; paintRecall();
     root.querySelector(recallRevealed ? '[data-action="recall-wrong"]' : '[data-action="recall-flip"]')?.focus();
   }
-  /* * * Fill in the âm Hán Việt under each kanji. Lazy, and silent for characters * the build could not confirm a reading for — see js/kanji-hanviet.js. */
+  /**
+   * Fill in the âm Hán Việt under each kanji. Lazy, and silent for characters
+   * the build could not confirm a reading for — see js/kanji-hanviet.js.
+   */
   const hydrateHanViet = async (root) => {
     const slots = [...root.querySelectorAll('[data-hanviet-for]')];
     if (!slots.length) return;
@@ -752,7 +778,11 @@ export function renderLesson(root, id) {
       slot.hidden = false;
     }
   };
-  /* * * Fill the "Ôn lại" block. The questions come from a table every learner * shares, so this is almost always one cheap read; only the first visit to a * lesson anywhere pays for generation. */
+  /**
+   * Fill the "Ôn lại" block. The questions come from a table every learner
+   * shares, so this is almost always one cheap read; only the first visit to a
+   * lesson anywhere pays for generation.
+   */
   const hydrateRevision = async (root, found, id, content, { refresh = false } = {}) => {
     const section = root.querySelector('[data-lesson-revision]');
     if (!section) return;
@@ -807,7 +837,7 @@ export function renderLesson(root, id) {
       <section class="word-popup" role="dialog" aria-modal="true" aria-labelledby="word-popup-title">
         <button type="button" class="word-popup-close" data-popup-close aria-label="Đóng giải thích">×</button>
         <h2 id="word-popup-title" lang="ja">${titleHtml}</h2>
-        <div class="word-popup-body" role="status" aria-live="polite">${cached ? renderFurigana(cached) : 'Đang hỏi Gemini…'}</div>
+        <div class="word-popup-body" role="status" aria-live="polite">${cached ? renderFurigana(cached) : 'Đang hỏi gia sư AI…'}</div>
       </section>`;
     document.body.appendChild(dialog);
     popup = dialog;
@@ -910,7 +940,10 @@ export function renderLesson(root, id) {
         delete button.dataset.startedAt;
         button.setAttribute('aria-pressed', 'false');
         button.textContent = `Đọc tính giờ (${chars} ký tự)`;
-        if (status) status.textContent = `Đọc xong trong ${seconds} giây · khoảng ${Math.round(chars / seconds * 60)} ký tự/phút. Không ghi lịch ôn.`;
+        const speed = timedReadingSpeed(chars, seconds);
+        if (status) status.textContent = speed === null
+          ? `Mới ${seconds} giây, có vẻ bấm nhầm nên chưa tính tốc độ. Bấm nút để đọc lại.`
+          : `Đọc xong trong ${seconds} giây · khoảng ${speed} ký tự/phút. Không ghi lịch ôn.`;
       }
     }
     else if (action === 'session-next') advanceSessionFromLesson(id);
@@ -1129,7 +1162,7 @@ export function renderLesson(root, id) {
       else image.closest('.book-viewer-strip')?.requestFullscreen?.();
     });
   };
-  /* * The learned mark and the bookmark as the record has them now, wherever the change came from. */
+  /** The learned mark and the bookmark as the record has them now, wherever the change came from. */
   function paintMarks() {
     const page = root.querySelector('.lesson-page');
     const done = isDone(id);

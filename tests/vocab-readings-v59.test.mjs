@@ -72,6 +72,9 @@ test('v59: readings the transcription got wrong read as the book prints them (ch
     'プリンターの用紙が切れる': ['v2d6', 'プリンターのようしがきれる'], 個人情報を盗まれる: ['v2d6', 'こじんじょうほうをぬすまれる'],
     '豊かな / 豊かな国': ['v3d2', 'ゆたかな / ゆたかな くに'], 手ごろな価格: ['v1d3', 'てごろなかかく'],
     外食する: ['v1d6', 'がいしょくする'], 手数料がかかる: ['v1d6', 'てすうりょうがかかる'], 'ハンドルを右に切る': ['v7d1', 'ハンドルをみぎにきる'],
+    // v113, printed p.30, 102, 108 and 128: every headword read once more by the Windows analyzer, the odd ones on the scans.
+    体がもたない: ['v2d2', 'からだがもたない'], 'これ以外に方法はない。': ['v6d6', 'これいがいにほうほうはない。'], 野菜の水気を切る: ['v7d1', 'やさいのみずけをきる'],
+    '事件のことを聞いて、耳を疑った。': ['v8d3', 'じけん の こと を きい て 、 みみ を うたがっ た 。'],
   };
   for (const [jp, [lessonId, reading]] of Object.entries(expected)) {
     const word = book[lessonId].sections.flatMap((section) => section.words).find((entry) => entry.jp.replace(ANNOTATION, '') === jp);
@@ -110,6 +113,10 @@ const BEFORE_V59 = Object.freeze({
   'v4d5:23': ['たった今\nいま', 'かれ いまかえ'],
   'v2d6:6': ['標準サイズの用紙', 'ひょうじゅんしゅん ようし'],
   'v3d3:1': ['部屋の中をのぞく', 'へや なか'],
+  'v2d2:22': ['体をもたない', 'からだをもたない'],
+  'v6d6:6': ['これ以外に方法はない。', 'これいがいにかほうほうはない。'],
+  'v7d1:6': ['野菜の水気を切る', 'やさいのみずきをきる'],
+  'v8d3:16': ['事件のことを聞いて、耳を疑った。', 'じけん の こと を きい て 、 みみ を うたかっ た 。'],
 });
 
 test('v59: a word whose reading was corrected keeps its recall card key; the card shows the full reading', () => {

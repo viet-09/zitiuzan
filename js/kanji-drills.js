@@ -12,7 +12,7 @@ import { renderFurigana } from './furigana.js';
 import { flipGuess, guessToggleMarkup, renderAnswerExplanation } from './answer-explanation.js';
 // v58: a wrong answer can be taken to the tutor, which opens in "gợi ý thay vì đáp án" mode.
 installTutorLinks();
-/* * The kanji drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
+/** The kanji drill item the learner just missed, as the tutor's focus (js/tutor-context.js). */
 function kanjiTutorFocus(item, answer) {
   const word = item.word || {};
   const typed = item.mode === 'reading';
@@ -46,7 +46,10 @@ function lessonPlace(lessonId) {
   const found = findLesson(lessonId);
   return found ? `Tuần ${found.week?.week ?? ''} · Ngày ${found.lesson?.day ?? ''}` : '';
 }
-/* * * What tells a kanji apart by sound: its âm Hán Việt, or for the few book kanji without one * (延, 経, 込…) its first on-reading, so a look-alike is never shown with a blank beside it. */
+/**
+ * What tells a kanji apart by sound: its âm Hán Việt, or for the few book kanji without one
+ * (延, 経, 込…) its first on-reading, so a look-alike is never shown with a blank beside it.
+ */
 function soundOf(entry) {
   return formatHanViet(entry?.hanviet) || splitKanjiReadings(entry?.on)[0] || '';
 }
@@ -60,7 +63,7 @@ function kanjiButtons(index, text, label = 'Xem chữ') {
   }).join('')}</p>`;
 }
 const meaningText = (word) => word.meaning || word.meaningEn || '';
-/* * The typed reading with each kana marked as heard right, near or wrong. */
+/** The typed reading with each kana marked as heard right, near or wrong. */
 function diffMarkup(result) {
   const chars = (result.units || []).flatMap((unit) => unit.chars || []);
   if (!chars.length) return '';
@@ -135,7 +138,10 @@ function feedbackMarkup(item, answer, index) {
     ${answer.correct ? '' : `<p class="kq-tutor">${tutorLinkMarkup({ focus: kanjiTutorFocus(item, answer), origin: 'drill', socratic: true })}</p>`}
   </div>`;
 }
-/* * * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded * answer (the record is already written) and onFinish(answers) at the end. */
+/**
+ * Runs a list of drill items in `host`. Calls onAnswer(item, answer) after each graded
+ * answer (the record is already written) and onFinish(answers) at the end.
+ */
 function createRunner(host, { items, index, heading = '', onAnswer = () => {}, onFinish = () => {}, onExit = null, idPrefix = 'kq' }) {
   let position = 0;
   let answer = null;
@@ -371,7 +377,7 @@ function hubMarkup({ index, reviews, pairs, focus, lesson = '' }) {
       <p class="kanji-credit">Độ giống hình: KanjiVG, © Ulrich Apel, CC BY-SA 3.0.</p>
     </section>` : ''}`;
 }
-/* * The #/kanji route. `mode` is '' (the hub) or one of DRILL_MODES; `focus` an optional kanji. */
+/** The #/kanji route. `mode` is '' (the hub) or one of DRILL_MODES; `focus` an optional kanji. */
 export function renderKanjiDrills(root, mode = '', focusParam = '') {
   let disposed = false;
   let runner = null;
@@ -454,7 +460,11 @@ export function renderKanjiDrills(root, mode = '', focusParam = '') {
     },
   };
 }
-/* * * The daily session's "Hán tự" step: the due word cards it names (step.keys), asked as a * mixed round in `host`. onAnswer(correct, item) feeds the session's results; onDone() * runs once every item is answered. Returns { destroy }. */
+/**
+ * The daily session's "Hán tự" step: the due word cards it names (step.keys), asked as a
+ * mixed round in `host`. onAnswer(correct, item) feeds the session's results; onDone()
+ * runs once every item is answered. Returns { destroy }.
+ */
 export function mountKanjiStep(host, step, { onAnswer = () => {}, onDone = () => {}, since = '' } = {}) {
   let disposed = false;
   let runner = null;

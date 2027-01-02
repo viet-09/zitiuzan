@@ -35,7 +35,7 @@ function dialogOpen() {
 }
 // --- answer keys on lesson pages ---
 const isShown = (element) => !element.closest('[hidden]') && element.getClientRects().length > 0;
-/* * The question number keys act on: the one holding focus, else the first unanswered one in view. */
+/** The question number keys act on: the one holding focus, else the first unanswered one in view. */
 function currentQuestion(doc = document) {
   const focused = doc.activeElement?.closest?.('.lesson-page .quiz-question:not(.is-answered)');
   if (focused && isShown(focused)) return focused;
@@ -153,7 +153,7 @@ function watchApp() {
   observer.observe(app, { childList: true, subtree: true });
   enhanceListening(app);
 }
-/* * A "?" in the lesson's local navigation, for keyboards (hidden on touch screens by CSS). */
+/** A "?" in the lesson's local navigation, for keyboards (hidden on touch screens by CSS). */
 function addLessonShortcutButton(app) {
   const nav = app.querySelector('.lesson-local-nav');
   if (!nav || nav.querySelector('[data-learn-shortcuts]') || !nav.querySelector('.quiz-question, [data-lesson-practice-link]')) return;
@@ -188,7 +188,7 @@ function showLearnedToast() {
   setTimeout(() => toast.remove(), 6000);
 }
 // --- network ---
-/* * Show or clear the masthead's offline mark; `announce` says it out loud on a change. */
+/** Show or clear the masthead's offline mark; `announce` says it out loud on a change. */
 function paintNetworkStatus({ online = navigator.onLine !== false, announce = false } = {}) {
   const bar = document.querySelector('.masthead-bar');
   document.documentElement.toggleAttribute('data-offline', !online);

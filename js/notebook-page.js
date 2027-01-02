@@ -1,7 +1,7 @@
 // js/notebook-page.js — Sổ lỗi sai route and focused drill.
 import { findLesson, getBookContent } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=112';
+import { ensureLessonContent } from './book-content.js?v=113';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { bookQuestion } from './book-layout.js';
@@ -9,13 +9,13 @@ import { QUIZ_ACTIONS, handleQuizAction, renderAudioTrack, renderQuizItem, revie
 import { hydrateLessonAudio } from './lesson-audio.js';
 import { flipGuess, guessToggleMarkup, renderAnswerExplanation, renderReviewExplanation } from './answer-explanation.js';
 import { deriveExplanationForReview, explainedRecord, withDerivedExplanation } from './explanation-derive.js';
-import { recordPetMemory } from './pet.js?v=112';
+import { recordPetMemory } from './pet.js?v=113';
 import { dayKey, shortDate } from './local-days.js';
 import { examLessonTitle, isExamLessonId } from './exam-review-items.js';
 import { isRecallCard } from './learning-engine.js';
 import { focusFromReview, mistakeFromEntry, openTutorSheet } from './tutor-context.js';
 import { aiPracticeSection, handleAiPracticeClick } from './ai-practice.js';
-import { CLEAR_AFTER, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook, } from './mistake-notebook.js';
+import { CLEAR_AFTER, LEECH_LAPSES, NOTEBOOK_CHANGED_EVENT, buildNotebook, filterNotebook, notebookStore, pickDrillRound, requeueAfterMistake, summarizeNotebook, } from './mistake-notebook.js';
 import { escapeHtml, flashAttrs, flashHint, firstLine, flipKey, gradeBtns, innerCtl, plain } from './html.js';
 import { clinicLessonOnlyCount, clinicPlanItems, clinicStore, visibleClinicCandidates } from './leech-clinic.js';
 import { diagnosticsStore } from './learning-diagnostics.js';
@@ -44,7 +44,7 @@ function lessonLabel(lessonId) {
   const unit = found.category?.id === 'listening' ? 'Chương' : 'Tuần';
   return { title: found.lesson.title || lessonId, place: `${unit} ${found.week?.week ?? ''} · Ngày ${found.lesson.day ?? ''}` };
 }
-/* * A "Câu này nghe khó" line (js/listening-practice.js): its text, and how it is cleared. */
+/** A "Câu này nghe khó" line (js/listening-practice.js): its text, and how it is cleared. */
 function listeningItemMarkup(entry) {
   const text = entry.review.prompt;
   return `
@@ -59,7 +59,7 @@ function listeningItemMarkup(entry) {
       ${entry.learned ? `<p class="nb-item__learned"><span>Đã nghe rõ</span><button type="button" class="learn-link" data-nb-restore="${escapeHtml(entry.key)}">Đưa lại vào sổ</button></p>` : ''}
     </li>`;
 }
-/* * v54: the kanji of a kanji-book item, each opening its detail sheet (js/kanji-detail.js). */
+/** v54: the kanji of a kanji-book item, each opening its detail sheet (js/kanji-detail.js). */
 function kanjiLinks(entry) {
   if (entry.categoryId !== 'kanji') return '';
   const chars = [...new Set([...plain(firstLine(entry.review.prompt))].filter((ch) => /\p{Script=Han}/u.test(ch)))].slice(0, 4);
@@ -141,7 +141,7 @@ function clinicCardMarkup(entries) {
   return `
     <section class="notebook-clinic" aria-labelledby="nb-clinic-title">
       <h2 class="subheading" id="nb-clinic-title">Phiên sửa mục cứng đầu</h2>
-      ${candidates.length ? `<p class="notebook__hint">${candidates.length} mục hay sai nhất, tối đa 5 câu một phiên. Trả lời trước, rồi xem giải thích và chọn giữ lịch, hạ nhịp hay tạm gác gợi ý.</p>
+      ${candidates.length ? `<p class="notebook__hint">${candidates.length} mục hay sai nhất (sai từ 4 lần, hoặc 3 lần và gần đây vẫn sai), tối đa 5 câu một phiên. Trả lời trước, rồi xem giải thích và chọn giữ lịch, hạ nhịp hay tạm gác gợi ý.</p>
       <ul class="nb-clinic-list">${candidates.map((entry) => `<li><span lang="ja">${renderFurigana(firstLine(entry.review.prompt))}</span><small>${escapeHtml(entry.reason)}</small></li>`).join('')}</ul>
       <div class="review-result__actions"><button type="button" class="complete-modal-btn" data-nb-clinic>Bắt đầu phiên sửa lỗi · ${candidates.length} câu</button>
       ${hidden ? '<button type="button" class="study-btn" data-nb-clinic-unhide>Hiện lại gợi ý</button>' : '<button type="button" class="study-btn" data-nb-clinic-hide>Ẩn gợi ý 14 ngày</button>'}</div>`
@@ -199,6 +199,7 @@ function listMarkup(view) {
           <a class="complete-modal-btn" href="#/session">Bắt đầu phiên học</a>
           <a class="study-btn" href="#/curriculum">Xem giáo trình</a>
         </div>
+        ${cramCardMarkup(entries)}
         <div data-mined></div>
         ${aiPracticeSection()}
       </section>`;
@@ -220,7 +221,7 @@ function listMarkup(view) {
       <dl class="notebook__stats">
         <div><dt>Đang sửa</dt><dd>${summary.active}</dd></div>
         <div><dt>Đã thuộc</dt><dd>${summary.learned}</dd></div>
-        <div${summary.leeches ? ' class="is-alert"' : ''}><dt>Câu khó</dt><dd>${summary.leeches}</dd></div>
+        <div${summary.leeches ? ' class="is-alert"' : ''}><dt>Câu khó · sai từ ${LEECH_LAPSES} lần</dt><dd>${summary.leeches}</dd></div>
       </dl>
       <div class="notebook__cta">
         ${round.length
@@ -410,7 +411,10 @@ export function renderNotebook(root, param = '') {
   };
   const drillBody = () => {
     const item = drill.queue[drill.index];
-    const position = `Câu ${drill.index + 1}/${drill.queue.length}`;
+    // A repeat is not a new question: the total stays what the start button promised.
+    const asked = (entries) => entries.filter((entry) => !entry.retry).length;
+    const repeats = drill.queue.slice(drill.index + 1).filter((entry) => entry.retry).length;
+    const position = `${item.retry ? 'Hỏi lại' : `Câu ${asked(drill.queue.slice(0, drill.index + 1))}/${asked(drill.queue)}`}${repeats ? ` · còn ${repeats} câu hỏi lại` : ''}`;
     const eyebrow = `<p class="eyebrow">${escapeHtml(SKILL_NAME[item.categoryId] || item.categoryId)}${isExamLessonId(item.lessonId) ? ` · ${escapeHtml(examLessonTitle(item.lessonId))}` : ''} · ${drill.mode === 'clinic' ? 'Phiên sửa mục cứng đầu' : drill.mode === 'cram' ? 'Luyện thêm (cram)' : 'Sổ lỗi sai'}${item.retry ? ' · hỏi lại' : ''}</p>`;
     const answered = Boolean(drill.answer);
     const next = answered ? `<button type="button" class="complete-modal-btn review-next" data-nb-next>${drill.index >= drill.queue.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo'}</button>` : '';
@@ -525,7 +529,7 @@ export function renderNotebook(root, param = '') {
     const mined = root.querySelector('[data-mined]');
     if (mined) void import('./sentence-mining.js').then((m) => { if (mined.isConnected) m.mountMinedPanel(mined); }).catch(() => {});
   };
-  /* * Repainting drops focus: hand it to the next control. */
+  /** Repainting drops focus: hand it to the next control. */
   const repaint = ({ focus = '' } = {}) => {
     paint();
     const heading = root.querySelector('[data-route-heading]');

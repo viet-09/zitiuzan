@@ -58,7 +58,7 @@ test('readiness on #/stats: a band, each skill with a level and a reason, and wh
   const skills = section.locator('.readiness-skill');
   await expect(skills).toHaveCount(5);
   for (const name of ['Hán tự', 'Từ vựng', 'Ngữ pháp', 'Đọc hiểu', 'Nghe hiểu']) {
-    const row = skills.filter({ hasText: name });
+    const row = skills.filter({ has: page.locator('.readiness-skill__name', { hasText: name }) });
     await expect(row.locator('.readiness-skill__level')).not.toBeEmpty();
     await expect(row.locator('.readiness-skill__reason')).toHaveText(/\.$/);
   }

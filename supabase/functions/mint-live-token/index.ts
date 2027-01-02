@@ -149,6 +149,10 @@ Deno.serve(async (req) => {
             model: `models/${model}`,
             generationConfig: { responseModalities: ['AUDIO'] },
           },
+          // Only these are the token's; the rest (the learning prompt, voice detection, captions)
+          // comes from js/live.js. Without a mask Google ignores the app's setup entirely.
+          // `tools` is listed and left unset, so a token never gets any.
+          fieldMask: 'model,generationConfig,tools',
         }),
         // Minting is one small request; a hang must fail over, not spin.
         signal: AbortSignal.timeout(MINT_TIMEOUT_MS),
@@ -169,7 +173,7 @@ Deno.serve(async (req) => {
 
   if (!attempt.ok) {
     console.error('auth_tokens.create failed after trying all keys:', attempt.status, attempt.errorText);
-    return jsonResponse({ error: 'Không thể tạo access token cho Gemini Live' }, 502);
+    return jsonResponse({ error: 'Trợ lý AI tạm thời chưa trả lời được.' }, 502);
   }
   return jsonResponse({ accessToken: attempt.value, expiresAt: expireTime });
 });

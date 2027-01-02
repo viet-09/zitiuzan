@@ -1,40 +1,10 @@
 {
  "category": "grammar",
  "scope": "g1d7-g8d7 実戦問題 (160 câu, đáp án sách ở 別冊 không có trong PDF)",
- "method": "Giải mù độc lập hai lượt trong cùng phiên: lượt 1 chỉ đọc prompt/options không nhìn answerIndex lưu sẵn; lượt 2 đối chiếu mẫu tuần d1-d6 tương ứng. Chỉ ghi câu hai lượt khớp đáp án lưu sẵn và căn cứ mẫu rõ. Không flip answerSource, không authored cho unverified; coordinator quyết flip.",
- "verifiedCount": 131,
- "disputedIds": [
-  "g3d7[13]",
-  "g3d7[15]",
-  "g3d7[16]",
-  "g3d7[18]",
-  "g4d7[2]",
-  "g4d7[16]",
-  "g4d7[17]",
-  "g4d7[18]",
-  "g4d7[19]",
-  "g5d7[10]",
-  "g5d7[15]",
-  "g5d7[16]",
-  "g6d7[2]",
-  "g6d7[13]",
-  "g6d7[15]",
-  "g6d7[16]",
-  "g6d7[18]",
-  "g6d7[19]",
-  "g7d7[15]",
-  "g7d7[16]",
-  "g7d7[17]",
-  "g7d7[18]",
-  "g7d7[19]",
-  "g8d7[1]",
-  "g8d7[15]",
-  "g8d7[16]",
-  "g8d7[17]",
-  "g8d7[18]",
-  "g8d7[19]"
- ],
- "disputedNote": "Câu tranh cãi không ghi vào entries: đáp án giải mù lệch đáp án lưu sẵn hoặc lựa chọn lỗi định dạng (g5d7[10] かのようなだ, g8d7[18] mảnh câu trùng). Cần coordinator/別冊 quyết, đặc biệt g4d7[2] 入り次第 (lưu sẵn 入る), g3d7[13] わけにはいきません (lưu sẵn ありません) và g8d7[19] ★=つまり (テーマは「エコ」、すなわちエコロジー、つまり環境を考える; lưu sẵn 環境を考える, xếp vậy mảnh すなわちエコロジー không đặt được).",
+ "method": "Giải mù độc lập hai lượt: lượt 1 chỉ đọc prompt/options, không nhìn answerIndex lưu sẵn; lượt 2 đối chiếu mẫu tuần d1-d6 tương ứng. v113: 29 câu từng lệch được giải lại hai lượt độc lập và so chữ với trang in (Bunpo tr.26-139); cả hai lượt ra cùng đáp án nên answerIndex đã sửa. answerSource vẫn là unverified vì 別冊 không có trong bản quét.",
+ "verifiedCount": 160,
+ "disputedIds": [],
+ "disputedNote": "Không còn câu lệch (v113). Trước đó 29 câu lưu đáp án sai ngữ pháp hoặc đề chép sai trang in; xem docs/V113_SPEC.md mục B6.",
  "entries": [
   {
    "id": "g1d7[0]",
@@ -355,16 +325,40 @@
    "evidence": "なくなる一方だ: rừng chỉ mất dần"
   },
   {
+   "id": "g3d7[13]",
+   "answerIndex": 1,
+   "pattern": "Vるわけにはいかない",
+   "evidence": "Mẫu cố định 〜わけにはいかない (không thể làm vì lý do đạo lý/hoàn cảnh) → thể lịch sự わけにはいきません"
+  },
+  {
    "id": "g3d7[14]",
    "answerIndex": 3,
    "pattern": "わけではありません",
    "evidence": "やめるわけではありません: nghỉ tạm chứ không phải bỏ việc"
   },
   {
+   "id": "g3d7[15]",
+   "answerIndex": 0,
+   "pattern": "Vたかと思ったら",
+   "evidence": "うちの子は学校から 帰って 来たか【と】思ったら もう遊びに行ってしまった。(〜たかと思ったら)"
+  },
+  {
+   "id": "g3d7[16]",
+   "answerIndex": 3,
+   "pattern": "〜わけだ",
+   "evidence": "そちらは朝の９時ですか。こちらは夕方の４時ですから、時差は ７時間【になる】わけ ですね。"
+  },
+  {
    "id": "g3d7[17]",
    "answerIndex": 2,
    "pattern": "Nどころか",
    "evidence": "暑いどころか寒くてセーターを着ている: không nóng mà còn lạnh"
+  },
+  {
+   "id": "g3d7[18]",
+   "answerIndex": 1,
+   "pattern": "Nどころではない",
+   "evidence": "今朝は地震で 食器が割れたり して【食事】どころ ではなかった。(N + どころではない)"
   },
   {
    "id": "g3d7[19]",
@@ -383,6 +377,12 @@
    "answerIndex": 1,
    "pattern": "N向け",
    "evidence": "日本向けに輸出される: xuất khẩu hướng tới Nhật Bản"
+  },
+  {
+   "id": "g4d7[2]",
+   "answerIndex": 0,
+   "pattern": "Vます次第",
+   "evidence": "Vます (bỏ ます) + 次第 = ngay sau khi → 入り次第"
   },
   {
    "id": "g4d7[3]",
@@ -463,6 +463,30 @@
    "evidence": "真実を話さざるをえない: bị hỏi thì không thể không nói thật"
   },
   {
+   "id": "g4d7[16]",
+   "answerIndex": 0,
+   "pattern": "〜上は",
+   "evidence": "残念だが こうなった 上は【何か】ほかの 趣味を探そう。(〜上は = một khi đã)"
+  },
+  {
+   "id": "g4d7[17]",
+   "answerIndex": 3,
+   "pattern": "Vておくべきだ",
+   "evidence": "今回ももっと 早くから 準備して【おく】べき だった。"
+  },
+  {
+   "id": "g4d7[18]",
+   "answerIndex": 1,
+   "pattern": "〜次第です",
+   "evidence": "そこで、皆さんに ご協力を お願い【する】次第 です。(〜次第です)"
+  },
+  {
+   "id": "g4d7[19]",
+   "answerIndex": 2,
+   "pattern": "それに対し",
+   "evidence": "それに 対し【40代、50代の】人々には 支持されていない。"
+  },
+  {
    "id": "g5d7[0]",
    "answerIndex": 1,
    "pattern": "ことから",
@@ -523,6 +547,12 @@
    "evidence": "理解しがたい: khó hiểu đối với người thường"
   },
   {
+   "id": "g5d7[10]",
+   "answerIndex": 3,
+   "pattern": "〜かのようだ",
+   "evidence": "まるで〜たかのようだ: cứ như thể đã trải thảm vàng"
+  },
+  {
    "id": "g5d7[11]",
    "answerIndex": 1,
    "pattern": "Vようではないか",
@@ -545,6 +575,18 @@
    "answerIndex": 3,
    "pattern": "Vますかねない",
    "evidence": "体をこわしかねない: thức 3 ngày có thể hại sức khỏe"
+  },
+  {
+   "id": "g5d7[15]",
+   "answerIndex": 1,
+   "pattern": "〜のみか〜も",
+   "evidence": "あの鳥は 鳴き声 のみか【姿も】美しい。(〜のみか〜も)"
+  },
+  {
+   "id": "g5d7[16]",
+   "answerIndex": 2,
+   "pattern": "〜だけのことはある",
+   "evidence": "彼はイタリアにくわしい。ずっと 行きたがって【いるだけの】ことは ある。(〜だけのことはある)"
   },
   {
    "id": "g5d7[17]",
@@ -575,6 +617,12 @@
    "answerIndex": 1,
    "pattern": "Vるまい",
    "evidence": "二度と誘うまい: quyết không mời nữa"
+  },
+  {
+   "id": "g6d7[2]",
+   "answerIndex": 0,
+   "pattern": "Nからいえば",
+   "evidence": "N + からいえば = xét từ lập trường của (phía nhà trường)"
   },
   {
    "id": "g6d7[3]",
@@ -637,16 +685,46 @@
    "evidence": "英語をはじめとする7ヵ国語: 7 ngôn ngữ đứng đầu là tiếng Anh"
   },
   {
+   "id": "g6d7[13]",
+   "answerIndex": 1,
+   "pattern": "〜とか",
+   "evidence": "〜とか ở cuối câu = nghe nói là (truyền đạt thông tin không chắc chắn)"
+  },
+  {
    "id": "g6d7[14]",
    "answerIndex": 0,
    "pattern": "にほかならない",
    "evidence": "教わるということにほかならない: dạy chính là học"
   },
   {
+   "id": "g6d7[15]",
+   "answerIndex": 0,
+   "pattern": "Vるよりほかない",
+   "evidence": "私が負けたのは事実だから、認める より【ほか】ない。(Vる + よりほかない)"
+  },
+  {
+   "id": "g6d7[16]",
+   "answerIndex": 2,
+   "pattern": "〜に決まっている",
+   "evidence": "そんなんじゃ おぼえられ【ない】に きまっている。(〜に決まっている)"
+  },
+  {
    "id": "g6d7[17]",
    "answerIndex": 3,
    "pattern": "からといって",
    "evidence": "もったいないからといって電気をつけずに勉強したら: tiếc điện mà học tối hại mắt"
+  },
+  {
+   "id": "g6d7[18]",
+   "answerIndex": 2,
+   "pattern": "V(よ)うかVるまいか",
+   "evidence": "参加 しようか すまいか【などと】悩むことは ありません。(〜ようか〜まいか)"
+  },
+  {
+   "id": "g6d7[19]",
+   "answerIndex": 0,
+   "pattern": "Vて以来",
+   "evidence": "仲間が教室で自分の悪口を言っているのを 聞いて しまって【以来】彼は 学校に来なくなった。(〜て以来)"
   },
   {
    "id": "g7d7[0]",
@@ -739,10 +817,46 @@
    "evidence": "ご予約の際にはパスワードが必要: khi đặt chỗ cần mật khẩu"
   },
   {
+   "id": "g7d7[15]",
+   "answerIndex": 3,
+   "pattern": "〜というものだ",
+   "evidence": "彼らが理解できるわけがない。時間の 無駄【という】もの だ。(〜というものだ)"
+  },
+  {
+   "id": "g7d7[16]",
+   "answerIndex": 1,
+   "pattern": "Vるものではない",
+   "evidence": "人の 嫌がる ことを【する】もの ではない。(Vる + ものではない = không nên)"
+  },
+  {
+   "id": "g7d7[17]",
+   "answerIndex": 0,
+   "pattern": "〜にかかわらず",
+   "evidence": "希望する しない【にかかわらず】送られてくる のだ。"
+  },
+  {
+   "id": "g7d7[18]",
+   "answerIndex": 2,
+   "pattern": "Vるものか",
+   "evidence": "彼に本を貸したら 汚くなって 返ってきた。【もう絶対に】貸すものか。"
+  },
+  {
+   "id": "g7d7[19]",
+   "answerIndex": 0,
+   "pattern": "〜をきっかけに",
+   "evidence": "たばこが 値上がりした のを【きっかけに】やめようと したが、失敗した。"
+  },
+  {
    "id": "g8d7[0]",
    "answerIndex": 2,
    "pattern": "ただし",
    "evidence": "ただし保護者の許可が必要: được vào nhưng cần phép phụ huynh"
+  },
+  {
+   "id": "g8d7[1]",
+   "answerIndex": 3,
+   "pattern": "それで",
+   "evidence": "それで？ dùng để giục người kia kể tiếp: 「それでどうだった？」; そこで/さて/なお không có cách dùng này"
   },
   {
    "id": "g8d7[2]",
@@ -821,6 +935,36 @@
    "answerIndex": 2,
    "pattern": "したがって",
    "evidence": "したがって卒業できない: thiếu tín chỉ do đó không tốt nghiệp"
+  },
+  {
+   "id": "g8d7[15]",
+   "answerIndex": 3,
+   "pattern": "〜によれば",
+   "evidence": "地球温暖化が大きく騒がれている。だが ある知識人に【よれば】そんなことはないとも 言われている。"
+  },
+  {
+   "id": "g8d7[16]",
+   "answerIndex": 0,
+   "pattern": "もっとも",
+   "evidence": "もっとも これは【義務ではなく】自主的な 意志によるものとします。"
+  },
+  {
+   "id": "g8d7[17]",
+   "answerIndex": 0,
+   "pattern": "それなのに",
+   "evidence": "それなのに 間違えた【学生が】たくさんいたのは 残念だった。"
+  },
+  {
+   "id": "g8d7[18]",
+   "answerIndex": 1,
+   "pattern": "あるいは",
+   "evidence": "クレジットカード がご利用になれます。あるいは【コンビニでの】後払いも可能です。"
+  },
+  {
+   "id": "g8d7[19]",
+   "answerIndex": 2,
+   "pattern": "すなわち／つまり",
+   "evidence": "このプロジェクトの テーマは「エコ」、すなわちエコロジー、【つまり】環境を考える ということです。"
   }
  ]
 }

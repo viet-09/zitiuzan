@@ -61,7 +61,7 @@ Một project mới chỉ cần `node scripts/apply-schema.mjs` (đã gồm tấ
 | 12 | `20261223090000_study_items.sql` | v85 | `user_study_items` + `merge_study_items()`: câu đã lưu và tự đánh giá Nhại theo, mỗi mục một dòng, mỗi lần đồng bộ chỉ gửi và nhận phần thay đổi; trình duyệt không đọc hay ghi thẳng bảng | `STUDY ITEMS (20261223090000): OK` | `20261223_study_items.sql` |
 | 13 | `20261223120000_notebook_items.sql` | v86 | Sổ lỗi sai chuyển từ tài liệu `user_study_state` sang `user_study_items`, mỗi câu một dòng (trước chỉ 400 câu mới nhất của mỗi máy); `merge_study_state()` bỏ qua khoá `notebook`; chỉ mục `study_sessions (user_id, started_at)` | `NOTEBOOK ITEMS (20261223120000): OK` | `20261223_notebook_items.sql` (đưa 400 câu mới nhất về lại tài liệu; chạy trước rollback 12) |
 | 14 | `20261223150000_review_clock.sql` | v90 | `keep_newest_learning_review()` xét cả thẻ mới: máy gửi có đồng hồ lệch quá 5 phút thì giờ của câu trả lời được tính lại theo giờ máy chủ (trước đó máy chạy sớm thắng mọi câu trả lời sau trên các máy khác cho tới khi giờ ấy đến). Độ lệch lấy từ `updated_at` mà app gửi kèm | `REVIEW CLOCK (20261223150000): OK` | `20261223_review_clock.sql` |
-| 15 | `20270101120000_feedback_rate_limit.sql` | v110 (chuẩn bị) | Trần góp ý 20 tin/tài khoản trong 24 giờ trượt (`app_feedback_rate_limit` + chỉ mục `(user_id, created_at desc)`); trần tổng 200 dòng giữ nguyên. Chưa áp production trong lượt chuẩn bị; coordinator quyết định, nên áp trước/cùng lúc phát hành web v110 | `FEEDBACK (20261222150000): OK` (kèm `has_feedback_rate_limit`) | `20270101_feedback_rate_limit.sql` (giữ mọi góp ý) |
+| 15 | `20270101120000_feedback_rate_limit.sql` | v110 | Trần góp ý 20 tin/tài khoản trong 24 giờ trượt (`app_feedback_rate_limit` + chỉ mục `(user_id, created_at desc)`); trần tổng 200 dòng giữ nguyên. Đã có trên production (`verify-schema`, 2027-01-02) | `FEEDBACK (20261222150000): OK` (kèm `has_feedback_rate_limit`) | `20270101_feedback_rate_limit.sql` (giữ mọi góp ý) |
 
 v54, v55, v56 và v59 không có migration. Migration 13 cần migration 12 và 5, migration 14 cần migration 3. Migration 8 cần migration 6, migration 9 cần migration 3, migration 11 cần migration 2 (hàm `limit_rows_per_user`). Sau migration 10 không chạy lại riêng migration 2 được nữa (nó đặt giới hạn trên bốn bảng đã xoá); chạy `schema.sql`. Migration 3 → 4 → 5 phải theo thứ tự (5 cần 4, 4 cần 3). Mỗi đợt chi tiết hơn ở các mục bên dưới.
 
@@ -190,7 +190,7 @@ supabase secrets set TUTOR_BOOK_BASE_URL=https://zitiuzan.vercel.app --project-r
 - Số lượt còn lại: mỗi câu trả lời kèm `budget: { used, limit, remaining }` (240 lượt / học viên / ngày Tokyo); `mode: 'status'` đọc số này mà không tiêu lượt. App hiện "Còn N lượt hỏi AI hôm nay" dưới khung chat.
 - Câu luyện AI tạo: máy chủ kiểm tra từng câu (3–4 lựa chọn khác nhau, đúng một đáp án) rồi trình duyệt kiểm tra lại; câu học viên giữ lại chỉ lưu trên máy (`n2_ai_practice_v1`), ghi rõ "AI tạo", không đồng bộ và không vào lịch ôn.
 - Không stream: app gọi qua `functions.invoke` (đọc trọn body), model chat trả lời ~1 giây, và kiểm tra câu luyện + ghi cache cần trọn câu trả lời.
-- Gemini Live (hội thoại giọng nói trực tiếp) vẫn dùng prompt do trình duyệt đặt trong lúc mở WebSocket; token Live chỉ dùng một lần, gắn một model, tối đa 15 phút và tính vào hạn mức AI.
+- Gemini Live (hội thoại giọng nói trực tiếp) vẫn dùng prompt do trình duyệt đặt trong lúc mở WebSocket. Việc này cần `fieldMask` trong yêu cầu tạo token (`mint-live-token`): token có `bidiGenerateContentSetup` mà không có mask thì Google bỏ qua toàn bộ thiết lập của trình duyệt (lỗi này có từ đầu tới v113). Token Live chỉ dùng một lần, gắn một model, tối đa 15 phút và tính vào hạn mức AI.
 - Rollback: `supabase/rollback/20261220_ai_tutor.sql` (chỉ mất cache của ngày).
 
 ### Đợt v59
@@ -365,3 +365,14 @@ Sau deploy, kiểm tra `https://zitiuzan.vercel.app/`: CSP, manifest, service wo
 4. Xác minh đăng nhập, hoàn thành/bỏ hoàn thành một bài, thời gian học và leaderboard.
 
 Sau khi sự cố được xử lý, áp dụng lại migration hiện tại trước khi đưa client mới lên production.
+
+### Đợt v113: token Live theo thiết lập của app
+
+Không có migration. Deploy lại `mint-live-token` **trước hoặc sau** web đều được: app v111 trở về trước cũng hết lỗi ngay khi function mới lên.
+
+```powershell
+supabase functions deploy mint-live-token --project-ref <ref>
+```
+
+- Kiểm tra sau deploy: đăng nhập, Luyện nói, chọn một chủ đề, nói một câu tiếng Việt. AI phải trả lời bằng tiếng Nhật, đúng chủ đề, và có phụ đề.
+- Rollback: deploy lại bản function của v111 (cuộc gọi vẫn chạy, nhưng AI lại bỏ qua chủ đề và luật nói tiếng Nhật).

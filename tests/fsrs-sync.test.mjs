@@ -175,3 +175,22 @@ test('offline or signed out: nothing is asked and nothing stored', async () => {
   assert.equal(await sync.refreshStreakStatus(USER.id), null);
   assert.equal(readStreakStatus(), null);
 });
+
+test('"Tôi chưa chắc" survives this device\'s own pull, reaches the account once, and another device reads it', async () => {
+  reset();
+  const review = recordReviewResult(null, { key: 'k1d1:q0', lessonId: 'k1d1', categoryId: 'kanji', source: 'lesson-book', prompt: 'p', options: ['a', 'b'], correctIndex: 0, correctAnswer: 'a', correct: true, guessed: true, now: new Date('2026-12-30T09:00:00Z') });
+  const table = reviewTable({ v51: true });
+  server.tables.user_profiles = (_call, json) => json(null);
+  const { guessed, ...v111 } = review; // the row as v111 sent it
+  await sync.pushReviewRemote(v111, USER.id);
+  storage.setItem('n2_reviews_v1', JSON.stringify([review]));
+  await sync.pullFromCloud(USER.id);
+  assert.equal(JSON.parse(storage.getItem('n2_reviews_v1'))[0].guessed, true, 'kept here');
+  assert.equal(table.rows.get('k1d1:q0').fsrs.guessed, true, 'sent to the account');
+  const posts = table.posts;
+  await sync.pullFromCloud(USER.id);
+  assert.equal(table.posts, posts, 'and not again');
+  storage.setItem('n2_reviews_v1', '[]');
+  await sync.pullFromCloud(USER.id);
+  assert.equal(JSON.parse(storage.getItem('n2_reviews_v1'))[0].guessed, true, 'another device');
+});

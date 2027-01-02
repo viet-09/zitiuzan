@@ -27,17 +27,17 @@ const WORD_CHARS = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々
 const OPEN = '(（[［';
 const CLOSE = ')）]］';
 const MAX_WORD = 14;
-/* * Readings people really say that a 漢字読み trap would otherwise offer as wrong. */
+/** Readings people really say that a 漢字読み trap would otherwise offer as wrong. */
 const ALSO_READ = Object.freeze({ 面倒くさい: ['めんどくさい'] });
-/* * Markup without furigana: {漢字|かんじ} → 漢字. */
+/** Markup without furigana: {漢字|かんじ} → 漢字. */
 export const plain = (value) => String(value ?? '').replace(RUBY, '$1').replace(/<\/?s>/g, '');
-/* * Markup read aloud: {漢字|かんじ} → かんじ. */
+/** Markup read aloud: {漢字|かんじ} → かんじ. */
 export const readingOfMarkup = (value) => String(value ?? '').replace(RUBY, '$2');
 const firstGloss = (value) => String(value ?? '').split('\n')[0].replace(/^★\s*/, '').trim();
 const glossNote = (value) => String(value ?? '').split('\n').slice(1).join(' ').replace(/^★\s*/, '').trim();
 const hira = (value) => toHiragana(String(value ?? '').normalize('NFKC'));
 // --- the book's headwords ---
-/* * Splits on ／ and / (and line breaks) outside brackets. */
+/** Splits on ／ and / (and line breaks) outside brackets. */
 export function alternatives(value) {
   const parts = [];
   let depth = 0;
@@ -53,11 +53,11 @@ export function alternatives(value) {
   parts.push(current.trim());
   return parts.filter(Boolean);
 }
-/* * Every han character of a markup sits inside a furigana group. */
+/** Every han character of a markup sits inside a furigana group. */
 function fullyRead(markup) {
   return !HAN.test(String(markup).replace(RUBY, ''));
 }
-/* * The word's own kana (okurigana, katakana) appear in its reading, in order. */
+/** The word's own kana (okurigana, katakana) appear in its reading, in order. */
 function kanaInReading(word, reading) {
   const own = hira([...word].filter((ch) => !HAN.test(ch)).join(''));
   const read = hira(reading);
@@ -69,11 +69,21 @@ function kanaInReading(word, reading) {
   }
   return true;
 }
-/* * * One written form of a headword as { jp, reading, markup }: the book's notation taken out * (a grammatical tail 安静(な), a usage prefix (～に)関する, affix marks 〜付き) by * js/kanji-study.js's cleanWord, or — when the book prints only the kanji's readings * (神に祈る / かみ いの, 落ち込む / お こ) — the reading rebuilt around the word's own kana * (js/furigana.js aligns it). A form with nothing but kana is its own reading. null when no * reliable reading comes out, or the form is not a word (a sentence, a number, a bare affix). */
+/**
+ * One written form of a headword as { jp, reading, markup }: the book's notation taken out
+ * (a grammatical tail 安静(な), a usage prefix (～に)関する, affix marks 〜付き) by
+ * js/kanji-study.js's cleanWord, or — when the book prints only the kanji's readings
+ * (神に祈る / かみ いの, 落ち込む / お こ) — the reading rebuilt around the word's own kana
+ * (js/furigana.js aligns it). A form with nothing but kana is its own reading. null when no
+ * reliable reading comes out, or the form is not a word (a sentence, a number, a bare affix).
+ */
 // The book's notes inside a headword: (N) for a noun, (=…) a paraphrase, (⇔…) an opposite, 〈俗語〉.
 const NOTATION = /[(（]\s*[NＮ]\s*[)）]|[(（]\s*[=＝⇔↔][^()（）]*[)）]|[〈<＜][^〈〉<>＜＞]*[〉>＞]/gu;
 const KANJI_RUN = /[\p{Script=Han}々]+/gu;
-/* * * The headword and its reading without the book's notes. When the reading lists the kanji * runs one by one (軽い（⇔重い）けが / かる おも), the runs inside a note lose theirs too. */
+/**
+ * The headword and its reading without the book's notes. When the reading lists the kanji
+ * runs one by one (軽い（⇔重い）けが / かる おも), the runs inside a note lose theirs too.
+ */
 export function stripNotation(jp, reading = '') {
   const text = String(jp ?? '');
   const read = String(reading ?? '');
@@ -87,7 +97,10 @@ export function stripNotation(jp, reading = '') {
   return { jp: text.replace(NOTATION, '').trim(), reading: cleanReading.replace(NOTATION, '').trim() };
 }
 const FRAME = /^([^〜～~()（）]+?)[〜～~]([^〜～~]+)$/u;
-/* * * v57: a reading as long as a word can be: a kana a kanji at least (聞き手 is not きて), the * word's own kana, and no more than five kana a kanji. */
+/**
+ * v57: a reading as long as a word can be: a kana a kanji at least (聞き手 is not きて), the
+ * word's own kana, and no more than five kana a kanji.
+ */
 function plausibleReading(word, reading) {
   const kanji = [...word].filter((ch) => HAN.test(ch)).length;
   const own = [...word].length - kanji;
@@ -155,9 +168,13 @@ export function cleanForm(jp, reading = '') {
   }
   return { jp: word, reading: full, markup };
 }
-/* * The kanji words of a line as the book's furigana groups them: runs joined by っ (真っ先). */
+/** The kanji words of a line as the book's furigana groups them: runs joined by っ (真っ先). */
 const kanjiWords = (text) => String(text).match(/[\p{Script=Han}々]+(?:っ[\p{Script=Han}々]+)*/gu) || [];
-/* * * A headword printed with its example after a space (ふり 寝たふりをする, あらゆる あらゆる場合) * is the word alone, with the reading's first part; other spaces only separate words of * one phrase (アドレスを 入力する) and go. */
+/**
+ * A headword printed with its example after a space (ふり 寝たふりをする, あらゆる あらゆる場合)
+ * is the word alone, with the reading's first part; other spaces only separate words of
+ * one phrase (アドレスを 入力する) and go.
+ */
 export function headword(jp, reading = '') {
   const text = String(jp ?? '').trim();
   const read = String(reading ?? '').trim();
@@ -187,7 +204,10 @@ export function headword(jp, reading = '') {
   if (parts.length === 2 && parts.every((part) => part.length >= 4) && parts[0].slice(-2) === parts[1].slice(-2)) return { jp: parts[0], reading: own() };
   return { jp: text, reading: read };
 }
-/* * * A word printed on its first line with the reading of its kanji on the next (思わず / おも, * the furigana of the book's page) as { jp, reading }; any other entry as it is. */
+/**
+ * A word printed on its first line with the reading of its kanji on the next (思わず / おも,
+ * the furigana of the book's page) as { jp, reading }; any other entry as it is.
+ */
 export function wordOverReading(jp, reading = '') {
   const lines = String(jp ?? '').split('\n').map((line) => line.trim()).filter(Boolean);
   // A kana line that ends like the word (一度に / いっぺんに) is another spelling, not furigana.
@@ -195,7 +215,11 @@ export function wordOverReading(jp, reading = '') {
   if (lines.length === 2 && HAN.test(lines[0]) && KANA_ONLY.test(lines[1]) && lines[1].length <= 6 && !(ending && lines[1].endsWith(ending))) return { jp: lines[0], reading: lines[1] };
   return { jp: String(jp ?? ''), reading: String(reading ?? '') };
 }
-/* * * A phrase "Nを V" (ペットボトルをすすぐ, 子どもを甘やかす) as { head, tail } in markup: the * typing drill shows the head and asks for the tail. null for a word that is not such a * phrase. The cut is on a を or が (に only after a kanji or katakana), never inside a ruby. */
+/**
+ * A phrase "Nを V" (ペットボトルをすすぐ, 子どもを甘やかす) as { head, tail } in markup: the
+ * typing drill shows the head and asks for the tail. null for a word that is not such a
+ * phrase. The cut is on a を or が (に only after a kanji or katakana), never inside a ruby.
+ */
 export function splitPhrase(markup) {
   const text = String(markup ?? '');
   const tokens = [];
@@ -225,7 +249,10 @@ export function splitPhrase(markup) {
   return null;
 }
 const ARTICLE = /^(?:a|an|the|one's|your|my)\s/i;
-/* * * A rough part of speech from the written form (and the English gloss's article), enough to * keep wrong options of one kind: 'suru' (〜する), 'verb', 'i-adj', 'na-adj', 'noun'. */
+/**
+ * A rough part of speech from the written form (and the English gloss's article), enough to
+ * keep wrong options of one kind: 'suru' (〜する), 'verb', 'i-adj', 'na-adj', 'noun'.
+ */
 export function partOfSpeech(jp, meaningEn = '') {
   const word = plain(jp).replace(/[(（]な[)）]$/u, 'な');
   const en = String(meaningEn ?? '').trim();
@@ -245,14 +272,14 @@ export function partOfSpeech(jp, meaningEn = '') {
   }
   return 'noun';
 }
-/* * The book's example sentence of a word, as { markup, plain, en } (its first line), or null. */
+/** The book's example sentence of a word, as { markup, plain, en } (its first line), or null. */
 function exampleOf(raw) {
   const line = String(raw?.example ?? '').split('\n').map((entry) => entry.replace(/^[→⇒・\s]+/u, '').trim()).find(Boolean);
   if (!line || plain(line).length < 4) return null;
   const en = String(raw?.en ?? '').split('\n')[0].trim();
   return { markup: line, plain: plain(line), en: /[a-z]/i.test(en) && /[.!?]$/.test(en) ? en : '' };
 }
-/* * The recall card of each word of a lesson, found by its front and back. */
+/** The recall card of each word of a lesson, found by its front and back. */
 function cardFinder(lessonId, content, getVietnamese) {
   const items = buildKnowledgeItems(lessonId, 'vocabulary', content, (index) => getVietnamese(lessonId, index));
   const byFace = new Map(items.map((item) => [`${item.prompt}\u0000${item.correctAnswer}`, item]));
@@ -274,9 +301,14 @@ const BLANK = /[（(][\s\u3000]*[)）]/gu;
 const INSTRUCTION = /^問題\s*\d+\s*[^。]*?[（(][\s\u3000]*[)）]に入れる[^。]*。\s*/u;
 const INLINE = /[（(]\s*a[.．][^()（）]*[)）]/u;
 const OPTION_MARK = /^\s*(?:[a-dａ-ｄ][.．]|[1-4１-４][.．)）]?)\s*/u;
-/* * An option of the book without its mark: "a. 建て" → 建て, "1 暮らした" → 暮らした. */
+/** An option of the book without its mark: "a. 建て" → 建て, "1 暮らした" → 暮らした. */
 export const optionText = (value) => String(value ?? '').replace(OPTION_MARK, '').trim();
-/* * * A 練習 question of the vocabulary book as a sentence with one blank: { before, after, * options: [text], correctIndex } in markup, or null when its prompt holds no blank (a * paraphrase question) or more than one. The blank is printed （ ） or as the options * themselves in brackets ((a. 案 b. メモ)). */
+/**
+ * A 練習 question of the vocabulary book as a sentence with one blank: { before, after,
+ * options: [text], correctIndex } in markup, or null when its prompt holds no blank (a
+ * paraphrase question) or more than one. The blank is printed （　） or as the options
+ * themselves in brackets ((a. 案 b. メモ)).
+ */
 export function bookBlank(question) {
   const options = (Array.isArray(question?.options) ? question.options : []).map(optionText);
   const correctIndex = Number(question?.answerIndex);
@@ -295,14 +327,14 @@ export function bookBlank(question) {
   return { before, after, options, correctIndex };
 }
 const matchKeys = new WeakMap();
-/* * The kana an inflected form may go on with after a verb's or an adjective's stem (書く → 書か/書き/書い…). */
+/** The kana an inflected form may go on with after a verb's or an adjective's stem (書く → 書か/書き/書い…). */
 const ENDINGS = {
   う: 'わいうえおっ', く: 'かきくけこい', ぐ: 'がぎぐげごい', す: 'さしすせそ', つ: 'たちつてとっ', ぬ: 'なにぬねのん', ぶ: 'ばびぶべぼん', む: 'まみむめもん',
   る: 'らりるれろっ', い: 'くかけさそ',
 };
 const ICHIDAN_ENDING = 'るらりれろなまたてよずさち';
 const E_OR_I_ROW = /[いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ]$/u;
-/* * Could `ending` follow the stem of `surface` in one of its own forms (組む → 組んで, not つかまる → つかまえる)? */
+/** Could `ending` follow the stem of `surface` in one of its own forms (組む → 組んで, not つかまる → つかまえる)? */
 function endsLike(surface, ending) {
   if (!ending) return true;
   if (/する$/u.test(surface)) return /^[しすさせ]/u.test(ending);
@@ -315,7 +347,7 @@ function stemOf(surface) {
   const stem = /する$/u.test(surface) ? surface.slice(0, -2) : /[うくぐすつぬぶむるい]$/u.test(surface) ? surface.slice(0, -1) : '';
   return stem && (HAN.test(stem) || stem.length >= 2) ? stem : '';
 }
-/* * What an option is compared with, per word (worked out once): its forms and its phrase tails, apart. */
+/** What an option is compared with, per word (worked out once): its forms and its phrase tails, apart. */
 function keysOf(word) {
   let keys = matchKeys.get(word);
   if (keys) return keys;
@@ -338,7 +370,7 @@ function keysOf(word) {
   matchKeys.set(word, keys);
   return keys;
 }
-/* * 3 as written or read, 2 its stem with a kana ending of one of its own forms, else 0. */
+/** 3 as written or read, 2 its stem with a kana ending of one of its own forms, else 0. */
 function matchIn(bucket, text, kana) {
   if (bucket.surfaces.has(text) || bucket.readings.has(kana)) return 3;
   for (const { stem, surface } of bucket.stems) {
@@ -348,7 +380,13 @@ function matchIn(bucket, text, kana) {
   }
   return 0;
 }
-/* * * How sure it is that the answer of a book question (as printed in an option: `text`, and * `kana` in hiragana, in a sentence `before`…`after`) is a form of `word`: { score, tail }. * v57: a match on a phrase's last word alone (電池が切れる for しびれが切れた) counts only when * the sentence holds the phrase's first words, or the last word is long and no other word * of the week ends with it; a word that runs on past the blank (軽い気持ち) counts most. */
+/**
+ * How sure it is that the answer of a book question (as printed in an option: `text`, and
+ * `kana` in hiragana, in a sentence `before`…`after`) is a form of `word`: { score, tail }.
+ * v57: a match on a phrase's last word alone (電池が切れる for しびれが切れた) counts only when
+ * the sentence holds the phrase's first words, or the last word is long and no other word
+ * of the week ends with it; a word that runs on past the blank (軽い気持ち) counts most.
+ */
 function answerMatch(word, text, kana, { before = '', after = '' } = {}) {
   const keys = keysOf(word);
   // A word that runs on past the blank (軽い気持ち for 軽い).
@@ -360,7 +398,10 @@ function answerMatch(word, text, kana, { before = '', after = '' } = {}) {
   const sentence = before + after;
   return { score: tail + (keys.heads.some((head) => sentence.includes(head)) ? 1.5 : 0), exact: tail >= 3, tail: true, surfaces: [...keys.tail.surfaces] };
 }
-/* * * v57: alternatives that share the last one's tail (休み / 休暇 を取る is 休みを取る or * 休暇を取る): the tail, after a space and a particle, goes on each bare alternative. */
+/**
+ * v57: alternatives that share the last one's tail (休み / 休暇 を取る is 休みを取る or
+ * 休暇を取る): the tail, after a space and a particle, goes on each bare alternative.
+ */
 function sharedTail(jpParts, readingParts) {
   const tail = jpParts.at(-1)?.match(/^(\S+)[ \u3000]+([をがにで]\S+)$/u);
   const readTail = readingParts.at(-1)?.match(/^(\S+)[ \u3000]+([をがにで].+)$/u);
@@ -373,7 +414,12 @@ function sharedTail(jpParts, readingParts) {
     readingParts: [...readingParts.slice(0, -1).map((part) => `${part}${readTailText}`), `${readTail[1]}${readTailText}`],
   };
 }
-/* * * v57: in a lesson of one kanji's words (第5週: 大, 中, 間…) a phrase is glossed by its word * with that kanji (大半が賛成する: "phần lớn, đa số"): { before, markup, after, jp, reading } * of that word in the phrase's markup, or null (the whole headword is that word, or the * kanji is in no word of two kanji or more). */
+/**
+ * v57: in a lesson of one kanji's words (第5週: 大, 中, 間…) a phrase is glossed by its word
+ * with that kanji (大半が賛成する: "phần lớn, đa số"): { before, markup, after, jp, reading }
+ * of that word in the phrase's markup, or null (the whole headword is that word, or the
+ * kanji is in no word of two kanji or more).
+ */
 function focusOf(form, heading) {
   if (!/^\p{Script=Han}$/u.test(heading) || !form.jp.includes(heading)) return null;
   const list = tokens(form.markup);
@@ -498,10 +544,14 @@ export function shuffle(list, random) {
 const hasMeaning = (word) => Boolean(word.meaning || word.meaningEn);
 const meaningOf = (word) => word.meaning || word.meaningEn || '';
 const foldMeaning = (value) => String(value ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
-/* * Words the book teaches side by side as near-synonyms outside its 意味が似ている lessons. */
+/** Words the book teaches side by side as near-synonyms outside its 意味が似ている lessons. */
 const NEAR_SYNONYMS = Object.freeze([['ゆっくりする', 'のんびりする', 'くつろぐ'], ['すでに', 'とっくに'], ['日中', '昼間'], ['ほぼ', 'おおよそ', 'およそ'], ['下線をつける', 'アンダーラインをつける']]);
 const segments = (gloss) => String(gloss ?? '').split(/[,;/]|\bhoặc\b/u).map(foldMeaning).filter(Boolean);
-/* * * Two words a learner could not tell apart by meaning: the same gloss, one inside the other, * v57: a part of the gloss in common (tất cả, toàn bộ / tất cả, mọi), or a pair the book * teaches as near-synonyms (ゆっくりする / のんびりする). */
+/**
+ * Two words a learner could not tell apart by meaning: the same gloss, one inside the other,
+ * v57: a part of the gloss in common (tất cả, toàn bộ / tất cả, mọi), or a pair the book
+ * teaches as near-synonyms (ゆっくりする / のんびりする).
+ */
 export function sameMeaning(a, b) {
   const x = foldMeaning(a.meaning);
   const y = foldMeaning(b.meaning);
@@ -515,10 +565,10 @@ export function sameMeaning(a, b) {
   const ey = foldMeaning(b.meaningEn);
   return Boolean(ex && ey && ex === ey);
 }
-/* * A kanji word short enough to ask its reading (no katakana: the options are in hiragana). */
+/** A kanji word short enough to ask its reading (no katakana: the options are in hiragana). */
 const readable = (word) => !word.kana && !word.phrase && Boolean(word.reading) && word.jp.length <= 6 && !/[\u30A1-\u30FA]/u.test(word.jp);
 const readingChecked = new WeakMap();
-/* * Can `word` be asked in `mode`? (listen needs a voice, which the caller checks.) */
+/** Can `word` be asked in `mode`? (listen needs a voice, which the caller checks.) */
 export function eligible(word, mode, index = null) {
   if (!word?.key || !word.jp) return false;
   if (mode === 'meaning' || mode === 'listen') return hasMeaning(word) && word.jp.length <= 12;
@@ -537,7 +587,12 @@ export function eligible(word, mode, index = null) {
   return false;
 }
 // --- distractors ---
-/* * * Words to stand beside `word` as wrong options, strongest first: the same lesson (the book * groups words by topic), then the same week, then the weeks around it, of the same part of * speech where it can be; never a word glossed the same, never the same written word. * `ok(other)` narrows further; `count` options at most. */
+/**
+ * Words to stand beside `word` as wrong options, strongest first: the same lesson (the book
+ * groups words by topic), then the same week, then the weeks around it, of the same part of
+ * speech where it can be; never a word glossed the same, never the same written word.
+ * `ok(other)` narrows further; `count` options at most.
+ */
 export function neighbours(index, word, { count = 3, random = Math.random, ok = () => true, samePos = true } = {}) {
   // v57: the book's lessons of words alike in meaning (意味が似ている言葉) pair near-synonyms: none stands for another.
   const alike = (other) => other.lessonId === word.lessonId && /意味が似ている/u.test(word.section) && other.section === word.section;
@@ -561,7 +616,11 @@ export function neighbours(index, word, { count = 3, random = Math.random, ok = 
   }
   return picked;
 }
-/* * * Wrong readings for a kanji word (the JLPT 漢字読み traps): its reading with a long vowel, * a small っ or a voiced kana changed, then the readings of book words that share a kanji * and are about as long. Never a reading the book gives this written word. */
+/**
+ * Wrong readings for a kanji word (the JLPT 漢字読み traps): its reading with a long vowel,
+ * a small っ or a voiced kana changed, then the readings of book words that share a kanji
+ * and are about as long. Never a reading the book gives this written word.
+ */
 export function readingOptions(word, index, random) {
   const own = hira(word.reading);
   const real = new Set((index?.words || []).filter((other) => other.jp === word.jp).map((other) => hira(other.reading)));
@@ -597,7 +656,10 @@ function tokens(markup) {
   for (const ch of text.slice(last)) list.push({ markup: ch, plain: ch });
   return list;
 }
-/* * * `surface` blanked in a sentence's markup, on token boundaries (a ruby word is never cut): * { before, after, answer } in markup, or null when it is not there exactly once. */
+/**
+ * `surface` blanked in a sentence's markup, on token boundaries (a ruby word is never cut):
+ * { before, after, answer } in markup, or null when it is not there exactly once.
+ */
 export function blankWord(markup, surface) {
   const list = tokens(markup);
   const text = list.map((token) => token.plain).join('');
@@ -622,7 +684,11 @@ export function blankWord(markup, surface) {
     after: list.slice(last + 1).map((token) => token.markup).join(''),
   };
 }
-/* * * The sentences that can ask for `word` with a blank: the book's 練習 questions that print * it as their answer ('book'), then its own example sentence ('example'), the word found * there as printed (an inflected use is left to the book's questions). */
+/**
+ * The sentences that can ask for `word` with a blank: the book's 練習 questions that print
+ * it as their answer ('book'), then its own example sentence ('example'), the word found
+ * there as printed (an inflected use is left to the book's questions).
+ */
 export function clozeSources(index, word) {
   const own = (index?.blanks || []).filter((blank) => blank.word === word).map((blank) => ({ source: 'book', blank }));
   // v57: the book's paraphrase (＝できるだけ) and an optional part (も) after the blank give the answer away.
@@ -694,7 +760,12 @@ function clozeItem(word, index, random, turn = 0) {
     sentenceEn: word.example?.en || '',
   };
 }
-/* * * One round: up to `size` items from `pool` (pickPool's order). Modes: listen, type, meaning, * reading, cloze, and 'mixed' (the session step: a sentence where the word has one, its * meaning typed, its meaning picked or heard, in turn, each falling back to the others). * `voice` says whether the device can read Japanese (listen items only then). */
+/**
+ * One round: up to `size` items from `pool` (pickPool's order). Modes: listen, type, meaning,
+ * reading, cloze, and 'mixed' (the session step: a sentence where the word has one, its
+ * meaning typed, its meaning picked or heard, in turn, each falling back to the others).
+ * `voice` says whether the device can read Japanese (listen items only then).
+ */
 export function buildRound(index, { mode = 'meaning', pool = [], size = VOCAB_ROUND_SIZE, seed = 1, voice = false } = {}) {
   const random = seededRandom(seed);
   const items = [];
@@ -726,7 +797,15 @@ export function buildRound(index, { mode = 'meaning', pool = [], size = VOCAB_RO
   return items;
 }
 // --- answers ---
-/* * * A typed word, checked the Japanese way (js/jp-compare.js): kana of either script, romaji, * the kanji form, a kanji form with other okurigana (引越し), half kanji half kana. Any of * the book's alternative forms counts (無料／ただ). With the readings dictionary, kanji the * IME chose that the book reads the same way (合う for 会う) count too, with a note. * Returns { status: 'correct'|'near'|'wrong'|'kanji'|'empty', via: the form matched, * homophone, units, issues, score } — 'near' is a small-kana or same-sound slip (still * wrong); 'kanji' a word the book prints in kana typed in kanji (asked again, not graded). */
+/**
+ * A typed word, checked the Japanese way (js/jp-compare.js): kana of either script, romaji,
+ * the kanji form, a kanji form with other okurigana (引越し), half kanji half kana. Any of
+ * the book's alternative forms counts (無料／ただ). With the readings dictionary, kanji the
+ * IME chose that the book reads the same way (合う for 会う) count too, with a note.
+ * Returns { status: 'correct'|'near'|'wrong'|'kanji'|'empty', via: the form matched,
+ * homophone, units, issues, score } — 'near' is a small-kana or same-sound slip (still
+ * wrong); 'kanji' a word the book prints in kana typed in kanji (asked again, not graded).
+ */
 export function checkTyped(item, input, { readings = null } = {}) {
   const typed = normalizeInput(input);
   if (!typed.length) return { status: 'empty', score: 0, units: [], issues: [] };
@@ -749,12 +828,19 @@ export function checkTyped(item, input, { readings = null } = {}) {
   const onlyNear = result.issues.length > 0 && result.issues.every((issue) => issue.kind === 'near');
   return { status: onlyNear ? 'near' : 'wrong', via: plain(target), homophone: false, score: result.score, units: result.units, issues: result.issues };
 }
-/* * * A word's markup as one furigana group ({買い換える|かいかえる}), so a typed form with other * okurigana (買換える) or half in kana is compared with the whole word, not kanji by kanji. * A word in kana alone stays as it is. */
+/**
+ * A word's markup as one furigana group ({買い換える|かいかえる}), so a typed form with other
+ * okurigana (買換える) or half in kana is compared with the whole word, not kanji by kanji.
+ * A word in kana alone stays as it is.
+ */
 function wholeWord(markup) {
   const text = plain(markup);
   return HAN.test(text) ? `{${text}|${readingOfMarkup(markup)}}` : text;
 }
-/* * * The record an answer writes, on the word's own recall card: picking from options is * recognition (a right pick counts as Hard); a word recalled and typed counts as Good. */
+/**
+ * The record an answer writes, on the word's own recall card: picking from options is
+ * recognition (a right pick counts as Hard); a word recalled and typed counts as Good.
+ */
 export function reviewInput(item, { correct, selectedAnswer = '', guessed = false, now = new Date() } = {}) {
   const word = item?.word || {};
   return {
@@ -771,7 +857,7 @@ export function reviewInput(item, { correct, selectedAnswer = '', guessed = fals
     now,
   };
 }
-/* * A finished round: { total, correct, percent, missed: [item] }. */
+/** A finished round: { total, correct, percent, missed: [item] }. */
 export function summarizeRound(answers) {
   const list = Array.isArray(answers) ? answers.filter(Boolean) : [];
   const correct = list.filter((answer) => answer.correct).length;
@@ -790,7 +876,12 @@ const time = (value) => {
 export function reviewsByKey(reviews) {
   return new Map((Array.isArray(reviews) ? reviews : []).filter((review) => review?.key).map((review) => [review.key, review]));
 }
-/* * * The words a round draws from, best first: a focus (one word, or a lesson) first, then due * cards (mistakes first), words answered wrong before, words of lessons studied (done, or * answered in) not practised yet, then the rest practised, least recently first. With nothing * studied, the book's first lessons. `mode` keeps only the words that drill can ask. */
+/**
+ * The words a round draws from, best first: a focus (one word, or a lesson) first, then due
+ * cards (mistakes first), words answered wrong before, words of lessons studied (done, or
+ * answered in) not practised yet, then the rest practised, least recently first. With nothing
+ * studied, the book's first lessons. `mode` keeps only the words that drill can ask.
+ */
 export function pickPool(index, { reviews = [], progress = {}, now = new Date(), focus = '', lesson = '', mode = '', voice = false } = {}) {
   const byKey = reviewsByKey(reviews);
   const cutoff = dueCutoff(now);
@@ -826,7 +917,7 @@ export function pickPool(index, { reviews = [], progress = {}, now = new Date(),
   const fallback = ranked.filter((entry) => entry.rank === 7 && first.has(entry.word.lessonId));
   return [...useful, ...fallback].map((entry) => entry.word);
 }
-/* * How many words each drill can ask, over the whole index (for the hub and the tests). */
+/** How many words each drill can ask, over the whole index (for the hub and the tests). */
 export function coverage(index) {
   const words = index?.words || [];
   const count = (mode) => words.filter((word) => eligible(word, mode, index)).length;

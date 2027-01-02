@@ -106,6 +106,9 @@ giống nhau". Không gợi ý từ không tồn tại trong index.
 - Vocab: 67/1.478 → **310/1.478** (enrichment 287 ô + ví dụ sẵn của sách,
   hợp nhất). Kanji compounds: 0/2.107 → **823/2.107**.
 - Near-miss: 11/3.703 → **211/3.703** (curated + derived).
+- **v113 duyệt lại**: còn 277/1.478 từ vựng (567 kể cả 290 câu viết tay của v112–v113) và
+  785/2.107 Hán tự, near-miss 176/3.703. Phần bớt đi là câu đứt quãng, câu đề bài, câu chứa từ khác hoặc nghĩa khác, và cặp
+  hai từ một chữ Hán không có chữ chung. Quyết định duyệt tay: `scripts/example-review.json`.
 - Thấp hơn ước lượng nghiên cứu ban đầu (~365/~870/~205) ở H vì audit loại
   thêm: đuôi cụm/focus đứng một mình, direct một kanji (札 trong 一万円札
   đọc さつ), mảnh instruction/hội thoại kém. An toàn hơn khớp ước lượng;

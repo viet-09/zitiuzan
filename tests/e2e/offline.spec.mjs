@@ -4,6 +4,7 @@
 // real Supabase SDK and real service worker; the Supabase project is a
 // fixture on a *.supabase.co host the CSP allows, so nothing leaves the test.
 import { test, expect } from './support/test.mjs';
+import { setUp } from './support/fixture-account.mjs';
 
 const SUPABASE = 'https://fixture.supabase.co';
 const user = { id: 'learner-offline', aud: 'authenticated', role: 'authenticated', user_metadata: {}, app_metadata: {} };
@@ -138,4 +139,74 @@ test('a session revoked elsewhere clears the screen but keeps the unsynced queue
   const queue = await page.evaluate(() => JSON.parse(localStorage.getItem('n2_completion_queue_v1') || '[]'));
   expect(queue).toEqual([expect.objectContaining({ userId: 'learner-offline', lessonId: 'k1d3' })]);
   expect(state.completions).toEqual([]);
+});
+
+test('the offline page does not claim a connection it does not have', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), { timeout: 15_000 });
+  // The only way to reach offline.html: the cached app page itself is gone.
+  await page.evaluate(async () => { for (const name of await caches.keys()) await (await caches.open(name)).delete('./index.html'); });
+  await page.context().setOffline(true);
+  await page.goto('/offline.html');
+  await page.locator('[data-offline-retry]').click();
+  await expect(page.locator('[data-offline-status]')).toHaveText('Vẫn chưa có mạng. Hãy thử lại sau.');
+});
+
+test.describe('v113: the page that could not open recovers by itself', () => {
+  // A worker would fetch the modules past page.route.
+  test.use({ serviceWorkers: 'block' });
+  const flap = async (page) => { await page.context().setOffline(true); await page.context().setOffline(false); };
+
+  /** Opens a route whose module cannot be fetched, then counts the page loads from there. */
+  async function broken(page, { as = 'account', module = 'leaderboard', route = '/#/leaderboard' } = {}) {
+    await setUp(page, as);
+    await page.route(`**/js/${module}.js*`, (request) => request.abort('internetdisconnected'));
+    await page.goto(route);
+    await expect(page.locator('.route-error')).toBeVisible();
+    const loads = { count: 0 };
+    page.on('domcontentloaded', () => { loads.count += 1; });
+    return loads;
+  }
+
+  test('it opens by itself once the connection returns', async ({ page }) => {
+    const loads = await broken(page);
+    await page.unroute('**/js/leaderboard.js*');
+    await flap(page);
+    await expect(page.locator('.route-error')).toHaveCount(0);
+    await expect(page.locator('#app [data-route-heading]')).toBeVisible();
+    expect(loads.count).toBe(1);
+  });
+
+  test('a connection that comes and goes reloads it once, not every time', async ({ page }) => {
+    const loads = await broken(page);
+    await flap(page);
+    await expect.poll(() => loads.count).toBe(1);
+    await expect(page.locator('.route-error')).toBeVisible();
+    await flap(page);
+    await flap(page);
+    await page.waitForTimeout(1500);
+    expect(loads.count).toBe(1);
+  });
+
+  test('it never reloads under an open dialog, or once the learner is on another page', async ({ page }) => {
+    const loads = await broken(page);
+    await page.locator('#btn-settings').click();
+    await expect(page.getByRole('dialog', { name: 'Cài đặt' })).toBeVisible();
+    await flap(page);
+    await page.waitForTimeout(1000);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { location.hash = '#/curriculum'; });
+    await expect(page.locator('.lesson-item').first()).toBeVisible();
+    await flap(page);
+    await page.waitForTimeout(1000);
+    expect(loads.count).toBe(0);
+  });
+
+  test('a preview keeps the answers it holds only in this tab: no reload there', async ({ page }) => {
+    const loads = await broken(page, { as: 'preview', module: 'kanji-drills', route: '/#/kanji' });
+    await flap(page);
+    await page.waitForTimeout(1000);
+    expect(loads.count).toBe(0);
+    await expect(page.locator('.route-error')).toBeVisible();
+  });
 });

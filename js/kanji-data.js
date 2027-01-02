@@ -1,7 +1,7 @@
 // Loads the kanji book, âm Hán Việt and look-alikes; builds the kanji index.
 
 import { getBookContent, getExampleSentence, getKanjiWordVietnamese, getLessons, getVietnameseExplanation } from './store.js';
-import { ensureLessonContent } from './book-content.js?v=112';
+import { ensureLessonContent } from './book-content.js?v=113';
 import { hanVietOf, loadHanViet } from './kanji-hanviet.js';
 import { bookDistractorPairs, buildKanjiIndex, findConfusables } from './kanji-study.js';
 

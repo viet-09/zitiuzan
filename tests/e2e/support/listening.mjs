@@ -6,7 +6,7 @@ import axeCore from 'axe-core';
 export const LESSON = 'l2d2';
 
 export function silentWav(seconds = 40, rate = 8000) {
-  const samples = seconds * rate;
+  const samples = Math.round(seconds * rate);
   const buffer = Buffer.alloc(44 + samples);
   buffer.write('RIFF', 0); buffer.writeUInt32LE(36 + samples, 4); buffer.write('WAVE', 8);
   buffer.write('fmt ', 12); buffer.writeUInt32LE(16, 16); buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(1, 22);
@@ -14,8 +14,8 @@ export function silentWav(seconds = 40, rate = 8000) {
   buffer.write('data', 36); buffer.writeUInt32LE(samples, 40); buffer.fill(128, 44);
   return buffer;
 }
-const wav = silentWav();
-export async function fakeAudio(page) {
+export async function fakeAudio(page, seconds) {
+  const wav = silentWav(seconds);
   await page.route('https://github.com/**', (route) => {
     const match = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range || '');
     if (!match) return route.fulfill({ status: 200, contentType: 'audio/wav', headers: { 'accept-ranges': 'bytes' }, body: wav });
@@ -38,8 +38,8 @@ export async function dismissGate(page) {
 }
 
 /** The lesson, its first track with a transcript, and that track's practice panel. */
-export async function openLesson(page, { preview = false } = {}) {
-  await fakeAudio(page);
+export async function openLesson(page, { preview = false, seconds } = {}) {
+  await fakeAudio(page, seconds);
   if (preview) await page.addInitScript(() => sessionStorage.setItem('n2_preview_v1', '1'));
   await page.goto(`/#/lesson/${LESSON}`);
   if (!preview) await dismissGate(page);

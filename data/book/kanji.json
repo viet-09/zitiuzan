@@ -3684,8 +3684,9 @@
           },
           {
             "jp": "全般",
-            "reading": "ぜんばん",
-            "en": "the whole"
+            "reading": "ぜんぱん",
+            "en": "the whole",
+            "cardIdentity": "全般|ぜんばん"
           }
         ]
       },
@@ -4992,8 +4993,9 @@
           },
           {
             "jp": "生存",
-            "reading": "せいそん",
-            "en": "survival"
+            "reading": "せいぞん",
+            "en": "survival",
+            "cardIdentity": "生存|せいそん"
           },
           {
             "jp": "存在",
@@ -8034,7 +8036,7 @@
         "answerSource": "book-key"
       },
       {
-        "prompt": "朝、（a. 果物 b. 貨物）を食えると体にいいそうだ。",
+        "prompt": "朝、（a. 果物 b. 貨物）を食べると体にいいそうだ。",
         "options": [
           "a. 果物",
           "b. 貨物"
@@ -12027,8 +12029,9 @@
           },
           {
             "jp": "毛皮",
-            "reading": "けかわ",
-            "en": "fur"
+            "reading": "けがわ",
+            "en": "fur",
+            "cardIdentity": "毛皮|けかわ"
           }
         ]
       },
@@ -12709,7 +12712,7 @@
         "answerSource": "book-key"
       },
       {
-        "prompt": "この花入れは柱にかかったり、(a.床屋 b.床の間) に置いたりしてください。",
+        "prompt": "この花入れは柱にかけたり、(a.床屋 b.床の間) に置いたりしてください。",
         "options": [
           "a.床屋",
           "b.床の間"
@@ -13490,7 +13493,7 @@
     ],
     "practice": [
       {
-        "prompt": "~酒というのは酒を (a. 製造 b. 改造) している会社です。",
+        "prompt": "～酒造というのは酒を (a. 製造 b. 改造) している会社です。",
         "options": [
           "製造",
           "改造"
@@ -16682,13 +16685,15 @@
           },
           {
             "jp": "大皿",
-            "reading": "おおさら",
-            "en": "a big plate"
+            "reading": "おおざら",
+            "en": "a big plate",
+            "cardIdentity": "大皿|おおさら"
           },
           {
             "jp": "小皿",
-            "reading": "こさら",
-            "en": "a small plate"
+            "reading": "こざら",
+            "en": "a small plate",
+            "cardIdentity": "小皿|こさら"
           }
         ]
       },
@@ -16840,8 +16845,9 @@
           },
           {
             "jp": "極",
-            "reading": "きわめる",
-            "en": "very/extremely"
+            "reading": "ごく",
+            "en": "very/extremely",
+            "cardIdentity": "極|きわめる"
           }
         ]
       },
@@ -16868,8 +16874,9 @@
           },
           {
             "jp": "革製",
-            "reading": "かせい",
-            "en": "made of leather"
+            "reading": "かわせい",
+            "en": "made of leather",
+            "cardIdentity": "革製|かせい"
           }
         ]
       },
@@ -20778,7 +20785,7 @@
         "answerSource": "book-key"
       },
       {
-        "prompt": "{私|わたし}のふるさととは (a. {農業|のうぎょう} b. {農家|のうか}) がさかんです。",
+        "prompt": "{私|わたし}のふるさとは (a. {農業|のうぎょう} b. {農家|のうか}) がさかんです。",
         "options": [
           "a. 農業",
           "b. 農家"
@@ -22001,8 +22008,9 @@
           },
           {
             "jp": "◎県境",
-            "reading": "けんさかい",
-            "en": "a prefectural border"
+            "reading": "けんざかい",
+            "en": "a prefectural border",
+            "cardIdentity": "◎県境|けんさかい"
           }
         ]
       },
@@ -22129,8 +22137,9 @@
           },
           {
             "jp": "日独",
-            "reading": "にどく",
-            "en": "Japan and Germany"
+            "reading": "にちどく",
+            "en": "Japan and Germany",
+            "cardIdentity": "日独|にどく"
           },
           {
             "jp": "◎独り言",

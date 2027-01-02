@@ -89,7 +89,7 @@ node scripts/validate-book-data.mjs
   - `npm run build:kanji-strokes` → `data/kanji-strokes.json` (KanjiVG; `--refetch` bỏ cache).
   - `npm run build:kanji-similar` → `data/kanji-similar.json` (chữ giống hình, từ đường nét KanjiVG).
   - `npm run build:kanji-hanviet` → `data/kanji-hanviet.json` (`--unihan-only` không gọi AI).
-  - `node scripts/build-listening-timings.mjs` → `data/book/listening.timings.json` (cần ffmpeg).
+  - `node scripts/build-listening-timings.mjs` → `data/book/listening.timings.json` (mốc đầu, cuối của từng câu lời thoại; cần Python, faster-whisper và GPU NVIDIA).
 - Bản dịch tiếng Việt: `scripts/generate-vietnamese-explanations.mjs`, `scripts/generate-kanji-word-vietnamese.mjs`; `scripts/check-vietnamese-glosses.mjs` kiểm tra bản dịch còn đúng mục.
 - Đề thi thử nằm ở bảng `exam_content` trên máy chủ: `scripts/load-exam.mjs` (đưa lên), `scripts/export-exam-from-db.mjs` (lấy về).
 - Audio: `scripts/upload-audio-github.mjs` (GitHub Release `audio-v1`, xem `docs/OPERATIONS.md`).

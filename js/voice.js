@@ -21,7 +21,7 @@ async function mintLiveAccessToken(model) {
   if (error?.context?.status === 401) throw new Error(SESSION_EXPIRED_MESSAGE);
   if (error) throw await extractFunctionError(error);
   if (!data || typeof data.accessToken !== 'string' || !data.accessToken) {
-    throw new Error((data && data.error) || 'Chưa mở được phiên luyện nói (máy chủ không gửi mã phiên).');
+    throw new Error((data && data.error) || 'Máy chủ chưa mở được cuộc gọi.');
   }
   return data.accessToken;
 }
@@ -42,7 +42,6 @@ let liveConnectedAt = 0;
 
 export const MIC_METER_MAX_RMS = 0.15;
 export const micMeterPercent = (rms) => { const v = Number(rms); return Number.isFinite(v) && v > 0 ? Math.min(100, v / MIC_METER_MAX_RMS * 100) : 0; };
-export const MIC_METER_THRESHOLD_PERCENT = micMeterPercent(LIVE_SPEECH_RMS);
 export const LIVE_RETRY_HINT_TEXT = 'AI chưa phản hồi — có thể chưa nghe rõ. Bạn thử nói lại chậm và rõ hơn bằng tiếng Nhật nhé.';
 
 const { opening: OPENING_SCHEMA, turn: TURN_SCHEMA, review: REVIEW_SCHEMA } = VOICE_SCHEMAS;
@@ -342,6 +341,7 @@ function updateLiveMicMeterDom() {
   if (!meter) return;
   const percent = liveMicLevel.rms > 0 ? Math.max(1, Math.ceil(micMeterPercent(liveMicLevel.rms))) : 0;
   meter.querySelector('.live-mic-meter__fill').style.width = `${percent}%`;
+  meter.querySelector('.live-mic-meter__tick').style.left = `${micMeterPercent(liveMicLevel.threshold)}%`;
   meter.setAttribute('aria-valuenow', percent);
   meter.setAttribute('aria-valuetext', micOver() ? 'Đã qua ngưỡng bắt tiếng nói' : 'Chưa qua ngưỡng bắt tiếng nói');
   const label = rootEl.querySelector('#live-mic-meter-state');
@@ -357,9 +357,9 @@ function noteLiveResponse() {
 function liveMicMeterMarkup() {
   const percent = Math.round(micMeterPercent(liveMicLevel.rms));
   return `<div class="live-mic-meter-row"><span id="live-mic-meter-label">Mức micro</span>
-    <div class="live-mic-meter" id="live-mic-meter" role="meter" aria-labelledby="live-mic-meter-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${micOver() ? 'Đã qua ngưỡng bắt tiếng nói' : 'Chưa qua ngưỡng bắt tiếng nói'}"><span class="live-mic-meter__fill" style="width:${percent}%"></span><span class="live-mic-meter__tick" style="left:${MIC_METER_THRESHOLD_PERCENT}%" aria-hidden="true"></span></div>
+    <div class="live-mic-meter" id="live-mic-meter" role="meter" aria-labelledby="live-mic-meter-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${micOver() ? 'Đã qua ngưỡng bắt tiếng nói' : 'Chưa qua ngưỡng bắt tiếng nói'}"><span class="live-mic-meter__fill"></span><span class="live-mic-meter__tick" aria-hidden="true"></span></div>
     <span id="live-mic-meter-state">${micOver() ? 'Đã qua ngưỡng nói' : 'Chưa qua ngưỡng nói'}</span></div>
-  <p class="live-mic-meter-note">Vạch đứng là ngưỡng bắt tiếng nói — nói rõ hơn vạch để AI nghe được.</p>
+  <p class="live-mic-meter-note">Vạch đứng tự chỉnh theo tiếng ồn quanh bạn — nói to hơn vạch thì AI nghe được.</p>
   <p class="live-retry-hint" id="live-retry-hint" role="status"${liveRetryHintShown ? '' : ' hidden'}>${esc(LIVE_RETRY_HINT_TEXT)}</p>`;
 }
 
@@ -489,6 +489,16 @@ function settleLiveTranscript(snapshot) {
   liveCommittedSequence = Math.max(liveCommittedSequence, sequence);
 }
 
+/** Why the live call did not open, in words the learner can act on: what broke inside is for the console. */
+export function liveFallbackNotice(error) {
+  if (!error) return 'Đang dùng chế độ ghi rồi gửi.';
+  const said = String(error.message || '');
+  // Budget, sign-in and server messages are written for the learner, in Vietnamese.
+  const forLearner = error.name !== 'LiveSessionError' && /[^\x00-\x7f]/.test(said) && !/token|Gemini/i.test(said);
+  const reason = error.code === 'microphone-unavailable' ? 'Hãy cho phép trang này dùng micro rồi thử lại.' : forLearner ? said : '';
+  return `Chưa mở được trò chuyện trực tiếp.${reason ? ` ${reason}` : ''} Đã chuyển sang chế độ ghi rồi gửi.`;
+}
+
 let fallbackStarting = false;
 
 async function startFallbackOpening(error = null) {
@@ -498,9 +508,8 @@ async function startFallbackOpening(error = null) {
   await stopLive();
   if (token !== mountToken) return;
   state.transport = 'fallback';
-  state.fallbackNotice = error
-    ? `Gemini Live không khả dụng (${error.message || error}). Đã chuyển sang chế độ ghi rồi gửi.`
-    : 'Đang dùng chế độ ghi rồi gửi.';
+  if (error) console.warn('[voice] live call failed:', error?.message || error);
+  state.fallbackNotice = liveFallbackNotice(error);
   state.liveStatus = '';
   state.pending = true;
   renderView();
@@ -538,15 +547,15 @@ async function startLiveConversation({ reconnecting = false } = {}) {
   const token = mountToken;
   liveConnectedAt = 0;
   if (!isLiveSupported()) {
-    await startFallbackOpening(new Error('trình duyệt không hỗ trợ WebSocket/Web Audio/microphone'));
+    await startFallbackOpening(new Error('Trình duyệt này chưa hỗ trợ.'));
     return;
   }
 
   const settings = getSettings();
   state.transport = 'live';
   state.liveStatus = reconnecting
-    ? 'Phiên Live đã hết thời lượng — đang mở phiên mới và nối tiếp hội thoại…'
-    : 'Đang kết nối Gemini Live…';
+    ? 'Cuộc gọi đã hết thời gian — đang mở lại và nói tiếp…'
+    : 'Đang kết nối với AI…';
   state.fallbackNotice = '';
   state.pending = true;
   liveCommittedSequence = 0;
@@ -928,7 +937,7 @@ function renderConversationView() {
       ${state.transport === 'live' ? `
         <section class="live-call-panel" aria-label="Trạng thái cuộc gọi trực tiếp">
           <span class="live-call-indicator" aria-hidden="true"></span>
-          <p id="live-call-status" role="status" aria-live="polite">${esc(state.liveStatus || 'Đang chuẩn bị Gemini Live…')}</p>
+          <p id="live-call-status" role="status" aria-live="polite">${esc(state.liveStatus || 'Đang chuẩn bị cuộc gọi…')}</p>
           ${liveMicMeterMarkup()}
           <div class="live-captions" aria-label="Phụ đề trực tiếp">
             <p><strong>Bạn:</strong> <span id="live-input-caption" lang="ja">${esc(liveInputCaption)}</span></p>
@@ -959,6 +968,7 @@ function renderConversationView() {
       <button type="button" class="study-btn voice-end-btn" id="voice-end-btn">🔚 Kết thúc &amp; Đánh giá</button>
     </section>
   `;
+  updateLiveMicMeterDom();
 
   const backBtn = rootEl.querySelector('#voice-back-btn');
   if (backBtn) backBtn.addEventListener('click', goToTopics);

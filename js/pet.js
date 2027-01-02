@@ -4,7 +4,7 @@
 
 import { getSettings, setSettings } from './store.js';
 import { buildNextBestAction, isRetentionEvidence } from './learning-engine.js';
-import { renderPetArt } from './pet-art.js?v=112';
+import { renderPetArt } from './pet-art.js?v=113';
 import { renderFurigana } from './furigana.js';
 import { escapeHtml } from './html.js';
 
@@ -361,7 +361,7 @@ export function mountPet(target, options = {}) {
     if (held) mount.querySelector(`[${held}]`)?.focus({ preventScroll: true });
     mount.classList.toggle('is-panel-open', panelOpen);
     const companionHost = mount.querySelector('[data-pet-companion]');
-    afterFirstScreen().then(() => import('./pet-companion.js?v=112')).then(({ mountPetCompanion }) => {
+    afterFirstScreen().then(() => import('./pet-companion.js?v=113')).then(({ mountPetCompanion }) => {
       if (destroyed || loadToken !== companionLoadToken || !companionHost?.isConnected) return;
       petCompanionController = mountPetCompanion(companionHost, {
         mount,
@@ -393,7 +393,7 @@ export function mountPet(target, options = {}) {
     if (panelOpen) markNoteRead();
   }
 
-    function bubbleWouldCoverPage() {
+  function bubbleWouldCoverPage() {
     return !panelOpen && Boolean(window.matchMedia?.(DOCKED_PET_LAYOUT)?.matches);
   }
 
@@ -402,7 +402,7 @@ export function mountPet(target, options = {}) {
     mount.querySelector('[data-pet-quest-toggle]')?.removeAttribute('data-unread');
   }
 
-    function keepNote(text) {
+  function keepNote(text) {
     note = String(text || '');
     const node = mount.querySelector('[data-pet-note]');
     if (node) {
@@ -414,7 +414,7 @@ export function mountPet(target, options = {}) {
     mount.querySelector('[data-pet-quest-toggle]')?.setAttribute('data-unread', 'true');
   }
 
-    function hideBubble() {
+  function hideBubble() {
     if (statusTimer) window.clearTimeout(statusTimer);
     statusTimer = null;
     // Re-queried rather than captured: render() replaces the widget's markup,

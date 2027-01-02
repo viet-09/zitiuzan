@@ -63,3 +63,25 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     expect(overflow).toBe(false);
   });
 }
+
+test('v113: extra practice is there for a learner who has never made a mistake, and not for a newcomer', async ({ page }) => {
+  const clean = rows.map((row) => ({ ...row, attempts: 2, correctAttempts: 2, lapses: 0, lastResult: 'correct', selectedAnswer: row.correctAnswer }));
+  await page.addInitScript((seed) => {
+    if (!localStorage.getItem('n2_reviews_v1')) localStorage.setItem('n2_reviews_v1', JSON.stringify(seed));
+  }, clean);
+  await setUp(page, 'account');
+  await page.goto('/#/review');
+  await page.getByRole('link', { name: 'Luyện thêm' }).click();
+  await expect(page.getByRole('heading', { name: 'Sổ lỗi sai còn trống' })).toBeVisible();
+  const before = await learningSnapshot(page);
+  await page.locator('[data-nb-cram]').click();
+  await expect(page.locator('.notebook-drill')).toContainText('Luyện thêm, không đổi lịch');
+  await page.locator('[data-nb-option]').first().click();
+  expect(await learningSnapshot(page)).toEqual(before);
+
+  await page.evaluate(() => localStorage.setItem('n2_reviews_v1', '[]'));
+  await page.goto('/#/review');
+  await page.reload();
+  await expect(page.locator('.review-session--empty')).toContainText('Hãy làm phần luyện tập trong một bài học');
+  await expect(page.getByRole('link', { name: 'Luyện thêm' })).toHaveCount(0);
+});

@@ -55,7 +55,7 @@ export function buildSearchIndex(data, getContent = () => null) {
     };
   });
 }
-/* * Token-aware term score: exact token > token prefix > substring; short Latin terms never match mid-word. */
+/** Token-aware term score: exact token > token prefix > substring; short Latin terms never match mid-word. */
 function searchTermScore(text, term) {
   const haystack = String(text || '');
   const needle = String(term || '');
@@ -86,21 +86,28 @@ export function searchCurriculum(index, query, limit = 30) {
     .slice(0, Math.max(1, limit))
     .map(({ item }) => item);
 }
-/* * Reviews are scheduled in whole days: anything due before the end of the learner's local day is due now. */
+/** Reviews are scheduled in whole days: anything due before the end of the learner's local day is due now. */
 export function dueCutoff(now = new Date()) {
   const day = new Date(now instanceof Date ? now.getTime() : now);
   if (Number.isNaN(day.getTime())) return Date.now();
   day.setHours(23, 59, 59, 999);
   return day.getTime();
 }
-/* * The answer's FSRS grade: an explicit 'easy'/'hard'/'good'/'again', else right → Good, wrong → Again. * v108: right but self-marked unsure ("Tôi chưa chắc") is Hard, never Easy/Good. */
+/**
+ * The answer's FSRS grade: an explicit 'easy'/'hard'/'good'/'again', else right → Good, wrong → Again.
+ * v108: right but self-marked unsure ("Tôi chưa chắc") is Hard, never Easy/Good.
+ */
 function answerGrade(input) {
   const grade = String(input?.grade || '').toLowerCase();
   if (!input?.correct) return 'again';
   if (input.guessed) return 'hard';
   return ['hard', 'good', 'easy'].includes(grade) ? grade : 'good';
 }
-/* * * The previous multiplier scheduler, kept behind the "Lịch ôn FSRS" switch in Cài đặt: * ×2.2 after a right answer (capped at 60 days), 0 after a wrong one, and an early right * answer leaves the schedule alone. */
+/**
+ * The previous multiplier scheduler, kept behind the "Lịch ôn FSRS" switch in Cài đặt:
+ * ×2.2 after a right answer (capped at 60 days), 0 after a wrong one, and an early right
+ * answer leaves the schedule alone.
+ */
 function legacySchedule(prior, correct, now, guessed = false) {
   const priorInterval = Math.max(0, Number(prior.intervalDays) || 0);
   const priorDue = Date.parse(prior.dueAt);
@@ -109,7 +116,12 @@ function legacySchedule(prior, correct, now, guessed = false) {
   const intervalDays = correct ? (isEarly || guessed ? Math.max(1, priorInterval) : priorInterval <= 0 ? 1 : Math.min(60, Math.ceil(Math.min(60, priorInterval) * 2.2))) : 0;
   return { intervalDays, dueAt: new Date(isEarly ? priorDue : now.getTime() + intervalDays * 86_400_000).toISOString() };
 }
-/* * * One answer folded into a review record. `input.scheduler` = { fsrs: boolean (default * true), retention: 0.80–0.95 } picks the scheduler; the FSRS card is kept on the record * as `fsrs` and re-derived from the legacy fields whenever it does not belong to the * record's latest answer (an older app version or the old scheduler wrote it last). */
+/**
+ * One answer folded into a review record. `input.scheduler` = { fsrs: boolean (default
+ * true), retention: 0.80–0.95 } picks the scheduler; the FSRS card is kept on the record
+ * as `fsrs` and re-derived from the legacy fields whenever it does not belong to the
+ * record's latest answer (an older app version or the old scheduler wrote it last).
+ */
 function normalizeEvidence(value) {
   if (!value || typeof value !== 'object' || !String(value.text || '').trim()) return undefined;
   return {
@@ -209,7 +221,7 @@ export function recordReviewResult(previous, input) {
 }
 // Furigana and underline marks are display only: they never change which question a record is about.
 const markupFree = (value) => String(value ?? '').replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1').replace(/[《》]/g, '');
-/* * Short stable hash of the question a review record was graded against (FNV-1a), ignoring furigana. */
+/** Short stable hash of the question a review record was graded against (FNV-1a), ignoring furigana. */
 export function reviewFingerprint(review) {
   const options = (Array.isArray(review?.options) ? review.options : []).map(markupFree).filter(Boolean).slice(0, 8);
   const text = `${markupFree(review?.prompt)}\u0000${options.join('\u0001')}\u0000${Number(review?.correctIndex)}`;
@@ -221,7 +233,17 @@ export function reviewFingerprint(review) {
   return hash.toString(16).padStart(8, '0');
 }
 const reviewTime = (review) => Date.parse(review?.lastReviewedAt) || 0;
-/* * * Re-points book-question records at the source-verified answer key. * `table[key]` = { from, now, same, to, target }: fingerprints of the question the key held before * the verification (`from`) and holds now (`now`, null when nothing gradable is there), of the * current question before a wording fix (`same`), and where the old question's verified version * lives (`to` + its content `target`, or null). * A record describing the current question is kept; one describing the old question moves * to its verified version (progress reset when the correct answer changed); any other record * at a changed key is retired: it stays as history but stops counting as evidence. * Matching by content keeps this idempotent across devices without a stored marker. */
+/**
+ * Re-points book-question records at the source-verified answer key.
+ * `table[key]` = { from, now, same, to, target }: fingerprints of the question the key held before
+ * the verification (`from`) and holds now (`now`, null when nothing gradable is there), of the
+ * current question before a wording fix (`same`), and where the old question's verified version
+ * lives (`to` + its content `target`, or null).
+ * A record describing the current question is kept; one describing the old question moves
+ * to its verified version (progress reset when the correct answer changed); any other record
+ * at a changed key is retired: it stays as history but stops counting as evidence.
+ * Matching by content keeps this idempotent across devices without a stored marker.
+ */
 export function applyAnswerKeyMigration(reviews, table = {}, now = new Date()) {
   const nowIso = (now instanceof Date ? now : new Date(now)).toISOString();
   const before = new Map();
@@ -253,6 +275,7 @@ export function applyAnswerKeyMigration(reviews, table = {}, now = new Date()) {
     if (markupFree(review.correctAnswer) !== markupFree(correctAnswer)) {
       // The old attempts were graded against a wrong key: start over, due now, unassessed.
       Object.assign(moved, { attempts: 0, correctAttempts: 0, lapses: 0, intervalDays: 0, lastResult: 'correct', selectedAnswer: '', dueAt: nowIso });
+      delete moved.guessed;
     }
     keep(moved, moved.key !== review.key);
   }
@@ -265,7 +288,9 @@ export function getDueReviews(reviews, now = new Date()) {
     .filter((item) => Number.isFinite(Date.parse(item?.dueAt)) && Date.parse(item.dueAt) <= timestamp)
     .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
 }
-/* * Retention evidence at the level of an individual verified practice item. * A repeated correct answer before its due date cannot advance the interval. * This is a conservative heuristic, not a calibrated proficiency estimate. */
+/** Retention evidence at the level of an individual verified practice item.
+ *  A repeated correct answer before its due date cannot advance the interval.
+ *  This is a conservative heuristic, not a calibrated proficiency estimate. */
 export function reviewMastery(review, now = new Date()) {
   if (!isAssessmentEvidence(review)) return 'unassessed';
   const attempts = Math.max(0, Number(review?.attempts) || 0);
@@ -314,11 +339,14 @@ export function reviewRequiresLesson(review) {
   if (isExamLessonId(review?.lessonId) && review.correctIndex >= 0) return false;
   return ['reading', 'listening'].includes(review?.categoryId) || review?.source !== 'lesson-book' || review.correctIndex === -1;
 }
-/* * A card the learner marks themself after seeing its back. */
+/** A card the learner marks themself after seeing its back. */
 export const isRecallCard = (review) => review?.source === 'flashcard' && reviewRequiresLesson(review);
-/* * A card made from an exam question names the sitting it came from, which is no lesson to open. */
+/** A card made from an exam question names the sitting it came from, which is no lesson to open. */
 const opensLesson = (review) => reviewRequiresLesson(review) && !isExamLessonId(review.lessonId);
-/* * * An ordering, choose-all or written book question: it has no single right option, so a * review asks it again in its printed form (js/book-layout.js bookQuestion) from its key. */
+/**
+ * An ordering, choose-all or written book question: it has no single right option, so a
+ * review asks it again in its printed form (js/book-layout.js bookQuestion) from its key.
+ */
 export function isPracticeForm(review) {
   return review?.source === 'lesson-book' && Number(review.correctIndex) === -1 && /:q\d+$/.test(review.key || '');
 }
@@ -379,7 +407,7 @@ export function formatWeaknessContext(profile) {
     return `${index + 1}. [${review?.categoryId || 'N2'}] ${review?.prompt || 'Câu hỏi'} → đáp án đúng: ${review?.correctAnswer || '(chưa có)'}; ${mistakes} lần sai; ${review.lastResult === 'correct' ? 'lần gần nhất đã đúng' : 'lần gần nhất sai'}; ${dueLabel}.`;
   }).join('\n');
 }
-/* * Due single-choice questions as quiz items; `includeForms` adds practice forms as { isForm: true } items. */
+/** Due single-choice questions as quiz items; `includeForms` adds practice forms as { isForm: true } items. */
 export function buildMiniTest(reviews, { now = new Date(), limit = 5, lessonId = '', includeRetention = false, includeForms = false } = {}) {
   const profile = buildWeaknessProfile(reviews, { now, limit: Math.max(20, Number(limit) || 5), lessonId });
   const candidates = includeRetention
@@ -495,7 +523,7 @@ export function buildNextBestAction({ plan = [], weaknessProfile = {}, miniTest 
     route: '#/exam',
   };
 }
-/* * One calm explanation for today's next step, from evidence the engine already has. */
+/** One calm explanation for today's next step, from evidence the engine already has. */
 export function buildTodayGuidance({ dueCount = 0, repeatedMistakes = 0, weakestCategory = '', forecast = [] } = {}) {
   const clean = (value) => Math.max(0, Math.floor(Number(value) || 0));
   const due = clean(dueCount);

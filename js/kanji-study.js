@@ -25,14 +25,14 @@ export const CONFUSION_REASON = Object.freeze({
 });
 const REASON_WEIGHT = Object.freeze({ mine: 3, book: 2, sound: 1.5, hanviet: 1 });
 const SHAPE_WEIGHT = 3;
-/* * A pair needs at least this much evidence to count as confusable. */
+/** A pair needs at least this much evidence to count as confusable. */
 export const MIN_CONFUSION_SCORE = 1.5;
 const HAN = /\p{Script=Han}/u;
 const HAN_ALL = /\p{Script=Han}/gu;
 const plain = (value) => String(value ?? '').replace(/\{([^{}|]+)\|[^{}]+\}/g, '$1').replace(/<\/?s>/g, '').trim();
 const firstGlossLine = (value) => String(value ?? '').split('\n')[0].replace(/^★\s*/, '').trim();
 const hanOf = (text) => [...String(text ?? '')].filter((ch) => HAN.test(ch));
-/* * The book's recall card for each word and kanji of a lesson, found by its front and back. */
+/** The book's recall card for each word and kanji of a lesson, found by its front and back. */
 function cardFinder(lessonId, categoryId, content, getVietnamese) {
   const items = buildKnowledgeItems(lessonId, categoryId, content, (index) => getVietnamese(lessonId, index));
   // A kanji is on one card per lesson, so its front finds it; a word needs its back too
@@ -165,7 +165,7 @@ export function buildKanjiIndex({ lessons, getContent, getVietnamese = () => '',
   return { kanji, words, order };
 }
 // --- confusable kanji ---
-/* * Two written forms that differ in exactly one kanji: [right, other] or null. */
+/** Two written forms that differ in exactly one kanji: [right, other] or null. */
 export function oneKanjiSwap(right, other) {
   const a = [...plain(right)];
   const b = [...plain(other)];
@@ -178,7 +178,7 @@ export function oneKanjiSwap(right, other) {
   }
   return swap;
 }
-/* * Kanji pairs the book's own kanji practice questions set side by side as options. */
+/** Kanji pairs the book's own kanji practice questions set side by side as options. */
 export function bookDistractorPairs(contents) {
   const pairs = [];
   for (const content of contents || []) {
@@ -194,7 +194,12 @@ export function bookDistractorPairs(contents) {
   }
   return pairs;
 }
-/* * * Kanji the learner picked in place of the right one, from their own answers: the latest * wrong choice on a record whose right form and chosen form differ in one kanji. A recall * card's right form is its front (the word); a book question's is its printed answer. * Returns [{ right, chosen, key, at }], newest first. */
+/**
+ * Kanji the learner picked in place of the right one, from their own answers: the latest
+ * wrong choice on a record whose right form and chosen form differ in one kanji. A recall
+ * card's right form is its front (the word); a book question's is its printed answer.
+ * Returns [{ right, chosen, key, at }], newest first.
+ */
 export function learnerConfusions(reviews) {
   const found = [];
   for (const review of Array.isArray(reviews) ? reviews : []) {
@@ -209,7 +214,11 @@ export function learnerConfusions(reviews) {
 const onReadings = (entry) => splitKanjiReadings(entry?.on)
   .map((reading) => toHiragana(reading.replace(/[・\-‐]/g, '')))
   .filter((reading) => /^[\u3041-\u3096ー]+$/u.test(reading));
-/* * * For each kanji of the index, the other book kanji it is easily confused with: * Map(char → [{ char, score, reasons: ['mine'|'book'|'shape'|'sound'|'hanviet'], shape }]), * strongest first, at most `limit` each. `similar` is data/kanji-similar.json's `similar`. */
+/**
+ * For each kanji of the index, the other book kanji it is easily confused with:
+ * Map(char → [{ char, score, reasons: ['mine'|'book'|'shape'|'sound'|'hanviet'], shape }]),
+ * strongest first, at most `limit` each. `similar` is data/kanji-similar.json's `similar`.
+ */
 export function findConfusables(index, { similar = {}, reviews = [], bookPairs = [], limit = 8 } = {}) {
   const kanji = index?.kanji instanceof Map ? index.kanji : new Map();
   const evidence = new Map();
@@ -262,7 +271,7 @@ export function findConfusables(index, { similar = {}, reviews = [], bookPairs =
   return result;
 }
 // --- randomness ---
-/* * A small seeded generator (mulberry32), so a round is reproducible in tests. */
+/** A small seeded generator (mulberry32), so a round is reproducible in tests. */
 export function seededRandom(seed = 1) {
   let state = (typeof seed === 'number' ? seed : [...String(seed)].reduce((hash, ch) => Math.imul(hash ^ ch.codePointAt(0), 16777619), 2166136261)) >>> 0;
   return () => {
@@ -293,7 +302,11 @@ const O_ROW = new Set([...'おこそとのほもよろごぞどぼぽょ']);
 const U_ROW = new Set([...'うくすつぬふむゆるぐずづぶぷゅ']);
 const E_ROW = new Set([...'えけせてねへめれげぜでべぺ']);
 const GEMINATE_BEFORE = new Set([...'かきくけこさしすせそたちつてとぱぴぷぺぽ']);
-/* * * Readings a learner plausibly confuses with `reading` (the JLPT 漢字読み traps): a long * vowel added or dropped (ちゅうしゃ/ちゅしゃ), a small っ added or dropped, a voiced kana * made plain or the other way (きんし/ぎんし), ゅ and ょ swapped. Never the reading itself. */
+/**
+ * Readings a learner plausibly confuses with `reading` (the JLPT 漢字読み traps): a long
+ * vowel added or dropped (ちゅうしゃ/ちゅしゃ), a small っ added or dropped, a voiced kana
+ * made plain or the other way (きんし/ぎんし), ゅ and ょ swapped. Never the reading itself.
+ */
 export function readingVariants(reading) {
   const kana = [...toHiragana(reading)];
   const out = new Set();
@@ -323,12 +336,17 @@ const time = (value) => {
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : 0;
 };
-/* * Index of review records by key. */
+/** Index of review records by key. */
 export function reviewsByKey(reviews) {
   return new Map((Array.isArray(reviews) ? reviews : []).filter((review) => review?.key).map((review) => [review.key, review]));
 }
 // --- the daily session's step ---
-/* * * The words the daily session's "Hán tự" step has counted, kept with the session that counted * them ({ since: its startedAt, keys }), so a reload asks none again and counts none twice, * even when an answer's record did not land (a full storage) or was rewritten elsewhere. * Account data: js/account-storage.js clears it with the session. */
+/**
+ * The words the daily session's "Hán tự" step has counted, kept with the session that counted
+ * them ({ since: its startedAt, keys }), so a reload asks none again and counts none twice,
+ * even when an answer's record did not land (a full storage) or was rewritten elsewhere.
+ * Account data: js/account-storage.js clears it with the session.
+ */
 export const KANJI_STEP_STORAGE_KEY = 'n2_kanji_step_v1';
 function readLedger(storage) {
   try {
@@ -338,12 +356,12 @@ function readLedger(storage) {
     return null;
   }
 }
-/* * The keys the step of the session started at `since` has counted. */
+/** The keys the step of the session started at `since` has counted. */
 export function stepLedgerKeys(storage, since) {
   const ledger = readLedger(storage);
   return new Set(ledger && ledger.since === String(since || '') ? ledger.keys.filter((key) => typeof key === 'string') : []);
 }
-/* * Notes an answer to `key`; true when it is the first for this session (count it), else false. */
+/** Notes an answer to `key`; true when it is the first for this session (count it), else false. */
 export function noteStepAnswer(storage, since, key) {
   const keys = stepLedgerKeys(storage, since);
   if (keys.has(key)) return false;
@@ -351,7 +369,13 @@ export function noteStepAnswer(storage, since, key) {
   try { storage?.setItem(KANJI_STEP_STORAGE_KEY, JSON.stringify({ since: String(since || ''), keys: [...keys] })); } catch { /* counted; the records still guard a reload */ }
   return true;
 }
-/* * * The words a round draws from, best first: due cards (mistakes first), words answered * wrong before, then words of lessons the learner has studied (done, or answered in), * least recently practised first. With nothing studied yet, the first week of the book. * `focus` (a kanji) puts its words and its look-alikes' words in front; `lesson` (a kanji * lesson id, from its end card) puts that lesson's words in front. */
+/**
+ * The words a round draws from, best first: due cards (mistakes first), words answered
+ * wrong before, then words of lessons the learner has studied (done, or answered in),
+ * least recently practised first. With nothing studied yet, the first week of the book.
+ * `focus` (a kanji) puts its words and its look-alikes' words in front; `lesson` (a kanji
+ * lesson id, from its end card) puts that lesson's words in front.
+ */
 export function pickPool(index, { reviews = [], progress = {}, now = new Date(), focus = '', lesson = '', confusables = null } = {}) {
   const byKey = reviewsByKey(reviews);
   const cutoff = dueCutoff(now);
@@ -415,7 +439,12 @@ function meaningItem(word, index, random) {
   const options = shuffle([word, ...picked], random);
   return { mode: 'meaning', word, options: options.map((entry) => entry.jp), readings: options.map((entry) => entry.reading), correctIndex: options.indexOf(word), answer: word.jp };
 }
-/* * * The right kanji for a word: its reading and meaning are given, the options are the word * written with one of its kanji swapped for a look-alike (the JLPT 漢字表記 trap). * A swapped form that is itself a book word with the same reading is left out unless the * meaning tells them apart. */
+/**
+ * The right kanji for a word: its reading and meaning are given, the options are the word
+ * written with one of its kanji swapped for a look-alike (the JLPT 漢字表記 trap).
+ * A swapped form that is itself a book word with the same reading is left out unless the
+ * meaning tells them apart.
+ */
 function confusableItem(word, index, confusables, random) {
   const bookForms = new Map((index.words || []).map((other) => [other.jp, other]));
   const chars = [...word.jp];
@@ -442,7 +471,12 @@ function confusableItem(word, index, confusables, random) {
   }
   return null;
 }
-/* * * One round of a drill: up to `size` items from `pool` (pickPool's order, so due and weak * words come first). Modes: 'reading' (type the reading), 'reading-pick' (pick it), * 'meaning' (meaning → word), 'confusable' (the right kanji), 'mixed' (the session step: * the right kanji where the word has a look-alike, its reading otherwise). */
+/**
+ * One round of a drill: up to `size` items from `pool` (pickPool's order, so due and weak
+ * words come first). Modes: 'reading' (type the reading), 'reading-pick' (pick it),
+ * 'meaning' (meaning → word), 'confusable' (the right kanji), 'mixed' (the session step:
+ * the right kanji where the word has a look-alike, its reading otherwise).
+ */
 export function buildRound(index, { mode = 'reading', pool = [], confusables = new Map(), size = KANJI_ROUND_SIZE, seed = 1 } = {}) {
   const random = seededRandom(seed);
   const items = [];
@@ -464,7 +498,13 @@ export function buildRound(index, { mode = 'reading', pool = [], confusables = n
   return items;
 }
 // --- answers ---
-/* * * A typed reading, checked the Japanese way (js/jp-compare.js): kana of either script or * romaji, long vowels written ー or spelled out. Returns { status, score, units, issues } * where status is 'correct', 'near' (only small-kana or same-sound slips — still wrong for * a reading), 'wrong', 'kanji' (the IME turned it into kanji: ask again, no answer * recorded) or 'empty'. */
+/**
+ * A typed reading, checked the Japanese way (js/jp-compare.js): kana of either script or
+ * romaji, long vowels written ー or spelled out. Returns { status, score, units, issues }
+ * where status is 'correct', 'near' (only small-kana or same-sound slips — still wrong for
+ * a reading), 'wrong', 'kanji' (the IME turned it into kanji: ask again, no answer
+ * recorded) or 'empty'.
+ */
 export function checkReading(reading, input, { others = [] } = {}) {
   const typed = normalizeInput(input);
   if (!typed.length) return { status: 'empty', score: 0, units: [], issues: [] };
@@ -482,7 +522,11 @@ export function checkReading(reading, input, { others = [] } = {}) {
   const onlyNear = result.issues.length > 0 && result.issues.every((issue) => issue.kind === 'near');
   return { status: onlyNear ? 'near' : 'wrong', score: result.score, units: result.units, issues: result.issues };
 }
-/* * * The other readings the book gives the same written word: [{ reading, meaning, same }], where * `same` is true when that word means the same (二十歳 にじゅっさい / はたち) and false when it is * another word written alike (表 ひょう "bảng" / おもて "mặt ngoài"). */
+/**
+ * The other readings the book gives the same written word: [{ reading, meaning, same }], where
+ * `same` is true when that word means the same (二十歳 にじゅっさい / はたち) and false when it is
+ * another word written alike (表 ひょう "bảng" / おもて "mặt ngoài").
+ */
 export function otherReadings(index, word) {
   const own = toHiragana(word?.reading || '');
   const seen = new Set([own]);
@@ -497,13 +541,16 @@ export function otherReadings(index, word) {
   return out;
 }
 const meaningOf = (word) => word.meaning || word.meaningEn || '';
-/* * Kana a learner typed as romaji, as it will be checked ('' when there is nothing to show). */
+/** Kana a learner typed as romaji, as it will be checked ('' when there is nothing to show). */
 export function kanaPreview(input) {
   const text = String(input ?? '');
   if (!/[a-z]/i.test(text)) return '';
   return normalizeInput(text).join('');
 }
-/* * * The record an answer writes, on the word's own recall card: picking from options is * recognition, so a right pick counts as Hard; a reading recalled and typed counts as Good. */
+/**
+ * The record an answer writes, on the word's own recall card: picking from options is
+ * recognition, so a right pick counts as Hard; a reading recalled and typed counts as Good.
+ */
 export function reviewInput(item, { correct, selectedAnswer = '', guessed = false, now = new Date() } = {}) {
   const word = item?.word || {};
   return {
@@ -520,7 +567,7 @@ export function reviewInput(item, { correct, selectedAnswer = '', guessed = fals
     now,
   };
 }
-/* * A finished round: { total, correct, percent, missed: [item] }. */
+/** A finished round: { total, correct, percent, missed: [item] }. */
 export function summarizeRound(answers) {
   const list = Array.isArray(answers) ? answers.filter(Boolean) : [];
   const correct = list.filter((answer) => answer.correct).length;
@@ -548,7 +595,10 @@ function recordState(review, now) {
     selectedAnswer: review.selectedAnswer || '',
   };
 }
-/* * * What the learner's own records say about one kanji: its recall card, its words' cards, * the latest mistakes (wrong last, or forgotten before) and the kanji they confused it with. */
+/**
+ * What the learner's own records say about one kanji: its recall card, its words' cards,
+ * the latest mistakes (wrong last, or forgotten before) and the kanji they confused it with.
+ */
 export function kanjiLearnerState(char, index, reviews, now = new Date()) {
   const entry = index?.kanji?.get(char);
   const byKey = reviewsByKey(reviews);

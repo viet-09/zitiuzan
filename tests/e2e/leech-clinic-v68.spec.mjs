@@ -29,6 +29,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     const card = page.locator('section[aria-labelledby="nb-clinic-title"]');
     await expect(card).toContainText('Phiên sửa mục cứng đầu');
     await expect(card).toContainText('Sai 5 lần');
+    await expect(card).toContainText('sai từ 4 lần');
     await card.locator('[data-nb-clinic]').click();
     await expect(page.locator('.notebook-drill')).toContainText('Sửa mục cứng đầu');
     const wrongIndex = (question.answerIndex + 1) % question.options.length;
@@ -40,7 +41,9 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     await shelve.click();
     await expect(shelve).toHaveAttribute('aria-pressed', 'true');
     // Wrong item comes back once; answer it right, then finish.
+    await expect(page.locator('.review-session__head')).toContainText('Câu 1/1 · còn 1 câu hỏi lại');
     await page.locator('[data-nb-next]').click();
+    await expect(page.locator('.review-session__head')).toContainText('Hỏi lại');
     await expect(page.locator('.notebook-drill')).toContainText('hỏi lại');
     await page.locator(`[data-nb-option="${question.answerIndex}"]`).click();
     await page.locator('[data-nb-next]').click();

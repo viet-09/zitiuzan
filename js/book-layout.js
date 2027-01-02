@@ -17,6 +17,14 @@ export function isTimedReadingPassage(passage) {
   const text = String(passage?.text ?? '');
   return timedReadingChars(text) >= TIMED_READING_MIN_CHARS && !/^(?:（注|[＊*])/.test(plain(text).trim());
 }
+// Shorter than this, or faster, is a mis-tap rather than a read.
+export const TIMED_READING_MIN_SECONDS = 15;
+export const TIMED_READING_MAX_CPM = 1500;
+/** Characters a minute of one timed read; null when it looks like a mis-tap. */
+export function timedReadingSpeed(chars, seconds) {
+  const speed = Math.round(chars / seconds * 60);
+  return seconds < TIMED_READING_MIN_SECONDS || speed > TIMED_READING_MAX_CPM ? null : speed;
+}
 
 /* --- Printed figures --- */
 

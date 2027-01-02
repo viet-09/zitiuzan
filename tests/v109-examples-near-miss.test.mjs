@@ -39,9 +39,13 @@ const kanjiWordVi = json('data/book/kanji-words.vietnamese.json');
 // Denominators: vocabulary entries, raw kanji[].words compounds, and
 // correct×wrong option pairs of non-multi book questions.
 const RATCHET = {
-  vocabBefore: 67, vocabAfter: 566, vocabTotal: 1478, // 310 at v109 + 256 authored at v112
-  kanjiBefore: 0, kanjiAfter: 823, kanjiTotal: 2107,
-  nearBefore: 11, nearAfter: 211, nearTotal: 3703,
+  // 310 at v109, +256 written by hand at v112. v113 took out 35 that showed a question, half a sentence,
+  // another word or another sense (scripts/example-review.json says why), found 2 more, and wrote 34 good ones.
+  vocabBefore: 67, vocabAfter: 567, vocabTotal: 1478,
+  // v113: the same clean-up; compounds have no hand-written sentences yet.
+  kanjiBefore: 0, kanjiAfter: 785, kanjiTotal: 2107,
+  // v113: 35 hints went (211 before): 段/札 or 甘い/辛い share no kanji, so "only one kanji differs" says nothing.
+  nearBefore: 11, nearAfter: 176, nearTotal: 3703,
 };
 
 test('v109 H: the sentence validator keeps only clean, self-standing sentences', () => {
@@ -55,6 +59,20 @@ test('v109 H: the sentence validator keeps only clean, self-standing sentences',
   assert.equal(validExampleSentence('{間取|まど}りは1LDKで、{南向|みなみむ}きの{部屋|へや}です。'), true, 'known abbreviation stays');
   assert.equal(validExampleSentence('男：{敷金|しききん}は{家賃|やちん}の二か月分です。'), false, 'speaker prefix');
   assert.equal(validExampleSentence('{敷金|しききん}＝{家賃|やちん}の二か月分です。'), false, 'decoration symbol');
+  // v113: what the book prints around a sentence, and pieces that are no sentence.
+  for (const [jp, why] of [
+    ['3 {試験|しけん}の結果はいいが、宿題をよく忘れる。', 'option number'],
+    ['(4){今|いま}は田中ですが、旧姓は林です。', 'item number'],
+    ['この辺も物騒（注1）になってきたね。', 'footnote mark'],
+    ['問1 《ここ》の指すものはどれか。', 'question number'],
+    ['{敷金|しききん}は{家賃|やちん}の二か月分', 'no end of sentence'],
+    ['料金|定期利用|一時利用の場合です。', 'table row'],
+    ['（〇〇していただければ幸いです。', 'placeholder and open bracket'],
+    ['言葉の力』は日常を見直す本である。', 'half a book title'],
+  ]) assert.equal(validExampleSentence(jp), false, why);
+  for (const jp of ['1行ずつ入力するのは手間がかかる。', '4月から電車の時刻が改正されます。', '5月5日は「こどもの日」、祝日です。']) {
+    assert.equal(validExampleSentence(jp), true, `a number that belongs to the sentence: ${jp}`);
+  }
 });
 
 test('v109 H: strict matching needs the furigana at the position to confirm the reading', () => {
@@ -67,6 +85,59 @@ test('v109 H: strict matching needs the furigana at the position to confirm the 
   assert.equal(strictExampleMatch('{小|ちい}さい頃から礼儀をしつける。', 'しつけ', 'しつけ'), false, 'noun inside its verb');
   assert.equal(strictExampleMatch('{空港|くうこう}に行く。', '港', 'みなと'), false, 'single kanji inside a compound');
   assert.equal(strictExampleMatch('タバコの{先|さき}から出る{煙|けむり}が広がる。', '煙', 'けむり'), true, 'single kanji with its own ruby');
+  assert.equal(strictExampleMatch('この{文章|ぶんしょう}は{読|よ}みにくい。', 'みにくい', 'みにくい'), false, 'the tail of a verb is not みにくい "ugly"');
+  assert.equal(strictExampleMatch('{先生|せんせい}の{励|はげ}ましがうれしい。', 'まし', 'まし'), false, 'the tail of a noun is not まし');
+  assert.equal(strictExampleMatch('{毎日|まいにち}せっせと{漢字|かんじ}を{練習|れんしゅう}している。', 'せっせと', 'せっせと'), true, 'a whole kanji word may stand before an adverb');
+});
+
+const EXAMPLE_FILES = ['vocabulary', 'kanji'];
+const examplesOf = (name) => Object.entries(json(`data/book/${name}.examples.json`))
+  .flatMap(([lessonId, list]) => list.map((entry, index) => ({ id: `${name}:${lessonId}:${index}`, entry })))
+  .filter(({ entry }) => entry);
+
+test('v113: every example learners see is one whole sentence, without the marks the book prints around it', () => {
+  const plainText = (jp) => jp.replace(/\{([^{}|]+)\|[^{}]*\}/g, '$1');
+  const faults = [
+    [/[^。！？!?]$/, 'no end of sentence'],
+    [/^(?:\d{1,2}[\s　]|[(（]\d{1,2}[)）])/, 'option or item number'],
+    [/[(（]\s*注/, 'footnote mark'],
+    [/[|｜〇]/, 'table cell or placeholder'],
+    [/どれか。|筆者|^問[\s　]*\d/, 'a comprehension question'],
+  ];
+  const found = [];
+  for (const { id, entry } of EXAMPLE_FILES.flatMap(examplesOf)) {
+    const text = plainText(entry[0]);
+    for (const [pattern, fault] of faults) if (pattern.test(text)) found.push(`${id} ${fault}: ${text}`);
+    for (const [open, close] of ['（）', '()', '「」', '『』']) if (text.split(open).length !== text.split(close).length) found.push(`${id} half a pair of ${open}${close}: ${text}`);
+  }
+  assert.deepEqual(found, []);
+});
+
+test('v113: an example shows its word itself, not a longer word or another one written alike', () => {
+  const at = (name, lessonId, index) => json(`data/book/${name}.examples.json`)[lessonId][index]?.[0].replace(/\{([^{}|]+)\|[^{}]*\}/g, '$1') || '';
+  assert.match(at('kanji', 'k1d4', 22), /3番線/, 'the platform number is part of 〜番線');
+  assert.doesNotMatch(at('vocabulary', 'v4d6', 7), /果たしている/, '果たして〜だろうか is not the verb 果たす');
+  assert.doesNotMatch(at('vocabulary', 'v6d5', 7), /ただ今/, 'ただ "only" is not ただ今');
+  assert.match(at('vocabulary', 'v4d5', 22), /ただ今/, 'ただ今 itself keeps its sentence');
+  assert.doesNotMatch(at('vocabulary', 'v4d6', 1), /話そうか/, 'そう〜ない is not the volitional 〜そう');
+  assert.doesNotMatch(at('vocabulary', 'v4d1', 5), /ついに/, 'つい is not ついに');
+  assert.doesNotMatch(at('vocabulary', 'v4d6', 19), /なんとなく/, 'なんと is not なんとなく');
+});
+
+test('v113: what a person decided about an example still points at the word it was decided for', () => {
+  const review = json('scripts/example-review.json').decisions;
+  const authored = json('data/book/vocabulary.examples.authored.json');
+  const plainText = (jp) => String(jp).replace(/\{([^{}|]+)\|[^{}]*\}/g, '$1');
+  for (const [id, { word, use, why }] of Object.entries(review)) {
+    const [name, lessonId, index] = id.split(':');
+    const lesson = book[name][lessonId];
+    const raw = (name === 'kanji' ? lesson.kanji : lesson.sections).flatMap((group) => group.words || [])[Number(index)];
+    assert.equal(plainText(raw.jp), word, `${id} names the word at that place`);
+    assert.ok(why.trim().length > 3, `${id} says why`);
+    const built = json(`data/book/${name}.examples.json`)[lessonId][index];
+    const written = name === 'vocabulary' ? authored[`${lessonId}:${index}`]?.[0] : null;
+    assert.equal(built ? plainText(built[0]) : null, use ?? (written ? plainText(written) : null), `${id} is built as decided`);
+  }
 });
 
 test('v109 H/I: materialized enrichment is exactly what the builder builds, coverage ratchets up', () => {
@@ -125,6 +196,17 @@ test('v109 I: derived near-miss needs both words in the book index and a certain
   // Furigana in the answer resolves the ambiguity.
   const resolved = matchDerivedNearMiss(index, { correctAnswer: '{表|ひょう}', selectedAnswer: '{票|ひょう}' });
   if (resolved) assert.equal(resolved.correct.reading, 'ひょう');
+  // v113: near means a kanji in common; any two one-kanji words differ "in one kanji".
+  for (const [correctAnswer, selectedAnswer] of [['壁', '柱'], ['種', '根'], ['札', '段'], ['薄い', '厚い'], ['先に', '主に']]) {
+    assert.equal(matchDerivedNearMiss(index, { correctAnswer, selectedAnswer }), null, `${correctAnswer}/${selectedAnswer}`);
+  }
+  for (const [correctAnswer, selectedAnswer] of [['書き取り', '聞き取り'], ['一気に', '一度に']]) {
+    assert.equal(matchDerivedNearMiss(index, { correctAnswer, selectedAnswer })?.relation, 'one-kanji', `${correctAnswer}/${selectedAnswer}`);
+  }
+  const sameSound = matchDerivedNearMiss(index, { correctAnswer: '億', selectedAnswer: '奥' });
+  assert.match(renderDerivedNearMissHint(sameSound), /đọc giống nhau/, '億 and 奥 are both おく');
+  // The book teaches only 今日 こんにち; a learner reads the bare word きょう, so no guess.
+  assert.equal(matchDerivedNearMiss(index, { correctAnswer: '後日', selectedAnswer: '今日' }), null);
   // Labels are stripped, like book options print them.
   assert.ok(matchDerivedNearMiss(index, { correctAnswer: '1 閉店', selectedAnswer: '2 閉会' }));
 });
@@ -158,6 +240,41 @@ test('v109 I: near-miss coverage over book questions ratchets from curated-only 
   assert.equal(den, RATCHET.nearTotal);
   assert.equal(before, RATCHET.nearBefore, 'v104 curated-only coverage');
   assert.equal(after, RATCHET.nearAfter, 'v109 curated + derived coverage');
+});
+
+test('v113: a near-miss hint never contradicts the reading the explanation below it prints', () => {
+  const index = normalizeNearMissIndex(json('data/near-miss-index.json'));
+  const wrong = []; let checked = 0;
+  for (const category of CATEGORIES) {
+    const explanations = json(`data/book/${category}.explanations.json`);
+    for (const [lessonId, lesson] of Object.entries(book[category])) {
+      (lesson.practice || lesson.questions || []).forEach((q, questionIndex) => {
+        const correctAnswer = q.options?.[q.answerIndex];
+        const explanation = explanations[lessonId]?.[questionIndex];
+        if (!correctAnswer || !explanation || q.answerIndices?.length > 1) return;
+        for (const selectedAnswer of q.options) {
+          const hit = matchDerivedNearMiss(index, { correctAnswer, selectedAnswer });
+          for (const word of hit ? [hit.correct, hit.chosen] : []) {
+            for (const [, printed] of explanation.matchAll(new RegExp(`\\p{Script=Han}*${word.jp}[（(]([ぁ-んー]+)[）)]`, 'gu'))) {
+              checked += 1;
+              if (!printed.endsWith(word.reading)) wrong.push(`${lessonId}:q${questionIndex} ${word.jp} ${word.reading}, explained as ${printed}`);
+            }
+          }
+        }
+      });
+    }
+  }
+  assert.deepEqual([...new Set(wrong)], []);
+  assert.ok(checked >= 80, `only ${checked} readings could be compared`);
+});
+
+test('v113: a near-miss gloss does not give a word the meaning of the other one', () => {
+  const { words } = normalizeNearMissIndex(json('data/near-miss-index.json'));
+  const gloss = (jp) => words.get(jp)[0].gloss;
+  assert.doesNotMatch(gloss('防虫剤'), /trừ sâu/, 'it repels insects, 殺虫剤 kills them');
+  assert.doesNotMatch(gloss('余裕'), /không gian/, 'the book: leeway, time to spare');
+  assert.doesNotMatch(gloss('発売'), /phát hành/, '発行 is to issue, 発売 is to put on sale');
+  assert.doesNotMatch(gloss('首脳'), /nguyên não|trí tuệ/, 'the head of a government or company');
 });
 
 test('v109 drill: the 10 grammar patterns without a connection now carry a real one', () => {

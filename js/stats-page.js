@@ -450,11 +450,11 @@ function paintStats(root) {
     </article>`;
   applyBars(root);
   bindHeatmap(root, heatmap.columns.flatMap((column) => column.cells));
-  bindWeekly(root, progress, streakView);
+  bindWeekly(root, progress);
   bindDiagnostics(root, reviews, now);
 }
 
-function bindWeekly(root, progress, streak) {
+function bindWeekly(root, progress) {
   const section = root.querySelector('#weekly-report');
   if (!section) return;
   let report = weeklyFrom(progress, weekOffset);
@@ -464,7 +464,7 @@ function bindWeekly(root, progress, streak) {
       weekOffset = Math.min(0, weekOffset + step);
       report = weeklyFrom(progress, weekOffset);
       const holder = document.createElement('div');
-      holder.innerHTML = renderWeeklySection(report, { streak });
+      holder.innerHTML = renderWeeklySection(report, { streak: currentStreakView() });
       const fresh = holder.firstElementChild;
       section.replaceChildren(...fresh.childNodes);
       section.dataset.weekStart = report.start;

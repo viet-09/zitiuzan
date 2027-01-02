@@ -190,21 +190,21 @@ export function createActivityLog(storage = globalThis.localStorage, { clock = (
     return log;
   };
   return {
-        read,
-        readLocal,
-        readRemote,
-        ensureId(now = clock()) {
+    read,
+    readLocal,
+    readRemote,
+    ensureId(now = clock()) {
       const log = readLocal(now);
       if (LOG_ID_PATTERN.test(log.id || '')) return log.id;
       return write(log, now).id;
     },
-        writeRemote(logs) {
+    writeRemote(logs) {
       const next = JSON.stringify(normalizeRemote({ logs }));
       if (next === raw(ACTIVITY_REMOTE_KEY)) return false;
       try { storage?.setItem(ACTIVITY_REMOTE_KEY, next); } catch { return false; }
       return true;
     },
-        today(now = clock()) {
+    today(now = clock()) {
       const key = dayKey(now);
       const local = parsedLocal(now);
       let day = normalizeDay(local.days[key]);
@@ -215,7 +215,7 @@ export function createActivityLog(storage = globalThis.localStorage, { clock = (
       if (uncountedDepth > 0) return readLocal();
       return update((log, now) => applyAnswer(log, { categoryId, correct, now }), { kind: 'answer' });
     },
-        uncounted(fn) {
+    uncounted(fn) {
       uncountedDepth += 1;
       try {
         return fn();
@@ -223,7 +223,7 @@ export function createActivityLog(storage = globalThis.localStorage, { clock = (
         uncountedDepth -= 1;
       }
     },
-        noteLessonToggle(lessonId, done) {
+    noteLessonToggle(lessonId, done) {
       update((log, now) => applyLessonToggle(log, { lessonId, done: Boolean(done), now }), { kind: 'lesson' });
       return done;
     },

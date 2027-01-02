@@ -2,7 +2,7 @@
 // plus the bar a lesson shows while it is a step of today's session.
 import { getBookContent, getSettings, setSettings, findLesson, setTutorContext, clearTutorHistory } from './store.js';
 import { learningState } from './learning-state.js';
-import { ensureLessonContent } from './book-content.js?v=112';
+import { ensureLessonContent } from './book-content.js?v=113';
 import { renderFurigana } from './furigana.js';
 import { navigate } from './router.js';
 import { addResult, dueLeftToday, dueTomorrow, sessionStore } from './study-session.js';
@@ -20,16 +20,15 @@ const LESSON_GUIDE = {
   new: 'Đọc phần Nội dung, làm Luyện tập (chấm theo đáp án in trong sách), rồi ôn Thẻ nhớ của bài.',
   context: 'Làm lại câu đến hạn trong phần Luyện tập của bài gốc để có đủ ngữ cảnh, âm thanh và lựa chọn.',
 };
-/* * A reading practice prompt carries its whole conversation; lists show its first line. */
 const NEXT_BUTTON = '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>';
-/* * What the daily limits held back today, said calmly; '' when nothing was. */
+/** What the daily limits held back today, said calmly; '' when nothing was. */
 function loadNoteText(load) {
   if (!load?.deferred) return '';
   if (load.spread) return `Phần ôn còn tồn được chia đều: hôm nay khoảng ${load.perDay} mục tồn, phần còn lại (${load.deferred} mục) để các ngày sau. Đổi cách chia trong Cài đặt.`;
   return `${load.deferred} mục đến hạn vượt giới hạn ôn mỗi ngày nên được để sang ngày mai. Đổi giới hạn trong Cài đặt.`;
 }
 const OPTIONAL_NAME = { vocab: 'Từ vựng', kanji: 'Hán tự', grammar: 'Ngữ pháp', dictation: 'Nghe chép', exam: 'Đề thật' };
-/* * v56: the optional steps left for another day so the session keeps its length; '' when none. */
+/** v56: the optional steps left for another day so the session keeps its length; '' when none. */
 export function heldNoteText(optional) {
   const held = (optional?.held || []).map((kind) => OPTIONAL_NAME[kind]).filter(Boolean);
   const lessons = optional?.room?.lessons?.length || 0;
@@ -41,11 +40,11 @@ export function heldNoteText(optional) {
   if (lessons) parts.push(`${lessons === 1 ? 'Bài mới cuối' : `${lessons} bài mới cuối`} để sang ngày mai cho vừa thời gian.`);
   return parts.join(' ');
 }
-/* * v57: a step's eyebrow names it once: "Từ vựng · khoảng 3 phút", not "Từ vựng · Từ vựng · …". */
+/** v57: a step's eyebrow names it once: "Từ vựng · khoảng 3 phút", not "Từ vựng · Từ vựng · …". */
 export function stepEyebrow(category, step) {
   return [category && category !== step.title ? category : '', step.title, `khoảng ${step.minutes} phút`].filter(Boolean).join(' · ');
 }
-/* * The drill steps of a session: category and heading, where the drill mounts, its mount, and what the summary lists of a wrong answer. */
+/** The drill steps of a session: category and heading, where the drill mounts, its mount, and what the summary lists of a wrong answer. */
 const DRILL_STEPS = {
   kanji: {
     category: 'Hán tự', heading: 'Từ Hán tự đến hạn', host: 'kanji-session',
@@ -68,7 +67,11 @@ const DRILL_STEPS = {
     mistake: (item) => item,
   },
 };
-/* * * A drill step (Hán tự, Ngữ pháp, Từ vựng, Đề thật). v57: while it is under way its way out is a quiet * "Bỏ qua bước này" (a phone walk saw a red "Xong, sang bước tiếp" under every question, * one tap from skipping the step); stepDone makes it the next step once every item is answered. */
+/**
+ * A drill step (Hán tự, Ngữ pháp, Từ vựng, Đề thật). v57: while it is under way its way out is a quiet
+ * "Bỏ qua bước này" (a phone walk saw a red "Xong, sang bước tiếp" under every question,
+ * one tap from skipping the step); stepDone makes it the next step once every item is answered.
+ */
 export function drillStepMarkup(step) {
   const drill = DRILL_STEPS[step.kind];
   return `<p class="eyebrow">${escapeHtml(stepEyebrow(drill.category, step))}</p>
@@ -85,7 +88,7 @@ function stepDone(root) {
   quiet.replaceWith(button);
   button.focus({ preventScroll: true });
 }
-/* * v57: a word's answer for the summary — its reading only when it is not the word itself (チラシ). */
+/** v57: a word's answer for the summary — its reading only when it is not the word itself (チラシ). */
 export function mistakeAnswer(word) {
   return [word.reading && word.reading !== word.jp ? word.reading : '', word.meaning].filter(Boolean).join(' · ') || word.reading || '';
 }
@@ -107,7 +110,7 @@ const stepList = (steps, current = -1) => `
         <span class="session-step-min">${step.minutes} phút</span>
       </li>`).join('')}
   </ol>`;
-/* * The answer buttons for a single-choice question; `selected` is -1 until answered. */
+/** The answer buttons for a single-choice question; `selected` is -1 until answered. */
 function choiceMarkup(item, selected) {
   const answered = selected >= 0;
   return item.options.map((option, index) => {
@@ -130,7 +133,11 @@ function questionMarkup(rawItem, selected, { label, position, guessed = false })
     </article>
     ${answered ? '<button type="button" class="complete-modal-btn review-next" data-session-next>Tiếp tục</button>' : '<p class="review-hint">Chọn một đáp án.<span class="key-hint"> Phím 1–9 để chọn, Enter để tiếp tục.</span></p>'}`;
 }
-/* * * An ordering, choose-all or written question asked in its printed form, from the lesson's * own content. `selected` is 1 or 0 once graded, 2 when answered without a printed key to grade * against; `loadFailed` when the lesson would not load. */
+/**
+ * An ordering, choose-all or written question asked in its printed form, from the lesson's
+ * own content. `selected` is 1 or 0 once graded, 2 when answered without a printed key to grade
+ * against; `loadFailed` when the lesson would not load.
+ */
 function formMarkup(rawItem, selected, { label, position, loadFailed }) {
   const item = selected >= 0 ? explainedRecord(rawItem) : rawItem;
   const eyebrow = `<p class="eyebrow">${escapeHtml(CATEGORY_NAME[item.categoryId] || item.categoryId)} · ${escapeHtml(label)} · ${position}</p>`;
@@ -218,7 +225,7 @@ export function renderStudySession(root) {
   let failedKey = '';
   let dictation = null;
   let drill = null;
-  /* * Loads the lesson a practice-form question lives in, then repaints if it is still on screen. */
+  /** Loads the lesson a practice-form question lives in, then repaints if it is still on screen. */
   const loadForm = (item) => {
     void ensureLessonContent(item.lessonId).then((status) => {
       const session = sessionStore.active();
@@ -228,7 +235,7 @@ export function renderStudySession(root) {
       paint();
     });
   };
-  /* * Answered in #/review or another tab since this session began: not asked again. */
+  /** Answered in #/review or another tab since this session began: not asked again. */
   const answeredElsewhere = (item, session) => Boolean(item?.reviewKey) && selected < 0
     && Date.parse(learningState.getStoredReviews().find((review) => review.key === item.reviewKey)?.lastReviewedAt) >= Date.parse(session.startedAt);
   const positionOf = (session) => (session ? `${session.stepIndex}:${session.itemIndex}` : '');
@@ -309,7 +316,7 @@ export function renderStudySession(root) {
     }
     root.querySelector('[data-session-option]:not(:disabled), .review-question [data-action]:not(:disabled), [data-session-next], [data-session-flip], [data-session-card="right"], [data-session-open], [data-session-retry]')?.focus({ preventScroll: true });
   };
-  /* * One click on a practice-form question; records it the way the lesson page does once graded. */
+  /** One click on a practice-form question; records it the way the lesson page does once graded. */
   const answerForm = (session, item, button) => {
     const result = handleQuizAction(button.dataset.action, button);
     if (!result || selected >= 0) return;
@@ -441,7 +448,11 @@ export function renderStudySession(root) {
     },
   };
 }
-/* * * The bar a lesson shows while it is the current step of today's session ('' otherwise). * A new lesson not marked learned yet offers to mark it on the way out ("Đã học xong"), so * the summary's "Bài đã học" and the curriculum agree; "Để sau" moves on without it. */
+/**
+ * The bar a lesson shows while it is the current step of today's session ('' otherwise).
+ * A new lesson not marked learned yet offers to mark it on the way out ("Đã học xong"), so
+ * the summary's "Bài đã học" and the curriculum agree; "Để sau" moves on without it.
+ */
 export function sessionLessonBar(lessonId, { done = true } = {}) {
   const session = sessionStore.active();
   const step = session?.steps[session.stepIndex];
@@ -459,7 +470,10 @@ export function sessionLessonBar(lessonId, { done = true } = {}) {
       ${actions}
     </aside>`;
 }
-/* * * Called from the lesson's session bar: the lesson step is done, back to the session. * `learned: false` ("Để sau") moves on without counting the lesson as learned today. */
+/**
+ * Called from the lesson's session bar: the lesson step is done, back to the session.
+ * `learned: false` ("Để sau") moves on without counting the lesson as learned today.
+ */
 export function advanceSessionFromLesson(lessonId, { learned = true } = {}) {
   const session = sessionStore.active();
   const step = session?.steps[session.stepIndex];

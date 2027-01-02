@@ -168,3 +168,13 @@ test('v111 wiring: drill, practice and results opt into manual tutor; raw note i
   assert.match(read('js/exam-drill.js'), /check\.is_correct \|\| !check\.explanation \? '' : tutorLinkMarkup/,
     'drill sheet link only follows an authored explanation');
 });
+
+test('v113: in a check result only the verdict line is coloured and bold; the explanation is ordinary text', () => {
+  const css = read('css/learning.css');
+  const box = css.match(/\.exam-check-result(?:\[data-check='\w+'\])? \{[^}]*\}/g);
+  assert.equal(box.length, 3);
+  for (const rule of box) assert.doesNotMatch(rule, /[{;] color:|font: 700|font-weight/, rule);
+  assert.match(css, /\.exam-check-result > p \{ color: var\(--verdict\); font-weight: 700; \}/);
+  // The verdict is the only paragraph that is a direct child of the box.
+  assert.match(read('js/exam-question.js'), /class="exam-check-result"[^`]*><p>/);
+});

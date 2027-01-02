@@ -2,7 +2,7 @@
 
 // scripts/bump-version.mjs
 // Atomically bumps the cache-busting query parameter across index.html,
-// sw.js, and every JavaScript import that stamps ?v=N.
+// offline.html, sw.js, and every JavaScript import that stamps ?v=N.
 //
 // Usage:
 //   node scripts/bump-version.mjs         # auto-increments current version
@@ -15,11 +15,12 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Every file that can stamp ?v=N: the page, the service worker, and every
+// Every file that can stamp ?v=N: both pages, the service worker, and every
 // script and stylesheet. Listed by directory so a new module can never be
 // missed (a module imported under two different stamps loads twice).
 const TARGET_FILES = [
   'index.html',
+  'offline.html',
   'sw.js',
   ...['js', 'css'].flatMap((dir) => readdirSync(join(ROOT, dir))
     .filter((name) => /\.(m?js|css)$/.test(name))

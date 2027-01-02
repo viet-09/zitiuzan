@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { applyAnswerKeyMigration, reviewFingerprint } from '../js/learning-engine.js';
 import { answerProvenance, quizItemKind, renderQuizItem } from '../js/quiz-items.js';
 import { REVIEW_KEY_MIGRATIONS } from '../js/review-migrations.js';
 import { multiAnswerIndexes } from '../scripts/lib/reading-rebuild.mjs';
+import { migrationModule } from '../scripts/lib/review-migrations.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
@@ -106,6 +108,19 @@ test('every generated migration target is the verified question now stored at th
     assert.equal(stored.answerSource, 'book-key', item.to);
     assert.deepEqual(item.target, { lessonId, prompt: stored.prompt, options: stored.options.map(String), correctIndex: stored.answerIndex }, item.to);
   }
+});
+
+test('the migration table ships packed, and unpacks to the entries learners\' records were built with', async () => {
+  const file = path.join(root, 'js/review-migrations.js');
+  assert.ok(fs.statSync(file).size < 42_000, `${fs.statSync(file).size} bytes`);
+  // Furigana and wording of a target follow the book; where a record comes from and goes to never changes.
+  const routes = Object.keys(REVIEW_KEY_MIGRATIONS).sort().map((key) => {
+    const { from, now, same, to, target } = REVIEW_KEY_MIGRATIONS[key];
+    return [key, from, now ?? null, same ?? null, to ?? null, target?.lessonId ?? null, target?.correctIndex ?? null];
+  });
+  assert.equal(routes.length, 432);
+  assert.equal(createHash('sha256').update(JSON.stringify(routes)).digest('hex'), 'f9255edba295a3d00500ceb4df3b914526482d2964df4fcc7df38b1743b492e4');
+  assert.equal(fs.readFileSync(file, 'utf8'), migrationModule(REVIEW_KEY_MIGRATIONS), 'written by scripts/lib/review-migrations.mjs');
 });
 
 // ---------------------------------------------------------------- question forms and provenance

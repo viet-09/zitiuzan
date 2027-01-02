@@ -468,7 +468,7 @@
       ]},
       {"kanji":"頭を下げる","on":"（なし）","kun":"あたまを さげる","meaningVi":"cúi đầu (xin lỗi, cảm ơn, nhờ vả)","examples":[
         {"jp":"{謝|あやま}って{頭|あたま}を{下|さ}げる","vi":"Cúi đầu xin lỗi"},
-        {"jp":"{お礼|れい}に{頭|あたま}を{下|さ}げる","vi":"Cúi đầu cảm ơn"}
+        {"jp":"お{礼|れい}に{頭|あたま}を{下|さ}げる","vi":"Cúi đầu cảm ơn"}
       ]},
       {"kanji":"顔を出す","on":"（なし）","kun":"かおを だす","meaningVi":"ghé qua, xuất hiện, ló mặt","examples":[
         {"jp":"{会|かい}に{顔|かお}を{出|だ}す","vi":"Ghé qua buổi họp"},
@@ -608,11 +608,11 @@
       ]},
       {"kanji":"電光石火","on":"デンコウセッカ","kun":"（なし）","meaningVi":"nhanh như chớp giật, cực kỳ nhanh nhẹn","examples":[
         {"jp":"{電光石火|でんこうせっか}の{速|はや}さ","vi":"tốc độ nhanh như chớp"},
-        {"jp":"{電光石火|でんこうせっか}の{うち|内}に{答|こた}える","vi":"Trả lời trong nháy mắt"}
+        {"jp":"{電光石火|でんこうせっか}のうちに{答|こた}える","vi":"Trả lời trong nháy mắt"}
       ]},
       {"kanji":"危機一髪","on":"キキイッパツ","kun":"（なし）","meaningVi":"nguy hiểm trong gang tấc, thập tử nhất sinh","examples":[
         {"jp":"{危機一髪|ききいっぱつ}で{助|たす}かった","vi":"Thoát nạn trong gang tấc"},
-        {"jp":"{危機一髪|ききいっぱつ}の{ところ|所}だった","vi":"Suýt nữa thì nguy hiểm"}
+        {"jp":"{危機一髪|ききいっぱつ}のところだった","vi":"Suýt nữa thì nguy hiểm"}
       ]},
       {"kanji":"五里霧中","on":"ゴリムチュウ","kun":"（なし）","meaningVi":"mù mịt trong sương — không biết đường nào, không có hướng giải quyết","examples":[
         {"jp":"{五里霧中|ごりむちゅう}の{状態|じょうたい}","vi":"tình trạng mù mịt không lối thoát"},
@@ -662,7 +662,7 @@
     "items": [
       {"kanji":"四面楚歌","on":"シメンソカ","kun":"（なし）","meaningVi":"tứ diện sở ca — bị bao vây tứ phía, thế cùng lực kiệt, bị cô lập hoàn toàn (điển cố Hạng Vũ)","examples":[
         {"jp":"{四面楚歌|しめんそか}の{状態|じょうたい}","vi":"tình trạng bị cô lập tứ phía"},
-        {"jp":"{四面楚歌|しめんそか}の{うち|内}に{退|しりぞ}く","vi":"Rút lui trong thế cùng lực kiệt"}
+        {"jp":"{四面楚歌|しめんそか}のうちに{退|しりぞ}く","vi":"Rút lui trong thế cùng lực kiệt"}
       ]},
       {"kanji":"水魚の交わり","on":"スイギョノマジワリ","kun":"（なし）","meaningVi":"tình giao hữu như cá với nước — quan hệ mật thiết khăng khít (điển cố Lưu Bị - Gia Cát Lượng)","examples":[
         {"jp":"{水魚|すいぎょ}の{交|まじ}わりを{結|むす}ぶ","vi":"Kết tình thâm giao như cá với nước"},
@@ -756,7 +756,7 @@
       ]},
       {"kanji":"骨を折る","on":"（なし）","kun":"ほねを おる","meaningVi":"bỏ công sức, vất vả — quán dụng ngữ (ôn tập 慣用表現)","examples":[
         {"jp":"{彼|かれ}は{骨|ほね}を{折|お}ってくれた","vi":"Anh ấy đã bỏ công sức giúp tôi"},
-        {"jp":"{骨|ほね}を{折|お}って{や}った{仕事|しごと}","vi":"công việc đã đổ bao công sức"}
+        {"jp":"{骨|ほね}を{折|お}ってやった{仕事|しごと}","vi":"công việc đã đổ bao công sức"}
       ]},
       {"kanji":"十人十色","on":"ジュウニントイロ","kun":"（なし）","meaningVi":"mỗi người một ý — thành ngữ bốn chữ (ôn tập 四字熟語)","examples":[
         {"jp":"{意見|いけん}は{十人十色|じゅうにんといろ}だ","vi":"Ý kiến mỗi người mỗi khác"},
